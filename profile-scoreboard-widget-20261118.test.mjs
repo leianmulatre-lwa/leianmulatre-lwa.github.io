@@ -68,7 +68,9 @@ test('runtime relocation keeps the original stats node inside the scoreboard',()
  const header=board.children.find(child=>child.className==='biglwa-scoreboard-header');
  assert.equal(header.textContent,'REAL ★ RANKINGS');
  const lights=header.children.find(child=>child.className==='biglwa-scoreboard-lights');
- assert.equal(lights.attrs['aria-hidden'],'true');
+ assert.equal(header.attrs.role,'group');
+ assert.deepEqual(lights.children.map(child=>child.tag),['button','button','button']);
+ assert.deepEqual(lights.children.map(child=>child.attrs['data-scoreboard-action']),['settings','minimize','close']);
  assert.deepEqual(lights.children.map(child=>child.className),['window-light green','window-light yellow','window-light red']);
  assert.equal(stats.parentElement,board,'original stats node moved into scoreboard');
  assert.equal(line.children.filter(child=>child.className==='biglwa-profile-scoreboard').length,1,'no duplicate widget');
@@ -195,3 +197,5 @@ test('scoreboard clock is also a presetted timer and stopwatch',()=>{
   }
  }
 });
+
+test('scoreboard controls persist size, remove and restore without deleting metrics',()=>{const controller=read('profile-scoreboard-compact-20261118.js'),css=read('studio-profile-banner-balance-20261120.css'),directory=read('firebase-directory.js');assert.match(controller,/openAnalytics\?\.\('followers'\)/);assert.match(controller,/saveCustomizations\(\{appearance:\{scoreboardView:next\}\}\)/);assert.match(controller,/skeletonScoreboardView/);assert.match(css,/data-scoreboard-view="hidden"/);assert.match(css,/data-scoreboard-view="compact"/);assert.match(directory,/scoreboardView:/);});

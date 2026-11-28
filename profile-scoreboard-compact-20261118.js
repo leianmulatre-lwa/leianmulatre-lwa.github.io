@@ -7,6 +7,8 @@
  const uid=()=>String(window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid||'').trim();
  const preview=()=>!!window.__biglwaPublicStorageView||!!document.documentElement?.classList?.contains('biglwa-preview-mode');
  const hex=x=>String(x||'').toLowerCase()==='#ffffff'?'#ffffff':'';
+ const boardView=value=>['compact','hidden'].includes(value)?value:'full';
+ let view='full',acceptedView='full',viewSaving=false;
  const CLOCK_MODES=['clock','timer','stopwatch'];
  const DEFAULT_CLOCK_PRESETS=[{id:'focus-25',label:'Focus',durationMs:1500000},{id:'break-5',label:'Break',durationMs:300000}];
  let appliedUid='',ink='',plate='maroon',acceptedInk='',acceptedPlate='maroon',writes=Promise.resolve(),scheduled=false;
@@ -223,7 +225,11 @@
   app.dataset.scoreboardInkMode=ink==='#ffffff'?'white':'aura';
   app.style.removeProperty('--biglwa-score-ink');
   const board=$('.biglwa-profile-scoreboard',app);
-  if(board)board.dataset.scoreboardPlate=plate;
+  if(app.dataset.scoreboardView!==view)app.dataset.scoreboardView=view;
+  if(board){board.dataset.scoreboardPlate=plate;
+   const yellow=$('[data-scoreboard-action="minimize"]',board);if(yellow){const label=view==='compact'?'Restore full scoreboard':'Minimize scoreboard';yellow.setAttribute('aria-label',label);yellow.title=label;yellow.setAttribute('aria-pressed',String(view==='compact'))}
+  }
+  const layout=$('#skeletonScoreboardView');if(layout)layout.value=view;
   const input=$('#skeletonScoreboardColor');
   if(input)input.value=ink||'';
   const select=$('#skeletonScoreboardPlate');
@@ -239,6 +245,7 @@
   ink=hex(s.scoreboardTextColor);
   plate=s.scoreboardPlate==='clear'?'clear':'maroon';
   acceptedInk=ink;acceptedPlate=plate;
+  if(!viewSaving){view=boardView(s.scoreboardView);acceptedView=view;}
   clockPrefs=normalizeClock(s.scoreboardClock);resetClockRun();
   repaint();renderClock();
  }
@@ -252,6 +259,7 @@
     '<label>LED text <select id="skeletonScoreboardColor" aria-label="Scoreboard LED text color"><option value="">Current Aura</option><option value="#ffffff">White</option></select></label>'+
 
     '<label>Outer frame <select id="skeletonScoreboardPlate" aria-label="Scoreboard outer frame"><option value="maroon">Maroon red</option><option value="clear">Clear</option></select></label>'+
+    '<label>Scoreboard size <select id="skeletonScoreboardView" aria-label="Scoreboard visibility and size"><option value="full">Full size</option><option value="compact">Compact</option><option value="hidden">Removed · restore here</option></select></label>'+
     '<p class="skeleton-scoreboard-status" id="skeletonScoreboardStatus" role="status">LED text follows your Aura</p>';
   area.append(block);repaint();
  }
@@ -261,7 +269,7 @@
   const hero=profile?.closest('.hero');
   if(hero&&board)hero.classList.add('biglwa-scoreboard-ready');
   if(uid()!==appliedUid){
-   ink='';plate='maroon';acceptedInk='';acceptedPlate='maroon';appliedUid=uid();
+   ink='';plate='maroon';acceptedInk='';acceptedPlate='maroon';view=acceptedView='full';viewSaving=false;appliedUid=uid();
    clockPrefs=normalizeClock();resetClockRun();const dialog=$('#biglwaScoreClockDialog');if(dialog?.open)dialog.close();
    if(uid()&&window.__biglwaRemoteCustomization?.uid===uid())hydrate(window.__biglwaRemoteCustomization);
   }
@@ -275,7 +283,7 @@
   const app=$('#studioApp'),hero=app?.querySelector('.hero'),
         card=hero?.querySelector('.profile-card:not(.profile-is-editing)'),
         board=card?.querySelector('.biglwa-profile-scoreboard');
-  if(!hero||!board)return;
+  if(!hero||!board||app.dataset.scoreboardView==='hidden')return;
   // Clear the old class for sessions retaining previously applied JS state.
   hero.classList.remove('biglwa-scoreboard-onscreen-fallback');
   if((window.innerWidth||document.documentElement.clientWidth)<901)return;
@@ -313,14 +321,45 @@
    console.warn('[BIG LWA] Scoreboard style:',err);
   });
  }
+ async function setBoardView(value){
+  if(preview()||viewSaving||!uid()||!window.BigLWAUserDirectory?.saveCustomizations)return;
+  const owner=uid(),previous=acceptedView,next=boardView(value);
+  if(next===view)return;
+  viewSaving=true;view=next;repaint();
+  const status=$('#skeletonScoreboardStatus');if(status){status.dataset.saving='1';status.textContent='Saving scoreboard to your account…'}
+  try{
+   const ok=await window.BigLWAUserDirectory.saveCustomizations({appearance:{scoreboardView:next}});
+   if(!ok||uid()!==owner)throw Error('Scoreboard layout not saved');
+   acceptedView=next;if(status){delete status.dataset.saving;status.textContent='Scoreboard saved to your account'}
+  }catch(error){
+   if(uid()===owner){view=previous;repaint();if(status){delete status.dataset.saving;status.textContent='Could not save scoreboard · please retry'}}
+   console.warn('[BIG LWA] Scoreboard layout:',error);
+  }finally{if(uid()===owner)viewSaving=false}
+ }
+ function openScoreboardSettings(){
+  if(window.BigLWASiteGuide?.openAnalytics?.('followers')===false)return;
+  ensurePrefs();
+  requestAnimationFrame(()=>{$('#skeletonScoreboardView')?.scrollIntoView?.({block:'nearest'});$('#skeletonScoreboardView')?.focus?.({preventScroll:true})});
+ }
+ function handleBoardAction(event){
+  const button=event.target?.closest?.('.biglwa-profile-scoreboard [data-scoreboard-action]');
+  if(!button||preview())return;
+  event.preventDefault();event.stopPropagation();
+  const action=button.getAttribute('data-scoreboard-action');
+  if(action==='settings')openScoreboardSettings();
+  else if(action==='minimize')setBoardView(view==='compact'?'full':'compact');
+  else if(action==='close'){openScoreboardSettings();setBoardView('hidden')}
+ }
  function start(){
   schedule();
   setInterval(renderClock,1000);
   document.addEventListener('visibilitychange',renderClock);
+  document.addEventListener('click',handleBoardAction,true);
   document.addEventListener('click',event=>{if(event.target?.closest?.('.biglwa-score-clock')&&!preview()){event.preventDefault();openClock()}});
   document.addEventListener('change',event=>{
    if(event.target?.id==='skeletonScoreboardColor')update('scoreboardTextColor',event.target.value);
    if(event.target?.id==='skeletonScoreboardPlate')update('scoreboardPlate',event.target.value);
+   if(event.target?.id==='skeletonScoreboardView')setBoardView(event.target.value);
   });
   window.addEventListener('biglwa:customization-remote',event=>{hydrate(event.detail);schedule()});
   document.addEventListener('biglwa:community-profile-updated',schedule);

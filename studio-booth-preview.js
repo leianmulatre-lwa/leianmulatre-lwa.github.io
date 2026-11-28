@@ -27,6 +27,7 @@
  function paint(){
   const host=document.querySelector('#studioApp #camera .contact-sheet');
   if(!host)return;
+  host.classList.add('photobooth-reference-preview');
   // In public preview render only decorative sample photos. Never render,
   // read, or transfer the signed-in owner's private capture URLs.
   const owned=boundary();

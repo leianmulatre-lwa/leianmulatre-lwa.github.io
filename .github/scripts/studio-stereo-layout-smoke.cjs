@@ -55,5 +55,49 @@ const {chromium}=require('playwright');
   assert.equal(await page.locator('[data-profile-stat] b').evaluate(el=>getComputedStyle(el).color),'rgb(120, 80, 210)');
   assert.match(await page.locator('.biglwa-profile-scoreboard').evaluate(el=>getComputedStyle(el).backgroundImage),/rgb\(112, 38, 43\)/);
   console.log('PASS scoreboard live Aura, white, stale green rejection and muted maroon finish');
+  await page.setViewportSize({width:1600,height:900});
+  await page.locator('.biglwa-scoreboard-header').evaluate(el=>{
+   const lights=document.createElement('span');lights.className='biglwa-scoreboard-lights';
+   for(const [color,action] of [['green','settings'],['yellow','minimize'],['red','close']]){
+    const b=document.createElement('button');b.type='button';b.className='window-light '+color;b.dataset.scoreboardAction=action;lights.append(b)
+   }el.append(lights);
+  });
+  await page.evaluate(()=>{
+   const hub=document.createElement('div');hub.id='biglwaSkeletonHub';hub.innerHTML='<details class="skeleton-analytics-details"><summary>Stats</summary></details>';document.querySelector('#studioApp').append(hub);
+   window.BigLWAAccountStorage={uid:'scoreboard-test'};window.savedScoreboard=[];window.BigLWAUserDirectory={saveCustomizations:async data=>{window.savedScoreboard.push(data);return true}};
+   window.BigLWASiteGuide={openAnalytics:()=>{hub.querySelector('details').open=true;return true}};
+  });
+  await page.addScriptTag({content:fs.readFileSync('profile-scoreboard-compact-20261118.js','utf8')});
+  await page.locator('#skeletonScoreboardView').waitFor({state:'attached'});
+  const board=page.locator('.biglwa-profile-scoreboard');
+  const aligned=await board.evaluate(el=>{const h=el.querySelector('.biglwa-scoreboard-header'),star=getComputedStyle(h,'::before'),lights=h.querySelector('.biglwa-scoreboard-lights');return {starCenter:parseFloat(star.top)+parseFloat(star.height)/2,lightsCenter:lights.offsetTop+lights.offsetHeight/2}});
+  assert(Math.abs(aligned.starCenter-aligned.lightsCenter)<=1,JSON.stringify(aligned));
+  const fullHeight=(await board.boundingBox()).height;
+  await board.locator('[data-scoreboard-action="minimize"]').click();
+  await page.waitForFunction(()=>document.querySelector('#studioApp').dataset.scoreboardView==='compact');
+  assert((await board.boundingBox()).height<fullHeight);
+  await page.waitForFunction(()=>window.savedScoreboard.some(x=>x.appearance?.scoreboardView==='compact'));
+  await board.locator('[data-scoreboard-action="minimize"]').click();
+  await page.waitForFunction(()=>document.querySelector('#studioApp').dataset.scoreboardView==='full');
+  await board.locator('[data-scoreboard-action="settings"]').click();
+  assert(await page.locator('.skeleton-analytics-details').evaluate(x=>x.open));
+  await board.locator('[data-scoreboard-action="close"]').click();
+  await board.waitFor({state:'hidden'});
+  await page.locator('#skeletonScoreboardView').selectOption('full');
+  await board.waitFor({state:'visible'});
+  assert.equal(await board.locator('[data-profile-stat] b').innerText(),'123');
+  assert.deepEqual(await page.evaluate(()=>window.savedScoreboard.map(x=>x.appearance.scoreboardView)),['compact','full','hidden','full']);
+  console.log('PASS scoreboard aligned controls, real button actions, account writes, restore, unchanged counts');
+  const thumbs=['studio-default-images-20261029.css','studio-widget-details-20261110.css','studio-loading-pixel-20261029.css','studio-uploaded-thumbnails-20261110.css','studio-myfeed-filmstrip-20261029.css'].map(p=>fs.readFileSync(p,'utf8')).join('\n');
+  await page.setContent('<style>.contact-sheet{display:grid;grid-template-columns:repeat(3,1fr);width:360px}.card{width:360px}</style><style>'+thumbs+'</style><main id="studioApp"><div class="masonry"><article id="camera" class="card"><div class="contact-sheet photobooth-reference-preview"><img alt="Booth" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"><span class="old-tile"></span><span class="old-tile"></span><aside class="booth-recent-film">'+Array.from({length:4},()=>'<span class="booth-recent-frame"><img alt=""></span>').join('')+'</aside></div></article><article id="feed" class="card"><p>MyFeed</p><div id="biglwaFeedHero" class="biglwa-feed-hero biglwa-feed-world-preview"><div class="biglwa-feed-world-card"><button class="biglwa-feed-hero-preview" style="--accent:#e60023">photo</button></div></div></article></div></main>');
+  const bounds=await page.locator('.contact-sheet').evaluate(el=>{const a=el.getBoundingClientRect(),b=el.querySelector(':scope>img').getBoundingClientRect();return {host:a.width,art:b.width,old:getComputedStyle(el.querySelector('.old-tile')).display,grid:getComputedStyle(el).display}});
+  assert(Math.abs(bounds.host-bounds.art)<1&&bounds.old==='none'&&bounds.grid==='block',JSON.stringify(bounds));
+  const photo=page.locator('.biglwa-feed-world-card>button');
+  assert.match(await photo.evaluate(el=>getComputedStyle(el).boxShadow),/rgb\(230, 0, 35\)/);
+  await photo.evaluate(el=>el.style.setProperty('--accent','#1658be'));
+  assert.match(await photo.evaluate(el=>getComputedStyle(el).boxShadow),/rgb\(22, 88, 190\)/);
+  assert.match(await page.locator('#feed').evaluate(el=>getComputedStyle(el).backgroundImage),/repeating-linear-gradient/);
+  console.log('PASS Booth full-size artwork and hidden legacy tiles, MyFeed pixel curtain and source-colored photo shadow');
+
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

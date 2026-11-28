@@ -250,6 +250,7 @@ async function savePublicLook(custom={}){
       auraColor:safeText(appearance.aura,32),
       scoreboardTextColor:String(appearance.scoreboardTextColor||'').toLowerCase()==='#ffffff'?'#ffffff':'',
       scoreboardPlate:appearance.scoreboardPlate==='clear'?'clear':'maroon',
+      scoreboardView:['compact','hidden'].includes(appearance.scoreboardView)?appearance.scoreboardView:'full',
       layout:account.accountVisibility==='private'?{}:sanitizeLayout(custom.layout),
       highlights:account.accountVisibility==='private'?{version:1,imported:{},custom:[]}:sanitizeHighlightEdits(custom.session?.highlightEdits),
       wallpaper:{
@@ -384,7 +385,8 @@ async function loadPublicProfile(rawUsername){
           widgetShadowAngle:((Math.round(safeNumber(look.widgetShadowAngle,90))%360)+360)%360,
           auraColor:clean(look.auraColor),
           scoreboardTextColor:String(look.scoreboardTextColor||'').toLowerCase()==='#ffffff'?'#ffffff':'',
-          scoreboardPlate:look.scoreboardPlate==='clear'?'clear':'maroon'
+          scoreboardPlate:look.scoreboardPlate==='clear'?'clear':'maroon',
+          scoreboardView:['compact','hidden'].includes(look.scoreboardView)?look.scoreboardView:'full'
         },
         wallpaper:{
           zoom:Math.min(3,Math.max(.5,safeNumber(look.wallpaper?.zoom,1))),

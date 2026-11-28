@@ -66,12 +66,12 @@
 
 /* Booth uses the same theme state as the rest of Studio. */
 #studioApp .photobooth-intro,
-#studioApp #camera .photobooth-reference-preview img{
+#studioApp #camera .photobooth-reference-preview > img{
  content:url('/assets/booth-light-20261029.webp');
  object-fit:cover!important;object-position:center!important;transform:none!important;
 }
 body.night-mode #studioApp .photobooth-intro,
-body.night-mode #studioApp #camera .photobooth-reference-preview img{
+body.night-mode #studioApp #camera .photobooth-reference-preview > img{
  content:url('/assets/booth-dark-20261029.webp');
 }
 #studioApp #projects.card{

@@ -39,20 +39,19 @@
   if(!header){
    header=document.createElement('div');
    header.className='biglwa-scoreboard-header';
-   header.setAttribute('aria-hidden','true');
+   header.setAttribute('role','group');header.setAttribute('aria-label','Real rankings controls');
    header.textContent='REAL ★ RANKINGS';
    board.prepend(header);
   }
   if(header.textContent!=='REAL ★ RANKINGS')header.textContent='REAL ★ RANKINGS';
-  // These are decorative, like the original scoreboard dots; do not register
-  // a second set of Studio window actions.
+  // Dedicated window buttons preserve the live stats node and clock.
   if(!header.querySelector('.biglwa-scoreboard-lights')){
    const lights=document.createElement('span');
    lights.className='biglwa-scoreboard-lights';
-   lights.setAttribute('aria-hidden','true');
-   for(const color of ['green','yellow','red']){
-    const light=document.createElement('span');
+   for(const [color,action,label] of [['green','settings','Open Skeleton Key stats'],['yellow','minimize','Minimize scoreboard'],['red','close','Remove scoreboard']]){
+    const light=document.createElement('button');light.type='button';
     light.className='window-light '+color;
+    light.setAttribute('data-scoreboard-action',action);light.setAttribute('aria-label',label);light.title=label;
     lights.append(light);
    }
    header.append(lights);

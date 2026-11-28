@@ -329,6 +329,7 @@ function applyLook(look){
   if(scoreApp){
     const ink=String(mirror.scoreboardTextColor||'').toLowerCase()==='#ffffff'?'#ffffff':'';
     scoreApp.dataset.scoreboardInkMode=ink==='#ffffff'?'white':'aura';
+    scoreApp.dataset.scoreboardView=['compact','hidden'].includes(mirror.scoreboardView)?mirror.scoreboardView:'full';
     scoreApp.style.removeProperty('--biglwa-score-ink');
     const board=scoreApp.querySelector('.biglwa-profile-scoreboard');
     if(board)board.dataset.scoreboardPlate=mirror.scoreboardPlate==='clear'?'clear':'maroon';
