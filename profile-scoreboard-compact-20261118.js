@@ -7,14 +7,28 @@
  const uid=()=>String(window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid||'').trim();
  const preview=()=>!!window.__biglwaPublicStorageView||!!document.documentElement?.classList?.contains('biglwa-preview-mode');
  const hex=x=>String(x||'').toLowerCase()==='#ffffff'?'#ffffff':'';
+ const CLOCK_MODES=['clock','timer','stopwatch'];
+ const DEFAULT_CLOCK_PRESETS=[{id:'focus-25',label:'Focus',durationMs:1500000},{id:'break-5',label:'Break',durationMs:300000}];
  let appliedUid='',ink='',plate='maroon',acceptedInk='',acceptedPlate='maroon',writes=Promise.resolve(),scheduled=false;
- let clockPrefs={format:'12h',zone:''}, clockSaving=false;
+ let clockPrefs={format:'12h',zone:'',mode:'clock',selectedPresetId:'focus-25',presets:DEFAULT_CLOCK_PRESETS.map(p=>({...p}))};
+ let clockSaving=false,clockRun={running:false,startedAt:0,accumulatedMs:0,laps:[]};
  function validZone(value){
   if(typeof value!=='string'||value.length>100)return '';
   try{new Intl.DateTimeFormat('en-US',{timeZone:value});return value}catch{return ''}
  }
  function normalizeClock(value){
-  return {format:value?.format==='24h'?'24h':'12h',zone:validZone(value?.zone)};
+  const presets=[],seen=new Set(),source=Array.isArray(value?.presets)?value.presets:DEFAULT_CLOCK_PRESETS;
+  for(const item of source.slice(0,12)){
+   const id=String(item?.id||'').trim().slice(0,40);
+   const label=String(item?.label||'').trim().slice(0,40);
+   const durationMs=Math.round(Number(item?.durationMs));
+   if(!/^[a-z0-9_-]+$/i.test(id)||seen.has(id)||!label||!Number.isFinite(durationMs)||durationMs<1000||durationMs>86400000)continue;
+   seen.add(id);presets.push({id,label,durationMs});
+  }
+  const mode=CLOCK_MODES.includes(value?.mode)?value.mode:'clock';
+  const selectedPresetId=String(value?.selectedPresetId||'').trim().slice(0,40);
+  return {format:value?.format==='24h'?'24h':'12h',zone:validZone(value?.zone),mode,
+   selectedPresetId:presets.some(p=>p.id===selectedPresetId)?selectedPresetId:(presets[0]?.id||''),presets};
  }
  function clockParts(date,prefs){
   const options={hour:'2-digit',minute:'2-digit',hourCycle:prefs.format==='24h'?'h23':'h12',...(prefs.zone?{timeZone:prefs.zone}:{})};
@@ -23,6 +37,18 @@
   return {time:part('hour')+':'+part('minute'),period:part('dayPeriod'),zone:new Intl.DateTimeFormat('en-US',{...(prefs.zone?{timeZone:prefs.zone}:{}),timeZoneName:'short'}).formatToParts(date).find(p=>p.type==='timeZoneName')?.value||''};
  }
  function setText(node,value){if(node&&node.textContent!==value)node.textContent=value}
+ function resetClockRun(){clockRun={running:false,startedAt:0,accumulatedMs:0,laps:[]}}
+ function clockElapsed(now=Date.now()){return clockRun.accumulatedMs+(clockRun.running?Math.max(0,now-clockRun.startedAt):0)}
+ function clockPreset(id){return clockPrefs.presets.find(p=>p.id===id)||clockPrefs.presets[0]||null}
+ function timerPreset(){return clockPreset(clockPrefs.selectedPresetId)}
+ function timerDurationMs(){return Number(timerPreset()?.durationMs)||1500000}
+ function timerRemaining(now=Date.now()){return Math.max(0,timerDurationMs()-clockElapsed(now))}
+ function tickText(ms){
+  const total=Math.max(0,Math.floor((Number(ms)||0)/1000)),hours=Math.floor(total/3600),minutes=Math.floor(total%3600/60),seconds=total%60;
+  const pad=n=>String(n).padStart(2,'0');
+  return hours?pad(hours)+':'+pad(minutes)+':'+pad(seconds):pad(minutes)+':'+pad(seconds);
+ }
+ function countdownText(ms){return tickText(Math.ceil((Number(ms)||0)/1000)*1000)}
  function renderClock(){
   const board=$('#studioApp .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard');
   if(!board)return;
@@ -32,15 +58,75 @@
    box.innerHTML='<span class="biglwa-score-clock-label">TIME</span><span class="biglwa-score-clock-face"><b>--:--</b><small></small></span><span class="biglwa-score-clock-zone"></span>';
    board.append(box);
   }
-  const guest=preview(),prefs=guest?{format:'12h',zone:''}:clockPrefs;
+  const guest=preview(),prefs=guest?{format:'12h',zone:'',mode:'clock',selectedPresetId:'',presets:[]}:clockPrefs;
   box.disabled=guest;
-  const value=clockParts(new Date(),prefs);
-  setText($('b',box),value.time);
-  setText($('small',box),value.period);
-  setText($('.biglwa-score-clock-zone',box),value.zone);
-  box.title=guest?'Viewer local time':'Change clock format or time zone';
-  const label='Time '+value.time+' '+value.period+' '+value.zone+(guest?'':'. Change clock settings');
+  if(box.dataset.clockMode!==prefs.mode)box.dataset.clockMode=prefs.mode;
+  let label='';
+  if(prefs.mode==='timer'){
+   let left=timerRemaining();
+   if(left<=0&&clockRun.running){clockRun.running=false;clockRun.startedAt=0;clockRun.accumulatedMs=timerDurationMs()}
+   const state=left<=0?'DONE':clockRun.running?'COUNTING':'PAUSED';
+   setText($('.biglwa-score-clock-label',box),'TIMER');
+   setText($('b',box),countdownText(left));
+   setText($('small',box),state);
+   setText($('.biglwa-score-clock-zone',box),timerPreset()?.label||'Custom timer');
+   box.title='Timer '+(timerPreset()?.label||'custom')+' · '+countdownText(left)+' · '+state;
+   label=box.title+(guest?'':'. Open timer settings');
+  }else if(prefs.mode==='stopwatch'){
+   const elapsed=clockElapsed();
+   setText($('.biglwa-score-clock-label',box),'STOPWATCH');
+   setText($('b',box),tickText(elapsed));
+   setText($('small',box),clockRun.running?'RUN':'PAUSE');
+   setText($('.biglwa-score-clock-zone',box),clockRun.laps.length?'LAP '+clockRun.laps.length:'NO LAPS');
+   box.title='Stopwatch '+tickText(elapsed)+' · '+(clockRun.running?'running':'paused');
+   label=box.title+(guest?'':'. Open stopwatch settings');
+  }else{
+   const value=clockParts(new Date(),prefs);
+   setText($('.biglwa-score-clock-label',box),'TIME');
+   setText($('b',box),value.time);
+   setText($('small',box),value.period);
+   setText($('.biglwa-score-clock-zone',box),value.zone);
+   box.title=guest?'Viewer local time':'Change clock format or time zone';
+   label='Time '+value.time+' '+value.period+' '+value.zone+(guest?'':'. Change clock settings');
+  }
   if(box.getAttribute('aria-label')!==label)box.setAttribute('aria-label',label);
+ }
+ async function persistClock(next,status,button){
+  if(clockSaving||preview())return false;
+  const owner=uid();
+  if(!owner||!window.BigLWAUserDirectory?.saveCustomizations){setText(status,'Sign in to save clock settings.');return false}
+  clockSaving=true;if(button)button.disabled=true;setText(status,'Saving…');
+  try{
+   const ok=await window.BigLWAUserDirectory.saveCustomizations({appearance:{scoreboardClock:next}});
+   if(!ok||uid()!==owner||preview())throw Error('Clock settings not saved');
+   clockPrefs=next;renderClock();return true;
+  }catch{setText(status,'Could not save clock settings. Please retry.');return false}
+  finally{clockSaving=false;if(button)button.disabled=false}
+ }
+ function populateClockPresets(dialog){
+  const select=$('[name="preset"]',dialog);
+  while(select.firstChild)select.removeChild(select.firstChild);
+  if(!clockPrefs.presets.length){
+   const option=document.createElement('option');option.value='';option.textContent='No saved presets';select.append(option);
+  }
+  for(const preset of clockPrefs.presets){
+   const option=document.createElement('option');option.value=preset.id;option.textContent=preset.label+' · '+tickText(preset.durationMs);select.append(option);
+  }
+  select.value=clockPrefs.selectedPresetId||'';
+  syncPresetFields(dialog);
+ }
+ function syncPresetFields(dialog){
+  const preset=clockPreset($('[name="preset"]',dialog)?.value||clockPrefs.selectedPresetId),label=$('[name="presetLabel"]',dialog),minutes=$('[name="presetMinutes"]',dialog);
+  if(label)label.value=preset?.label||'';
+  if(minutes)minutes.value=String(Math.max(1,Math.round((preset?.durationMs||1500000)/60000)));
+  $('[data-clock-laps]',dialog)?.setAttribute('hidden','');
+ }
+ function syncModeControls(dialog){
+  const mode=$('[name="mode"]',dialog)?.value||'clock';
+  const presetBlock=$('[data-clock-presets]',dialog),lap=$('[data-clock-lap]',dialog),pause=$('[data-clock-pause]',dialog);
+  if(presetBlock)presetBlock.hidden=mode!=='timer';
+  if(lap)lap.hidden=mode!=='stopwatch';
+  if(pause)pause.textContent=clockRun.running?'Pause':'Resume';
  }
  function openClock(){
   if(preview())return;
@@ -48,20 +134,76 @@
   if(!dialog){
    dialog=document.createElement('dialog');dialog.id='biglwaScoreClockDialog';dialog.className='biglwa-score-clock-dialog';
    dialog.setAttribute('aria-labelledby','biglwaScoreClockTitle');
-   dialog.innerHTML='<form><h2 id="biglwaScoreClockTitle">Clock settings</h2><label>Time format<select name="format"><option value="12h">12-hour (AM / PM)</option><option value="24h">24-hour (military)</option></select></label><label>Time zone<select name="zone"></select></label><p role="status"></p><div><button type="button" data-clock-cancel>Cancel</button><button type="submit">Save</button></div></form>';
+   dialog.innerHTML='<form><h2 id="biglwaScoreClockTitle">Clock, timer &amp; stopwatch</h2>'+
+    '<label>Use as<select name="mode"><option value="clock">Clock · current time</option><option value="timer">Timer · saved presets</option><option value="stopwatch">Stopwatch · laps</option></select></label>'+
+    '<label>Time format<select name="format"><option value="12h">12-hour (AM / PM)</option><option value="24h">24-hour (military)</option></select></label>'+
+    '<label>Time zone<select name="zone"></select></label>'+
+    '<fieldset data-clock-presets><legend>Timer presets</legend>'+
+     '<label>Preset<select name="preset"></select></label>'+
+     '<label>Name<input name="presetLabel" maxlength="40" autocomplete="off"></label>'+
+     '<label>Minutes<input name="presetMinutes" type="number" min="1" max="1440" step="1"></label>'+
+     '<div><button type="button" data-clock-save-preset>Save preset</button><button type="button" data-clock-delete-preset>Delete preset</button></div>'+
+    '</fieldset>'+
+    '<div><button type="button" data-clock-start>Start</button><button type="button" data-clock-pause>Pause</button><button type="button" data-clock-reset>Reset</button><button type="button" data-clock-lap hidden>Lap</button></div>'+
+    '<p role="status"></p><div data-clock-laps hidden></div>'+
+    '<div><button type="button" data-clock-cancel>Cancel</button><button type="submit">Save</button></div></form>';
    document.body.append(dialog);
-   $('[data-clock-cancel]',dialog).addEventListener('click',()=>dialog.close());
+   dialog.addEventListener('click',async event=>{
+    const button=event.target?.closest?.('button'),status=$('[role="status"]',dialog);
+    if(!button)return;
+    if(button.hasAttribute('data-clock-cancel')){dialog.close();return}
+    if(button.hasAttribute('data-clock-start')||button.hasAttribute('data-clock-pause')){
+     const mode=$('[name="mode"]',dialog).value,now=Date.now();
+     if(mode==='timer'&&timerRemaining()<=0)resetClockRun();
+     if(clockRun.running){clockRun.accumulatedMs=clockElapsed(now);clockRun.running=false;setText(status,'Paused.')}
+     else{clockRun.startedAt=now;clockRun.running=true;setText(status,mode==='stopwatch'?'Stopwatch running.':'Timer running.')}
+     syncModeControls(dialog);renderClock();return;
+    }
+    if(button.hasAttribute('data-clock-reset')){resetClockRun();renderClock();setText(status,'Reset.');return}
+    if(button.hasAttribute('data-clock-lap')){
+     if(!clockRun.running){setText(status,'Start the stopwatch first.');return}
+     clockRun.laps.unshift(clockElapsed());
+     const list=$('[data-clock-laps]',dialog);list.hidden=false;
+     setText(list,clockRun.laps.slice(0,6).map((ms,i)=>'Lap '+(clockRun.laps.length-i)+' · '+tickText(ms)).join(' / '));
+     renderClock();return;
+    }
+    if(button.hasAttribute('data-clock-save-preset')||button.hasAttribute('data-clock-delete-preset')){
+     const deleting=button.hasAttribute('data-clock-delete-preset');
+     const label=String($('[name="presetLabel"]',dialog).value||'').trim().slice(0,40);
+     const minutes=Math.round(Number($('[name="presetMinutes"]',dialog).value));
+     if(!deleting&&(!label||!Number.isFinite(minutes)||minutes<1||minutes>1440)){setText(status,'Give the preset a name and 1–1440 minutes.');return}
+     const presets=deleting
+      ? clockPrefs.presets.filter(p=>p.id!==$('[name="preset"]',dialog).value)
+      : clockPrefs.presets.filter(p=>p.label.toLowerCase()!==label.toLowerCase()).concat({id:(label.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'timer')+'-'+Date.now().toString(36),label,durationMs:minutes*60000}).slice(-12);
+     const next=normalizeClock({...clockPrefs,presets,selectedPresetId:deleting?'':presets[presets.length-1]?.id||''});
+     if(await persistClock(next,status,button)){populateClockPresets(dialog);syncModeControls(dialog)}
+     return;
+    }
+   });
+   dialog.addEventListener('change',event=>{
+    const target=event.target,status=$('[role="status"]',dialog);
+    if(target.name==='mode'){
+     resetClockRun();clockPrefs.mode=target.value;renderClock();syncModeControls(dialog);setText(status,'Mode changed. Save to keep it.');return;
+    }
+    if(target.name==='preset'){
+     clockPrefs.selectedPresetId=target.value;resetClockRun();syncPresetFields(dialog);syncModeControls(dialog);renderClock();return;
+    }
+    if(target.name==='presetMinutes'){
+     const preset=clockPreset($('[name="preset"]',dialog).value),minutes=Math.round(Number(target.value));
+     if(preset&&Number.isFinite(minutes)&&minutes>=1&&minutes<=1440){preset.durationMs=minutes*60000;resetClockRun();renderClock();populateClockPresets(dialog);syncModeControls(dialog)}
+     return;
+    }
+    if(target.name==='format'||target.name==='zone'){
+     clockPrefs=normalizeClock({...clockPrefs,format:$('[name="format"]',dialog).value,zone:$('[name="zone"]',dialog).value});renderClock();
+    }
+   });
    $('form',dialog).addEventListener('submit',async event=>{
     event.preventDefault();if(clockSaving||preview())return;
-    const next=normalizeClock({format:$('[name="format"]',dialog).value,zone:$('[name="zone"]',dialog).value}),owner=uid(),status=$('[role="status"]',dialog);
-    if(!owner||!window.BigLWAUserDirectory?.saveCustomizations){setText(status,'Sign in to save clock settings.');return}
-    clockSaving=true;const save=$('[type="submit"]',dialog);save.disabled=true;setText(status,'Saving…');
-    try{
-     const ok=await window.BigLWAUserDirectory.saveCustomizations({appearance:{scoreboardClock:next}});
-     if(!ok||uid()!==owner||preview())throw Error('Clock settings not saved');
-     clockPrefs=next;renderClock();dialog.close();
-    }catch{setText(status,'Could not save clock settings. Please retry.')}
-    finally{clockSaving=false;save.disabled=false}
+    const next=normalizeClock({format:$('[name="format"]',dialog).value,zone:$('[name="zone"]',dialog).value,
+     mode:$('[name="mode"]',dialog).value,selectedPresetId:$('[name="preset"]',dialog).value,presets:clockPrefs.presets}),
+     status=$('[role="status"]',dialog),save=$('[type="submit"]',dialog);
+    resetClockRun();
+    if(await persistClock(next,status,save))dialog.close();
    });
   }
   const select=$('[name="zone"]',dialog);
@@ -70,7 +212,8 @@
   for(const value of ['',...new Set(['UTC',...zones,...(clockPrefs.zone?[clockPrefs.zone]:[])])]){
    const option=document.createElement('option');option.value=value;option.textContent=value?value.replace(/_/g,' '):'Automatic (device time zone)';select.append(option);
   }
-  select.value=clockPrefs.zone;$('[name="format"]',dialog).value=clockPrefs.format;setText($('[role="status"]',dialog),'');
+  select.value=clockPrefs.zone;$('[name="format"]',dialog).value=clockPrefs.format;$('[name="mode"]',dialog).value=clockPrefs.mode;
+  populateClockPresets(dialog);syncModeControls(dialog);setText($('[role="status"]',dialog),'');
   if(!dialog.open)dialog.showModal();
  }
 
@@ -96,7 +239,7 @@
   ink=hex(s.scoreboardTextColor);
   plate=s.scoreboardPlate==='clear'?'clear':'maroon';
   acceptedInk=ink;acceptedPlate=plate;
-  clockPrefs=normalizeClock(s.scoreboardClock);
+  clockPrefs=normalizeClock(s.scoreboardClock);resetClockRun();
   repaint();renderClock();
  }
  function ensurePrefs(){
@@ -119,7 +262,7 @@
   if(hero&&board)hero.classList.add('biglwa-scoreboard-ready');
   if(uid()!==appliedUid){
    ink='';plate='maroon';acceptedInk='';acceptedPlate='maroon';appliedUid=uid();
-   clockPrefs=normalizeClock();const dialog=$('#biglwaScoreClockDialog');if(dialog?.open)dialog.close();
+   clockPrefs=normalizeClock();resetClockRun();const dialog=$('#biglwaScoreClockDialog');if(dialog?.open)dialog.close();
    if(uid()&&window.__biglwaRemoteCustomization?.uid===uid())hydrate(window.__biglwaRemoteCustomization);
   }
   ensurePrefs();

@@ -29,7 +29,7 @@ assert(index.includes('account-boot.js?v=20261029-film-shuffle-3'),'Fresh accoun
 assert(read('account-boot.js').includes('feed-view.js?v=20261029-owned-photo-shuffle-3'),'Feed module cache version changes');
 assert(css.includes('background:#171514!important')&&css.includes('padding:0!important'),'White outer card is removed');
 assert(css.includes("/* Orbit's rainbow signature") && css.includes('.biglwa-feed-hero-head span::after'),
-  'Orbit-inspired rainbow is confined to the existing counter, not the member photos');
+  'Orbit-inspired rainbow stays on the existing counter and MyFeed card surface, not member photos');
 assert(css.includes('#e45a65') && css.includes('#69b984') && css.includes('#9d83c9'),
   'Rainbow accents include red, green and violet');
 assert(css.includes('radial-gradient(circle at 13% 32%') && css.includes('repeating-linear-gradient(0deg,transparent 0 22px'),
@@ -141,3 +141,12 @@ assert(trophyCss.includes('.trophy-case-version>.module-card'),'Trophies version
 assert(!read('studio-experience.js').includes('function ensureStreamDockButton'), 'Wide black dock bar is no longer inserted');
 
 assert(feed.includes('/assets/loading-globe-pixel-20261029.png'));assert(feed.includes('is-photo-loading'));assert(css.includes('biglwa-feed-pixel-load'));assert(css.includes('conic-gradient(from 20deg'));assert(feed.includes('document.hidden||anchor.hidden'));assert(feed.includes('sessionStorage.getItem'));assert(index.includes('&worldpreview=20261127-1'));
+
+const rainbowSelector='html body #studioApp#studioApp .masonry #feed.card:not(#orbit):not(#stream):not(#camera)';
+assert(css.includes(rainbowSelector),'MyFeed card rainbow is isolated to the Studio feed widget');
+const rainbow=css.slice(css.indexOf(rainbowSelector),css.indexOf(rainbowSelector)+700);
+assert(rainbow.includes('conic-gradient(from 215deg,#ef6161')&&rainbow.includes('!important'),'MyFeed card background overrides finish colors');
+assert(!rainbow.includes('biglwa-feed-hero-preview')&&!rainbow.includes('biglwa-feed-world-card'),'Member photo frames keep their own backgrounds');
+for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
+ assert(read(path).includes('studio-myfeed-filmstrip-20261029.css?')&&read(path).includes('rainbow=20261128-1'),path+' serves the rainbow MyFeed card');
+}

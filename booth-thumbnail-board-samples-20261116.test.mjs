@@ -167,3 +167,16 @@ test('Both live Studio loaders cache-bust the revised artwork and Booth rotation
    'Boards sample pool loads before Booth');
  }
 });
+
+test('Booth photo windows align with the cropped reference frame',()=>{
+ for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
+  assert.match(read(path),/studio-uploaded-thumbnails-20261110\.css\?[^"']*boothalign=20261128-1/,path+' serves aligned Booth geometry');
+ }
+ assert.match(css,/--booth-window-left:7\.33%/);
+ assert.match(css,/--booth-window-top:10\.52%/);
+ assert.match(css,/--booth-window-width:16\.42%/);
+ assert.match(css,/--booth-window-height:79\.85%/);
+ assert.match(css,/--booth-window-row:21\.175%/);
+ assert.match(css,/object-position:center var\(--booth-photo-focus\)!important/);
+ assert.match(css,/transform-origin:center var\(--booth-photo-focus\)!important/);
+});
