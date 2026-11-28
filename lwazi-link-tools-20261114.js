@@ -307,7 +307,8 @@
     setControls();if(['video','audio','image'].includes(kind))previewMedia();return;
    }
    try{
-    const response=await fetch(url.href,{method:'HEAD',credentials:sameOrigin?'same-origin':'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)});
+    const probeController=new AbortController(),probeTimer=setTimeout(()=>probeController.abort(),8000);
+    let response;try{response=await fetch(url.href,{method:'HEAD',credentials:sameOrigin?'same-origin':'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:probeController.signal});}finally{clearTimeout(probeTimer)}
     if(!response.ok)throw Error('Source returned '+response.status);
     const mime=response.headers.get('Content-Type')||'';
     if(activeTransfer||!card.isConnected)return;
