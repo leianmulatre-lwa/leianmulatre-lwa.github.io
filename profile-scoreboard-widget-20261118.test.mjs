@@ -169,3 +169,29 @@ test('scoreboard uses an independent right tile with responsive stacking',()=>{
   assert.match(html,/studio-profile-banner-balance-20261120\.css\?v=20261120-globe-banner-shortcuts-1&ranklayout=20261121-1/,path);
  }
 });
+
+test('scoreboard clock is also a presetted timer and stopwatch',()=>{
+ const script=read('profile-scoreboard-compact-20261118.js');
+ const balance=read('studio-profile-banner-balance-20261120.css');
+ assert.match(script,/CLOCK_MODES=\['clock','timer','stopwatch'\]/);
+ assert.match(script,/DEFAULT_CLOCK_PRESETS=\[\{id:'focus-25'[\s\S]{0,80}durationMs:1500000/);
+ assert.match(script,/name="mode"/);
+ assert.match(script,/data-clock-save-preset/);
+ assert.match(script,/data-clock-delete-preset/);
+ assert.match(script,/data-clock-start/);
+ assert.match(script,/data-clock-pause/);
+ assert.match(script,/data-clock-reset/);
+ assert.match(script,/data-clock-lap/);
+ assert.match(script,/box\.dataset\.clockMode=prefs\.mode/);
+ assert.match(script,/countdownText\(left\)/);
+ assert.match(script,/clockRun\.laps\.unshift\(clockElapsed\(\)\)/);
+ assert.match(script,/saveCustomizations\(\{appearance:\{scoreboardClock:next\}\}\)/);
+ assert.match(balance,/\[data-clock-mode="timer"\] \.biglwa-score-clock-face>b/);
+ assert.match(balance,/\[data-clock-mode="stopwatch"\] \.biglwa-score-clock-face>b/);
+ for(const path of shells){
+  const html=read(path);
+  for(const asset of ['profile-scoreboard-compact-20261118.css','profile-scoreboard-compact-20261118.js','studio-profile-banner-balance-20261120.css']){
+   assert.match(html,new RegExp(asset.replace(/\./g,'\\.')+'\\?[^"\']*clockmodes=20261128-1'),path+' '+asset);
+  }
+ }
+});
