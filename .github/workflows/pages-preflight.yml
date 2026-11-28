@@ -28,6 +28,9 @@ on:
       - 'profile-stats-row-20261116.js'
       - 'profile-stats-row-20261116.css'
       - 'profile-scoreboard-widget-20261118.test.mjs'
+      - 'profile-scoreboard-compact-20261118.js'
+      - 'profile-scoreboard-compact-20261118.css'
+      - 'studio-profile-banner-balance-20261120.css'
       - 'community-profile-roles-20261114.js'
       - 'community-profile-roles-20261114.css'
       - 'community-profile-policy-regression-20261114.test.mjs'
@@ -102,9 +105,15 @@ on:
       - 'visual-life-jobs.js'
       - 'module-version-header-20261026.js'
       - 'studio-uploaded-thumbnails-20261110.css'
+      - 'studio-myfeed-filmstrip-20261029.css'
+      - 'studio-appearance.js'
       - 'boards temp thumbnail/**'
       - 'studio-booth-preview.js'
       - 'booth-thumbnail-board-samples-20261116.test.mjs'
+      - 'widget-finishes-20261127.test.mjs'
+      - 'widget-aura-glare-20261127.test.mjs'
+      - 'widget-shadow-direction-20261127.test.mjs'
+      - 'live-studio-shell.html'
       - 'project-canvas.js'
       - 'orbit-badge-layout-test.mjs'
       - 'orbit-space-20261114.js'
@@ -233,7 +242,12 @@ jobs:
           node --test trophy-skeleton-red-ink-20261118.test.mjs
           node --test calendar-culture-news-profile-20261116.test.mjs
           node --check profile-stats-row-20261116.js
+          node --check profile-scoreboard-compact-20261118.js
           node --test profile-scoreboard-widget-20261118.test.mjs
+          node --test studio-profile-banner-balance-20261120.test.mjs
+          node --check studio-appearance.js
+          node --test widget-finishes-20261127.test.mjs widget-aura-glare-20261127.test.mjs widget-shadow-direction-20261127.test.mjs
+          node studio-myfeed-archive-filmstrip-test.mjs
           node --test calendar-external-overview-20261118.test.mjs
           node active-route-build-regression-test.mjs
           node orbit-inline-links-regression-test.mjs

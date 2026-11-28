@@ -241,6 +241,8 @@ jobs:
           python3 -m py_compile .github/scripts/package-recovered-native.py
           node --test profile-scoreboard-widget-20261118.test.mjs
           node --test studio-profile-banner-balance-20261120.test.mjs
+          node --check studio-appearance.js
+          node --test widget-finishes-20261127.test.mjs widget-aura-glare-20261127.test.mjs widget-shadow-direction-20261127.test.mjs
           node --test map-first-paint-stable-20261118.test.mjs
           node --test calendar-external-overview-20261118.test.mjs
           node --test werk-source-read-compact-20261118.test.mjs
@@ -370,6 +372,10 @@ jobs:
             grep -Fq 'boombox=20261124-3' "dist/public/$entry"
             grep -Fq 'thickframe=20261124-1' "dist/public/$entry"
             grep -Fq 'mapstitch=20261124-1' "dist/public/$entry"
+            grep -Fq 'clockmodes=20261128-1' "dist/public/$entry"
+            grep -Fq 'boothalign=20261128-1' "dist/public/$entry"
+            grep -Fq 'widgetassign=20261128-1' "dist/public/$entry"
+            grep -Fq 'rainbow=20261128-1' "dist/public/$entry"
           done
           test ! -e dist/public/third_party
           test ! -e dist/public/.github
