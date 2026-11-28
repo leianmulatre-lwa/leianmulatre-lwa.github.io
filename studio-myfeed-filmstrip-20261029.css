@@ -310,10 +310,8 @@
  display:grid;grid-template-columns:minmax(0,.83fr) minmax(28px,.28fr) minmax(0,1.25fr);align-items:center;gap:clamp(5px,1.3vw,14px);width:100%;min-height:clamp(100px,12vw,176px);padding:6px;box-sizing:border-box;
 }
 #studioApp #feed #biglwaFeedHero .biglwa-feed-world-mark{position:relative;isolation:isolate;display:grid;place-items:center;min-width:0}
-#studioApp #feed #biglwaFeedHero .biglwa-feed-world-mark::before{
- content:"";position:absolute;z-index:-1;inset:14% 7% 0;transform:translateY(6px);background:conic-gradient(from 20deg,#ef6161,#f0c753,#75ce9b,#6daada,#b084d9,#ef6161);filter:blur(14px);opacity:.28;border-radius:50%;pointer-events:none;
-}
-#studioApp #feed #biglwaFeedHero .biglwa-feed-world-mark img{width:min(100%,118px)!important;height:auto!important;aspect-ratio:1;object-fit:contain!important;image-rendering:pixelated;filter:drop-shadow(1px 2px 0 #0003);display:block!important}
+#studioApp #feed #biglwaFeedHero .biglwa-feed-world-mark::before{content:none!important;display:none!important}
+#studioApp #feed #biglwaFeedHero .biglwa-feed-world-mark img{width:min(82%,94px)!important;height:auto!important;aspect-ratio:1;object-fit:contain!important;image-rendering:pixelated;filter:none!important;display:block!important}
 #studioApp #feed #biglwaFeedHero :is(.biglwa-feed-world-lights,.biglwa-feed-photo-loading){display:flex;align-items:center;justify-content:center;gap:clamp(3px,.5vw,8px);pointer-events:none}
 #studioApp #feed #biglwaFeedHero :is(.biglwa-feed-world-lights,.biglwa-feed-photo-loading)>i{width:clamp(6px,.7vw,11px);aspect-ratio:1;flex:none;background:#f3c948;box-shadow:0 0 0 1px #15050966;display:block;border-radius:1px}
 #studioApp #feed #biglwaFeedHero :is(.biglwa-feed-world-lights,.biglwa-feed-photo-loading)>i:nth-child(2){background:#ec6675}
@@ -335,7 +333,7 @@
 @media(prefers-reduced-motion:reduce){#studioApp #feed #biglwaFeedHero.biglwa-feed-world-preview *{animation:none!important;transition:none!important}}
 
 #studioApp #feed #biglwaFeedHero .biglwa-feed-world-card{justify-items:center}
-#studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-card>:is(.biglwa-feed-hero-preview,.biglwa-feed-hero-empty){width:min(100%,141px)!important;height:auto!important;aspect-ratio:4/5!important;max-height:none!important}
+#studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-card>:is(.biglwa-feed-hero-preview,.biglwa-feed-hero-empty){width:min(84%,114px)!important;height:auto!important;aspect-ratio:4/5!important;max-height:none!important}
 #studioApp #feed #biglwaFeedHero .biglwa-feed-world-stage{grid-template-columns:minmax(0,1fr) minmax(28px,.35fr) minmax(0,1.15fr);gap:clamp(5px,1.3vw,14px)}
 
 
@@ -343,11 +341,18 @@
    Only the rotating photograph receives its originating app's color shadow. */
 html body #studioApp#studioApp .masonry #feed.card:not(#orbit):not(#stream):not(#camera){
  background-color:#45080e!important;
- background-image:var(--lwa-pixel-red-curtain,linear-gradient(90deg,#41080e,#4d0b11,#41070d,#4a0a10,#42080e))!important;
- background-size:6px 6px,6px 6px,540px 100%!important;color:#fff3ec!important;
+ background-image:repeating-linear-gradient(0deg,#0000000a 0 2px,#d42c3310 2px 4px),repeating-linear-gradient(90deg,#0000000d 0 3px,transparent 3px 6px),linear-gradient(90deg,#240307 0%,#5d0a12 7%,#8f1822 12%,#49070f 18%,#230306 24%,#640c15 31%,#a01a24 36%,#42060c 43%,#210306 49%,#6f0d17 57%,#8e1720 62%,#39050b 70%,#200306 76%,#71101a 83%,#951721 89%,#36050b 97%,#220306 100%)!important;
+ background-size:4px 4px,6px 6px,100% 100%!important;color:#fff3ec!important;
 }
 html body #studioApp#studioApp .masonry #feed.card :is(.card-kicker,.card-head,.card-description,.card-copy,p){color:#fff3ec!important}
 html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-card>.biglwa-feed-hero-preview{
- border-color:color-mix(in srgb,var(--accent,#c1355a) 65%,transparent)!important;
- box-shadow:5px 5px 0 var(--accent,#c1355a),0 5px 12px #0006!important;
+ border:1px solid #dfd4ca!important;border-radius:12px!important;
+ box-shadow:2px 2px 0 var(--accent,#c1355a)!important;
 }
+
+/* Same rounded photo shape as the MyFeed page, scaled down to leave room for attribution. */
+#studioApp #feed #biglwaFeedHero .biglwa-feed-world-stage{min-height:0!important;gap:clamp(4px,1vw,10px);padding:5px 7px 2px!important;grid-template-columns:minmax(0,1fr) minmax(20px,.3fr) minmax(0,1.12fr)}
+#studioApp #feed #biglwaFeedHero .biglwa-feed-world-card{gap:7px;align-self:center}
+#studioApp #feed #biglwaFeedHero .biglwa-feed-world-source{display:block;text-align:center;color:#fff3ec!important;font:600 10px/1.3 system-ui,sans-serif;max-width:100%;overflow-wrap:anywhere;text-shadow:none!important}
+#studioApp #feed #biglwaFeedHero .biglwa-feed-world-mark,#studioApp #feed #biglwaFeedHero .biglwa-feed-world-mark img{box-shadow:none!important;filter:none!important;background:none!important}
+#studioApp #feed #biglwaFeedHero .biglwa-feed-world-mark::after{content:none!important;display:none!important}

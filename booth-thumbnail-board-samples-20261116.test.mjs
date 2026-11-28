@@ -180,3 +180,5 @@ test('Booth photo windows align with the cropped reference frame',()=>{
  assert.match(css,/object-position:center var\(--booth-photo-focus\)!important/);
  assert.match(css,/transform-origin:center var\(--booth-photo-focus\)!important/);
 });
+
+test('Booth matte is trimmed on all four rounded corners without moving apertures',()=>{assert.match(css,/clip-path:inset\(6\.1% 3% 5\.3% 3% round 3\.2% \/ 4\.25%\)/);assert.match(css,/--booth-window-left:7\.33%/);});

@@ -448,6 +448,7 @@ const STYLE = `
   color:#fff9ee;background:rgba(39,29,29,.83);font:800 24px/1 system-ui;
   letter-spacing:0;backdrop-filter:blur(8px)}
 #feedPageList .biglwa-card-options>summary::-webkit-details-marker{display:none}
+.biglwa-feed-boards-icon{display:block;flex:none;pointer-events:none;color:inherit}
 #feedPageList .biglwa-card-options>summary:hover,#feedPageList .biglwa-card-options>summary:focus-visible{
   background:#a2394b;outline:2px solid #f5daba;outline-offset:1px}
 #feedPageList .biglwa-card-options .biglwa-send-tray{
@@ -800,7 +801,7 @@ function renderHero(force,rotate=false) {
   }
   const viewedUid=isPublicProfile?String(window.__biglwaViewedProfile?.uid||''):verifiedUid;
   const signature=viewedUid+'|'+(isPublicProfile?'public':'owner')+'|'+
-    String(requiresSync)+'|'+storedPosts.map(p=>p.id+':'+p.state+':'+heroPhotoUrl(p)+':'+(p.caption||'')).join('|');
+    String(requiresSync)+'|'+storedPosts.map(p=>p.id+':'+p.state+':'+heroPhotoUrl(p)+':'+(p.caption||'')+':'+p.source+':'+p.sourceUrl).join('|');
   const sameContent=anchor===heroOn&&signature===heroSignature;
   if(sameContent&&(!rotate||storedPosts.length<2)){if(!heroRotationTimer)armHeroRotation(anchor,storedPosts.length);return;}
   heroOn=anchor;
@@ -814,7 +815,8 @@ function renderHero(force,rotate=false) {
   heroSelectedKeys=slots.map(heroPostKey);
   if(slots[0]){heroLastPhotoId=String(slots[0].id||'');try{sessionStorage.setItem('biglwaMyFeedLastPhoto:'+verifiedUid,heroLastPhotoId)}catch{}}
   const cards = slots.map((post) => {
-    const src = accentOf(post.source);
+    const provider=/^https?:\/\/(?:www\.)?pinterest\.[^/]+\/pin\//i.test(String(post.sourceUrl||''))?'pinterest':String(post.source||'biglwa').toLowerCase();
+    const src = accentOf(provider);
     const caption = (post.caption || "").trim();
     const first = heroPhotoUrl(post);
     const thumbnail=String(post.thumbnailUrl||'');
@@ -827,7 +829,7 @@ function renderHero(force,rotate=false) {
     }
     return '<button type="button" class="biglwa-feed-hero-preview is-photo-loading" aria-busy="true" style="--accent:' + src.accent + '" aria-label="Preview ' + esc(caption || "feed picture") + '">' +
       '<img src="' + esc(displayImage) + '" alt="' + esc(caption || "Feed picture") + '" loading="eager" decoding="async">' + '<span class="biglwa-feed-photo-loading" aria-hidden="true"><i></i><i></i><i></i></span>' +
-      "</button>";
+      '</button><small class="biglwa-feed-world-source">Pulled from '+esc(SOURCES[provider]?.label||provider)+'</small>';
   });
 
   anchor.innerHTML='<div class="biglwa-feed-world-stage" aria-label="MyFeed photo preview">'+
@@ -892,7 +894,7 @@ function sendBar(post, managed = false) {
 }
 function sendBarMarkup(managed = false, sourceUrl = '', sharedPlace = false) {
   return '<details class="biglwa-send biglwa-card-options" data-open="0">' +
-    '<summary aria-label="More options for this Collective Feed card" title="More actions">+</summary>' +
+    '<summary aria-label="More options for this Collective Feed card" title="More actions"><svg class="biglwa-feed-boards-icon" viewBox="0 0 20 20" width="19" height="19" aria-hidden="true" focusable="false"><rect x="2" y="2" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 2v16M2 10h16" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary>' +
     '<div class="biglwa-send-tray" role="group" aria-label="Post options">' +
       '<button type="button" data-send-to="boards">Save to Boards</button>' +
       '<button type="button" data-send-to="projects">Add to Projects</button>' +

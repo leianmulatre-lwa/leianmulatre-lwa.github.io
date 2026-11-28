@@ -140,14 +140,14 @@ assert(trophyCss.includes('.trophy-case-version>.module-card'),'Trophies version
 
 assert(!read('studio-experience.js').includes('function ensureStreamDockButton'), 'Wide black dock bar is no longer inserted');
 
-assert(feed.includes('/assets/loading-globe-pixel-20261029.png'));assert(feed.includes('is-photo-loading'));assert(css.includes('biglwa-feed-pixel-load'));assert(css.includes('conic-gradient(from 20deg'));assert(feed.includes('document.hidden||anchor.hidden'));assert(feed.includes('sessionStorage.getItem'));assert(index.includes('&worldpreview=20261127-1'));
+assert(feed.includes('/assets/loading-globe-pixel-20261029.png'));assert(feed.includes('is-photo-loading'));assert(css.includes('biglwa-feed-pixel-load'));assert(css.includes('.biglwa-feed-world-mark::before{content:none!important;display:none!important}'));assert(feed.includes('document.hidden||anchor.hidden'));assert(feed.includes('sessionStorage.getItem'));assert(index.includes('&worldpreview=20261127-1'));
 
 const curtainSelector='html body #studioApp#studioApp .masonry #feed.card:not(#orbit):not(#stream):not(#camera)';
 assert(css.includes(curtainSelector),'Pixel curtain is isolated to the Studio feed widget');
-assert(css.includes('background-image:var(--lwa-pixel-red-curtain'));
+assert(css.includes('linear-gradient(90deg,#240307 0%,#5d0a12 7%'));
 assert(!css.includes('conic-gradient(from 215deg,#ef6161'),'No whole-card rainbow background');
-assert(css.includes('box-shadow:5px 5px 0 var(--accent,#c1355a)'),'Photo shadow follows source app');
-assert(feed.includes('accentOf(post.source)'));
+assert(css.includes('box-shadow:2px 2px 0 var(--accent,#c1355a)'),'Photo shadow follows source app');
+assert(feed.includes('accentOf(provider)'));assert(feed.includes('Pulled from '));assert(feed.includes('biglwa-feed-boards-icon'));assert(css.includes('border-radius:12px!important'));assert(css.includes('width:min(82%,94px)!important'));
 for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
  assert(read(path).includes('studio-myfeed-filmstrip-20261029.css?')&&read(path).includes('widgetpolish=20261128-4'),path+' serves pixel curtain and photo shadow');
 }
