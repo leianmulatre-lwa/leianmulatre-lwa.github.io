@@ -296,7 +296,7 @@ test('rotating loading globe repeats indefinitely without changing original fram
  original[4]=57; // GIF89a is required for the application extension.
  assert.deepEqual(loop,Buffer.concat([original.subarray(0,at),extension,original.subarray(at)]));
  assert(read('studio-loading-pixel-20261029.js').includes('/assets/loading-globe-rotating-loop-20261128.gif'));
- assert.match(read('studio-loading-pixel-20261029.css'),/lwa-pixel-globe-loop\{\s*width:clamp\(112px,13vw,196px\)/);
+ assert.match(read('studio-loading-pixel-20261029.css'),/lwa-pixel-globe-loop\{\s*width:clamp\(106\.4px,12\.35vw,186\.2px\)/);
  const curtain=read('studio-myfeed-filmstrip-20261029.css').split('Medium-contrast MyFeed curtain').pop();
  assert.match(curtain,/linear-gradient\(90deg,#3d090f 0%/);
  assert.match(curtain,/background-size:6px 6px,6px 6px,100% 100%/);

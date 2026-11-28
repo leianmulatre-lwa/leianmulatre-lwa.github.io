@@ -27,7 +27,7 @@
     function sourceLibraryMatches(library,q){if(!library||!Array.isArray(library.public_sources))return [];var needle=String(q||'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();var stop={what:1,when:1,where:1,which:1,whose:1,can:1,could:1,would:1,should:1,help:1,explore:1,search:1,lwazi:1,please:1,about:1,with:1,from:1,that:1,there:1,these:1,those:1,does:1,have:1,more:1,just:1,thing:1,things:1,find:1,show:1,into:1,look:1};var words=needle.split(' ').filter(function(w){return w.length>2&&!stop[w]});if(!words.length)return [];return library.public_sources.map(function(source){var hay=[source.title,source.creator,source.topic,source.role,source.usage,source.notes].join(' ').toLowerCase();var score=words.reduce(function(total,word){return total+(hay.indexOf(word)!==-1?1:0)},0)+(hay.indexOf(needle)!==-1?4:0);return {source:source,score:score}}).filter(function(item){return item.score>0}).sort(function(a,b){return b.score-a.score||String(a.source.id).localeCompare(String(b.source.id))}).slice(0,6).map(function(item){return item.source})}
     function sourceLibraryCard(source){var access=String(source.access||'Public source').replace(/_/g,' ').replace(/\b\w/g,function(c){return c.toUpperCase()});return '<article class="bl-search-card bl-source-card"><div class="bl-search-card-body"><span class="bl-search-kicker">'+esc(/official|government|clinical|medical|legal|regulator/i.test(String(source.role||'')+' '+String(source.topic||''))?'Official or clinical reference':'Community and academic research')+'</span><h3>'+esc(source.title||'Research source')+'</h3><p class="bl-search-muted">'+esc(source.creator||'Community or academic source')+' \u00b7 '+esc(access)+'</p><p>'+esc(source.usage||source.topic||'')+'</p><a class="bl-search-go" href="'+esc(source.url)+'" target="_blank" rel="noopener noreferrer">Open source &#8594;</a></div></article>'}
     async function searchWikipedia(q){var data=await fetchJSON('https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(q)+'&format=json&origin=*');return (data.query&&data.query.search||[]).slice(0,5)}
-    async function searchBooks(q){var data=await fetchJSON('https://openlibrary.org/search.json?q='+encodeURIComponent(q)+'&limit=8');return (data.docs||[]).slice(0,5)}
+    async function searchBooks(q){var data=await fetchJSON('https://openlibrary.org/search.json?q='+encodeURIComponent(q)+'&limit=8&fields=key,title,author_name,first_publish_year,cover_i,isbn,ratings_average,ratings_count,id_goodreads');return (data.docs||[]).slice(0,5)}
     async function searchSongs(q){var data=await fetchJSON('https://itunes.apple.com/search?term='+encodeURIComponent(q)+'&entity=song&limit=6');return (data.results||[]).filter(function(s){return s.trackName&&s.artistName}).slice(0,5)}
     async function wikipediaImages(items){if(!items.length)return {};var titles=items.map(function(item){return item.title}).join('|');var data=await fetchJSON('https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&piprop=thumbnail&pithumbsize=500&titles='+encodeURIComponent(titles)+'&format=json&origin=*');var pages=(data.query&&data.query.pages)||{};var out={};Object.keys(pages).forEach(function(id){if(pages[id].thumbnail)out[pages[id].title]=pages[id].thumbnail.source});return out}
 
@@ -84,6 +84,9 @@
     }
     function bookCard(b){
       var cover=bookCover(b),fallback=b.cover_i&&b.isbn?.[0]?'https://covers.openlibrary.org/b/isbn/'+encodeURIComponent(b.isbn[0])+'-M.jpg?default=false':'',meta=(b.author_name||[]).slice(0,2).join(', ')+(b.first_publish_year?' · '+b.first_publish_year:'');
+      var score=Number(b.ratings_average),count=Number(b.ratings_count),goodreadsId=(Array.isArray(b.id_goodreads)?b.id_goodreads:[]).find(function(id){return /^\d+$/.test(String(id))});
+      var goodreadsUrl=goodreadsId?'https://www.goodreads.com/book/show/'+encodeURIComponent(goodreadsId):'https://www.goodreads.com/search?q='+encodeURIComponent([b.title,(b.author_name||[])[0]].filter(Boolean).join(' '));
+      var rating='<p class="bl-book-rating">'+(Number.isFinite(score)&&score>0&&score<=5&&Number.isFinite(count)&&count>0?'<span title="'+esc(count+' Open Library ratings')+'"><span class="bl-book-rating-star" aria-hidden="true">★</span> '+esc(score.toFixed(1))+'/5 · Open Library</span>':'')+'<a href="'+esc(goodreadsUrl)+'" target="_blank" rel="noopener noreferrer">Goodreads ↗</a></p>';
       var path=String(b.key||'');
       var libraryUrl=/^\/(?:works|books)\/[a-zA-Z0-9_-]+$/.test(path)?'https://openlibrary.org'+path:'';
       return '<article class="bl-search-card bl-media-card bl-search-book'+(cover?'':' bl-book-no-cover')+'"'+
@@ -94,7 +97,7 @@
         (libraryUrl?' data-bl-destination="'+esc(libraryUrl)+'"':'')+'>'+
         (cover?'<div class="bl-book-jacket" tabindex="0" aria-label="Preview book cover"><span class="bl-book-spine" aria-hidden="true"></span><img class="bl-search-card-media" src="'+esc(cover)+'" data-bl-image-fallback="'+esc(fallback)+'" alt="Cover of '+esc(b.title||'this book')+'" loading="lazy"></div>':'')+
         '<div class="bl-search-card-body"><span class="bl-search-kicker veve-eyebrow">Book</span><h3>'+esc(b.title||'Untitled')+'</h3>'+
-        '<p class="bl-search-muted">'+esc(meta)+'</p>'+
+        '<p class="bl-search-muted">'+esc(meta)+'</p>'+rating+
         '<button type="button" class="bl-search-go bl-search-route bl-search-primary-action" data-lwazi-route="library" data-lwazi-book-open="1">Open in Library &#8599;</button>'+
         '</div></article>';
     }

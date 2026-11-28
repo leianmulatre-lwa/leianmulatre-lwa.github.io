@@ -333,6 +333,19 @@ function recoverSearchImage(img){
  placeholder.textContent=card.querySelector('h3')?.textContent?.slice(0,90)||img.alt||'Image unavailable';img.replaceWith(placeholder);
 }
 document.addEventListener('error',event=>recoverSearchImage(event.target),true);
-document.addEventListener('load',event=>{const img=event.target;if(img?.matches?.('.bl-search-book img.bl-search-card-media')&&img.naturalWidth<=1)recoverSearchImage(img)},true);
+// Match the open jacket to its actual image ratio and card height. In the
+// closed state crop the right edge only; the image itself does not stretch.
+const coverCards=new Set();
+function fitBookCover(card){
+ if(!card?.isConnected)return;
+ const img=card.querySelector('.bl-book-jacket img');if(!img?.naturalWidth||!img.naturalHeight)return;
+ const full=Math.floor(Math.min(card.clientWidth*.58,card.clientHeight*img.naturalWidth/img.naturalHeight));
+ if(full<=0)return;
+ const open=full+'px',closed=Math.floor(full*.74)+'px';
+ if(card.style.getPropertyValue('--bl-cover-full')!==open)card.style.setProperty('--bl-cover-full',open);
+ if(card.style.getPropertyValue('--bl-cover-rest')!==closed)card.style.setProperty('--bl-cover-rest',closed);
+}
+const coverResize=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{for(const entry of entries){if(entry.target.isConnected)fitBookCover(entry.target);else{coverResize.unobserve(entry.target);coverCards.delete(entry.target)}}}):null;
+document.addEventListener('load',event=>{const img=event.target;if(!img?.matches?.('.bl-search-book img.bl-search-card-media'))return;if(img.naturalWidth<=1){recoverSearchImage(img);return}const card=img.closest('.bl-search-book');if(!card)return;for(const previous of coverCards)if(!previous.isConnected){coverResize?.unobserve(previous);coverCards.delete(previous)}fitBookCover(card);if(!coverCards.has(card)){coverCards.add(card);coverResize?.observe(card)}},true);
 window.BigLWADiscoveryExtras={symbol,mediaCards,herstoryCards,widgetCards,videoCards,wlaCards,placeCards,placePromo,toolIntentCards,discoveryIntentCards,attach};
 })();

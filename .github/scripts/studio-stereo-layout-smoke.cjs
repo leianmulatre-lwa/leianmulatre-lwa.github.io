@@ -102,7 +102,7 @@ const {chromium}=require('playwright');
   await mount();
   const globe=page.locator('.lwa-pixel-globe img');
   await page.waitForFunction(()=>document.querySelector('.lwa-pixel-globe img')?.naturalWidth===328&&document.querySelector('.lwa-pixel-blocks img')?.naturalWidth>0);
-  for(const width of [1600,390]){await page.setViewportSize({width,height:900});const size=await page.evaluate(()=>{const g=document.querySelector('.lwa-pixel-globe img').getBoundingClientRect(),b=document.querySelector('.lwa-pixel-blocks img').getBoundingClientRect();return {globe:g.height*264/299,blocks:b.height}});assert(size.globe>=size.blocks*.92&&size.globe<=size.blocks*1.24,JSON.stringify(size));}
+  for(const width of [1600,390]){await page.setViewportSize({width,height:900});const size=await page.evaluate(()=>{const g=document.querySelector('.lwa-pixel-globe img').getBoundingClientRect(),b=document.querySelector('.lwa-pixel-blocks img').getBoundingClientRect();return {globe:g.height*264/299,blocks:b.height}});assert(size.globe>=size.blocks*.87&&size.globe<=size.blocks*1.24,JSON.stringify(size));}
   await page.setViewportSize({width:1600,height:900});
   await page.waitForTimeout(1700);await mount();await page.waitForFunction(()=>document.querySelector('.lwa-pixel-globe img')?.naturalWidth===328);
   await page.waitForTimeout(1700);const first=await globe.screenshot();await page.waitForTimeout(250);const next=await globe.screenshot();assert(!first.equals(next),'Cached globe must keep animating on subsequent widget curtains');
@@ -121,6 +121,12 @@ const {chromium}=require('playwright');
   assert.equal(await photo.evaluate(el=>getComputedStyle(el).boxShadow),expectedBlue);
   assert.match(await page.locator('#feed').evaluate(el=>getComputedStyle(el).backgroundImage),/repeating-linear-gradient/);
   console.log('PASS Booth full-size artwork and hidden legacy tiles, MyFeed pixel curtain and source-colored photo shadow');
+  // Real jacket sizing code, narrow portrait versus wider cover, hover and keyboard.
+  await page.setContent('<main id="bl-studio-search-results"><article class="bl-search-card bl-search-book" style="width:312px;height:220px;box-sizing:border-box"><div class="bl-book-jacket" tabindex="0"><img class="bl-search-card-media" alt="Cover"></div><div class="bl-search-card-body"><h3>Hide</h3><p>Author</p></div></article></main>');
+  await page.addStyleTag({path:'lwazi-search-ui.css'});await page.addScriptTag({path:'lwazi-discovery-extras.js'});
+  const cover=page.locator('.bl-book-jacket'),book=page.locator('.bl-search-book');
+  for(const w of [140,170]){await page.mouse.move(500,500);await cover.locator('img').evaluate((img,w)=>{img.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="220"><rect width="100%" height="100%" fill="gold"/></svg>')},w);await page.waitForFunction(w=>document.querySelector('.bl-search-book').style.getPropertyValue('--bl-cover-full')===w+'px',w);await page.waitForTimeout(450);const collapsed=(await cover.boundingBox()).width;await cover.hover();await page.waitForTimeout(450);const expanded=(await cover.boundingBox()).width;assert(Math.abs(expanded-w)<=2&&collapsed<expanded*.8,JSON.stringify({w,collapsed,expanded}));const gap=await book.evaluate(el=>el.querySelector('.bl-search-card-body').getBoundingClientRect().left-el.querySelector('.bl-book-jacket img').getBoundingClientRect().right);assert(Math.abs(gap)<=2,JSON.stringify({w,gap}));}
+  console.log('PASS book jacket expansion matches cover ratio, no empty strip');
 
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
