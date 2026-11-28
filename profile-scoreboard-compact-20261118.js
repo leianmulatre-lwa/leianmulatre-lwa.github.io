@@ -58,7 +58,8 @@
   if(!box){
    box=document.createElement('button');box.type='button';box.className='biglwa-score-clock';
    box.innerHTML='<span class="biglwa-score-clock-label">TIME</span><span class="biglwa-score-clock-face"><b>--:--</b><small></small></span><span class="biglwa-score-clock-zone"></span>';
-   board.append(box);
+   const stats=$(':scope > .stats',board);
+   board.insertBefore(box,stats||null);
   }
   const guest=preview(),prefs=guest?{format:'12h',zone:'',mode:'clock',selectedPresetId:'',presets:[]}:clockPrefs;
   box.disabled=guest;

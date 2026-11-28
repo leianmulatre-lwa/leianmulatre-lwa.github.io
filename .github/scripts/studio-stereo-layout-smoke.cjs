@@ -45,7 +45,7 @@ const {chromium}=require('playwright');
   console.log('PASS long and square hidden, docked, minimized and restored states');
   // Exercise the actual stylesheet cascade, including a stale green LED value.
   const scoreboardCSS=['profile-stats-row-20261116.css','profile-scoreboard-compact-20261118.css','studio-profile-banner-balance-20261120.css'].map(p=>fs.readFileSync(p,'utf8')).join('\n');
-  await page.setContent('<style>'+scoreboardCSS+'</style><main id="studioApp" style="--aura-rgb:239,148,45;--biglwa-score-ink:#58aa70"><div class="hero biglwa-scoreboard-ready"><div class="profile-card" style="--aura-rgb:88,170,112"><div class="biglwa-profile-role-statline"><div class="biglwa-profile-scoreboard" data-scoreboard-plate="maroon"><div class="biglwa-scoreboard-header">Real rankings</div><div class="stats"><span data-profile-stat="followers">Followers<b>123</b></span></div><button class="biglwa-score-clock"><span class="biglwa-score-clock-face"><b>12:28</b><small>AM</small></span></button></div></div></div></div></main>');
+  await page.setContent('<style>'+scoreboardCSS+'</style><main id="studioApp" style="--aura-rgb:239,148,45;--biglwa-score-ink:#58aa70"><div class="hero biglwa-scoreboard-ready"><div class="profile-card" style="--aura-rgb:88,170,112"><div class="biglwa-profile-role-statline"><div class="biglwa-profile-scoreboard" data-scoreboard-plate="maroon"><div class="biglwa-scoreboard-header">REAL ★ RANKINGS</div><div class="stats"><span data-profile-stat="followers">Followers<b>123</b></span><span data-profile-stat="connections">Connections<b>0</b></span><span data-profile-stat="reach">Reach<b>1.3K</b></span><span data-profile-stat="following">Following<b>—</b></span><span data-profile-stat="likes">Likes<b>0</b></span></div><button class="biglwa-score-clock"><span class="biglwa-score-clock-label">TIME</span><span class="biglwa-score-clock-face"><b>12:28</b><small>AM</small></span><span class="biglwa-score-clock-zone">CST</span></button></div></div></div></div></main>');
   for(const [mode,expected] of [['aura','rgb(239, 148, 45)'],['white','rgb(255, 255, 255)']]){
    await page.locator('#studioApp').evaluate((el,mode)=>{el.dataset.scoreboardInkMode=mode},mode);
    const actual=await page.locator('.biglwa-scoreboard-header,[data-profile-stat],[data-profile-stat] b,.biglwa-score-clock-face b,.biglwa-score-clock-face small').evaluateAll(nodes=>nodes.map(el=>[getComputedStyle(el).color,getComputedStyle(el).webkitTextFillColor]));
@@ -72,10 +72,15 @@ const {chromium}=require('playwright');
   const board=page.locator('.biglwa-profile-scoreboard');
   const aligned=await board.evaluate(el=>{const h=el.querySelector('.biglwa-scoreboard-header'),star=getComputedStyle(h,'::before'),lights=h.querySelector('.biglwa-scoreboard-lights');return {starCenter:parseFloat(star.top)+parseFloat(star.height)/2,lightsCenter:lights.offsetTop+lights.offsetHeight/2}});
   assert(Math.abs(aligned.starCenter-aligned.lightsCenter)<=1,JSON.stringify(aligned));
+  const assertClockClearance=async()=>{const geometry=await board.evaluate(el=>{const rect=x=>{const r=x.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};const header=el.querySelector('.biglwa-scoreboard-header'),range=document.createRange();range.selectNode(header.firstChild);const title=range.getBoundingClientRect();return {board:rect(el),header:rect(header),title:{left:title.left,right:title.right,top:title.top,bottom:title.bottom},lights:rect(header.querySelector('.biglwa-scoreboard-lights')),clock:rect(el.querySelector('.biglwa-score-clock')),label:rect(el.querySelector('.biglwa-score-clock-label')),face:rect(el.querySelector('.biglwa-score-clock-face')),zone:rect(el.querySelector('.biglwa-score-clock-zone')),stats:rect(el.querySelector('.stats')),metrics:[...el.querySelectorAll('[data-profile-stat]')].map(rect)}});const g=geometry;assert(g.title.bottom<=g.label.top&&g.header.bottom<=g.clock.top&&g.label.bottom<=g.face.top&&g.face.bottom<=g.zone.top&&g.zone.bottom<=g.stats.top,JSON.stringify(g));assert(g.title.right<=g.lights.left+1,JSON.stringify(g));assert(g.metrics.length===5&&g.metrics.every(m=>m.bottom<=g.board.bottom+1),JSON.stringify(g));};
+  for(const width of [1600,1200,900,390]){await page.setViewportSize({width,height:900});await assertClockClearance()}
+  await page.setViewportSize({width:1600,height:900});
   const fullHeight=(await board.boundingBox()).height;
   await board.locator('[data-scoreboard-action="minimize"]').click();
   await page.waitForFunction(()=>document.querySelector('#studioApp').dataset.scoreboardView==='compact');
   assert((await board.boundingBox()).height<fullHeight);
+  for(const width of [1600,1200,900,390]){await page.setViewportSize({width,height:900});await assertClockClearance()}
+  await page.setViewportSize({width:1600,height:900});
   await page.waitForFunction(()=>window.savedScoreboard.some(x=>x.appearance?.scoreboardView==='compact'));
   await board.locator('[data-scoreboard-action="minimize"]').click();
   await page.waitForFunction(()=>document.querySelector('#studioApp').dataset.scoreboardView==='full');
@@ -85,7 +90,7 @@ const {chromium}=require('playwright');
   await board.waitFor({state:'hidden'});
   await page.locator('#skeletonScoreboardView').selectOption('full');
   await board.waitFor({state:'visible'});
-  assert.equal(await board.locator('[data-profile-stat] b').innerText(),'123');
+  assert.equal(await board.locator('[data-profile-stat="followers"] b').innerText(),'123');
   assert.deepEqual(await page.evaluate(()=>window.savedScoreboard.map(x=>x.appearance.scoreboardView)),['compact','full','hidden','full']);
   console.log('PASS scoreboard aligned controls, real button actions, account writes, restore, unchanged counts');
   const thumbs=['studio-default-images-20261029.css','studio-widget-details-20261110.css','studio-loading-pixel-20261029.css','studio-uploaded-thumbnails-20261110.css','studio-myfeed-filmstrip-20261029.css'].map(p=>fs.readFileSync(p,'utf8')).join('\n');

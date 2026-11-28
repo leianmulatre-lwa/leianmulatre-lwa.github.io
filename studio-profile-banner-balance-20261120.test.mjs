@@ -159,7 +159,9 @@ test('inner perimeter stitching and clock spacing preserve the tile; blocks anim
  assert.match(css,/--score-stitch-ink:rgba\(255,255,255,\.92\)/);
  assert.match(css,/transparent 6px 8px\) top left\/100% 3px no-repeat/);
  assert.match(css,/transparent 6px 8px\) top right\/3px 100% no-repeat!important/);
- assert.match(css,/top:34px!important;left:50%!important/);
+ assert.match(css,/position:relative!important;inset:auto!important;transform:none!important;order:1!important/);
+ assert.match(css,/biglwa-scoreboard-header\{order:0!important/);
+ assert.match(css,/stats\.stats\{order:2!important/);
  assert.match(css,/flex:0 0 79px!important/);
  assert.match(css,/loading-blocks-pixel-20261029\.png"\) center\/contain no-repeat!important;[\s\S]*?animation:none!important/);
  assert.match(css,/@media \(prefers-reduced-motion:no-preference\) \{\s*#studioApp#studioApp#studioApp:has\(#lwaProfileLoading:not\(\[hidden\]\) \.lwa-profile-loading-label:not\(\[hidden\]\)\)/);
