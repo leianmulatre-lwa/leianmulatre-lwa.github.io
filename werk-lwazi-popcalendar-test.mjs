@@ -5,6 +5,7 @@ import vm from 'node:vm';
 const read=path=>fs.readFileSync(new URL('./'+path,import.meta.url),'utf8');
 const calendar=read('pop-culture-calendar-20261114.js');
 const pages=read('module-pages.js');
+const css=read('calendar-editorial-20261116.css');
 const adapter=read('visual-life-jobs.js');
 const lwazi=read('user-search-results.js');
 const windowCode=read('werk-browser-window-20261114.js');
@@ -33,7 +34,15 @@ test('Calendar uses read-only sourced pop culture records without writing to Goo
  assert.match(pages,/data-calendar-pop-history/);
  assert.match(pages,/Read original article/);
  assert.match(pages,/rel="noopener noreferrer"/);
- assert.doesNotMatch(calendar,/localStorage|sessionStorage|fetch\(/);
+ assert.doesNotMatch(calendar,/localStorage|sessionStorage/);
+ assert.match(calendar,/public-api\.wordpress\.com\/rest\/v1\.1\/sites\/writerofpop\.com\/posts/);
+ assert.match(pages,/data-calendar-view="day"/);
+ assert.match(pages,/Full day view/);
+ assert.match(pages,/calendar-day-reader/);
+ assert.match(pages,/biglwaCalendarLayoutV1/);
+ assert.match(pages,/Checking Writer of Pop Culture for this date/);
+ assert.match(css,/\.calendar-shell\[data-calendar-layout="day"\]/);
+ assert.match(css,/\.calendar-reader-item/);
  assert.match(read('geez-calendar-mode-test.mjs'),/Ge’ez/,'Ge’ez mode stays installed');
 });
 test('L’wazi Jobs returns real catalog cards only after a verified published feed',async()=>{
