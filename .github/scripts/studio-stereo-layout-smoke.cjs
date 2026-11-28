@@ -52,7 +52,7 @@ const {chromium}=require('playwright');
    assert(actual.every(pair=>pair.every(value=>value===expected)),JSON.stringify({mode,actual}));
   }
   await page.locator('#studioApp').evaluate(el=>{el.dataset.scoreboardInkMode='aura';el.style.setProperty('--aura-rgb','120,80,210')});
-  assert.equal(await page.locator('[data-profile-stat] b').evaluate(el=>getComputedStyle(el).color),'rgb(120, 80, 210)');
+  assert((await page.locator('[data-profile-stat] b').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).color))).every(color=>color==='rgb(120, 80, 210)'));
   assert.match(await page.locator('.biglwa-profile-scoreboard').evaluate(el=>getComputedStyle(el).backgroundImage),/rgb\(112, 38, 43\)/);
   console.log('PASS scoreboard live Aura, white, stale green rejection and muted maroon finish');
   await page.setViewportSize({width:1600,height:900});
