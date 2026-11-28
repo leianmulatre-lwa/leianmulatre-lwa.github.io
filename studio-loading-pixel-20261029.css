@@ -200,3 +200,9 @@
 
 /* Earth rotates in its owner-supplied GIF; do not also bounce the sprite. */
 #studioApp .lwa-pixel-globe img{animation:none!important;object-fit:contain;image-rendering:pixelated}
+
+/* Compensate for transparent padding around the globe, without widening the scene. */
+#studioApp .lwa-pixel-globe img.lwa-pixel-globe-loop{
+ width:clamp(112px,13vw,196px);max-width:116%;max-height:112%;height:auto;object-fit:contain;flex:none;
+}
+@media(max-width:580px){#studioApp .lwa-pixel-globe img.lwa-pixel-globe-loop{width:clamp(100px,27vw,152px)}}

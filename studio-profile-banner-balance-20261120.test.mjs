@@ -286,3 +286,19 @@ test('360sona Enter and Preview force a fresh eager visible iframe and preserve 
  assert(source.includes('!iframe.isConnected||iframe.parentElement!==wrap'));
  assert(source.includes('published and allowed on biglwa.com'));
 });
+
+
+test('rotating loading globe repeats indefinitely without changing original frames',()=>{
+ const original=readFileSync(new URL('./Rotating Pixel-Art Earth Globe.gif',import.meta.url));
+ const loop=readFileSync(new URL('./assets/loading-globe-rotating-loop-20261128.gif',import.meta.url));
+ const at=13+((original[10]&128)?3*2**((original[10]&7)+1):0);
+ const extension=Buffer.from([33,255,11,...Buffer.from('NETSCAPE2.0'),3,1,0,0,0]);
+ original[4]=57; // GIF89a is required for the application extension.
+ assert.deepEqual(loop,Buffer.concat([original.subarray(0,at),extension,original.subarray(at)]));
+ assert(read('studio-loading-pixel-20261029.js').includes('/assets/loading-globe-rotating-loop-20261128.gif'));
+ assert.match(read('studio-loading-pixel-20261029.css'),/lwa-pixel-globe-loop\{\s*width:clamp\(112px,13vw,196px\)/);
+ const curtain=read('studio-myfeed-filmstrip-20261029.css').split('Medium-contrast MyFeed curtain').pop();
+ assert.match(curtain,/linear-gradient\(90deg,#3d090f 0%/);
+ assert.match(curtain,/background-size:6px 6px,6px 6px,100% 100%/);
+ assert.doesNotMatch(curtain,/var\(--lwa-pixel-red-curtain\)/);
+});

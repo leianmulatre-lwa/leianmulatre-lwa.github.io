@@ -379,5 +379,9 @@ html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-card>:is
 }
 html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-source{font-size:9px!important;font-weight:500!important}
 
-/* Keep MyFeed on the exact same red curtain palette as module loading. */
-html body #studioApp#studioApp .masonry #feed.card:not(#orbit):not(#stream):not(#camera){background-image:var(--lwa-pixel-red-curtain)!important;background-size:6px 6px,6px 6px,540px 100%!important;background-position:center top!important;}
+/* Medium-contrast MyFeed curtain: loading-screen burgundy, smoother visible
+   folds across the actual card width, no nearly black troughs or sharp bands. */
+html body #studioApp#studioApp .masonry #feed.card:not(#orbit):not(#stream):not(#camera){
+ background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.035) 0px 3px,rgba(168,31,41,.025) 3px 6px),repeating-linear-gradient(90deg,rgba(0,0,0,.035) 0px 3px,rgba(174,28,34,.022) 3px 6px),linear-gradient(90deg,#3d090f 0%,#56101a 8%,#64131e 13%,#4d0b13 19%,#37080e 25%,#58101a 32%,#65131e 38%,#480a12 45%,#36080e 50%,#59111b 58%,#64121d 64%,#480a12 71%,#37080e 76%,#58101a 83%,#64131e 89%,#490b13 96%,#3d090f 100%)!important;
+ background-size:6px 6px,6px 6px,100% 100%!important;background-position:center top!important;
+}
