@@ -4,12 +4,12 @@ const wlaSection=()=>{const js=read('stream-guide.js');new vm.Script(js);return 
 
 test('FMHY shelf browses reviewed legal leads inside WLA without embedding pages',()=>{
  const js=read('stream-guide.js'),wla=wlaSection(),css=read('stream-guide.css');
- assert.match(js,/const wlaFmhyGuide='https:\/\/fmhy\.net\/movies'/);
+ assert.match(js,/const wlaFmhyGuide='https:\/\/fmhy\.net\/video'/);
  assert.match(js,/const wlaFmhySources=\[/);
  assert.match(js,/FMHY is a directory, not a playback license/);
  assert.match(wla,/data-wla-filter="fmhy"/);
  assert.match(wla,/wla-fmhy-browser/);
- assert.match(wla,/fmhy\.net \/ movies/);
+ assert.match(wla,/fmhy\.net \/ video/);
  assert.match(wla,/filter==='fmhy'\?!!item\.fmhy/);
  assert.match(wla,/FMHY · reviewed legal lead/);
  assert.doesNotMatch(wla,/<iframe|<script|magnet:\?|torrent|streaming[ -]?server/i);

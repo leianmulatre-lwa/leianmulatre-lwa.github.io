@@ -9,7 +9,7 @@ const ONLINE_TOOLS = [
   {name:'Zamzar',best:'One-off odd formats, including archives and documents',url:'https://www.zamzar.com/'},
   {name:'Convertio',best:'Documents, images and audio in bulk',url:'https://convertio.co/'},
   {name:'EzGIF',best:'GIFs, video to GIF, and image repair',url:'https://ezgif.com/'},
-  {name:'HandBrake',best:'Proper video compression and encoding',url:'https://www.handbrake.fr/'},
+  {name:'HandBrake',best:'Proper video compression and encoding',url:'https://handbrake.fr/'},
   {name:'TinyPNG',best:'PNG and JPEG made much smaller, losslessly where possible',url:'https://tinypng.com/'},
   {name:'VectorMagic',best:'SVG, EPS and AI artwork to PNG or PDF',url:'https://vectormagic.com/'},
   {name:'iLovePDF',best:'PDF page work: merge, split, rotate, repair',url:'https://www.ilovepdf.com/'}
@@ -53,20 +53,20 @@ const IMAGE_TARGETS = {
 const SIGNATURES = [
   {kind:'image',ext:['png'],test:b=>b[0]===0x89&&b[1]===0x50&&b[2]===0x4e&&b[3]===0x47},
   {kind:'image',ext:['jpg','jpeg'],test:b=>b[0]===0xff&&b[1]===0xd8&&b[2]===0xff},
-  {kind:'image',ext:['gif'],test:b=>b.slice(0,3).toString('latin1')==='GIF'},
-  {kind:'image',ext:['webp'],test:b=>b.slice(0,4).toString('latin1')==='RIFF'&&b.slice(8,12).toString('latin1')==='WEBP'},
-  {kind:'video',ext:['mp4','m4v','mov','3gp'],test:b=>b.slice(4,8).toString('latin1')==='ftyp'},
-  {kind:'audio',ext:['mp3'],test:b=>b.slice(0,3).toString('latin1')==='ID3'||(b[0]===0xff&&(b[1]&0xe0)===0xe0)},
-  {kind:'audio',ext:['wav'],test:b=>b.slice(0,4).toString('latin1')==='RIFF'&&b.slice(8,12).toString('latin1')==='WAVE'},
-  {kind:'audio',ext:['flac'],test:b=>b.slice(0,4).toString('latin1')==='fLaC'},
-  {kind:'audio',ext:['ogg','oga','opus'],test:b=>b.slice(0,4).toString('latin1')==='OggS'},
-  {kind:'archive',ext:['zip'],test:b=>b.slice(0,2).toString('latin1')==='PK'},
+  {kind:'image',ext:['gif'],test:b=>b.slice(0,3).reduce((s,n)=>s+String.fromCharCode(n),'')==='GIF'},
+  {kind:'image',ext:['webp'],test:b=>b.slice(0,4).reduce((s,n)=>s+String.fromCharCode(n),'')==='RIFF'&&b.slice(8,12).reduce((s,n)=>s+String.fromCharCode(n),'')==='WEBP'},
+  {kind:'video',ext:['mp4','m4v','mov','3gp'],test:b=>b.slice(4,8).reduce((s,n)=>s+String.fromCharCode(n),'')==='ftyp'},
+  {kind:'audio',ext:['mp3'],test:b=>b.slice(0,3).reduce((s,n)=>s+String.fromCharCode(n),'')==='ID3'||(b[0]===0xff&&(b[1]&0xe0)===0xe0)},
+  {kind:'audio',ext:['wav'],test:b=>b.slice(0,4).reduce((s,n)=>s+String.fromCharCode(n),'')==='RIFF'&&b.slice(8,12).reduce((s,n)=>s+String.fromCharCode(n),'')==='WAVE'},
+  {kind:'audio',ext:['flac'],test:b=>b.slice(0,4).reduce((s,n)=>s+String.fromCharCode(n),'')==='fLaC'},
+  {kind:'audio',ext:['ogg','oga','opus'],test:b=>b.slice(0,4).reduce((s,n)=>s+String.fromCharCode(n),'')==='OggS'},
+  {kind:'archive',ext:['zip'],test:b=>b.slice(0,2).reduce((s,n)=>s+String.fromCharCode(n),'')==='PK'},
   {kind:'archive',ext:['gz','tar'],test:b=>b[0]===0x1f&&b[1]===0x8b},
-  {kind:'archive',ext:['rar'],test:b=>b.slice(0,7).toString('latin1')==='Rar!'},
-  {kind:'archive',ext:['7z'],test:b=>b.slice(0,2).toString('latin1')==='7z'},
-  {kind:'document',ext:['pdf'],test:b=>b.slice(0,5).toString('latin1')==='%PDF-'},
-  {kind:'document',ext:['doc','docx','odt','rtf'],test:b=>b.slice(0,2).toString('latin1')==='PK'||b.slice(0,5).toString('latin1')==='{\\rtf'},
-  {kind:'font',ext:['ttf','otf','woff','woff2'],test:b=>b.slice(0,4).toString('latin1')==='wOFF'||b[0]===0x00&&b[1]===0x01&&b[2]===0x00&&b[3]===0x00||b.slice(0,4).toString('latin1')==='OTTO'}
+  {kind:'archive',ext:['rar'],test:b=>b.slice(0,7).reduce((s,n)=>s+String.fromCharCode(n),'')==='Rar!'},
+  {kind:'archive',ext:['7z'],test:b=>b.slice(0,2).reduce((s,n)=>s+String.fromCharCode(n),'')==='7z'},
+  {kind:'document',ext:['pdf'],test:b=>b.slice(0,5).reduce((s,n)=>s+String.fromCharCode(n),'')==='%PDF-'},
+  {kind:'document',ext:['doc','docx','odt','rtf'],test:b=>b.slice(0,2).reduce((s,n)=>s+String.fromCharCode(n),'')==='PK'||b.slice(0,5).reduce((s,n)=>s+String.fromCharCode(n),'')==='{\\rtf'},
+  {kind:'font',ext:['ttf','otf','woff','woff2'],test:b=>b.slice(0,4).reduce((s,n)=>s+String.fromCharCode(n),'')==='wOFF'||b[0]===0x00&&b[1]===0x01&&b[2]===0x00&&b[3]===0x00||b.slice(0,4).reduce((s,n)=>s+String.fromCharCode(n),'')==='OTTO'}
 ];
 
 const BY_EXTENSION = {
@@ -98,7 +98,7 @@ function readBytes(file,count){
 async function sniff(file){
   const name=(file.name||'').toLowerCase();
   const ext=(name.split('.').pop()||'').split(/[?#]/)[0];
-  let kind=BY_EXTENSION[ext]||null;
+  let kind=BY_EXTENSION[ext]||(/^(image|video|audio)\//.test(file.type||'')?file.type.split('/')[0]:null);
   try{
     const head=await readBytes(file,16);
     for(const sig of SIGNATURES){
@@ -111,6 +111,7 @@ async function sniff(file){
   return {ext,kind:kind||'unknown'};
 }
 function probeImage(file){
+  if(typeof createImageBitmap!=='function')return Promise.resolve(null);
   return createImageBitmap(file).then(bitmap=>{const out={width:bitmap.width,height:bitmap.height};bitmap.close&&bitmap.close();return out}).catch(()=>null);
 }
 function probeMedia(file,kind){
@@ -258,7 +259,7 @@ export function mountToolsStudio(root,helper){
     document.body.appendChild(a);a.click();
     setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},0);
   };
-  let current=null;
+  let current=null, intakeGeneration=0, previewURL='';
   let busy=false;
   let activeTrimmer=null;
   let activeImageAdjuster=null;
@@ -282,7 +283,7 @@ export function mountToolsStudio(root,helper){
         <span>Video, audio, images, PDFs, archives, documents, anything.</span>
         <em>BIGLWA works out what it is and offers the conversions that suit it. Files up to 500 MB are accepted locally; large video trimming does not upload.</em>
         <button class="module-action" type="button" id="toolPick">Choose a file</button>
-        <input id="toolFile" type="file" multiple hidden>
+        <input id="toolFile" type="file" multiple hidden><img id="toolDroppedImage" alt="Selected local image" hidden style="display:none;max-width:100%;max-height:320px;object-fit:contain;border-radius:8px">
       </div>
       <div class="tool-status" id="toolStatus">Nothing loaded yet.</div>
       <div class="tool-progress" id="toolProgress" hidden><span id="toolProgressBar"></span><em id="toolProgressText"></em></div>
@@ -305,7 +306,7 @@ export function mountToolsStudio(root,helper){
       </form>
       <div class="module-status" id="toolLinkStatus">No media selected.</div>
       <div id="toolLinkDownloads"></div><div class="tool-link-preview" id="toolLinkPreview" aria-live="polite"></div>
-      <p class="tool-note">For a playback-only post, use its official download or direct file link, or drop your authorized copy into the converter above. No ad is required to download.</p>
+      <p class="tool-note">For a playback-only post, use its official download or direct file link, or drop your authorized copy into the converter above. No ad is required to download. For authorized media that needs a desktop extractor, <a href="https://github.com/yt-dlp/yt-dlp#installation" target="_blank" rel="noopener noreferrer">yt-dlp installation and documentation ↗</a>. The desktop tool is not running on BIG LWA’s servers.</p>
     </section>`;
 
   // Independently load creative editors; file conversions and video trim still
@@ -331,7 +332,7 @@ export function mountToolsStudio(root,helper){
   root.querySelector('#toolPick').addEventListener('click',()=>input.click());
   drop.addEventListener('click',event=>{if(event.target===drop||event.target.tagName==='STRONG'||event.target.tagName==='SPAN'||event.target.tagName==='EM')input.click()});
   drop.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();input.click()}});
-  input.addEventListener('change',()=>{if(input.files&&input.files[0])handle(input.files[0])});
+  input.addEventListener('change',()=>{if(input.files&&input.files[0]){const file=input.files[0];input.value='';handle(file)}});
   ['dragenter','dragover'].forEach(type=>drop.addEventListener(type,event=>{event.preventDefault();drop.classList.add('is-over')}));
   ['dragleave','drop'].forEach(type=>drop.addEventListener(type,event=>{event.preventDefault();drop.classList.remove('is-over')}));
   drop.addEventListener('drop',event=>{
@@ -349,7 +350,7 @@ export function mountToolsStudio(root,helper){
     if(!link){note.textContent='Paste a link first.';return}
     note.textContent='Checking your link…';
     if(!window.BigLWALinkTools){
-      try{await import('/lwazi-link-tools-20261114.js?v=20261114-link-inspector-v1&transfer=20261128-2')}catch{}
+      try{await import('/lwazi-link-tools-20261114.js?v=20261114-link-inspector-v1&transfer=20261128-2&workshop=20261128-3')}catch{}
     }
     if(request!==linkRequest||!root.isConnected)return;
     if(!window.BigLWALinkTools){note.textContent='Download tools could not load. Please refresh and try again.';return}
@@ -437,6 +438,10 @@ export function mountToolsStudio(root,helper){
 
   async function handle(file){
     if(!file)return;
+    const generation=++intakeGeneration;
+    const dropImage=root.querySelector('#toolDroppedImage');
+    if(previewURL){URL.revokeObjectURL(previewURL);previewURL=''}
+    dropImage.hidden=true;dropImage.style.display='none';dropImage.removeAttribute('src');
     if(file.size>MAX_LOCAL_FILE_BYTES){
       statusEl.textContent='File too large: '+sizeText(file.size)+'. Maximum: 500 MB per file. Nothing was uploaded.';
       resultEl.innerHTML='';groupsEl.replaceChildren();return;
@@ -447,7 +452,9 @@ export function mountToolsStudio(root,helper){
     statusEl.textContent='Looking at '+file.name+' ('+sizeText(file.size)+')…';
     resultEl.innerHTML='';
     const found=await sniff(file);
+    if(generation!==intakeGeneration||!root.isConnected)return;
     const kind=found.kind;
+    if(kind==='image'){previewURL=URL.createObjectURL(file);dropImage.src=previewURL;dropImage.hidden=false;dropImage.style.display='block';}
     const meta=[];
     meta.push('Recognised as '+kind);
     meta.push(sizeText(file.size));
@@ -461,6 +468,7 @@ export function mountToolsStudio(root,helper){
       if(extra.width)meta.push(extra.width+' × '+extra.height+' px');
       if(extra.seconds)meta.push(durationText(extra.seconds));
     }
+    if(generation!==intakeGeneration||!root.isConnected)return;
     statusEl.textContent=file.name+' — '+meta.join(' · ');
 
     const online=ONLINE_BY_KIND[kind]||ONLINE_BY_KIND.unknown;
@@ -519,10 +527,10 @@ export function mountToolsStudio(root,helper){
       pane.id='lwaPhotoAdjustPanel';
       pane.setAttribute('aria-label','Rotate, crop and filter the selected image');
       const container=groupsEl.querySelector('.tool-group');
-      if(container){const facts=container.querySelector('.tool-facts');if(facts)facts.insertAdjacentElement('afterend',pane);else container.prepend(pane);}
+      if(container){resultEl.append(pane);}
       try{
-        const {mountImageAdjuster}=await import('./tools-image-adjust-20261116.js?v=20261116-image-controls-1');
-        if(current!==file)return;
+        const {mountImageAdjuster}=await import('./tools-image-adjust-20261116.js?v=20261116-image-controls-1&intake=20261128-3');
+        if(generation!==intakeGeneration||current!==file||!pane.isConnected)return;
         activeImageAdjuster=mountImageAdjuster(pane,file,{download});
       }catch(error){
         pane.textContent='Image adjustments could not load. Image conversions above still work.';

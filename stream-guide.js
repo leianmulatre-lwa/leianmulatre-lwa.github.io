@@ -1193,7 +1193,7 @@
   {kind:'movie',title:'His Girl Friday',year:'1940',description:'A newspaper editor tries to persuade his former reporter to stay.',tubi:'https://tubitv.com/movies/100008716/his-girl-friday'},
   {kind:'movie',title:'Night of the Living Dead',year:'1968',description:'Survivors take shelter as the dead return.',tubi:'https://tubitv.com/movies/675222/night-of-the-living-dead'}
  ];
- const wlaFmhyGuide='https://fmhy.net/movies';
+ const wlaFmhyGuide='https://fmhy.net/video';
  // FMHY is a directory, not a playback license. Only reviewed, legal leads are
  // surfaced; WLA never embeds, scripts or proxies a third-party page.
  const wlaFmhySources=[
@@ -1241,7 +1241,7 @@
  }
  const wlaHttps=value=>{try{const u=new URL(value);return u.protocol==='https:'?u.href:''}catch{return ''}};
  const wlaPosterFallback=item=>/^tt\d+$/.test(item.imdb||'')?'https://images.metahub.space/poster/medium/'+item.imdb+'/img':'';
- const wlaCatalogLookup=item=>'https://cinejoy.pk/?s='+encodeURIComponent(String(item.title||'').trim());
+ const wlaCatalogLookup=item=>'https://cinejoy.pk/search?q='+encodeURIComponent(String(item.title||'').trim()).replace(/%20/g,'+');
  const wlaText=value=>String(value||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
  async function wlaJSON(url,signal){
   const response=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer'});
@@ -1334,7 +1334,7 @@
   copy.querySelector('p').textContent='Find a title, choose a season or episode, and watch when an authorized source is available.';
   const picker=copy.querySelector('#streamDiscoveryPicker');
   picker.innerHTML='<form class="wla-title-search"><label for="wlaTitleQuery">Find a movie or series</label><div><input id="wlaTitleQuery" name="q" type="search" maxlength="180" required placeholder="Title, movie or show…"><button type="submit">Find</button></div></form><nav class="wla-browse" aria-label="Filter catalog"><button type="button" data-wla-filter="all" aria-pressed="true">All</button><button type="button" data-wla-filter="movie" aria-pressed="false">Movies</button><button type="button" data-wla-filter="series" aria-pressed="false">Series</button><button type="button" data-wla-filter="film" aria-pressed="false">Watch here</button><button type="button" data-wla-filter="tubi" aria-pressed="false">Free on Tubi</button><button type="button" data-wla-filter="fmhy" aria-pressed="false">FMHY shelf</button><button type="button" data-wla-home>Browse today</button></nav>';
-  picker.insertAdjacentHTML('beforeend','<div class="wla-fmhy-browser" hidden><div class="wla-fmhy-chrome"><span class="wla-fmhy-dot" aria-hidden="true"></span><span>fmhy.net / movies</span><span class="wla-fmhy-tab">reviewed guide · no embed</span></div><p>Reviewed, legal free-title leads from the FMHY guide. WLA shows the catalog here; each source keeps its own player and terms.</p></div><p class="wla-status" role="status" aria-live="polite"></p><div class="wla-carousel"><button type="button" class="wla-arrow" data-wla-step="-1" aria-label="Previous titles">‹</button><div class="wla-results" tabindex="0" aria-label="Movie and series titles"></div><button type="button" class="wla-arrow" data-wla-step="1" aria-label="Next titles">›</button></div><div class="wla-selection" hidden></div>');
+  picker.insertAdjacentHTML('beforeend','<div class="wla-fmhy-browser" hidden><div class="wla-fmhy-chrome"><span class="wla-fmhy-dot" aria-hidden="true"></span><span>fmhy.net / video</span><span class="wla-fmhy-tab">reviewed guide · no embed</span></div><p>Reviewed, legal free-title leads from the FMHY guide. WLA shows the catalog here; each source keeps its own player and terms.</p></div><p class="wla-status" role="status" aria-live="polite"></p><div class="wla-carousel"><button type="button" class="wla-arrow" data-wla-step="-1" aria-label="Previous titles">‹</button><div class="wla-results" tabindex="0" aria-label="Movie and series titles"></div><button type="button" class="wla-arrow" data-wla-step="1" aria-label="Next titles">›</button></div><div class="wla-selection" hidden></div>');
   detail.innerHTML='<details class="wla-catalog-credits"><summary>Catalog sources</summary><small class="wla-attribution">Series data: <a href="https://www.tvmaze.com/api" target="_blank" rel="noopener noreferrer">TVmaze</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. Movie metadata: <a href="https://www.wikidata.org/" target="_blank" rel="noopener noreferrer">Wikidata (CC0)</a>. Daily TV listings are refreshed from TVmaze’s US schedule; they do not imply streaming availability. Tubi links are reviewed listings, subject to provider availability; no sponsorship is implied. Ratings come from <a href="https://imdb.com/" target="_blank" rel="noopener noreferrer">IMDb</a> through Cinemeta. Cinejoy links open its own catalog; WLA does not extract, proxy or host third-party streams. FMHY leads are reviewed legal sources only.</small></details>';
   const form=picker.querySelector('form'),input=form.querySelector('input'),status=picker.querySelector('.wla-status'),results=picker.querySelector('.wla-results'),selection=picker.querySelector('.wla-selection');
   const arrows=[...picker.querySelectorAll('[data-wla-step]')];
@@ -1389,7 +1389,7 @@
    const source=link(item.kind==='series'?'TVmaze title information':item.kind==='film'?'Original film and rights information':(item.sourceLabel||'Movie information'),item.source);if(source)selection.append(source);
    const official=link('Official show website',item.official);if(official)selection.append(official);
    if(/^tt\d+$/.test(item.imdb||'')){const imdb=link('IMDb title page ↗','https://www.imdb.com/title/'+item.imdb+'/');if(imdb)selection.append(imdb)}
-   const externalCatalog=link('☠',wlaCatalogLookup(item));if(externalCatalog){externalCatalog.className='wla-cinejoy-link wla-catalog-icon';externalCatalog.setAttribute('aria-label','External catalog search for '+item.title);externalCatalog.title='External catalog search · availability unverified';selection.append(externalCatalog)}
+   const externalCatalog=link('☠',wlaCatalogLookup(item));if(externalCatalog){externalCatalog.className='wla-cinejoy-link wla-catalog-icon';externalCatalog.setAttribute('aria-label','External catalog search for '+item.title);externalCatalog.title='External catalog search · availability unverified';selection.append(externalCatalog);const guide=link('Source directory ↗',wlaFmhyGuide);if(guide){guide.className='wla-fmhy-link';guide.title='If the external search is unavailable, review the directory manually';selection.append(guide)}}
    if(item.fmhy){const guide=link('FMHY reviewed guide ↗',item.fmhy);if(guide){guide.className='wla-fmhy-link';selection.append(guide,node('small',item.fmhySource||'Reviewed legal lead from the FMHY guide.'))}}
    const libraryItem=wlaLibraryItem(item),catalog=window.__biglwaLibraryCatalog;
    const save=node('button',catalog?.hasTitle?.(libraryItem)?'Saved to Library':'Save to Library','wla-save-library');save.type='button';save.setAttribute('aria-pressed',String(!!catalog?.hasTitle?.(libraryItem)));

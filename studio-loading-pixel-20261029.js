@@ -14,7 +14,10 @@
   el.className='lwa-pixel-scene';el.setAttribute('aria-hidden','true');
   const lights=document.createElement('span');lights.className='lwa-pixel-lights';
   for(let n=0;n<3;n++)lights.append(document.createElement('i'));
-  el.append(figure('globe','/assets/loading-globe-pixel-20261029.png'),lights,
+  const staticGlobe='/assets/loading-globe-pixel-20261029.png';
+  const globe=figure('globe',window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?staticGlobe:'/Rotating%20Pixel-Art%20Earth%20Globe.gif');
+  globe.querySelector('img').addEventListener('error',event=>{if(!event.target.src.endsWith(staticGlobe))event.target.src=staticGlobe});
+  el.append(globe,lights,
     figure('blocks','/assets/loading-blocks-pixel-20261029.png'));
   return el;
  }

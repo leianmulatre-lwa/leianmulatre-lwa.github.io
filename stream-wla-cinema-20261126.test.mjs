@@ -53,7 +53,7 @@ test('search and WLA share an encoded title-specific catalog lookup and fallback
  const js=read('stream-guide.js'),extras=read('lwazi-discovery-extras.js'),search=read('user-search-results.js');
  const start=js.indexOf(' const wlaPosterFallback='),end=js.indexOf(' const wlaText=',start);
  const scope={encodeURIComponent};vm.runInNewContext(js.slice(start,end)+';globalThis.lookup=wlaCatalogLookup;globalThis.poster=wlaPosterFallback;',scope);
- assert.equal(scope.lookup({title:'Law & Order: SVU'}),'https://cinejoy.pk/?s=Law%20%26%20Order%3A%20SVU');
+ assert.equal(scope.lookup({title:'Law & Order: SVU'}),'https://cinejoy.pk/search?q=Law+%26+Order%3A+SVU');
  assert.match(scope.poster({imdb:'tt1234567'}),/tt1234567/);
  assert.equal(scope.poster({imdb:'bad'}),'');
  assert.match(js,/catalogLookup:wlaCatalogLookup\(item\)/);

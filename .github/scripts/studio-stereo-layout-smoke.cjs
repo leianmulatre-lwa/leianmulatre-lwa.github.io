@@ -93,10 +93,12 @@ const {chromium}=require('playwright');
   const bounds=await page.locator('.contact-sheet').evaluate(el=>{const a=el.getBoundingClientRect(),b=el.querySelector(':scope>img').getBoundingClientRect();return {host:a.width,art:b.width,old:getComputedStyle(el.querySelector('.old-tile')).display,grid:getComputedStyle(el).display,clip:getComputedStyle(el).clipPath}});
   assert(Math.abs(bounds.host-bounds.art)<1&&bounds.old==='none'&&bounds.grid==='block'&&bounds.clip.includes('6.1%')&&bounds.clip.includes('round'),JSON.stringify(bounds));
   const photo=page.locator('.biglwa-feed-world-card>button');
-  assert.match(await photo.evaluate(el=>getComputedStyle(el).boxShadow),/rgb\(230, 0, 35\) 2px 2px 0px/);
-  assert.equal(await photo.evaluate(el=>getComputedStyle(el).borderRadius),'12px');
+  const expectedShadow=await photo.evaluate(el=>{const sample=document.createElement('i');sample.style.boxShadow='1px 2px 0 color-mix(in srgb,#e60023 65%,#4b111b)';el.append(sample);const value=getComputedStyle(sample).boxShadow;sample.remove();return value});
+  assert.equal(await photo.evaluate(el=>getComputedStyle(el).boxShadow),expectedShadow);
+  assert.equal(await photo.evaluate(el=>getComputedStyle(el).borderRadius),'14px');
   await photo.evaluate(el=>el.style.setProperty('--accent','#1658be'));
-  assert.match(await photo.evaluate(el=>getComputedStyle(el).boxShadow),/rgb\(22, 88, 190\)/);
+  const expectedBlue=await photo.evaluate(el=>{const sample=document.createElement('i');sample.style.boxShadow='1px 2px 0 color-mix(in srgb,#1658be 65%,#4b111b)';el.append(sample);const value=getComputedStyle(sample).boxShadow;sample.remove();return value});
+  assert.equal(await photo.evaluate(el=>getComputedStyle(el).boxShadow),expectedBlue);
   assert.match(await page.locator('#feed').evaluate(el=>getComputedStyle(el).backgroundImage),/repeating-linear-gradient/);
   console.log('PASS Booth full-size artwork and hidden legacy tiles, MyFeed pixel curtain and source-colored photo shadow');
 

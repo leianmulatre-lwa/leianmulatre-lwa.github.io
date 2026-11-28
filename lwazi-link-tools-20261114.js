@@ -290,7 +290,7 @@
     if(!['video','audio','image','document','archive'].includes(type))continue;
     if(activeTransfer||!card.isConnected)return false;
     url=candidate;kind=type;filename=basename(url);setControls();
-    verdict.textContent='Found a '+kind+' file published by this page.';return true;
+    verdict.textContent='Found a '+kind+' file published by this page.';if(['video','audio','image'].includes(kind))previewMedia();return true;
    }
    return false;
   }
@@ -304,10 +304,10 @@
     verdict.textContent=kind==='video'?'Direct video link · quality and download permissions are source-controlled.':
      kind==='link'?'Web page · not a verified downloadable file.':
      'Detected '+kind+' link · download the original file or choose a supported format.';
-    setControls();return;
+    setControls();if(['video','audio','image'].includes(kind))previewMedia();return;
    }
    try{
-    const response=await fetch(url.href,{method:'HEAD',credentials:sameOrigin?'same-origin':'omit',cache:'no-store',referrerPolicy:'no-referrer'});
+    const response=await fetch(url.href,{method:'HEAD',credentials:sameOrigin?'same-origin':'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)});
     if(!response.ok)throw Error('Source returned '+response.status);
     const mime=response.headers.get('Content-Type')||'';
     if(activeTransfer||!card.isConnected)return;
@@ -319,7 +319,7 @@
     const size=Number.isFinite(length)&&length>0?' · '+(length/1024/1024).toFixed(1)+' MB':'';
     verdict.textContent=(kind==='link'?'Page or unknown file':kind[0].toUpperCase()+kind.slice(1))+
      (mime?' · '+mime.split(';')[0]:'')+size;
-    setControls();
+    setControls();if(['video','audio','image'].includes(kind))previewMedia();
     if(kind==='manifest')await loadManifest();
     if(kind==='link'&&/text\/html/i.test(mime))await findPageMedia();
    }catch(error){

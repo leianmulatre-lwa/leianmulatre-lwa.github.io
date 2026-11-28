@@ -20,7 +20,7 @@ function styles(){
  '#studioApp .lwa-photo-geometry,#studioApp .lwa-photo-export{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
  '#studioApp .lwa-photo-geometry button,#studioApp .lwa-photo-geometry select,#studioApp .lwa-photo-export button,#studioApp .lwa-photo-export select{border:1px solid #916773;border-radius:7px;background:#fff9f2;color:#422935;padding:7px 10px;min-height:34px;font:700 12px system-ui;cursor:pointer}',
  '#studioApp .lwa-photo-stage{display:grid;place-items:center;min-height:170px;background:repeating-conic-gradient(#ede1da 0 25%,#fcf7f2 0 50%) 0 0/16px 16px;border:1px solid #b89c92;border-radius:8px;overflow:hidden}',
- '#studioApp .lwa-photo-stage canvas{max-width:100%;max-height:440px;width:auto;height:auto;box-shadow:0 5px 15px #26161d2d}',
+ '#studioApp .lwa-photo-stage canvas{display:block!important;visibility:visible!important;opacity:1!important;max-width:100%;max-height:440px;width:auto;height:auto;touch-action:none;cursor:grab;box-shadow:0 5px 15px #26161d2d}',
  '#studioApp .lwa-photo-sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:9px}',
  '#studioApp .lwa-photo-sliders label{display:grid;grid-template-columns:1fr auto;gap:3px;font:650 11px system-ui;color:#4c3740}',
  '#studioApp .lwa-photo-sliders input{grid-column:1/-1;width:100%;accent-color:#a64f67}',
@@ -69,12 +69,12 @@ function processPixels(canvas,values){
 }
 export function mountImageAdjuster(host,file,options={}){
  if(!host||!file)return null;
- if(!/^image\/(png|jpeg|webp|avif)$/i.test(file.type)||file.size>45*1024*1024){
-  host.textContent='Local adjustments support PNG, JPEG, WebP and AVIF up to 45 MB.';return null;
+ if(!(/^image\/(png|jpeg|webp|avif|gif|bmp)$/i.test(file.type)||/\.(png|jpe?g|webp|avif|gif|bmp)$/i.test(file.name))||file.size>45*1024*1024){
+  host.textContent='Local adjustments support PNG, JPEG, WebP, AVIF, GIF (still frame), and BMP up to 45 MB.';return null;
  }
  styles();host.className='lwa-photo-editor';host.setAttribute('aria-label','Local photo adjustments');
  host.innerHTML='<h3>adjust & crop</h3>'+
- '<div class="lwa-photo-geometry"><label>Ratio <select data-photo-ratio><option value="original">Original</option><option value="1">1:1</option><option value=".8">4:5</option><option value=".75">3:4</option><option value=".5625">9:16</option><option value="1.777778">16:9</option></select></label>'+
+ '<div class="lwa-photo-geometry"><label>Ratio <select data-photo-ratio><option value="original">Original</option><option value="1">1:1</option><option value=".8">4:5</option><option value=".75">3:4</option><option value=".5625">9:16</option><option value="1.777778">16:9</option><option value="custom">Custom</option></select></label><label data-photo-custom hidden>Ratio <input data-photo-width type="number" min="1" max="10000" value="4" aria-label="Crop ratio width"> : <input data-photo-height type="number" min="1" max="10000" value="3" aria-label="Crop ratio height"></label>'+
  '<button type="button" data-photo-ccw>↶ Rotate</button><button type="button" data-photo-cw>Rotate ↷</button><button type="button" data-photo-flip>⇋ Flip</button><button type="button" data-photo-reset>Reset</button></div>'+
  '<div class="lwa-photo-stage"><canvas aria-label="Local adjusted photo preview"></canvas></div>'+
  '<div class="lwa-photo-sliders"></div>'+
@@ -96,7 +96,7 @@ export function mountImageAdjuster(host,file,options={}){
   const w=photo.naturalWidth,h=photo.naturalHeight,swap=rotation%180!==0;
   const rw=swap?h:w,rh=swap?w:h;
   const selected=host.querySelector('[data-photo-ratio]').value;
-  const ratio=selected==='original'?rw/rh:Number(selected);
+  const ratio=selected==='original'?rw/rh:selected==='custom'?Math.max(1,val(host.querySelector('[data-photo-width]').value))/Math.max(1,val(host.querySelector('[data-photo-height]').value)):Number(selected);
   const cw=Math.min(rw,rh*ratio),ch=cw/ratio;
   const factor=Math.min(1,maxSide/Math.max(cw,ch));
   canvas.width=Math.max(1,Math.round(cw*factor));canvas.height=Math.max(1,Math.round(ch*factor));
@@ -110,7 +110,7 @@ export function mountImageAdjuster(host,file,options={}){
   ctx.rotate(rotation*Math.PI/180);ctx.scale((flip?-1:1)*zoom*factor,zoom*factor);
   ctx.filter='brightness('+Math.max(.1,1+values.brightness/100)+') hue-rotate('+values.hue+'deg)';
   ctx.drawImage(photo,-w/2,-h/2);ctx.restore();
-  processPixels(canvas,values);
+  if(PARAMS.some(([key])=>!['brightness','hue'].includes(key)&&values[key]!==0))processPixels(canvas,values);
  };
  const redraw=()=>{
   frame=0;if(disposed||!photo)return;
@@ -123,13 +123,18 @@ export function mountImageAdjuster(host,file,options={}){
   values[range.dataset.photoValue]=val(range.value);
   range.closest('label').querySelector('output').textContent=range.value;schedule();
  });
- host.querySelector('[data-photo-ratio]').addEventListener('change',schedule);
+ host.querySelector('[data-photo-ratio]').addEventListener('change',()=>{host.querySelector('[data-photo-custom]').hidden=host.querySelector('[data-photo-ratio]').value!=='custom';schedule()});
+ for(const field of host.querySelectorAll('[data-photo-width],[data-photo-height]'))field.addEventListener('input',schedule);
+ let drag=null;
+ preview.addEventListener('pointerdown',event=>{if(!photo)return;drag={x:event.clientX,y:event.clientY,px:values.panX,py:values.panY};preview.setPointerCapture?.(event.pointerId);});
+ preview.addEventListener('pointermove',event=>{if(!drag)return;const rect=preview.getBoundingClientRect();for(const [key,value] of [['panX',drag.px-(event.clientX-drag.x)*200/Math.max(1,rect.width)],['panY',drag.py-(event.clientY-drag.y)*200/Math.max(1,rect.height)]]){const input=host.querySelector('[data-photo-value="'+key+'"]');input.value=String(Math.round(Math.max(-100,Math.min(100,value))));input.dispatchEvent(new Event('input',{bubbles:true}));}});
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])preview.addEventListener(type,()=>{drag=null});
  host.querySelector('[data-photo-format]').addEventListener('change',schedule);
  host.querySelector('[data-photo-ccw]').addEventListener('click',()=>{rotation=(rotation+270)%360;schedule()});
  host.querySelector('[data-photo-cw]').addEventListener('click',()=>{rotation=(rotation+90)%360;schedule()});
  host.querySelector('[data-photo-flip]').addEventListener('click',()=>{flip=!flip;schedule()});
  host.querySelector('[data-photo-reset]').addEventListener('click',()=>{
-  rotation=0;flip=false;host.querySelector('[data-photo-ratio]').value='original';
+  rotation=0;flip=false;host.querySelector('[data-photo-ratio]').value='original';host.querySelector('[data-photo-custom]').hidden=true;
   host.querySelectorAll('[data-photo-value]').forEach(input=>{
    input.value='0';values[input.dataset.photoValue]=0;input.closest('label').querySelector('output').textContent='0';
   });schedule();

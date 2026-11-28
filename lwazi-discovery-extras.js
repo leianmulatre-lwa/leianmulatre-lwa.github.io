@@ -159,7 +159,7 @@ function wlaCards(items){
   return '<article class="bl-search-card bl-media-card bl-wla-title" data-bl-destination="wla:'+esc(item.id)+'">'+
    (item.image?'<img class="bl-search-card-media" src="'+esc(item.image)+'" data-bl-image-fallback="'+esc(item.imageFallback||'')+'" alt="'+esc(item.title)+' poster" loading="lazy" decoding="async" referrerpolicy="no-referrer">':'<div class="bl-search-card-media bl-media-placeholder">'+esc(item.title)+'</div>')+
    '<div class="bl-search-card-body"><span class="bl-search-kicker">WLA · '+(item.kind==='series'?'Series':'Movie')+' · '+esc(item.year||'Year unknown')+'</span><h3>'+esc(item.title)+'</h3>'+
-   '<div class="bl-wla-sources">'+tags+(item.catalogLookup&&/^https:\/\/cinejoy\.pk\/\?s=/.test(item.catalogLookup)?'<a class="bl-wla-catalog-icon" href="'+esc(item.catalogLookup)+'" target="_blank" rel="noopener noreferrer" title="External catalog search · availability unverified" aria-label="External catalog search for '+esc(item.title)+'">☠</a>':'')+'</div><p>'+esc(String(item.description||'').slice(0,180))+'</p>'+
+   '<div class="bl-wla-sources">'+tags+(item.catalogLookup&&/^https:\/\/cinejoy\.pk\/search\?q=/.test(item.catalogLookup)?'<a class="bl-wla-catalog-icon" href="'+esc(item.catalogLookup)+'" target="_blank" rel="noopener noreferrer" title="External catalog search · availability unverified" aria-label="External catalog search for '+esc(item.title)+'">☠</a>':'')+'</div><p>'+esc(String(item.description||'').slice(0,180))+'</p>'+
    '<button class="bl-search-go bl-search-primary-action" type="button" data-bl-wla-title="'+esc(item.id)+'">'+(item.playable?'Watch in WLA':item.kind==='series'?'Browse episodes in WLA':'Open in WLA')+' ↗</button></div></article>';
  });
 }

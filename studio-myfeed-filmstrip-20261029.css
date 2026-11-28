@@ -378,3 +378,6 @@ html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-card>:is
  box-shadow:1px 2px 0 color-mix(in srgb,var(--accent,#c1355a) 65%,#4b111b)!important;
 }
 html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-source{font-size:9px!important;font-weight:500!important}
+
+/* Keep MyFeed on the exact same red curtain palette as module loading. */
+html body #studioApp#studioApp .masonry #feed.card:not(#orbit):not(#stream):not(#camera){background-image:var(--lwa-pixel-red-curtain)!important;background-size:6px 6px,6px 6px,540px 100%!important;background-position:center top!important;}

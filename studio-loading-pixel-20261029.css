@@ -197,3 +197,6 @@
 .biglwa-avatar-empty img{display:block;width:42px;height:42px;object-fit:contain;opacity:.8}
 .biglwa-avatar-empty a{font:600 10px/1.3 system-ui;color:inherit;text-align:center}
 @media(prefers-reduced-motion:reduce){.biglwa-avatar-loading::after{animation:none}}
+
+/* Earth rotates in its owner-supplied GIF; do not also bounce the sprite. */
+#studioApp .lwa-pixel-globe img{animation:none!important;object-fit:contain;image-rendering:pixelated}
