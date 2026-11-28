@@ -54,10 +54,16 @@ function verifiedStation(row,opts={}){
   const hay=(' '+String(row.name||'').toUpperCase()+' ').replace(/[^A-Z0-9]+/g,' ');
   // UCLA Radio is an online student station, not a conventional FM callsign.
   // The only name-only exception is an explicitly matching UCLA Radio label.
+  if(/\bHD2\b/i.test(String(opts.name?.name||''))&&!/\bHD\s*2\b|\bTHE BEAT\b/i.test(hay))return null;
   if(sign){if(!new RegExp('(?:^| )'+sign+'(?: |$)').test(hay))return null;}
   else if(String(opts.name?.name||'').trim().toLowerCase()==='ucla radio'){
    if(!/^UCLA RADIO(?:$|\s|[-–—(])/.test(String(row.name||'').toUpperCase()))return null;
-  }else return null;
+  }else{
+   const normalize=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+   const name=normalize(opts.name?.name),candidate=normalize(row.name);
+   const site=safeLink(opts.name?.homepage),home=safeLink(row.homepage);
+   if(!name||!site||!home||new URL(site).hostname.replace(/^www\./,'')!==new URL(home).hostname.replace(/^www\./,'')||!candidate.includes(name))return null;
+  }
  }
  return {
   id:text(row.stationuuid,80),title:text(row.name,130),country:text(row.country||'',90),
@@ -105,7 +111,7 @@ function pickCollegeMatch(rows,station){
 }
 async function findCollegeStream(station){
  const call=callsign(station);
- const query=call||(String(station?.name||'').trim().toLowerCase()==='ucla radio'?'UCLA Radio':'');
+ const query=call||String(station?.name||'').trim();
  if(!query)return null;
  const params=new URLSearchParams({name:query,countrycode:'US',hidebroken:'true',order:'votes',reverse:'true',limit:'50'});
  const rows=await apiGet('/json/stations/search?'+params);

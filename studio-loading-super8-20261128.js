@@ -5,7 +5,7 @@
  const motion=window.matchMedia('(prefers-reduced-motion: reduce)'),data=window.matchMedia('(prefers-reduced-data: reduce)');
  const records=new Map();let pending=0,observer,disposed=false;
  if(!document.getElementById('biglwaSuper8Styles')){
-  const link=document.createElement('link');link.id='biglwaSuper8Styles';link.rel='stylesheet';link.href='/studio-loading-super8-20261128.css?v=5';document.head.append(link);
+  const link=document.createElement('link');link.id='biglwaSuper8Styles';link.rel='stylesheet';link.href='/studio-loading-super8-20261128.css?v=6';document.head.append(link);
  }
  const allowed=()=>!document.hidden&&!motion.matches&&!data.matches&&!navigator.connection?.saveData;
  function visible(node){

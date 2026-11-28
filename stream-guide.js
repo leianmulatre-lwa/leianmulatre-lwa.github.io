@@ -34,6 +34,45 @@
   7:'https://kzsu-streams.stanford.edu/kzsu-1-128.mp3',
   11:'https://floyd.wcbn.org:8443/wcbn-hi.mp3'
  };
+ const supplementalRadioSources=Object.freeze({
+  'KDVS 90.3':'https://listen.kdvs.org/stream',
+  'KVRX 91.7':'https://kvrx.org/now_playing/stream',
+  'WKDU 91.7':'https://streams.wkdu.org/listen.mp3',
+  'WUVT 90.7':'https://stream.wuvt.vt.edu/wuvt.aac'
+ });
+ function applyRadioSources(){stations.forEach((station,index)=>{if(!audioStreams[index]&&supplementalRadioSources[station[0]])audioStreams[index]=supplementalRadioSources[station[0]]})}
+ applyRadioSources();
+ const radioLookups=new Map(),radioUnavailable=new Set();
+ let radioScan=null,radioTuneSequence=0;
+ function resolveRadio(index){
+  if(audioStreams[index])return Promise.resolve(audioStreams[index]);
+  if(radioLookups.has(index))return radioLookups.get(index);
+  const station=stations[index],lookup=window.BigLWARadioDirectory?.findCollegeStream;
+  if(!station||!lookup)return Promise.resolve('');
+  const task=Promise.resolve().then(()=>lookup({name:station[0],state:station[2],homepage:station[3]})).then(match=>{
+   if(match?.stream&&/^https:\/\//.test(match.stream)){audioStreams[index]=match.stream;radioUnavailable.delete(index);return match.stream}
+   radioUnavailable.add(index);return '';
+  }).catch(()=>{radioUnavailable.add(index);return ''}).finally(()=>radioLookups.delete(index));
+  radioLookups.set(index,task);return task;
+ }
+ function refreshRadioCards(){if(root?.isConnected&&root.querySelector('#streamStations')){renderStations(root.querySelector('#streamStationSearch')?.value||'');renderGrid();updateRadioMath()}}
+ function scanRadioSources(){
+  if(radioScan||!window.BigLWARadioDirectory?.findCollegeStream)return;
+  const missing=stations.map((_,i)=>i).filter(i=>!audioStreams[i]&&!radioUnavailable.has(i));
+  if(!missing.length)return;
+  let cursor=0;radioScan=Promise.all(Array.from({length:4},async()=>{while(cursor<missing.length){const i=missing[cursor++];await resolveRadio(i)}})).finally(()=>{radioScan=null;refreshRadioCards()});
+ }
+ async function tuneUnresolved(index){
+  const station=stations[index];if(!station)return;const seq=++radioTuneSequence;
+  const panel=root?.querySelector('#streamStations'),status=root?.querySelector('#streamStationStatus');
+  if(status)status.textContent='Finding a matching source for '+station[0]+'…';
+  const button=panel?.querySelector('[data-stream-radio-find="'+index+'"]');if(button){button.disabled=true;button.textContent='Connecting…'}
+  const stream=await resolveRadio(index);
+  if(seq!==radioTuneSequence||!root?.isConnected||!root.querySelector('#streamStations'))return;
+  refreshRadioCards();
+  if(stream){if(status?.isConnected)status.textContent='Source found for '+station[0]+'.';state.followGuide=false;selectStation(index)}
+  else if(status?.isConnected)status.textContent='No checked HTTPS source for '+station[0]+'. Try its station website or check again.';
+ }
  let catalogReady=false;
  function recentVideos(){return window.BigLWADiscoveryCatalog?.data.videos||[]}
  function tvSources(){
@@ -51,7 +90,8 @@
    if(existing<0)stations.push([station.name,station.school||'World radio',station.state,station.homepage||station.stream]);
    if(station.stream&&/^https:\/\//.test(station.stream)&&!audioStreams[index])audioStreams[index]=station.stream;
   }
-  catalogReady=true;
+  applyRadioSources();catalogReady=true;
+  if(root?.querySelector('#streamStations'))scanRadioSources();
   if(root?.isConnected){renderGrid();if(state.category==='lwa-tv'&&state.tvSection==='wla'&&root.querySelector('.wla-title-search'))return;if(!root.querySelector('#streamProgramQuery')?.value)renderCategory();else{renderStations(root.querySelector('#streamStationSearch')?.value||'');renderFeaturedSlots();}}
  }
  const categories=[['podcast','lwa radio','CH 01'],['lwa-tv','lwa tv','CH 02'],['live','live','CH 03'],['sqwibz','sqwidz','CH 04'],['music','music','CH 05']];
@@ -1125,7 +1165,7 @@
    const candidates=stations.map((s,index)=>({title:s[0],school:s[1],state:s[2],kind:'station',index})).concat([...tvSources(),...featured.filter(s=>s.category==='podcast'),...youtubeLive].map(s=>({...s,kind:'feature'})));
    const seen=new Set();const matches=candidates.map(item=>({item,score:score(item,query)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).filter(x=>{const key=x.item.id||'station-'+x.item.index;if(seen.has(key))return false;seen.add(key);return true}).slice(0,8);
    results.replaceChildren();
-   for(const {item} of matches){const button=document.createElement('button');button.type='button';button.textContent=item.title+(item.creator?' · '+item.creator:'')+(item.kind==='station'&&!audioStreams[item.index]?' · source pending':'');button.addEventListener('click',()=>{
+   for(const {item} of matches){const button=document.createElement('button');button.type='button';button.textContent=item.title+(item.creator?' · '+item.creator:'')+(item.kind==='station'&&!audioStreams[item.index]?' · find source':'');button.addEventListener('click',()=>{
     state.category=item.kind==='station'?'podcast':item.category||'lwa-tv';state.radioSection=item.kind==='station'?'music':state.category==='podcast'?'podcast':state.radioSection;state.tvSection=item.section||'entertainment';paintCategories();renderGrid();renderCategory();state.followGuide=false;
     if(item.kind==='station'){if(audioStreams[item.index])selectStation(item.index);else{const input=root.querySelector('#streamStationSearch');if(input){input.value=item.title;renderStations(item.title);input.scrollIntoView({block:'center',behavior:'smooth'});}}}else selectFeature(item.id);
    });results.append(button)}
@@ -1438,15 +1478,15 @@
   }else if(state.category==='podcast'&&state.radioSection==='podcast'){
    detail.innerHTML='<h3>podcasts</h3><p>Conversations, stories and original episodes.</p><div id="streamRadioExtras" class="stream-radio-extras-grid"></div>';renderRadioExtras();
   }else if(state.category==='podcast'){
-   detail.innerHTML='<div class="stream-section-head"><div><span class="stream-eyebrow">LWA RADIO / COLLEGE DIAL</span><h3>college & world radio</h3><p>Press Play to listen directly in Big LWA. Includes all 16 campus stations, the 50-state directory and world stations share this dial; stations still missing an in-site audio source are marked pending rather than removed.</p></div><label>Find a station <input id="streamStationSearch" type="search" placeholder="School or call letters" autocomplete="off"></label></div><div class="stream-stations" id="streamStations"></div><p class="stream-directory-note">Audio streams remain hosted by their original broadcasters or listed stream relays. No partnership is implied.</p><section class="stream-radio-extras" aria-label="More LWA radio programs and mixtapes"><div class="stream-section-head"><div><span class="stream-eyebrow">LWA RADIO / EXTRA TUNES</span><h3>mixtapes, podcasts &amp; DJ sets</h3><p>Our additional original-source listening directory. Tracks with playable clips can tune into Stream; other entries open their credited publisher.</p></div></div><div id="streamRadioExtras" class="stream-radio-extras-grid"></div></section>';
+   detail.innerHTML='<div class="stream-section-head"><div><span class="stream-eyebrow">LWA RADIO / COLLEGE DIAL</span><h3>college & world radio</h3><p>Press Play to listen directly in Big LWA. Includes all 16 campus stations, the 50-state directory and world stations share this dial; stations without a direct source can be checked from their card.</p></div><label>Find a station <input id="streamStationSearch" type="search" placeholder="School or call letters" autocomplete="off"></label></div><p id="streamStationStatus" role="status" class="stream-directory-note"></p><div class="stream-stations" id="streamStations"></div><p class="stream-directory-note">Audio streams remain hosted by their original broadcasters or listed stream relays. No partnership is implied.</p><section class="stream-radio-extras" aria-label="More LWA radio programs and mixtapes"><div class="stream-section-head"><div><span class="stream-eyebrow">LWA RADIO / EXTRA TUNES</span><h3>mixtapes, podcasts &amp; DJ sets</h3><p>Our additional original-source listening directory. Tracks with playable clips can tune into Stream; other entries open their credited publisher.</p></div></div><div id="streamRadioExtras" class="stream-radio-extras-grid"></div></section>';
    const filter=detail.querySelector('#streamStationSearch');
    filter.oninput=()=>renderStations(filter.value);
    renderStations('');
+   scanRadioSources();
    renderRadioExtras();
    window.BigLWARadioDirectory?.mount?.(root,{play:playDirectoryRadio,unified:true});
    const math=document.createElement('details');math.className='stream-programming-math';
-   const count=Object.keys(audioStreams).length,weight=count+1;
-   math.innerHTML='<summary>How the radio rotation works · UCLA bias included 🤎</summary><p>'+count+' playable stations · one hour per slot. Each station gets weight 1; UCLA gets weight 2 ('+(200/weight).toFixed(1)+'% of slots; everyone else '+(100/weight).toFixed(1)+'%). Morning 6am–noon, midday noon–6pm, night 6pm–6am, in your device’s timezone.</p><p>For an unchanged playable lineup, separate rotating counters for each daypart cover every station within '+Math.ceil(weight/6)+' days. Over '+weight+' days each station gets the same morning, midday and night share within its weight. This schedules which original stream we tune to; it does not alter the station’s own shows. Manual picks interrupt guide following.</p><p>World starter selection: one recently directory-checked HTTPS stream from each of Haiti, Jamaica, Mexico, Brazil, France, UK, Ghana, Nigeria, Senegal, South Africa, India and Japan, ranked within each country by Radio Browser clicks. This is a disclosed editorial starting set, not global popularity. Unavailable sources remain listed, outside the playable rotation.</p><button type="button" data-follow-radio>Follow scheduled radio</button>';
+   math.innerHTML=radioMathMarkup();
    detail.prepend(math);
    const services=document.createElement('details');services.innerHTML='<summary>Music services & playlists</summary>'+musicSetupMarkup();detail.append(services);
   }else if(state.category==='lwa-tv'){
@@ -1471,6 +1511,8 @@
     '<a href="'+escapeHTML(item.url)+'" target="_blank" rel="noopener noreferrer">Original source ↗</a></div></article>';
   }).join('');
  }
+ function radioMathMarkup(){const count=Object.keys(audioStreams).length,weight=count+1;return '<summary>How the radio rotation works · UCLA bias included 🤎</summary><p>'+count+' playable stations · one hour per slot. Each station gets weight 1; UCLA gets weight 2 ('+(200/weight).toFixed(1)+'% of slots; everyone else '+(100/weight).toFixed(1)+'%). Morning 6am–noon, midday noon–6pm, night 6pm–6am, in your device’s timezone.</p><p>For an unchanged playable lineup, separate rotating counters for each daypart cover every station within '+Math.ceil(weight/6)+' days. Over '+weight+' days each station gets the same morning, midday and night share within its weight. This schedules which original stream we tune to; it does not alter the station’s own shows. Manual picks interrupt guide following.</p><p>World starter selection: one recently directory-checked HTTPS stream from each of Haiti, Jamaica, Mexico, Brazil, France, UK, Ghana, Nigeria, Senegal, South Africa, India and Japan, ranked within each country by Radio Browser clicks. This is a disclosed editorial starting set, not global popularity. Unavailable sources remain listed, outside the playable rotation.</p><button type="button" data-follow-radio>Follow scheduled radio</button>'}
+ function updateRadioMath(){const math=root?.querySelector('.stream-programming-math');if(math)math.innerHTML=radioMathMarkup()}
  function renderStations(query){
   const panel=root?.querySelector('#streamStations');if(!panel)return;
   const needle=String(query||'').toLowerCase().trim();
@@ -1478,7 +1520,7 @@
   // endpoint has been identified, explain that honestly instead of deleting it.
   const selected=stations.map((station,index)=>({station,index}))
    .filter(({station})=>station.join(' ').toLowerCase().includes(needle))
-   .sort((a,b)=>Number(Boolean(audioStreams[b.index]))-Number(Boolean(audioStreams[a.index]))||a.index-b.index);
+   .sort((a,b)=>a.index-b.index);
   panel.innerHTML=selected.map(({station,index})=>{
    const ready=Boolean(audioStreams[index]);
    const label='<span class="stream-station-no">'+String(index+1).padStart(2,'0')+'</span>'+
@@ -1486,7 +1528,7 @@
    return ready
     ?'<button type="button" class="stream-station is-ready" data-stream-station="'+index+'" aria-label="Play '+escapeHTML(station[0])+' in Big LWA">'+label+'<span class="stream-station-go">▶ Play</span></button>'
     :'<div class="stream-station is-pending">'+label+
-      '<span class="stream-station-pending"><small>In-site audio source pending</small>'+
+      '<span class="stream-station-pending"><button type="button" data-stream-radio-find="'+index+'">'+(radioUnavailable.has(index)?'Retry source':'Find &amp; play')+'</button>'+
       '<a href="'+escapeHTML(station[3])+'" target="_blank" rel="noopener noreferrer" aria-label="Station website for '+escapeHTML(station[0])+'">Station info ↗</a></span></div>';
   }).join('')||
    '<p class="stream-station-empty">No college stations match that search.</p>';
@@ -1623,7 +1665,8 @@
    else window.location.assign('/studio');
    return;
   }
-  if(button.matches('[data-stream-radio-retry]')){retryCollegeRadio(Number(button.dataset.streamRadioRetry));return;}
+  if(button.matches('[data-stream-radio-find]')){tuneUnresolved(Number(button.dataset.streamRadioFind));return;}
+   if(button.matches('[data-stream-radio-retry]')){retryCollegeRadio(Number(button.dataset.streamRadioRetry));return;}
   if(button.matches('[data-stream-retry]')){if(state.selected)showSource(state.selected,{silent:true});return;}
   if(button.matches('[data-discovery-prev]')){browseDiscovery(-1);return;}
   if(button.matches('[data-discovery-next]')){browseDiscovery(1);return;}

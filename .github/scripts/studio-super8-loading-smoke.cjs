@@ -17,11 +17,11 @@ const media='/assets/loading-super8-20261128.webm',poster='/assets/loading-super
   });
   await page.goto('https://biglwa.com/test');
   const startup=page.locator('#biglwaStartupScreen'),module=page.locator('.lwa-curtain'),film=startup.locator('video');
-  assert.equal(await film.evaluate(v=>getComputedStyle(v).opacity),'0.6');
+  assert.equal(await film.evaluate(v=>getComputedStyle(v).opacity),'0.9');
   await page.addScriptTag({content:source});
   await page.waitForFunction(()=>{const v=document.querySelector('#biglwaStartupScreen video');return v.currentTime>0&&!v.paused});
   assert.equal(await film.evaluate(v=>getComputedStyle(v).mixBlendMode),'multiply');
-  assert.equal(await film.evaluate(v=>getComputedStyle(v).opacity),'0.6');
+  assert.equal(await film.evaluate(v=>getComputedStyle(v).opacity),'0.9');
   assert.equal(await film.evaluate(v=>getComputedStyle(v).transitionDuration),'0s');
   assert.equal(await startup.locator('.biglwa-startup-inner').evaluate(e=>getComputedStyle(e).zIndex),'2');
   await startup.evaluate(e=>e.setAttribute('aria-hidden','true'));
@@ -33,7 +33,7 @@ const media='/assets/loading-super8-20261128.webm',poster='/assets/loading-super
   await page.waitForFunction(()=>document.querySelector('#biglwaStartupScreen video').hasAttribute('src'));
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.waitForFunction(()=>!document.querySelector('#biglwaStartupScreen video').hasAttribute('src'));
-  assert.equal(await film.evaluate(v=>getComputedStyle(v).opacity),'0.6');
+  assert.equal(await film.evaluate(v=>getComputedStyle(v).opacity),'0.9');
   assert.equal(await page.locator('.biglwa-avatar-loading video').count(),0);
   await module.evaluate(e=>e.hidden=true);
   assert.equal(await module.locator('video').count(),0);

@@ -92,3 +92,5 @@ test('All Studio entrypoints load radio assets exactly once',()=>{
   assert(html.includes('&world=20261115-directory-v1'),path+' new Stream cache version');
  }
 });
+
+test('Compact radio grid and source recovery preserve station identities and weight math',()=>{const style=read('stream-guide.css');assert.match(style,/#streamStations\{--radio-cols:6/);assert.match(style,/aspect-ratio:1;min-height:0!important/);assert.match(guide,/data-stream-radio-find/);assert.match(guide,/function resolveRadio\(index\)/);assert.match(guide,/weight=count\+1/);assert.doesNotMatch(guide,/In-site audio source pending/);});
