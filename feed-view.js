@@ -829,7 +829,7 @@ function renderHero(force,rotate=false) {
     }
     return '<button type="button" class="biglwa-feed-hero-preview is-photo-loading" aria-busy="true" style="--accent:' + src.accent + '" aria-label="Preview ' + esc(caption || "feed picture") + '">' +
       '<img src="' + esc(displayImage) + '" alt="' + esc(caption || "Feed picture") + '" loading="eager" decoding="async">' + '<span class="biglwa-feed-photo-loading" aria-hidden="true"><i></i><i></i><i></i></span>' +
-      '</button><small class="biglwa-feed-world-source">Pulled from '+esc(SOURCES[provider]?.label||provider)+'</small>';
+      '</button><small class="biglwa-feed-world-source">pulled from '+esc(SOURCES[provider]?.label||provider)+'</small>';
   });
 
   anchor.innerHTML='<div class="biglwa-feed-world-stage" aria-label="MyFeed photo preview">'+
@@ -894,7 +894,7 @@ function sendBar(post, managed = false) {
 }
 function sendBarMarkup(managed = false, sourceUrl = '', sharedPlace = false) {
   return '<details class="biglwa-send biglwa-card-options" data-open="0">' +
-    '<summary aria-label="More options for this Collective Feed card" title="More actions"><svg class="biglwa-feed-boards-icon" viewBox="0 0 20 20" width="19" height="19" aria-hidden="true" focusable="false"><rect x="2" y="2" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 2v16M2 10h16" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary>' +
+    '<summary aria-label="More options for this Collective Feed card" title="More actions">⊞</summary>' +
     '<div class="biglwa-send-tray" role="group" aria-label="Post options">' +
       '<button type="button" data-send-to="boards">Save to Boards</button>' +
       '<button type="button" data-send-to="projects">Add to Projects</button>' +

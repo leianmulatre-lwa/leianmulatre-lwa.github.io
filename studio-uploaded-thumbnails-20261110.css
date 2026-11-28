@@ -119,6 +119,7 @@ body.night-mode #studioApp #camera .photobooth-reference-preview > img {
   background:transparent!important;
   box-shadow:none!important;
 }
+#studioApp #camera .contact-sheet.photobooth-reference-preview{--booth-no-signal:url('data:image/webp;base64,UklGRq4CAABXRUJQVlA4TKICAAAvT8EzAM0oatsGUvtt+UM+NgQR/Z8AMPyl0IlARwAkR5ISUdVzWmvhaSz1juMLvAU8XPkOrLOweAmefMCp2c4IY3o6p2sksiNiAj5H66/Q+iu0/hqtf43WX6D1F5j9P/t/9v/s/9n/s/9n/8/+n/0/+3/2/+z/2f9H9evm3NzPwcY+rq39mAhXAhC5uW/eRGNfNrf736D1m9juisGCCd8HTsxLHNtl5/3zvutPTT3+a91sjT51EKMNgFMdk9wQAZhrDERtzfSQbUkEC0kPkBwwxzz6ddd5nW1J6mXZhm1LUkiWIUuhCP0UobBsALYdtkcYlm1YlkIRsZT6CBM9wpIVkm3AtiWpD8kyYFuSwl2pLqARePvWYdsDpsGi2vV/2isEefErACQqWUqptZRFqV1XF113rjt3rgNsW1ZIlqwvbFuGAa9Yq+N01p/1y+j7UK/4IaCwJFkyLADmAIECkiBZSIIAseMtrLq3YKNNvbdsALCN8ZKlXjJGmyAAAyBBDJMACGN7CYAEAAojaQAwtt3bxMWZsbtNJI2RRtoJDtGb4cqENE6DTOxZt+A95815xeBGmiYAr/MYT0BP06BxWJojAFXsTg6cOjnOExmDJQAQ4IliK4kj13uhjmudPrj+GRi7hocWd1DSO+CwLwB3zVpPYzbGfcNJPI6bGCa4Y4wd633jSThusAcMgERlqbWUrnSl6xa1nuu6cx1g2JLkgGQJsm2tkyVHYhnLvu+jl3pJIYQlWZZhGzBXCIBc43VM3UtdQfZB6nHqVuqz1PnUpdRHyN5PAPdHLN+du4hfniJ7CdkFspeRvYrsRWTvIVuRXQwdheeuA3iC9LtUnimmmGKKqePXkyk1P54pppgqKabqZDx6LqXOpa6mrqUupR6maupcCg==');}
 /* Coordinates follow the transparent windows in the original 1200 × 903 artwork. */
 #studioApp #camera .contact-sheet.photobooth-reference-preview::before,
 #studioApp #camera .contact-sheet .booth-recent-film {
@@ -259,3 +260,32 @@ html body #studioApp#studioApp #camera .contact-sheet.photobooth-reference-previ
  border-radius:14px!important;box-shadow:none!important;background:transparent!important;
 }
 html body #studioApp#studioApp #camera .contact-sheet.photobooth-reference-preview>img:first-of-type{box-shadow:none!important;filter:none!important;outline:none!important}
+
+/* Fit each photo to the reference artwork, with a narrow under-mask bleed.
+   JS measures the transparent apertures independently for day and night.
+   The fallback coordinates are the established 1200 x 903 artwork plane. */
+html body #studioApp#studioApp #camera .contact-sheet.photobooth-reference-preview>.booth-recent-film{
+ inset:0!important;width:100%!important;height:100%!important;display:grid!important;
+ grid-template:none!important;gap:0!important;transform:none!important;
+}
+html.biglwa-preview-mode body #studioApp#studioApp #camera .contact-sheet.photobooth-reference-preview>.booth-recent-film:not([data-samples-only="true"]){display:none!important}
+html body #studioApp#studioApp #camera .contact-sheet.photobooth-reference-preview:has(>.booth-recent-film)::before{display:none!important}
+html body #studioApp#studioApp #camera .contact-sheet.photobooth-reference-preview>.booth-recent-film>.booth-recent-frame{
+ position:absolute!important;left:var(--booth-day-x,6.7%)!important;top:var(--booth-day-y,var(--booth-fallback-y))!important;
+ width:var(--booth-day-w,17.7%)!important;height:var(--booth-day-h,18.1%)!important;
+ min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+ margin:0!important;transform:none!important;aspect-ratio:auto!important;
+ background:var(--booth-no-signal) center / 100% 100% no-repeat!important;
+}
+body.night-mode #studioApp#studioApp #camera .contact-sheet.photobooth-reference-preview>.booth-recent-film>.booth-recent-frame{
+ left:var(--booth-night-x,var(--booth-day-x,6.7%))!important;top:var(--booth-night-y,var(--booth-day-y,var(--booth-fallback-y)))!important;
+ width:var(--booth-night-w,var(--booth-day-w,17.7%))!important;height:var(--booth-night-h,var(--booth-day-h,18.1%))!important;
+}
+#studioApp #camera .booth-recent-frame:nth-child(1){--booth-fallback-y:9.9%}
+#studioApp #camera .booth-recent-frame:nth-child(2){--booth-fallback-y:30.88%}
+#studioApp #camera .booth-recent-frame:nth-child(3){--booth-fallback-y:51.86%}
+#studioApp #camera .booth-recent-frame:nth-child(4){--booth-fallback-y:72.84%}
+html body #studioApp#studioApp #camera .contact-sheet.photobooth-reference-preview>.booth-recent-film>.booth-recent-frame>img{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;
+ object-position:center!important;transform:none!important;opacity:1!important;border:0!important;border-radius:0!important;
+}

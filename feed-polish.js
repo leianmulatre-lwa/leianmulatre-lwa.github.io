@@ -49,7 +49,7 @@
  #feedPageList .biglwa-unavailable-media{display:grid;place-items:center;min-height:145px;line-height:1.45;
    padding:20px;text-align:center;color:#5e5148;font:600 12px/1.5 system-ui;background:#ede4da}
  #feedPageList .biglwa-send-status{font:11px/1.4 system-ui!important;white-space:normal!important}
- /* Small + appears on image hover or keyboard focus, not constantly over the artwork. */
+ /* Small Boards symbol appears on image hover or keyboard focus, not constantly over the artwork. */
  #feedPageList .biglwa-card-options{right:auto!important;left:8px!important;bottom:8px!important;opacity:0;pointer-events:none;transition:opacity .13s ease!important}
  #feedPageList .biglwa-card-options>summary{width:25px!important;height:25px!important;font:800 17px/1 system-ui!important;border-radius:50%!important}
  #feedPageList :is(.biglwa-pin-post,.pinterest-feed-item,.biglwa-instagram-card,.facebook-feed-item):is(:has(.biglwa-unified-media:hover),:focus-within)>.biglwa-card-options,
@@ -75,7 +75,7 @@
  
  `;
  const style=document.createElement('style');style.id='biglwaFeedPolishStyles';style.textContent=styles;document.head.appendChild(style);
- const fallbackMarkup=(url)=>'<details class="biglwa-send biglwa-card-options"><summary aria-label="More actions">+</summary>'+
+ const fallbackMarkup=(url)=>'<details class="biglwa-send biglwa-card-options"><summary aria-label="More actions">⊞</summary>'+
  '<div class="biglwa-send-tray"><button type="button" data-send-to="boards">Save to Boards</button>'+
  '<button type="button" data-send-to="projects">Add to Projects</button>'+
  '<input type="text" data-send-map-field aria-label="Place on map" placeholder="Place or location">'+
@@ -116,7 +116,7 @@
      card.append(lights);
    }
    const summary=details.querySelector('summary');
-   if(summary){if(summary.textContent.trim()!=='+')summary.textContent='+';summary.setAttribute('aria-label','More actions: Save, post, or share');summary.setAttribute('title','More actions');}
+   if(summary){if(summary.textContent.trim()!=='⊞'||summary.children.length)summary.textContent='⊞';summary.setAttribute('aria-label','More actions: Save, post, or share');summary.setAttribute('title','More actions');}
    const tray=details.querySelector('.biglwa-send-tray');
    if(card.classList.contains('pinterest-feed-item')&&!card.classList.contains('biglwa-pin-post')&&tray&&!tray.querySelector('[data-publish-connected]')){
      const btn=document.createElement('button');btn.type='button';btn.textContent='Post to Collective Feed';btn.dataset.publishConnected='pinterest';
@@ -126,7 +126,7 @@
      const actions=card.querySelector('.biglwa-instagram-actions');
      if(actions){
        // The shared top-right lights handle delete/archive/enlarge. Keep only
-       // the provider link in the + tray, avoiding duplicate hidden actions.
+       // the provider link in the Boards tray, avoiding duplicate hidden actions.
        const original=actions.querySelector('[data-instagram-open]');
        if(original){original.textContent='Open on Instagram ↗';tray.appendChild(original);}
        actions.remove();

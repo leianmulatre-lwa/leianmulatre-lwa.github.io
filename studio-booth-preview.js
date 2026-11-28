@@ -24,6 +24,42 @@
   for(const url of valid)if(!sampleOrder.has(url))sampleOrder.set(url,Math.random());
   return [...new Set(valid)].sort((a,b)=>sampleOrder.get(a)-sampleOrder.get(b));
  }
+
+ // Measure the artwork, not the viewport: its four transparent photo holes may
+ // have unequal dimensions. Cache each theme; preserve fixed fallbacks for
+ // unavailable or opaque artwork. The tiny bleed is hidden by the reference art.
+ const apertureCache=new Map();
+ function readApertures(img){
+  const w=300,h=Math.round(w*img.naturalHeight/img.naturalWidth);
+  if(!Number.isFinite(h)||h<1||h>600)return [];
+  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,w,h);
+  const pixels=ctx.getImageData(0,0,w,h).data,rows=[];
+  for(let y=Math.floor(h*.075);y<Math.ceil(h*.94);y++){
+   let left=w,right=-1,count=0;
+   for(let x=Math.floor(w*.045);x<Math.ceil(w*.275);x++){
+    if(pixels[(y*w+x)*4+3]<128){left=Math.min(left,x);right=Math.max(right,x);count++;}
+   }
+   if(count>=w*.08)rows.push({y,left,right});
+  }
+  const runs=[];
+  for(const row of rows){
+   let run=runs[runs.length-1];
+   if(!run||row.y>run.bottom+2){run={top:row.y,bottom:row.y,left:row.left,right:row.right};runs.push(run);}
+   else{run.bottom=row.y;run.left=Math.min(run.left,row.left);run.right=Math.max(run.right,row.right);}
+  }
+  const holes=runs.filter(r=>r.bottom-r.top>h*.07&&r.right-r.left>w*.09);
+  if(holes.length!==4)return [];
+  return holes.map(r=>({x:(r.left-2)/w*100,y:(r.top-2)/h*100,w:(r.right-r.left+5)/w*100,h:(r.bottom-r.top+5)/h*100}));
+ }
+ function alignApertures(strip){
+  if(typeof Image!=='function'||!strip.children[0]?.style)return;
+  for(const [theme,src] of [['day','/assets/biglwa-booth-light-20261110.webp'],['night','/assets/biglwa-booth-dark-20261110.webp']]){
+   const apply=holes=>{if(holes.length!==4)return;[...strip.children].forEach((frame,i)=>{for(const [key,val] of Object.entries(holes[i]))frame.style.setProperty('--booth-'+theme+'-'+key,val.toFixed(3)+'%');});};
+   if(!apertureCache.has(theme)){const pending=new Promise(resolve=>{const img=new Image();img.onload=()=>{try{resolve(readApertures(img))}catch{resolve([])}};img.onerror=()=>resolve([]);img.src=src;});apertureCache.set(theme,pending);}
+   apertureCache.get(theme).then(apply);
+  }
+ }
  function paint(){
   const host=document.querySelector('#studioApp #camera .contact-sheet');
   if(!host)return;
@@ -82,6 +118,7 @@
    }
    strip.append(frame);
   }
+  alignApertures(strip);
  }
  function capture(canvas){
   if(!boundary())return;
