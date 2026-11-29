@@ -342,3 +342,5 @@ html body.night-mode #bl-studio-search-results :is(.bl-widget-symbol,.bl-search-
 #bl-studio-search-results .bl-search-book .bl-book-rating{display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;font:500 10px/1.35 system-ui;color:inherit;margin:0!important;opacity:.83}
 #bl-studio-search-results .bl-book-rating .bl-book-rating-star{color:#b98632;font-size:12px}
 #bl-studio-search-results .bl-book-rating a{color:inherit;text-decoration:underline;text-underline-offset:2px;font-size:10px}
+
+#bl-studio-search-results .bl-wla-title{position:relative;padding-bottom:32px}#bl-studio-search-results .bl-wla-title>.bl-wla-catalog-icon{position:absolute;right:7px;bottom:7px;background:#713144;color:#fff4e8;border-color:#713144}
