@@ -84,6 +84,7 @@ async function claimUsername(username,user){
   });
 }
 
+const cleanFlags=value=>[...new Set(String(value||'').match(/(?:[\u{1F1E6}-\u{1F1FF}]{2}|\u{1F3F3}\uFE0F?\u200D[\u{1F308}\u26A7]\uFE0F?|\u{1F3F4}[\u{E0061}-\u{E007A}]+\u{E007F}|\u{1F3F4}|\u{1F3F3}\uFE0F?|\u{1F6A9})/gu)||[])].slice(0,12).join(' ');
 async function syncAccountProfile(profile={},options={}){
   const username=normalize(profile.username);
   try{
@@ -114,6 +115,7 @@ async function syncAccountProfile(profile={},options={}){
   uid:user.uid,
   url:"/"+encodeURIComponent(username),
   bio:privateMode?deleteField():clean(profile.bio),
+  representing:privateMode?deleteField():cleanFlags(profile.representing??previous.representing),
   location:privateMode?deleteField():clean(profile.location),
   website:privateMode?deleteField():clean(profile.website),
   mood:privateMode?deleteField():clean(profile.mood),
@@ -128,6 +130,7 @@ async function syncAccountProfile(profile={},options={}){
   name:clean(profile.name)||clean(user.displayName),
   username,
   bio:clean(profile.bio),
+  representing:cleanFlags(profile.representing??previous.representing),
   location:clean(profile.location),
   website:clean(profile.website),
   mood:clean(profile.mood),
@@ -357,6 +360,7 @@ async function loadPublicProfile(rawUsername){
   username:clean(data.username)||username,
   name:clean(data.name),
   bio:clean(data.bio),
+  representing:data.accountVisibility==='private'?'':cleanFlags(data.representing),
   location:clean(data.location),
   website:clean(data.website),
   mood:clean(data.mood),
@@ -437,6 +441,7 @@ async function loadProfile(){
   return {
   uid:user.uid,
   profile:{
+  representing:cleanFlags(data.representing),
   name:clean(data.name),
   username:clean(data.usernameLower||data.username),
   bio:clean(data.bio),
