@@ -85,8 +85,6 @@ async function isAdmin(force = false) {
     const user = await signedInUser();
     if (!user) return false;
     if (!force && Date.now() - adminCache.at < 30000) return adminCache.value;
-    const durable=await durableMedia();
-    if(Object.hasOwn(durable,'wallpaperMedia'))return durable.wallpaperMedia;
     const { db } = await firebase();
     const { doc, getDoc } = await import('https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js');
     const snap = await getDoc(doc(db, ADMIN_COLLECTION, user.uid));
@@ -169,7 +167,7 @@ async function writePublicMedia(username, media, ownerUid) {
 
 async function durableMedia(values){
  const user=await signedInUser();if(!user)throw Error('Sign in to save account media.');
- const response=await fetch(MEDIA_ENDPOINT+'/media/profile-state',{method:values?'POST':'GET',headers:{...await mediaHeaders(user),...(values?{'Content-Type':'application/json'}:{})},...(values?{body:JSON.stringify(values)}:{})});
+ const response=await fetch(MEDIA_ENDPOINT+'/media/profile-state',{method:values?'POST':'GET',cache:'no-store',headers:{...await mediaHeaders(user),...(values?{'Content-Type':'application/json'}:{})},...(values?{body:JSON.stringify(values)}:{})});
  const data=await response.json();if(!response.ok)throw Error(data.error||'Account media could not be saved.');if((await signedInUser())?.uid!==user.uid)throw Error('Account changed while saving media.');return data;
 }
 async function publishToAccount(media, extra = {}) {
@@ -195,6 +193,7 @@ async function clearAccountMedia() {
   const { db } = await firebase();
   const { doc, setDoc, serverTimestamp } = await import('https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js');
   await durableMedia({wallpaperMedia:null});
+  if((await durableMedia()).wallpaperMedia!==null)throw Error('Wallpaper removal was not confirmed.');
   const username = localUsername();
   void setDoc(doc(db, 'users', user.uid), { wallpaper: null, updatedAt: serverTimestamp() }, { merge: true }).then(()=>username?writePublicMedia(username,null):null).catch(error=>console.warn('[BIGLWA] Legacy wallpaper mirror deferred:',error.message));
   return true;
