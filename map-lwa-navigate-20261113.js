@@ -178,7 +178,7 @@
   const meters=Math.round(metersBetween(where,target));
   const instruction=String(turn.instruction||'Continue along the route.');
   nextBox.hidden=false;nextText.textContent=instruction;
-  const arrow=get('mapNavArrow');if(arrow)arrow.textContent=/u[- ]?turn/i.test(instruction)?'↶':/left/i.test(instruction)?'←':/right/i.test(instruction)?'→':'↑';
+  const arrow=get('mapNavArrow');if(arrow)arrow.textContent=/^(?:make|take|perform) (?:a )?u[- ]?turn/i.test(instruction)?'↶':/^(?:turn|bear|keep|stay|slight(?:ly)?|sharp(?:ly)?)\s+(?:(?:slight|sharp)(?:ly)?\s+)?left\b/i.test(instruction)?'←':/^(?:turn|bear|keep|stay|slight(?:ly)?|sharp(?:ly)?)\s+(?:(?:slight|sharp)(?:ly)?\s+)?right\b/i.test(instruction)?'→':/^(?:continue|go straight|head straight)/i.test(instruction)?'↑':'•';
   if(streetGuide){
    const named=instruction.match(/(?:onto|along|towards?|via|on)\s+([A-Za-z0-9À-ÿ][\wÀ-ÿ .'-]{2,65})/i);
    const road=named?.[1]?.replace(/\s+(?:in|after|before|for)\s+.*$/i,'').trim();
