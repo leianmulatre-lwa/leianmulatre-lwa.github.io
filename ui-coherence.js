@@ -1076,7 +1076,7 @@
     row.title=removed?(widget?.dataset.widgetLabel||row.dataset.shortcutRow)+' · removed from Studio · + to restore':
     (widget?.dataset.widgetLabel||row.dataset.shortcutRow)+' · minimized';
     });
-    $('[data-widget-id].widget-is-docked',app).forEach(widget=>{
+    $$('[data-widget-id].widget-is-docked',app).forEach(widget=>{
       const id=widget.dataset.widgetId;
       if(!id||$('.sidebar-widget-restore-row[data-shortcut-row="'+CSS.escape(id)+'"]',app))return;
       if(id==='avatar'&&$('[data-avatar-restore]',app))return;
