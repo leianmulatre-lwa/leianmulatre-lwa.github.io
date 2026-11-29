@@ -1149,12 +1149,13 @@
  let data=remote.status==='fulfilled'?remote.value:null;
  if(!data?.items?.some(x=>x.provider==='youtube')&&window.__biglwaGoogleOrbit?.hasActiveToken?.()){try{const videos=await window.__biglwaGoogleOrbit.searchVideos(query);data={items:[...videos,...(data?.items||[])],checkedAt:Date.now()}}catch{}}
  if(!form.isConnected||serial!==request)return;
+ const officialLive=(data?.items||[]).find(x=>x.provider==='youtube'&&x.preferred===true&&x.live===true&&/^[\w-]{11}$/.test(x.videoId||''));
  for(const item of data?.items||[]){
  const valid=item.provider==='youtube'&&/^[\w-]{11}$/.test(item.videoId||'')||item.provider==='twitch'&&/^[a-z0-9_]{2,25}$/i.test(item.twitchChannel||'');if(!valid)continue;
  const url=item.provider==='youtube'?'https://www.youtube.com/watch?v='+item.videoId:'https://www.twitch.tv/'+item.twitchChannel;
  const source={...item,url,category:'lwa-tv',searchResult:true,checkedAt:data.checkedAt,source:item.provider.toUpperCase()+' · '+(item.live?'Live when checked':'Video on demand'),id:'search:'+item.provider+':'+(item.videoId||item.twitchChannel)};
  const row=document.createElement('div');row.className='stream-search-result';
- add((item.live?'LIVE · ':'VIDEO · ')+item.title+' · '+item.creator,()=>{if(item.provider==='twitch'&&Date.now()-source.checkedAt>=60000){form.requestSubmit();return}state.followGuide=false;showSource(source)});
+ add((item.preferred?'OFFICIAL CHANNEL · ':'')+(item.live?'LIVE · ':'VIDEO · ')+item.title+' · '+item.creator,()=>{if(item.provider==='twitch'&&Date.now()-source.checkedAt>=60000){form.requestSubmit();return}state.followGuide=false;showSource(source)});
  row.append(results.lastElementChild);const flag=document.createElement('button');flag.type='button';flag.textContent='Flag suspected AI';flag.onclick=async()=>{if(!confirm('Flag this video for human review?'))return;flag.disabled=true;try{await authRequest('content-report',{id:source.id,source:source.provider,url:source.url,reason:'suspected-ai'});flag.textContent='Flagged for review'}catch{flag.textContent='Retry flag';flag.disabled=false}};row.append(flag);results.append(row);
  }
  const score=window.BigLWADiscoveryCatalog?.score||((item,q)=>String(item.title).toLowerCase().includes(q.toLowerCase())?1:0);
@@ -1176,6 +1177,7 @@
  const link=(label,url)=>{const el=document.createElement('a');el.href=url;el.target='_blank';el.rel='noopener noreferrer';el.textContent=label;results.append(el)};
  link('Search YouTube ↗','https://www.youtube.com/results?search_query='+encodeURIComponent(query));link('Search Twitch ↗','https://www.twitch.tv/search?term='+encodeURIComponent(query));
  if(window.__biglwaTikTokOrbit?.state?.connected||window.__biglwaTikTok?.state?.connected)link('Search TikTok ↗','https://www.tiktok.com/search?q='+encodeURIComponent(query));
+ if(officialLive&&Date.now()-data.checkedAt<60000&&form.isConnected&&serial===request){state.followGuide=false;showSource({...officialLive,url:'https://www.youtube.com/watch?v='+officialLive.videoId,category:state.category,searchResult:true,checkedAt:data.checkedAt,source:'Official YouTube channel · verified live when checked',id:'search:youtube:'+officialLive.videoId})}
  });
  }
  const wlaOpenFilms=[
