@@ -362,7 +362,6 @@ body:not(.night-mode) #studioApp #moduleWorkspace[data-module-key="orbit"] .orbi
  background:#65436c!important;color:#fff9f9!important;-webkit-text-fill-color:#fff9f9!important;
 }
 
-/* Day looks like a candy-colored nebula; night keeps a cooler moonlit sky. */
 body:not(.night-mode) #studioApp :is(#orbit,#moduleWorkspace[data-module-key="orbit"]){
  background-color:#f9d6ed!important;
  background-image:radial-gradient(ellipse at 10% 5%,#fff3bf,transparent 44%),radial-gradient(ellipse at 90% 12%,#fcc0e5,transparent 51%),radial-gradient(ellipse at 78% 95%,#b5e9fa,transparent 56%),linear-gradient(135deg,#f8cfe5,#dfd1fa 55%,#c9e7f8)!important;
@@ -395,13 +394,11 @@ body.night-mode #studioApp :is(#orbit,#moduleWorkspace[data-module-key="orbit"])
 }
 body.night-mode #studioApp #orbit>.orbit-portal-tiles{
  background-image:var(--orbit-block,url("/assets/orbit/841666uly00b1%282%29.gif?v=20261127-12"))!important;
- animation:none!important; /* native GIF frames, not movement of a static PNG */
-}
+ animation:none!important; }
 #studioApp #orbit[data-orbit-space-mounted]>:not(#orbitGrid):not(.orbit-space-canvas):not(.orbit-portal-tiles){z-index:5!important}
 #studioApp #orbit[data-orbit-space-mounted]>#orbitGrid:focus-within{z-index:6!important}
 @media(hover:none){#studioApp #orbit>.orbit-portal-tiles{opacity:.75}}
 
-/* Aura's existing face bounces with independent bounds on each axis. */
 #studioApp#studioApp#studioApp#studioApp .aura-card.biglwa-aura-dvd:not(:popover-open){
  position:relative!important;overflow:hidden!important;isolation:isolate;
 }

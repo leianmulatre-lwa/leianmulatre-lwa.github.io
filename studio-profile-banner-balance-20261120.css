@@ -1,16 +1,11 @@
-/* BIG LWA · 2026-11-20 · profile banner, dedicated scoreboard and shortcut shelf.
-   Visual-only changes: keep the existing account stats, saved mood, and shortcuts. */
 
-/* The mood remains saved for the editor, but is no longer rendered on the
-   non-editing profile banner. Target its live ID independently of nesting. */
+
 #studioApp .hero:has(>.profile-card:not(.profile-is-editing)) #weeklyMoodCard,
 #studioApp .hero .profile-card:not(.profile-is-editing) .weekly-mood-card {
   display:none!important;
   visibility:hidden!important;
 }
 
-/* Make the banner and its adjacent scoreboard one shorter upper row.
-   Keep the second row's Aura/Avatar/Guest Check/Tunes sizing untouched. */
 @media (min-width:901px) {
   #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
   .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard) {
@@ -32,15 +27,13 @@
     padding-bottom:30px!important;
   }
 }
-/* Preserve the flexible native profile/scoreboard stacking on narrow screens. */
+
 @media (max-width:900px) {
   #studioApp .hero .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard {
     height:auto!important;min-height:0!important;max-height:none!important;
   }
 }
 
-/* Top-centre treatment: PROFILE STATS, then the existing animated loading art.
-   Pseudo-elements are decorative; no new image, stats node or click target. */
 #studioApp#studioApp#studioApp .hero.biglwa-scoreboard-ready
 .profile-card .biglwa-profile-scoreboard {
   justify-content:flex-start!important;
@@ -84,8 +77,7 @@
     animation:none!important;
   }
 }
-/* The center trophy slot is now the original pixel blocks sprite, not LWA text.
-   This decorates ::after only; its five live metric nodes remain untouched. */
+
 #studioApp#studioApp#studioApp .profile-card
 .biglwa-profile-scoreboard>.stats.stats::after {
   content:""!important;
@@ -100,8 +92,6 @@
   animation:none!important;
 }
 
-/* The shortcut bar fills the same grid track as the upper widgets even
-   while the scoreboard or profile editor is mounting. */
 #studioApp#studioApp#studioApp .hero:has(>.hero-widget-rail)>.mobile-dock.hero-action-bar {
   position:relative!important;
   grid-column:1/-1!important;grid-row:3!important;
@@ -113,24 +103,18 @@
   overflow-x:auto!important;
 }
 
-/* Return the second-row modules to the pre-scoreboard height contract;
-   do not stretch Guest Check, Aura, Avatar or Tunes with the profile banner. */
 #studioApp#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>.hero-widget-rail.hero-widget-rail {
   --studio-upper-card-height:206px!important;
 }
 
-/* Title above a single floating globe; pixel blocks now live in the grid's
-   middle-bottom emblem slot, rather than appearing twice above the stats. */
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard::before {
   left:calc(50% - 21px)!important;
 }
-/* Inner stitched seam is independent of the number displays and never catches input. */
+
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard::after {
   content:""!important;display:block!important;position:absolute!important;
   inset:5px!important;width:auto!important;height:auto!important;
   box-sizing:border-box!important;border:0!important;
-  /* Four stitched edges: 3px stroke, 6px thread, 2px gap. Unlike dashed
-     borders, the stitch length and gap stay consistent at every card width. */
   --score-stitch-ink:rgba(255,255,255,.92);
   border-radius:0!important;
   background:
@@ -142,8 +126,7 @@
   filter:none!important;animation:none!important;transform:none!important;
   pointer-events:none!important;z-index:1!important;
 }
-/* Replace the upper-left dash with a star. Existing three-dot window
-   controls remain in the opposite corner and retain their handlers. */
+
 #studioApp#studioApp#studioApp .profile-card
 .biglwa-profile-scoreboard>.biglwa-scoreboard-header::before {
   content:"★"!important;
@@ -155,8 +138,6 @@
   text-shadow:0 0 5px color-mix(in srgb,var(--score-ink,#ffffff) 55%,transparent)!important;
 }
 
-/* Rank label, title, bar and next milestone share a single aligned row.
-   Profile identity buttons and location stay outside this rank track. */
 @media (min-width:901px) {
  #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
  .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)
@@ -190,11 +171,6 @@
  }
 }
 
-
-/* 2026-11-21 · scoreboard header placement from annotated owner screenshot.
-   The FIVE real stat nodes and the independent 246px right tile do not move,
-   nor do the lower Aura/Avatar/Tunes/Guest Check widgets. Raise only the
-   decorative header contents and floating loading-screen globe. */
 #studioApp#studioApp#studioApp .profile-card
 .biglwa-profile-scoreboard>.biglwa-scoreboard-header {
   position:relative!important;
@@ -215,9 +191,6 @@
   display:none!important;
 }
 
-/* Avatar title+symbol tuck into the same left-edge grid as neighboring
-   widget headings, with the same padding for collapsed and regular widths.
-   Keep the existing controls and drag handle clickable. */
 #studioApp#studioApp #heroWidgetRail #biglwaAuraAvatarPair
 >#studioAvatarCard:not(.avatar-is-expanded) .biglwa-avatar-head>.card-kicker {
   margin-left:-6px!important;
@@ -239,7 +212,6 @@
     top:26px!important;
   }
 }
-
 
 /* 2026-11-21 · profile overlap repair. The social showcase originally forced
    the stories into a two-row grid. Keep a separate compact identity column,
@@ -355,8 +327,7 @@
     min-width:34px!important;
   }
 }
-/* At narrower widths the profile stacks naturally, without absolute rank
-   coordinates or the desktop photo height. Do not resize the lower widgets. */
+
 @media(max-width:900px){
   #studioApp#studioApp:not(.profile-editor-wallpaper)
   .hero .profile-card:not(.profile-is-editing) .profile-copy>.biglwa-stories-ribbon .biglwa-stories-track{
@@ -371,9 +342,6 @@
   }
 }
 
-/* 2026-11-24: scoreboard window indicators match the Tunes stereo's
-   18px square RGB keys (studio-upper-rail-size-contract-20261103.css).
-   Decorative only: retain the existing scoreboard and all metric handlers. */
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header {
   padding-inline:70px!important;
 }
@@ -399,8 +367,6 @@
  #studioApp#studioApp#studioApp .profile-card .biglwa-scoreboard-lights{transform:scale(.72);transform-origin:right top;right:3px!important}
 }
 
-/* Live clock occupies only the former upper globe slot; keep all five stats,
-   the lower pixel-block emblem, rank labels and independent tile dimensions. */
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard::before{display:none!important}
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.biglwa-score-clock{
  position:relative!important;inset:auto!important;transform:none!important;
@@ -455,7 +421,6 @@
 #studioApp .biglwa-score-clock[data-clock-mode="timer"] .biglwa-score-clock-face>b,
 #studioApp .biglwa-score-clock[data-clock-mode="stopwatch"] .biglwa-score-clock-face>b{font-size:clamp(13px,1.25vw,20px)!important}
 
-/* Solid white clock outline; paired stat windows have equal width. */
 #studioApp .biglwa-score-clock-face{
  outline:2px solid rgba(255,255,255,.94);outline-offset:2px;border-radius:0!important;
 }
@@ -464,15 +429,13 @@
  width:min(100%,8ch)!important;min-width:0!important;max-width:100%!important;
 }
 
-/* Pixel blocks rest after loading. Use the existing real profile loader
-   (not unrelated widget requests or a new artificial timer). */
 @media (prefers-reduced-motion:no-preference) {
  #studioApp#studioApp#studioApp:has(#lwaProfileLoading:not([hidden]) .lwa-profile-loading-label:not([hidden]))
  .profile-card .biglwa-profile-scoreboard>.stats.stats::after {
    animation:biglwa-score-pixel-float 3.2s steps(3,end) -1.35s infinite!important;
  }
 }
-/* Maintain a little more clearance when the stacked mobile title is lower. */
+
 @media(max-width:560px){
  #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header{
    flex-basis:83px!important;min-height:83px!important;height:83px!important;
@@ -541,27 +504,23 @@
   min-width:24px!important;
  }
 }
-/* Square scoreboard cabinet and matching inner seam; leave all controls,
-   digital readouts, proportions and the existing shadow unchanged. */
+
 #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard,
 #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard::after{
  border-radius:0!important;
 }
 
-/* Neutralize legacy avatar offsets and align the entire identity stack.
-   Keep the rank baseline, highlights and the card dimensions intact. */
 #studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero .profile-card:not(.profile-is-editing) .profile-identity-rail>.profile-avatar{
  position:relative!important;left:0!important;right:auto!important;transform:translateX(-2px)!important;
 }
 #studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero .profile-card:not(.profile-is-editing) .profile-identity-rail>#editProfileBtn{
  transform:translateX(-2px)!important;
 }
-/* Both white and inset clock borders meet at true square corners. */
+
 #studioApp#studioApp .biglwa-profile-scoreboard .biglwa-score-clock-face{
  border-radius:0!important;
 }
 
-/* One scoreboard header baseline: identical star/control centres inside the stitched seam. */
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header{
  position:relative!important;transform:none!important;flex:0 0 22px!important;min-height:22px!important;height:22px!important;
  display:block!important;line-height:22px!important;padding:0 70px!important;text-align:center!important;
@@ -609,9 +568,6 @@ html.biglwa-preview-mode #studioApp .biglwa-scoreboard-lights>button{pointer-eve
  html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-scoreboard-lights>.window-light{width:14px!important;height:14px!important;min-width:14px!important;min-height:14px!important;flex-basis:14px!important}
 }
 
-/* Clock geometry: independent normal-flow rows. Never position the clock over
-   the heading or let its label/outline/time zone intrude into the stat grid.
-   Preserve the cabinet footprint, five metrics, seam and window actions. */
 html body #studioApp#studioApp#studioApp#studioApp#studioApp:not([data-scoreboard-view="hidden"]) .hero .profile-card .biglwa-profile-scoreboard:has(>.biglwa-score-clock){
  display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;padding-top:10px!important;
 }
