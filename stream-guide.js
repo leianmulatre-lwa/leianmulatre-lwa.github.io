@@ -1162,6 +1162,16 @@
  const seen=new Set();for(const {item} of local.map(item=>({item,score:score(item,query)})).filter(x=>x.score>0||x.item.id==='asmr-rain'&&/rain|sleep|thunder/i.test(query)).sort((a,b)=>b.score-a.score).filter(x=>{const k=x.item.id||'radio'+x.item.index;if(seen.has(k))return false;seen.add(k);return true}).slice(0,6)){
  add(item.title+' · '+(item.creator||item.school||'Radio'),()=>{state.followGuide=false;if(item.index!=null){if(audioStreams[item.index])selectStation(item.index);else window.open(stations[item.index][3],'_blank','noopener,noreferrer')}else if(item.id==='asmr-rain'&&!verifiedLive(item))showSource({...item,category:'lwa-tv',source:'YouTube · live status unconfirmed'});else selectFeature(item.id)});
  }
+ const owner=mostRecentUser||window.BigLWAAccountStorage?.uid;
+ if(owner&&window.__biglwaOrbitPosts?.loadArchive){try{
+ const rows=await window.__biglwaOrbitPosts.loadArchive(owner,48);
+ if(!form.isConnected||serial!==request||owner!==(window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid))return;
+ for(const item of rows.filter(x=>['tiktok','snapchat'].includes(String(x.source).toLowerCase())&&x.archiveState!=='pending_delete'&&score(x,query)>0).slice(0,8)){
+ const url=item.sourceUrl||item.permalink,source=embeddedStreamLink(url);
+ if(source?.provider==='tiktok')add('Your synced TikTok · '+(item.caption||item.title||'Video').slice(0,90),()=>{state.followGuide=false;showSource(source)});
+ else if(String(item.source).toLowerCase()==='snapchat'){let u;try{u=new URL(url)}catch{continue}if(u.protocol==='https:'&&['www.snapchat.com','snapchat.com','story.snapchat.com'].includes(u.hostname))add('Your synced Snapchat · '+(item.caption||item.title||'Spotlight').slice(0,90),()=>window.open(u.href,'_blank','noopener,noreferrer'))}
+ }
+ }catch{}}
  if(!data?.items?.length){const note=document.createElement('p');note.textContent='No provider results returned. Open the original search or tune a video link here.';results.append(note)}
  const link=(label,url)=>{const el=document.createElement('a');el.href=url;el.target='_blank';el.rel='noopener noreferrer';el.textContent=label;results.append(el)};
  link('Search YouTube ↗','https://www.youtube.com/results?search_query='+encodeURIComponent(query));link('Search Twitch ↗','https://www.twitch.tv/search?term='+encodeURIComponent(query));
