@@ -231,10 +231,13 @@ await check('creator rotation uses authentic channel URLs and no hypothetical pl
  assert.equal(tv.length,24);
  assert.ok(tv.every(x=>x.kind==='feature'));
  const allIds=new Set(tv.map(x=>x.id));
- for(const source of catalog.filter(x=>x.category==='lwa-tv'&&(x.videoId||x.provider==='archive-video')))
+ // Live-only broadcasts need a fresh positive provider check before they can
+ // enter the guide; channel-only URLs are never playable TV programs.
+ const guideEligible=source=>!source.chatEligible&&source.provider!=='twitch';
+ for(const source of catalog.filter(x=>x.category==='lwa-tv'&&guideEligible(x)&&(x.videoId||x.provider==='archive-video')))
   assert.ok(allIds.has(source.id),'TV guide missing a playable clip: '+source.title);
- for(const source of catalog.filter(x=>x.category==='lwa-tv'&&!x.videoId&&x.provider!=='archive-video'))
-  assert.ok(!allIds.has(source.id),'Channel link shown as a video: '+source.title);
+ for(const source of catalog.filter(x=>x.category==='lwa-tv'&&(!guideEligible(x)||!x.videoId&&x.provider!=='archive-video')))
+  assert.ok(!allIds.has(source.id),'Unverified live broadcast or channel link shown as a video: '+source.title);
 });
 await check('radio mixtapes link to actual Soulection releases',async()=>{
  const win={};vm.runInNewContext(stream,streamVmContext(win));
