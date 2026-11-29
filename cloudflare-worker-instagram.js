@@ -983,6 +983,15 @@ async function streamRoute(request,env) {
   const path=new URL(request.url).pathname;
   if(path==='/stream/live-status'&&request.method==='GET')return json(await streamLiveStatus(env),200,request,env);
   if(path==='/stream/search'&&request.method==='GET'){await mediaUser(request,env);return json(await streamSearch(request,env),200,request,env);}
+  if(path==='/stream/content-report'&&request.method==='POST'){
+    const user=await mediaUser(request,env),bucket=mediaBucket(env),data=await request.json().catch(()=>({}));
+    const id=streamTrim(data.id,160),source=streamTrim(data.source,32),url=streamTrim(data.url,800),note=streamTrim(data.note,500);
+    if(!id||!source||data.reason!=='suspected-ai')streamFail('Invalid content report.');
+    const key='content-reports/'+user.uid+'/'+await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source+':'+id)).then(b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join(''))+'.json';
+    await bucket.put(key,JSON.stringify({id,source,url,note,reason:'suspected-ai',status:'pending',reporter:user.uid,createdAt:new Date().toISOString()}),{httpMetadata:{contentType:'application/json'}});
+    return json({ok:true,status:'pending'},200,request,env);
+  }
+  if(path==='/stream/content-report'&&request.method==='GET'){const user=await mediaUser(request,env);await streamEditor(request,user,env);return json({items:await streamObjects(mediaBucket(env),'content-reports/',160)},200,request,env);}
   const bucket=mediaBucket(env);
   if(path==='/stream/health'&&request.method==='GET')
     return json({ok:true,service:'Big LWA Stream',requests:env.STREAM_REQUESTS_ENABLED==='true',scheduled:true},200,request,env);
