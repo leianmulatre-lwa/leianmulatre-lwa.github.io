@@ -168,16 +168,16 @@ function videoCards(q,all=false){
 function wlaCards(items){
  return (items||[]).map(item=>{
   const rating=Number(item.imdbRating)||0;
-  const tags=(item.playable?'<span class="bl-wla-source bl-wla-own"><span class="bl-wla-skull" aria-hidden="true"></span> WLA · Free here</span>':'')+(item.tubi?'<span class="bl-wla-source bl-wla-tubi">Tubi · Free with ads ↗</span>':'')+(!item.playable&&!item.tubi?'<span class="bl-wla-source">Title info only</span>':'')+(rating?'<span class="bl-wla-source bl-wla-rating">★ '+rating.toFixed(1)+'</span>':'');
+  const tags=(item.playable?'<span class="bl-wla-source bl-wla-own">WLA · Free here</span>':'')+(item.tubi?'<span class="bl-wla-source bl-wla-tubi">Tubi · Free with ads ↗</span>':'')+(!item.playable&&!item.tubi?'<span class="bl-wla-source">Title info only</span>':'')+(rating?'<span class="bl-wla-source bl-wla-rating">★ '+rating.toFixed(1)+'</span>':'');
   const sources=Array.isArray(item.catalogSources)?item.catalogSources:(item.catalogLookup?[{label:'Cinejoy',url:item.catalogLookup}]:[]);
   const primary=sources[0]||null;
-  const skull=primary?'<button class="bl-wla-catalog-icon bl-wla-external-open" type="button" data-bl-wla-skull="'+esc(item.id)+'" title="Open '+esc(item.title)+' on Cinejoy in the Stream screen" aria-label="Open '+esc(item.title)+' on Cinejoy in the Stream screen"><span class="bl-wla-skull" aria-hidden="true"></span></button>':'';
+  const skull=primary?'<button class="bl-wla-catalog-icon bl-wla-external-open" type="button" data-bl-wla-skull="'+esc(item.id)+'" title="View '+esc(item.title)+' in WLA" aria-label="View '+esc(item.title)+' in WLA"><span class="bl-wla-skull" aria-hidden="true"></span></button>':'';
   const catalogSources=source=>/^https:\/\/(cinejoy\.pk\/(?:search\?q=|movie\/|series\/)|7movies\.ws\/\?search=|fmhy\.net\/video)/.test(source.url||'');
   const catalogs=sources.slice(1).filter(catalogSources).map(source=>'<a class="bl-wla-catalog-link" href="'+esc(source.url)+'" target="_blank" rel="noopener noreferrer" title="External catalog fallback · availability unverified" aria-label="'+esc(source.label||'External catalog')+' fallback for '+esc(item.title)+'">'+esc(source.label+' ↗')+'</a>').join('');
   return '<article class="bl-search-card bl-media-card bl-wla-title" data-bl-destination="wla:'+esc(item.id)+'">'+
    (item.image?'<img class="bl-search-card-media" src="'+esc(item.image)+'" data-bl-image-fallback="'+esc(item.imageFallback||'')+'" alt="'+esc(item.title)+' poster" loading="lazy" decoding="async" referrerpolicy="no-referrer">':'<div class="bl-search-card-media bl-media-placeholder">'+esc(item.title)+'</div>')+
    '<div class="bl-search-card-body"><span class="bl-search-kicker">WLA · '+(item.kind==='series'?'Series':'Movie')+' · '+esc(item.year||'Year unknown')+(rating?' · ★ '+rating.toFixed(1):'')+'</span><h3>'+esc(item.title)+'</h3>'+
-   '<div class="bl-wla-sources">'+tags+skull+catalogs+'</div><p>'+esc(String(item.description||'').slice(0,180))+'</p>'+   '<button class="bl-search-go bl-search-primary-action" type="button" data-bl-wla-title="'+esc(item.id)+'">'+(item.playable?'Watch in WLA':item.kind==='series'?'Browse episodes in WLA':'Open in WLA')+' ↗</button></div></article>';
+   '<div class="bl-wla-sources">'+tags+catalogs+'</div><p>'+esc(String(item.description||'').slice(0,180))+'</p>'+   '<button class="bl-search-go bl-search-primary-action" type="button" data-bl-wla-title="'+esc(item.id)+'">'+(item.playable?'Watch in WLA':item.kind==='series'?'Browse episodes in WLA':'Open in WLA')+' ↗</button></div>'+skull+'</article>';
  });
 }
 function openWlaFromSearch(id,external=false){
