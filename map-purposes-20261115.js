@@ -20,7 +20,6 @@
   {id:'culture',name:'✦ Culture',description:'Real film, TV, music and Black cultural landmarks'},
   {id:'saved',name:'▤ Saved',description:'Your private pins and places'},
   {id:'music',name:'♫ Music',description:'Local radio, tunes and music services'},
-  {id:'connections',name:'◉ Connect',description:'Review transport and music integration readiness'}
  ];
  let active='routes';
  const rail=el('nav','map-purpose-rail');
