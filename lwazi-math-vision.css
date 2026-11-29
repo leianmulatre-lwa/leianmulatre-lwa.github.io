@@ -1,7 +1,7 @@
 /* L'wazi / instant math and opt-in image analysis */
 #bl-studio-search-results .bl-lwazi-math-answer{
  flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;
- margin:0;padding:7px 0;color:rgb(var(--aura-rgb,145,65,88));
+ margin:0;padding:7px 0;color:var(--aura-page-ink,var(--widget-ink,#292321));
 }
 #bl-studio-search-results .bl-lwazi-math-answer small{
  color:inherit;opacity:.73;font:650 11px/1.35 system-ui,sans-serif;
