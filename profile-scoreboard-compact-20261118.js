@@ -30,7 +30,7 @@
  const mode=CLOCK_MODES.includes(value?.mode)?value.mode:'clock';
  const selectedPresetId=String(value?.selectedPresetId||'').trim().slice(0,40);
  return {format:value?.format==='24h'?'24h':'12h',zone:validZone(value?.zone),mode,
- selectedPresetId:presets.some(p=>p.id===selectedPresetId)?selectedPresetId:(presets[0]?.id||''),presets};
+ selectedPresetId:presets.some(p=>p.id===selectedPresetId)||/^quick-(15|30|60|120|300|600)$/.test(selectedPresetId)?selectedPresetId:(presets[0]?.id||''),presets};
  }
  function clockParts(date,prefs){
  const options={hour:'2-digit',minute:'2-digit',hourCycle:prefs.format==='24h'?'h23':'h12',...(prefs.zone?{timeZone:prefs.zone}:{})};
@@ -41,7 +41,7 @@
  function setText(node,value){if(node&&node.textContent!==value)node.textContent=value}
  function resetClockRun(){clockRun={running:false,startedAt:0,accumulatedMs:0,laps:[]}}
  function clockElapsed(now=Date.now()){return clockRun.accumulatedMs+(clockRun.running?Math.max(0,now-clockRun.startedAt):0)}
- function clockPreset(id){return clockPrefs.presets.find(p=>p.id===id)||clockPrefs.presets[0]||null}
+ function clockPreset(id){return (quickOverride?.id===id?quickOverride:null)||clockPrefs.presets.find(p=>p.id===id)||(/^quick-(15|30|60|120|300|600)$/.test(id)?{id,label:id.slice(6)+' sec',durationMs:Number(id.slice(6))*1000}:null)||clockPrefs.presets[0]||null}
  function timerPreset(){return clockPreset(clockPrefs.selectedPresetId)}
  function timerDurationMs(){return Number(timerPreset()?.durationMs)||1500000}
  function timerRemaining(now=Date.now()){return Math.max(0,timerDurationMs()-clockElapsed(now))}
@@ -111,10 +111,11 @@
  if(left<=0&&clockRun.running){clockRun.running=false;clockRun.startedAt=0;clockRun.accumulatedMs=timerDurationMs()}
  }
  const QUICK=[15,30,60,120,300,600];
+ let quickOverride=null;
  const worldCities=[['Local',''],['New York','America/New_York'],['London','Europe/London'],['Tokyo','Asia/Tokyo']];
  function quickTimer(seconds){
  const id='quick-'+seconds;
- if(!clockPrefs.presets.some(p=>p.id===id))clockPrefs.presets=clockPrefs.presets.filter(p=>!p.id.startsWith('quick-')).slice(0,11).concat({id,label:seconds<60?seconds+' sec':seconds/60+' min',durationMs:seconds*1000});
+ quickOverride={id,label:seconds<60?seconds+' sec':seconds/60+' min',durationMs:seconds*1000};
  clockPrefs.mode='timer';clockPrefs.selectedPresetId=id;resetClockRun();clockRun.startedAt=Date.now();clockRun.running=true;
  }
  function renderConsole(){
@@ -130,11 +131,12 @@
  }
  function populateClockPresets(dialog){
  const select=$('[name="preset"]',dialog);
+ if(!quickOverride&&/^quick-/.test(clockPrefs.selectedPresetId))quickOverride=clockPreset(clockPrefs.selectedPresetId);
  while(select.firstChild)select.removeChild(select.firstChild);
  if(!clockPrefs.presets.length){
  const option=document.createElement('option');option.value='';option.textContent='No saved presets';select.append(option);
  }
- for(const preset of clockPrefs.presets){
+ for(const preset of [...clockPrefs.presets.filter(p=>p.id!==quickOverride?.id),...(quickOverride?[quickOverride]:[])]){
  const option=document.createElement('option');option.value=preset.id;option.textContent=preset.label+' · '+tickText(preset.durationMs);select.append(option);
  }
  select.value=clockPrefs.selectedPresetId||'';
@@ -209,7 +211,7 @@
  ? clockPrefs.presets.filter(p=>p.id!==$('[name="preset"]',dialog).value)
  : clockPrefs.presets.filter(p=>p.label.toLowerCase()!==label.toLowerCase()).concat({id:(label.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'timer')+'-'+Date.now().toString(36),label,durationMs}).slice(-12);
  const next=normalizeClock({...clockPrefs,presets,selectedPresetId:deleting?'':presets[presets.length-1]?.id||''});
- if(await persistClock(next,status,button)){populateClockPresets(dialog);syncModeControls(dialog)}
+ if(await persistClock(next,status,button)){if(deleting)quickOverride=null;resetClockRun();populateClockPresets(dialog);syncModeControls(dialog);renderClock()}
  return;
  }
  });
@@ -300,7 +302,7 @@
  if(hero&&board)hero.classList.add('biglwa-scoreboard-ready');
  if(uid()!==appliedUid){
  ink='';plate='maroon';acceptedInk='';acceptedPlate='maroon';view=acceptedView='full';viewSaving=false;appliedUid=uid();
- clockPrefs=normalizeClock();resetClockRun();const dialog=$('#biglwaScoreClockDialog');if(dialog?.open)dialog.close();
+ quickOverride=null;clockPrefs=normalizeClock();resetClockRun();const dialog=$('#biglwaScoreClockDialog');if(dialog?.open)dialog.close();
  if(uid()&&window.__biglwaRemoteCustomization?.uid===uid())hydrate(window.__biglwaRemoteCustomization);
  }
  ensurePrefs();
