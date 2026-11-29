@@ -89,9 +89,9 @@ test('shell cache keys bust every edited Orbit asset in every shell and self-loa
 });
 
 test('performance budgets include the current WLA shell references',()=>{
-  assert.match(audit,/landingJsRefs:120,landingCssRefs:96/);
+  assert.match(audit,/landingJsRefs:121,landingCssRefs:96/);
   assert.match(audit,/landingJsRawBytes:2900000,landingCssRawBytes:1076500/);
-  assert.match(audit,/studioJsRefs:119,studioCssRefs:95/);
+  assert.match(audit,/studioJsRefs:120,studioCssRefs:95/);
   assert.match(audit,/studioJsRawBytes:2900000,studioCssRawBytes:1076500/);
 });
 

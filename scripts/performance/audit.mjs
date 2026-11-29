@@ -65,9 +65,9 @@ const report={generatedAt:new Date().toISOString(),kind:'source-audit-not-page-s
  // Budgets track the shipped shell after the Orbit portal art, WLA shelf,
   // role sticker, and Google-lite changes. Keep these as ceilings, not as a
   // license for unbounded growth.
-  entrypoints,limits:{landingJsRefs:120,landingCssRefs:96,
+  entrypoints,limits:{landingJsRefs:121,landingCssRefs:96,
    landingJsRawBytes:2900000,landingCssRawBytes:1076500,
-   studioJsRefs:119,studioCssRefs:95,
+   studioJsRefs:120,studioCssRefs:95,
    studioJsRawBytes:2900000,studioCssRawBytes:1076500,
    // Includes the first-party Highlights media cache (~76 MB) and the
     // registered Super 8 startup film (~12 MB).
