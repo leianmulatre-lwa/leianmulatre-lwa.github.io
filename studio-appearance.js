@@ -524,11 +524,11 @@
   const viewing=()=>window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode');
   const mediaKey='biglwaConfirmedWallpaperV1';
   function commitMedia(media){mediaEpoch++;restored=true;saveOwned(mediaKey,{media:media||null});if(media?.url)paintWallpaper(media);else clearWallpaperDisplay()}
-  function refreshMedia(){mediaEpoch++;restored=false;restoring=false;return restoreWallpaper()}
+  function refreshMedia(){if(mediaBusy||viewing())return;mediaEpoch++;restored=false;restoring=false;return restoreWallpaper()}
 
   async function restoreWallpaper(){
     if(restored||restoring||mediaBusy||viewing())return;restoring=true;
-    const epoch=mediaEpoch,owner=activeUid();
+    const epoch=mediaEpoch;let owner=activeUid();
     const cloud=window.BIGLWAWallpaperCloud;
     try{
       if(!cloud){setSafetyStatus('idle','Choose a file to run a private, on-device safety check.');return}
@@ -539,7 +539,7 @@
         setSafetyStatus('idle','Sign in to load the wallpaper saved to your account.');
         return;
       }
-      if(!owner||activeUid()!==owner||viewing()||epoch!==mediaEpoch)return;
+      owner=owner||activeUid();if(!owner||activeUid()!==owner||viewing()||epoch!==mediaEpoch)return;
       const cached=readOwned(mediaKey);if(cached?.media?.url&&!activeWallpaperSource)paintWallpaper(cached.media);
       const media=await cloud.load();
       if(epoch!==mediaEpoch||activeUid()!==owner||mediaBusy||viewing())return;
@@ -772,5 +772,6 @@
   window.addEventListener('pagehide',event=>{if(!event.persisted)revokeActiveUrl()});
   window.addEventListener('pageshow',()=>{run();if(!restored)restoreWallpaper()});
   window.addEventListener('online',()=>{if(!restored)restoreWallpaper()});
+  window.addEventListener('biglwa:identity-updated',()=>{if(!restored)restoreWallpaper()});
   setTimeout(run,220);
 })();
