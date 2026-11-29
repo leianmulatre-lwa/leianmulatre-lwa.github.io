@@ -203,6 +203,27 @@
     };
   }
 
+  // WCAG relative luminance; preserve the selected hue by blending only
+  // as far toward black or white as the text contrast requires.
+  function relativeLuminance(rgb){
+    return rgb.map(v=>{v=v/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+  }
+  function contrastRatio(a,b){
+    const x=relativeLuminance(a),y=relativeLuminance(b);
+    return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
+  }
+  function contrastInk(preferred,surface,target=4.5){
+    if(contrastRatio(preferred,surface)>=target)return preferred;
+    const black=[0,0,0],white=[255,255,255];
+    const end=contrastRatio(black,surface)>=contrastRatio(white,surface)?black:white;
+    for(let step=1;step<=100;step++){
+      const next=preferred.map((v,i)=>Math.round(v+(end[i]-v)*step/100));
+      if(contrastRatio(next,surface)>=target)return next;
+    }
+    return end;
+  }
+  function inkCss(rgb){return 'rgb('+rgb.join(',')+')';}
+
   function applyAppearance(save=true){
     const app=$('#studioApp');if(!app)return;
     const values=readAppearance();
@@ -214,19 +235,25 @@
     // only the solid swatch, producing white letters on light wallpaper at 35%.
     const pageBackdrop=document.body.classList.contains('night-mode')?[33,29,38]:[199,183,168];
     const blended=[r,g,b].map((channel,i)=>channel*alpha+pageBackdrop[i]*(1-alpha));
-    const luminance=(.2126*blended[0]+.7152*blended[1]+.0722*blended[2])/255;
-    const lightInk=luminance<.52;
+    const lightInk=contrastRatio([255,255,255],blended)>contrastRatio([0,0,0],blended);
     app.dataset.widgetInkTone=lightInk?'light':'dark';
     const [ar,ag,ab]=parseHex(values.aura,'#d85f6d');
-    const auraLuminance=(.2126*ar+.7152*ag+.0722*ab)/255;
+    const aura=[ar,ag,ab];
+    const textSurface=blended.map(Math.round);
+    const scoreSurface=[80,26,46]; // brightest end of the existing maroon scoreboard face
+    const primary=contrastInk(lightInk?[255,247,240]:[41,35,33],textSurface);
+    const muted=contrastInk(lightInk?[225,215,208]:[86,75,71],textSurface);
     const properties={
       '--widget-bg':`rgba(${r},${g},${b},${alpha})`,
       '--widget-radius':`${values.radius}px`,
       '--widget-blur':`${values.blur}px`,
-      '--widget-ink':lightInk?'#fff7f0':'#292321',
-      '--widget-muted':lightInk?'#e1d7d0':'#564b47',
+      '--widget-ink':inkCss(primary),
+      '--widget-muted':inkCss(muted),
+      '--aura-text-ink':inkCss(contrastInk(aura,textSurface)),
+      '--aura-page-ink':inkCss(contrastInk(aura,pageBackdrop)),
+      '--scoreboard-live-aura':inkCss(contrastInk(aura,scoreSurface)),
       '--aura-rgb':`${ar},${ag},${ab}`,
-      '--aura-button-ink':auraLuminance>.62?'#171717':'#ffffff'
+      '--aura-button-ink':inkCss(contrastInk([255,255,255],aura))
     };
     [document.documentElement,app].forEach(root=>Object.entries(properties).forEach(([name,value])=>root.style.setProperty(name,value)));
     const labels={widgetRadiusValue:`${values.radius}px`,widgetOpacityValue:`${values.opacity}%`,widgetBlurValue:`${values.blur}px`};
@@ -721,6 +748,7 @@
   };
 
   function run(){ensureStyles();ensureWidgetConnection();ensureWallpaperEditor();removeWallpaperAuraControl();bindEditorState();scheduleWallpaperFade()}
+  if(document.body){let night=document.body.classList.contains('night-mode');new MutationObserver(()=>{const next=document.body.classList.contains('night-mode');if(next!==night){night=next;applyAppearance(false)}}).observe(document.body,{attributes:true,attributeFilter:['class']})}
   window.addEventListener('scroll',scheduleWallpaperFade,{passive:true});window.addEventListener('resize',scheduleWallpaperFade);document.addEventListener('biglwa:module-open',scheduleWallpaperFade);document.addEventListener('biglwa:module-close',scheduleWallpaperFade);
   if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(scheduleWallpaperFade);observer.observe(document.documentElement);if(document.body)observer.observe(document.body)}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run,{once:true});else run();
