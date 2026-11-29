@@ -3110,7 +3110,7 @@ const legacyFb=e.target.closest('[data-facebook-legacy-connect]');
   }
 
 
-  function renderGames(){
+  function arcadeGameCatalog(){
     const gameLibrary=[
       {title:'Flash player',image:'/assets/arcade/flash.svg',href:location.origin+'/arcade/player.html'},
       {title:'snake',image:'/assets/arcade/snake.svg',href:location.origin+'/arcade/local.html?game=snake'},
@@ -3154,6 +3154,12 @@ const legacyFb=e.target.closest('[data-facebook-legacy-connect]');
       return 'BIG LWA & Classics';
     };
     gameLibrary.forEach(game=>{game.category=categorizeOther(game)});
+    return gameLibrary;
+  }
+  window.BigLWAArcadeCatalog=()=>arcadeGameCatalog().map(game=>({...game}));
+  function renderGames(){
+    const gameLibrary=arcadeGameCatalog();
+    const arcadeCategories=['BIG LWA & Classics','Arcade & Skill','Action & Adventure','Driving & Racing','Sports','Puzzles & Strategy','Life & Creative'];
     const tile=(game,index)=>game.internal==='cultureQuiz'
       ?'<button class="module-game-tile module-game-action" type="button" data-play-culture-quiz aria-label="Play Culture Quiz"><img src="'+esc(game.image)+'" alt="" width="320" height="180" loading="lazy" decoding="async"><span>'+esc(game.title)+'</span><small>play ▶</small></button>'
       :'<button class="module-game-tile module-game-action" type="button" data-play-external="'+index+'" aria-label="'+(game.launch==='external'?'Open ':'Play ')+esc(game.title)+'"><img src="'+esc(game.image)+'" alt="" width="320" height="180" loading="lazy" decoding="async"><span>'+esc(game.title)+'</span><small>'+(game.launch==='external'?'official site ↗':'play ▶')+'</small></button>';
@@ -3641,7 +3647,8 @@ const legacyFb=e.target.closest('[data-facebook-legacy-connect]');
       if(!body.contains(emulatorScreen))return;
       if(window.__biglwaArcadeRequestedGame===kind)delete window.__biglwaArcadeRequestedGame;
       if(kind==='culture'){selectedGame=null;openCultureQuiz();return}
-      const selected=gameLibrary.find(game=>game.href&&new URL(game.href).searchParams.get('game')===kind);
+      const selected=kind.startsWith('title:')?gameLibrary.find(game=>game.title.toLowerCase()===kind.slice(6)):gameLibrary.find(game=>game.href&&new URL(game.href).searchParams.get('game')===kind);
+      if(selected?.internal==='cultureQuiz'){selectedGame=null;openCultureQuiz();return}
       if(selected)playGame(selected);
     };
     window.__biglwaArcadeRequestListener=handleArcadeRequest;

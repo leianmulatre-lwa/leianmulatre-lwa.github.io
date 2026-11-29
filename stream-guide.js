@@ -499,9 +499,9 @@
    '<div class="stream-date-actions"><label>Discovery mood <select id="streamDiscoveryMood" class="stream-mood-select" aria-label="Choose a discovery mood"><option value="all">Everything</option><option value="gaming">Games &amp; horror</option><option value="culture">Culture &amp; commentary</option><option value="calm">Unwind</option><option value="cartoons">Cartoons</option><option value="surprise">Surprise me</option></select></label><label>Rotation date <input id="streamDate" type="date" aria-label="Rotation date" value="'+state.day+'"></label><button type="button" id="streamShuffleAgain" class="stream-shuffle-button">↻ shuffle again</button></div></div>',
    '<div class="stream-grid-scroll" tabindex="0" aria-label="Scroll through 24 daily discovery slots for the selected channel" id="streamGridScroll"><div class="stream-grid" id="streamGrid"></div></div>',
    '<div class="stream-guide-foot"><span><i class="stream-guide-key"></i> selected channel</span><span><i class="stream-guide-key scheduled"></i> future approved program</span><span><i class="stream-guide-key source"></i> daily curator picks</span><span><i class="stream-guide-key open"></i> Twitch · confirmed live</span><button type="button" id="streamJumpNow">jump to this hour ↗</button></div></section>',
+   '<section class="stream-program-reel" id="streamProgramReel" aria-label="Stream programming reel"><div class="stream-reel-head"><span class="stream-eyebrow">PROGRAMMING REEL / ALL SECTIONS</span><h2>other channels · programming</h2><p>Pick a program to tune straight to its channel. On-demand titles are discovery picks, not promised broadcast times.</p></div><div class="stream-reel-strip" id="streamProgramReelStrip"></div></section>',
    '<section class="stream-body" id="stream-category-content" role="tabpanel" aria-labelledby="stream-tab-podcast">',
    '<div class="stream-section-detail" id="streamSectionDetail"></div></section>',
-   '<section class="stream-program-reel" id="streamProgramReel" aria-label="Stream programming reel"><div class="stream-reel-head"><span class="stream-eyebrow">PROGRAMMING REEL / ALL SECTIONS</span><h2>more of the rotation</h2><p>Different Stream sections on one film strip. TV and live programming live here too, so you can move between channels without leaving the Stream page.</p></div><div class="stream-reel-strip" id="streamProgramReelStrip"></div></section>',
    '<section class="stream-future" aria-label="Future programming features"><span>COMING LATER · COMMUNITY PROGRAMMING</span><strong>creator time-slot requests</strong><p>Time-slot requests, premieres and scheduled submissions will arrive in a future Stream release. Explore the curated rotation for now.</p></section>',
    '<p class="stream-disclaimer">Station links lead to their respective operators; listing does not imply affiliation, permission to rebroadcast, or an official programming partnership. No affiliation or live-broadcast status is implied by the creator directory.</p>'
   ].join('');
@@ -728,9 +728,9 @@
   // No empty lineups or broken player promises when one category is sparse.
   return filtered.length?filtered:items;
  }
- function dailyPlaylist(category,day=state.day,offset=state.shuffleOffset){
+ function dailyPlaylist(category,day=state.day,offset=state.shuffleOffset,section){
   if(category==='podcast'){
-   if(state.radioSection==='podcast')return shuffled(featured.filter(item=>item.category==='podcast'&&/podcast/i.test(item.source||'')&&playableFeature(item)).map(item=>({kind:'feature',id:item.id,title:item.title,subtitle:item.subtitle,status:'▶ PLAY EPISODE'})),day,category,offset);
+   if((section||state.radioSection)==='podcast')return shuffled(featured.filter(item=>item.category==='podcast'&&/podcast/i.test(item.source||'')&&playableFeature(item)).map(item=>({kind:'feature',id:item.id,title:item.title,subtitle:item.subtitle,status:'▶ PLAY EPISODE'})),day,category,offset);
    // Only direct HTTPS audio streams are treated as LWA Radio channels.
    const radio=stations.flatMap((station,index)=>audioStreams[index]&&/^https:\/\//.test(audioStreams[index])
     ?[{kind:'station',index,title:station[0],subtitle:station[1],status:'▶ PLAY IN BIG LWA'}]:[]);
@@ -739,7 +739,7 @@
   if(category==='lwa-tv'){
    // Channel directory URLs are NOT playable TV programs. Exclude them until an
    // actual video ID or directly playable archive file is available.
-   const videos=tvSources().filter(item=>item.category==='lwa-tv'&&(item.section||'entertainment')===state.tvSection)
+   const videos=tvSources().filter(item=>item.category==='lwa-tv'&&(item.section||'entertainment')===(section||state.tvSection))
     .filter(item=>playableFeature(item)&&eligibleSource(item)).map(item=>({
      kind:'feature',id:item.id,title:item.title,subtitle:item.publishedAt?item.creator+' · '+new Date(item.publishedAt).toLocaleDateString():item.subtitle||item.creator,tags:item.tags,
      status:item.provider==='archive-video'?'CARTOONS · WATCH':'▶ WATCH VIDEO'
@@ -754,10 +754,10 @@
   }
   return [];
  }
- function guidePick(category,hour,day=state.day,offset=state.shuffleOffset){
-  let queue=dailyPlaylist(category,day,offset);
+ function guidePick(category,hour,day=state.day,offset=state.shuffleOffset,section){
+  let queue=dailyPlaylist(category,day,offset,section);
   if(category==='live'&&(day!==localDay()||hour!==new Date().getHours()))queue=queue.filter(p=>p.status.includes('RECORDING'));
-  if(category==='podcast'&&state.radioSection==='music'&&window.BigLWADiscoveryCatalog){return window.BigLWADiscoveryCatalog.radioPick(queue.map(p=>({...p,id:stations[p.index][0]})),day,hour)}
+  if(category==='podcast'&&(section||state.radioSection)==='music'&&window.BigLWADiscoveryCatalog){return window.BigLWADiscoveryCatalog.radioPick(queue.map(p=>({...p,id:stations[p.index][0]})),day,hour)}
   if(category==='live'&&queue.some(p=>p.status.includes('LIVE NOW')))queue=queue.filter(p=>p.status.includes('LIVE NOW'));
   return queue.length?queue[hour%queue.length]:null;
  }
@@ -766,7 +766,7 @@
   const guide=root.querySelector('.stream-guide');
   const onDemand=state.category==='lwa-tv'&&state.tvSection==='wla';
   if(guide)guide.hidden=onDemand;
-  if(onDemand)return;
+  if(onDemand){renderProgramReel();return;}
   if(state.category==='music'){
    // Keep the other live sections discoverable even from the Music setup tab.
    const grid=root.querySelector('#streamGrid');
@@ -812,6 +812,7 @@
   grid.innerHTML=first+hours+rows;
   const count=items.filter(x=>localDay(new Date(x.scheduledAt))===state.day).length;
   grid.setAttribute('aria-label',niceDate(state.day)+' daily shuffled guide, '+count+' approved programs, plus original-host channels and mixtapes');
+  renderProgramReel();
  }
  // Compact Daily Discovery floats in the upper-left of the live monitor.
  // Browsing a thumbnail never interrupts the current media; Play tunes it.
@@ -1629,14 +1630,24 @@
  ];
  function renderProgramReel(){
   const host=root?.querySelector('#streamProgramReelStrip');if(!host)return;
-  host.innerHTML=REEL_SECTIONS.map(([id,label,channel,note],index)=>{
+  const scroll=host.scrollLeft,hour0=state.day===localDay()?new Date().getHours():0;
+  const hours=Array.from({length:24},(_,i)=>(hour0+i)%24);
+  const header='<div class="stream-reel-row-label">CHANNEL / TIME</div>'+hours.map(h=>'<div class="stream-reel-hour">'+labelHour(h)+'</div>').join('');
+  const rows=REEL_SECTIONS.map(([id,label,channel,note],index)=>{
    const [category,section]=id.split(':');
    const active=state.category===category&&(!section||(category==='lwa-tv'?state.tvSection===section:state.radioSection===section));
-   return '<button type="button" class="stream-reel-card'+(active?' is-active':'')+'" data-reel-open="'+id+'" aria-pressed="'+active+'">'+
-    '<span class="stream-reel-perf" aria-hidden="true"></span><span class="stream-reel-no">REEL '+String(index+1).padStart(2,'0')+'</span>'+
-    '<span class="stream-reel-channel">'+channel+'</span><strong>'+label+'</strong><small>'+note+'</small>'+
-    '<span class="stream-reel-role">'+(active?'TUNED IN':'OPEN SECTION')+' ↗</span></button>';
+   if(active)return '';
+   const labelCell='<button type="button" class="stream-reel-row-label" data-reel-open="'+id+'"><small>'+channel+'</small><strong>'+label+'</strong></button>';
+   if(category==='sqwibz'||section==='wla')return labelCell+'<button type="button" class="stream-reel-card stream-reel-on-demand" data-reel-open="'+id+'"><strong>'+label+'</strong><small>'+escapeHTML(note)+'</small><span>OPEN ON DEMAND ↗</span></button>';
+   return labelCell+hours.map(hour=>{
+    const pick=guidePick(category,hour,state.day,state.shuffleOffset,section);
+    const show=state.programs.find(item=>item.category===category&&eligibleSource(item)&&item.scheduledAt&&localDay(new Date(item.scheduledAt))===state.day&&new Date(item.scheduledAt).getHours()===hour&&(!section||category!=='lwa-tv'||(item.section||'entertainment')===section));
+    const chosen=show?{kind:'program',id:show.id,title:show.title,subtitle:show.creditedCreator,status:'APPROVED / PROGRAMMED'}:pick;
+    const data=chosen?' data-reel-kind="'+escapeHTML(chosen.kind)+'" data-reel-value="'+escapeHTML(chosen.kind==='station'?chosen.index:chosen.id)+'"':'';
+    return '<button type="button" class="stream-reel-card'+(hour===hour0&&state.day===localDay()?' is-now':'')+'" data-reel-open="'+id+'"'+data+'><small>'+escapeHTML(chosen?.status||'STANDBY')+'</small><strong>'+escapeHTML(chosen?.title||'No confirmed program')+'</strong><small>'+escapeHTML(chosen?.subtitle||note)+'</small></button>';
+   }).join('');
   }).join('');
+  host.innerHTML='<div class="stream-reel-grid">'+header+rows+'</div>';host.scrollLeft=scroll;
  }
  function renderCategory(){
   if(!root)return;
@@ -1873,8 +1884,15 @@
    state.category=category;
    if(category==='lwa-tv'&&section)state.tvSection=section;
    if(category==='podcast'&&section)state.radioSection=section;
+   const kind=button.dataset.reelKind,value=button.dataset.reelValue;
    state.selected=null;state.followGuide=false;
-   paintCategories();renderGrid();renderCategory();tuneCurrent();
+   paintCategories();renderGrid();renderCategory();
+   if(kind==='station')selectStation(Number(value));
+   else if(kind==='feature')selectFeature(value);
+   else if(kind==='twitch')selectTwitch(value);
+   else if(kind==='program')selectProgram(value);
+   else tuneCurrent();
+   if(kind)state.followGuide=false;
    const monitor=root.querySelector('#streamMonitor');if(monitor)monitor.scrollIntoView({behavior:'smooth',block:'center'});
    return;
   }

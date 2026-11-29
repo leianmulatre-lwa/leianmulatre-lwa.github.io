@@ -134,12 +134,12 @@
     function sectionId(title){return 'bl-section-'+String(title).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
     // Use the same symbols as the Studio/Skeleton Key, not unrelated emoji or initials.
     function sectionSymbol(title){
-      const route=/^all$/i.test(title)?'veve':/images?/i.test(title)?'feed':/politic|politque/i.test(title)?'politc':/research/i.test(title)?'tools':/stream|video/i.test(title)?'stream':/people|users/i.test(title)?'connect':/books|herstory/i.test(title)?'library':/sqwidz/i.test(title)?'notes':/songs/i.test(title)?'music':/place|map/i.test(title)?'map':/widget/i.test(title)?'studio':null;
+      const route=/^all$/i.test(title)?'veve':/images?/i.test(title)?'feed':/politic|politque/i.test(title)?'politc':/research/i.test(title)?'tools':/stream|video/i.test(title)?'stream':/people|users/i.test(title)?'connect':/books|herstory/i.test(title)?'library':/sqwidz/i.test(title)?'notes':/songs/i.test(title)?'music':/place|map/i.test(title)?'map':/games?/i.test(title)?'games':/widget/i.test(title)?'studio':null;
       if(route&&window.BigLWADiscoveryExtras?.symbol){const art=window.BigLWADiscoveryExtras.symbol(route);return /^herstory$/i.test(title)?'<span class="bl-herstory-symbol">'+art+'</span>':art;}
       if(/^all$/i.test(title))return '<span class="bl-veve-symbol" aria-hidden="true">✺</span>';
       if(/^images?$/i.test(title))return '<img src="/assets/feed-symbol-generated.png" alt="" loading="lazy">';
       if(/^herstory$/i.test(title))return '<span class="bl-herstory-symbol" aria-hidden="true">'+sectionSymbol('Books')+'</span>';
-      var type=/jobs?|career/i.test(title)?'tools':/image/i.test(title)?'feed':/politic|politque/i.test(title)?'politc':/research/i.test(title)?'research':/book/i.test(title)?'library':/stream|video|cinema/i.test(title)?'stream':/sqwidz/i.test(title)?'notes':/user|people/i.test(title)?'connect':/song/i.test(title)?'music':/place|map/i.test(title)?'map':/widget/i.test(title)?'studio':'archive';
+      var type=/jobs?|career/i.test(title)?'tools':/image/i.test(title)?'feed':/politic|politque/i.test(title)?'politc':/research/i.test(title)?'research':/book/i.test(title)?'library':/stream|video|cinema/i.test(title)?'stream':/sqwidz/i.test(title)?'notes':/user|people/i.test(title)?'connect':/song/i.test(title)?'music':/place|map/i.test(title)?'map':/games?/i.test(title)?'games':/widget/i.test(title)?'studio':'archive';
       if(type==='politc')return '<img src="/assets/politc-nyame-baatanpa.svg" alt="" loading="lazy">';
       if(type==='research')return '<img src="/assets/tools-hand-eye.svg" alt="" loading="lazy">';
       var selectors=[
@@ -518,7 +518,7 @@
         return;
       }
       // One delegated handler for the canonical categories and their extended searches.
-      var extraTabs=[['images','Images'],['places','Places & Maps'],['herstory','Herstory'],['widgets','Widgets']];
+      var extraTabs=[['images','Images'],['places','Places & Maps'],['herstory','Herstory'],['widgets','Widgets'],['games','Games']];
       var extraNav=panel.querySelector('.bl-search-category-nav');
       extraTabs.forEach(function(tab){
         var b=document.createElement('button');b.type='button';b.dataset.blMatch=tab[0];
@@ -547,7 +547,7 @@
         current.querySelectorAll('.bl-lwazi-map-promo').forEach(function(promo){promo.hidden=category!=='songs'});
         if(fromClick&&matches.length)matches[0].scrollIntoView({behavior:'smooth',block:'nearest'});
         // Categories are real search pages, not hidden redirects to widgets.
-        if(fromClick&&['songs','widgets','places','stream','herstory','images'].includes(category)){
+        if(fromClick&&['songs','widgets','places','stream','herstory','images','games'].includes(category)){
           renderDiscovery(discoveryParts);
         }
       }
@@ -628,6 +628,7 @@
           html+=section('Stream videos',extras.videoCards(clean,activeCategory==='stream'),'stream videos images');
           html=section('WLA · Movies & series',extras.wlaCards?.(parts[8])||[],'stream videos movies images')+html;
           if(activeCategory==='widgets')html+=section('Studio widgets',extras.widgetCards(),'widgets studio');
+          html+=section('Games',extras.gameCards?.(clean,activeCategory==='games')||[],'games');
           if(activeCategory==='places')html+=section('Places & Maps',extras.placeCards(),'places maps');
         }
         html+=section('Community-centered research sources',parts[3].map(sourceLibraryCard),'research herstory politics');
@@ -646,6 +647,7 @@
             var card=button.closest('.bl-search-book');
             if(window.BigLWABookHandoff?.openCard(card))return;
           }
+          if(button.dataset.lwaziGame){var kind='title:'+button.dataset.lwaziGame.toLowerCase();window.__biglwaArcadeRequestedGame=kind;goRoute('games');window.dispatchEvent(new CustomEvent('biglwa:arcade-request-game',{detail:{kind:kind}}));return;}
           goRoute(button.dataset.lwaziRoute);
         })});
       }

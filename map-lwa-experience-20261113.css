@@ -368,3 +368,10 @@ body.embedded .map-plan input,body.embedded .map-plan button,body.embedded .map-
 body.embedded .pin-row{border:1px solid #d9bcc4;border-radius:4px;box-shadow:2px 2px 0 #e3bdc5}
 body.embedded .map-desk-heading{font-family:"CS Bergamot Stitched",Georgia,serif;font-weight:400}
 body.preview .map-stage::before,body.preview .map-stage::after{opacity:.3}
+
+/* Same dark film stock and rectangular sprockets as Stream, never interactive. */
+body.embedded .map-stage{border:2px solid #35231e!important;border-radius:3px!important;background:#30201b;padding-block:10px!important;box-sizing:border-box}
+body.embedded .map-stage::before,body.embedded .map-stage::after{height:10px!important;background:repeating-linear-gradient(90deg,transparent 0 7px,#e5c5a0 7px 17px,transparent 17px 25px)!important;opacity:1!important;border-block:2px solid #30201b;box-sizing:border-box;}
+body.embedded .map-stage::before{top:0}body.embedded .map-stage::after{bottom:0}
+body.embedded .map-brand-strip{border-bottom:2px dashed #8c6652}
+body.embedded .map-plan{border-left-color:#50342b!important;border-radius:3px!important}

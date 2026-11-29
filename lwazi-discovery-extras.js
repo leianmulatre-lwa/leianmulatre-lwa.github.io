@@ -22,6 +22,18 @@ function symbol(id){
  const assets={tools:'tools-hand-eye.svg',politc:'politc-nyame-baatanpa.svg',studio:'studio-tipi-symbol.svg',feed:'feed-symbol-generated.png',diary:'diary-symbol-generated.png',notes:'quick-notes-symbol-generated.png',projects:'projects-symbol.svg',closet:'closet-symbol.png'};
  return assets[route]?'<img src="/assets/'+assets[route]+'" alt="">':esc(icons[route]||'◇');
 }
+function gameCards(query,forced=false){
+ const catalog=window.BigLWAArcadeCatalog?.()||[];
+ const q=String(query||'').toLowerCase().trim(),generic=/^(?:free |online |browser |play |multiplayer )*games?$|^arcade$/i.test(q);
+ const words=q.split(/[^a-z0-9]+/).filter(x=>x&&!['free','online','browser','play','game','games','multiplayer'].includes(x));
+ const score=g=>{const title=String(g.title||'').toLowerCase(),category=String(g.category||'').toLowerCase();if(!q)return 0;return title===q?100:title.includes(q)?50:words.length&&words.every(x=>(title+' '+category).includes(x))?20:0};
+ let found=catalog.map(game=>({game,score:score(game)})).filter(x=>x.score>0||generic).sort((a,b)=>b.score-a.score).map(x=>x.game);
+ if(/multiplayer/.test(q))found=found.filter(g=>g.multiplayerMode||g.maybeMultiplayer||/8 ball pool|agar\.io|chess|slither/i.test(g.title));
+ if(!found.length&&!forced)return [];
+ const cards=found.slice(0,24).map(g=>'<article class="bl-search-card bl-game-result"><img class="bl-search-card-media" src="'+esc(g.image||'/assets/arcade/2048.svg')+'" alt="" loading="lazy"><div class="bl-search-card-body"><span class="bl-search-kicker">GAME · '+esc(g.provider||'Arcade')+'</span><h3>'+esc(g.title)+'</h3><p>'+esc(g.category||'Browser arcade')+'</p><button type="button" class="bl-search-go bl-search-primary-action" data-lwazi-route="games" data-lwazi-game="'+esc(g.title)+'">'+(g.launch==='external'?'Open game':'Play in Arcade')+' ↗</button></div></article>');
+ if(forced||generic)cards.push('<article class="bl-search-card"><div class="bl-search-card-body"><h3>'+(!found.length?'No matching arcade titles':'More games')+'</h3><p>Browse the full BIG LWA Arcade directory and its available original sources.</p><button type="button" class="bl-search-go" data-lwazi-route="games">Open Games ↗</button></div></article>');
+ return cards
+}
 function widgetCards(){
  const visible=new Map();
  document.querySelectorAll('#studioApp [data-sidebar-route-row],#studioApp [data-shortcut-row]').forEach(el=>{
@@ -359,5 +371,5 @@ function fitBookCover(card){
 }
 const coverResize=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{for(const entry of entries){if(entry.target.isConnected)fitBookCover(entry.target);else{coverResize.unobserve(entry.target);coverCards.delete(entry.target)}}}):null;
 document.addEventListener('load',event=>{const img=event.target;if(!img?.matches?.('.bl-search-book img.bl-search-card-media'))return;if(img.naturalWidth<=1){recoverSearchImage(img);return}const card=img.closest('.bl-search-book');if(!card)return;for(const previous of coverCards)if(!previous.isConnected){coverResize?.unobserve(previous);coverCards.delete(previous)}fitBookCover(card);if(!coverCards.has(card)){coverCards.add(card);coverResize?.observe(card)}},true);
-window.BigLWADiscoveryExtras={symbol,mediaCards,herstoryCards,widgetCards,videoCards,wlaCards,placeCards,placePromo,toolIntentCards,discoveryIntentCards,attach};
+window.BigLWADiscoveryExtras={symbol,gameCards,mediaCards,herstoryCards,widgetCards,videoCards,wlaCards,placeCards,placePromo,toolIntentCards,discoveryIntentCards,attach};
 })();

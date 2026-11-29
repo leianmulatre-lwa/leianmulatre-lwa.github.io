@@ -56,6 +56,17 @@
    });
    buckets[chosen].push({...item,row:1000000+item.index});
   });
+  // A phone/tablet drag may have saved every card into only 1–2 columns.
+  // When more columns fit, fill genuinely empty tracks using the deepest
+  // donor stack. Keep account coordinates intact until an explicit drag.
+  const visibleCount=buckets.reduce((n,items)=>n+items.length,0);
+  if(visibleCount>=count){
+   for(let c=0;c<count;c++){
+    if(buckets[c].length)continue;
+    let donor=-1;for(let j=0;j<count;j++)if(buckets[j].length>1&&(donor<0||buckets[j].length>buckets[donor].length))donor=j;
+    if(donor>=0)buckets[c].push(buckets[donor].pop());
+   }
+  }
   return buckets;
  };
  const watch=parent=>{
@@ -88,7 +99,8 @@
  }
  function layout(){
   const parent=findParent();
-  if(!parent||!mayEdit())return;
+  if(!parent)return;
+  if(!mayEdit()){if(parent.classList.contains('biglwa-free-layout'))resetLayout(parent);return;}
   // The module router hides Studio's masonry while other pages are open.
   // Never measure its 0px hidden box or write stale widths back into widgets.
   // A route-close event below schedules fresh measurements after Studio returns.
@@ -108,6 +120,7 @@
   for(const el of cards(parent)){
    el.style.setProperty('position','absolute','important');
    el.style.setProperty('width',columnWidth+'px','important');
+   el.style.setProperty('box-sizing','border-box','important');
    el.style.removeProperty('grid-row-start');
    el.style.removeProperty('grid-row-end');
    el.style.removeProperty('grid-column-start');
@@ -254,6 +267,11 @@
  window.addEventListener('biglwa:studio-collapse-applied',schedule);
  window.addEventListener('biglwa:skeleton-layout-changed',schedule);
  window.addEventListener('biglwa:customization-remote',schedule);
+ window.addEventListener('biglwa:account-storage-status',schedule);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')schedule()});
+ // Observe the Studio mount, too: the account may hydrate after DOMContentLoaded.
+ const lifecycle=new MutationObserver(records=>{if(records.some(r=>r.type==='childList'&&[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.(APP+' , .masonry, [data-widget-id]')||n.querySelector?.('.masonry')))))schedule()});
+ lifecycle.observe(document.documentElement,{childList:true,subtree:true});
  // Module navigation changes visibility and available width without a window
  // resize; always recalculate on return with the same saved card positions.
  document.addEventListener('biglwa:module-close',schedule);

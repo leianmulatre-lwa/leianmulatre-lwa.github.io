@@ -18,12 +18,14 @@ test('the lower Stream reel exposes every section, including TV and Live',()=>{
  assert.match(js,/const REEL_SECTIONS=\[/);
  for(const label of ['lwa radio','lwa tv','lwa news','wla cinema','live','sqwidz','music desk'])assert.ok(js.includes("'"+label+"'"),label);
  assert.match(js,/function renderProgramReel\(\)/);
+ assert.ok(js.indexOf('id="streamProgramReel"')<js.indexOf('id="stream-category-content"'));
+ assert.match(js,/guidePick\(category,hour,state.day,state.shuffleOffset,section\)/);
  assert.match(js,/renderFeaturedSlots\(\);\s*renderProgramReel\(\);/);
  assert.match(js,/mountWla\(copy,detail\);renderProgramReel\(\);return/);
  assert.match(js,/button\.matches\('\[data-reel-open\]'\)/);
  assert.match(js,/if\(category==='lwa-tv'&&section\)state\.tvSection=section/);
  assert.match(js,/if\(category==='podcast'&&section\)state\.radioSection=section/);
- assert.match(js,/paintCategories\(\);renderGrid\(\);renderCategory\(\);tuneCurrent\(\);/);
+ assert.match(js,/paintCategories\(\);renderGrid\(\);renderCategory\(\);/);assert.match(js,/kind==='station'\)selectStation\(Number\(value\)\)/);assert.match(js,/kind==='feature'\)selectFeature\(value\)/);
 });
 
 test('the reel keeps blocky sprockets and the section headlines stay lowkey',()=>{

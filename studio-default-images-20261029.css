@@ -136,3 +136,7 @@ body.night-mode #studioApp #archive .archive-photo-preview.biglwa-archive-defaul
 }
 #studioApp #map .studio-map-preview-slot::before{top:0}
 #studioApp #map .studio-map-preview-slot::after{bottom:0}
+
+/* Studio map uses identical film stock and cut-outs, with the map still clickable. */
+#studioApp #map .studio-map-preview-slot{border:2px solid #35231e!important;border-radius:3px!important}
+#studioApp #map .studio-map-preview-slot::before,#studioApp #map .studio-map-preview-slot::after{height:10px!important;background:repeating-linear-gradient(90deg,transparent 0 7px,#e5c5a0 7px 17px,transparent 17px 25px)!important;opacity:1!important;border-block:2px solid #30201b;box-sizing:border-box;z-index:3;pointer-events:none}
