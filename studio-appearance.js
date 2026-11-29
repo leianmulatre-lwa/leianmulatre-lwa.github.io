@@ -514,7 +514,7 @@
         return;
       }
       setSafetyStatus('idle','Choose a file to run a private, on-device safety check.');
-    }catch{restored=true;clearWallpaperDisplay();setSafetyStatus('error','Your account wallpaper could not be loaded, so no custom media was shown.')}
+    }catch{restored=false;setSafetyStatus('error','Your account wallpaper could not be refreshed. Retry when connected.')}
     finally{restoring=false}
   }
 
@@ -722,6 +722,8 @@
      account has no wallpaper. */
   (async()=>{for(let i=0;i<40&&!window.BIGLWAWallpaperCloud;i++)await new Promise(r=>setTimeout(r,100));restored=false;restoreWallpaper();watchAccountMedia()})();
   window.addEventListener('load',()=>setTimeout(run,0),{once:true});
-  window.addEventListener('pagehide',revokeActiveUrl,{once:true});
+  window.addEventListener('pagehide',event=>{if(!event.persisted)revokeActiveUrl()});
+  window.addEventListener('pageshow',()=>{run();if(!restored)restoreWallpaper()});
+  window.addEventListener('online',()=>{if(!restored)restoreWallpaper()});
   setTimeout(run,220);
 })();

@@ -257,7 +257,7 @@ jobs:
           node --test lwazi/search-experience.test.mjs lwazi/music-jobs-integration.test.mjs
           node studio-first-paint-rgb-regression-test.mjs
           node studio-myfeed-archive-filmstrip-test.mjs
-          node --test creative-workspace-20261129.test.mjs studio-games-guide-responsive-20261129.test.mjs
+          node --test creative-workspace-20261129.test.mjs studio-games-guide-responsive-20261129.test.mjs studio-asset-recovery-20261129.test.mjs
       - name: Verify rank and stereo geometry and visibility in Chromium
         env:
           NODE_PATH: ${{ runner.temp }}/biglwa-playwright/node_modules

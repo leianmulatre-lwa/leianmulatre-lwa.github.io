@@ -27,7 +27,7 @@ export function renderAvatar(el, url, name) {
   if (photo) {
     el.style.backgroundImage = `url("${photo.replace(/"/g, "")}")`;
     el.style.backgroundSize = "cover";
-    el.style.backgroundPosition = "center";
+    if(!el.style.backgroundPosition)el.style.backgroundPosition = "center";
     el.classList.add("has-photo");
     el.classList.remove("lwa-default-tv-avatar");
   } else {
@@ -95,16 +95,25 @@ export function startChrome() {
     if (!previewOverride) renderIdentityChrome(identity());
   });
   renderIdentityChrome(identity());
-  // Repaint after an asynchronously mounted Journal widget appears.
-  let pending=false;
-  new MutationObserver(()=>{
+  const seen=new WeakSet(avatarTargets());let pending=false;
+  const selector='#studioApp,.profile-card,.profile-avatar,.mini-avatar,.profile-mini,.diary-page';
+  function schedule(){
     if(pending)return;pending=true;
     requestAnimationFrame(()=>{
       pending=false;
+      if(document.documentElement.classList.contains('biglwa-preview-mode')&&!previewOverride)return;
       const who=previewOverride||identity()||{};
-      renderJournalCoverInitial(who.uid ? who.name : "");
+      if(!who.uid&&!previewOverride)return;
+      for(const el of avatarTargets())if(!seen.has(el)){seen.add(el);renderAvatar(el,who.avatarUrl,who.name);}
+      renderJournalCoverInitial(who.name);
     });
-  }).observe(document.getElementById('studioApp')||document.body,{childList:true,subtree:true});
+  }
+  new MutationObserver(records=>{
+    if(records.some(record=>[...record.addedNodes].some(n=>n.nodeType===1&&(n.matches?.(selector)||n.querySelector?.(selector)))))schedule();
+  }).observe(document.documentElement,{childList:true,subtree:true});
+  window.addEventListener('pageshow',schedule);
+  document.addEventListener('biglwa:module-close',schedule);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')schedule()});
   document.addEventListener("biglwa:identity-preview", () => { if (!previewOverride) renderIdentityChrome(identity()); });
 }
 

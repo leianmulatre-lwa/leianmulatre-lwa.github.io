@@ -1180,7 +1180,8 @@
       let controls=$(':scope > .widget-window-controls',el);if(!controls){controls=document.createElement('div');el.prepend(controls)}
       controls.className='widget-window-controls';controls.dataset.canonicalControls='1';controls.setAttribute('aria-label',`${label} window controls`);
       const green=greenControlAction(route,id);
-      controls.innerHTML=`<button class="window-light green" type="button" ${green.attribute} aria-label="${green.label}" title="${green.label}"></button><button class="window-light yellow" type="button" data-minimize-widget="${id}" aria-label="Minimize ${label}" title="Minimize ${label}"></button><button class="window-light red" type="button" data-dock-widget="${id}" aria-label="Move ${label} to Skeleton Key" title="Move to Skeleton Key"></button>`;
+      const controlMarkup=`<button class="window-light green" type="button" ${green.attribute} aria-label="${green.label}" title="${green.label}"></button><button class="window-light yellow" type="button" data-minimize-widget="${id}" aria-label="Minimize ${label}" title="Minimize ${label}"></button><button class="window-light red" type="button" data-dock-widget="${id}" aria-label="Move ${label} to Skeleton Key" title="Move to Skeleton Key"></button>`;
+      if(controls.dataset.controlMarkup!==controlMarkup){controls.innerHTML=controlMarkup;controls.dataset.controlMarkup=controlMarkup}
       $$('.arrow-btn',el).forEach(b=>b.style.display='none');
       let handle=$('[data-studio-drag-handle]',el);
       if(!handle){
@@ -2253,14 +2254,14 @@
   function run(){
     // Restore the essential dock before optional widgets / editors can fail.
     try{ensureStyles();synchronizeWidgetDockAnchor();ensureSidebar()}catch(error){console.warn('[BIGLWA] Early widget dock hydration',error)}
-    ensureArcadeMachineLink();ensureProfileEditor();bindStableStudioInteractions();ensureTopLogo();ensurePolicyBrands();ensureLoginSnake();syncVeveLauncher();
+    for(const update of [ensureArcadeMachineLink,ensureProfileEditor,bindStableStudioInteractions,ensureTopLogo,ensurePolicyBrands,ensureLoginSnake,syncVeveLauncher]){try{update()}catch(error){console.warn('[BIGLWA] Studio component mount:',update.name,error)}}
     for(const update of [syncQwikyNoteWidget,syncBoothWidget,syncSmallWidgetLabels]){try{update()}catch(error){console.warn('[BIGLWA] Widget caption update',error)}}
     // Sidebar has its own recovery boundary, so an unrelated editor or
     // account-layout exception cannot leave its primary navigation empty.
     try{ensureSidebar()}catch(error){console.warn('[BIGLWA] Widget dock setup retry',error)}
-    ensureControls();restoreLocalStudioOrder($('#studioApp'));syncSidebarShortcutSystem();
+    for(const update of [ensureControls,()=>restoreLocalStudioOrder($('#studioApp')),syncSidebarShortcutSystem]){try{update()}catch(error){console.warn('[BIGLWA] Widget hydration:',error)}}
     try{syncPrimaryWidgetDock($('#studioApp'))}catch(error){console.warn('[BIGLWA] Widget dock refresh retry',error)}
-    ensureWidgetActions();ensureProfileInitial();ensureStudioHeadersLowercase();ensureRealWorldDefaults();ensureRealWorldMetricsObserver();ensureTheme();ensureResetValues();
+    for(const update of [ensureWidgetActions,ensureProfileInitial,ensureStudioHeadersLowercase,ensureRealWorldDefaults,ensureRealWorldMetricsObserver,ensureTheme,ensureResetValues]){try{update()}catch(error){console.warn('[BIGLWA] Widget asset hydration:',update.name,error)}}
   }
   if(document.documentElement.dataset.biglwaCustomizationSyncBound!=='1'){
     document.documentElement.dataset.biglwaCustomizationSyncBound='1';
@@ -2295,6 +2296,16 @@
   }
   document.addEventListener('biglwa:module-close',rescueSidebar);
   window.addEventListener('pageshow',rescueSidebar);
+  let mountQueued=false;
+  const scheduleMount=()=>{if(mountQueued)return;mountQueued=true;requestAnimationFrame(()=>{mountQueued=false;run()})};
+  const mountSelector='#studioApp,.profile-card,.hero-widget-rail,.masonry';
+  new MutationObserver(records=>{
+    if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.(mountSelector)||n.querySelector?.(mountSelector)||(n.matches?.('.card,.customizable-widget')&&n.closest?.('#studioApp .masonry,#studioApp .hero-widget-rail'))))))scheduleMount();
+  }).observe(document.documentElement,{childList:true,subtree:true});
+  window.addEventListener('biglwa:identity-updated',scheduleMount);
+  window.addEventListener('biglwa:session-verified',scheduleMount);
+  window.addEventListener('pageshow',scheduleMount);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleMount()});
   setTimeout(rescueSidebar,5600);
   setTimeout(rescueSidebar,8500);
   const topLogoTimer=setInterval(()=>{if(ensureTopLogo())clearInterval(topLogoTimer)},400);

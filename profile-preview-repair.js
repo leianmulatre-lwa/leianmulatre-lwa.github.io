@@ -1,7 +1,7 @@
 /* Profile presentation, account media repair and per-widget preview audiences. */
 (()=>{'use strict';
 const BASE='https://biglwa-instagram-api.leianmulatre-284.workers.dev/media/profile-state';
-let authPromise,mediaOwner='',audience={},syncing=false,publicProfile=null,viewerGrant={owner:'',boo:false,bookini:false},loadingGrant='';
+let authPromise,mediaOwner='',audience={},syncing=false,mediaSnapshot=null,publicProfile=null,viewerGrant={owner:'',boo:false,bookini:false},loadingGrant='';
 const $=(s,r=document)=>r?.querySelector(s);
 const visitor=()=>document.documentElement.classList.contains('biglwa-preview-mode');
 async function auth(){if(!authPromise)authPromise=Promise.all([import('https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js')]).then(([a,f])=>f.getAuth(a.getApps()[0])).catch(e=>{authPromise=null;throw e});const a=await authPromise;await a.authStateReady();return a.currentUser}
@@ -18,7 +18,7 @@ async function restoreMedia(){if(syncing||visitor())return;syncing=true;try{cons
  // Repair a previously selected, cloud-backed photo without picking a random upload.
  const selected=window.__biglwaIdentity?.avatarUrl||(/url\(["']?([^"')]+)["']?\)/.exec(getComputedStyle($('#studioApp .profile-avatar')||document.body).backgroundImage)?.[1]||'');
  if(!Object.hasOwn(saved,'profilePhotoUrl')&&selected.includes('/media/profile-photo/'+me.uid+'/')){const recovered=await request({profilePhotoUrl:selected});photo=recovered.profilePhotoUrl}
- if(!visitor()){if(photo)photoPaint(photo,saved.profilePhotoPosition);if(saved.wallpaperMedia?.url)window.BIGLWAStudioAppearance?.apply?.({media:saved.wallpaperMedia});paintLocks()}
+ if(!visitor()&&(await auth())?.uid===me.uid){mediaSnapshot={uid:me.uid,photo,position:saved.profilePhotoPosition,wallpaper:saved.wallpaperMedia};if(photo)photoPaint(photo,saved.profilePhotoPosition);if(saved.wallpaperMedia?.url)window.BIGLWAStudioAppearance?.apply?.({media:saved.wallpaperMedia});paintLocks()}
 }catch(error){console.warn('[BIGLWA] Account media repair:',error.message)}finally{syncing=false}}
 async function resolveGrant(owner,profile){
  loadingGrant=owner;
@@ -151,6 +151,26 @@ async function openLocker(dialog){
 }
 document.addEventListener('click',event=>{if(event.target.closest?.('#editProfileBtn,#profileEditorTabs'))queueMicrotask(mountLocker)});
 function run(){mountLocker();moveHeader();profileGeometry();paintLocks();if(visitor())previewFaces(publicProfile||window.__biglwaViewedProfile)}
+let mediaQueued=false;
+function restoreMountedMedia(){
+ if(mediaQueued)return;mediaQueued=true;
+ requestAnimationFrame(()=>{
+  mediaQueued=false;
+  if(visitor()||window.__biglwaPublicStorageView)return;
+  const uid=String(window.__biglwaIdentity?.uid||'');
+  if(!uid)return;
+  if(mediaSnapshot?.uid!==uid){restoreMedia();return}
+  if(mediaSnapshot.photo)for(const el of document.querySelectorAll('#studioApp .mini-avatar:not(.has-photo),#studioApp .profile-avatar:not(.has-photo)')){
+   el.style.backgroundImage='url("'+String(mediaSnapshot.photo).replaceAll('"','')+'")';el.style.backgroundSize='cover';el.style.backgroundPosition=(mediaSnapshot.position?.x??50)+'% '+(mediaSnapshot.position?.y??50)+'%';el.classList.add('has-photo');el.classList.remove('lwa-default-tv-avatar');el.textContent='';
+  }
+  const page=$('#studioApp #pageWallpaper');
+  if(page&&mediaSnapshot.wallpaper?.url&&!page.classList.contains('custom-image')&&!page.classList.contains('biglwa-video-wallpaper'))window.BIGLWAStudioAppearance?.apply?.({media:mediaSnapshot.wallpaper});
+ });
+}
+const mediaMountSelector='#studioApp,.profile-card,.profile-avatar,.mini-avatar,#pageWallpaper';
+new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.(mediaMountSelector)||n.querySelector?.(mediaMountSelector)))))restoreMountedMedia()}).observe(document.documentElement,{childList:true,subtree:true});
+window.addEventListener('pageshow',restoreMountedMedia);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')restoreMountedMedia()});
 window.BigLWAProfileRepair={restoreMedia,request,previewFaces,paintLocks};
 window.addEventListener('biglwa:public-profile-ended',()=>{publicProfile=null;viewerGrant={owner:'',boo:false,bookini:false};for(const el of document.querySelectorAll('[data-private-preview-hidden]')){delete el.dataset.privatePreviewHidden;el.hidden=false}document.querySelectorAll('.public-widget-safe-face').forEach(el=>el.remove());document.querySelectorAll('.public-widget-face').forEach(el=>{el.classList.remove('public-widget-face','public-widget-locked');delete el.dataset.publicFaceSanitized})});
 window.addEventListener('biglwa:public-mirror-ready',e=>{previewFaces(e.detail?.profile);run()});

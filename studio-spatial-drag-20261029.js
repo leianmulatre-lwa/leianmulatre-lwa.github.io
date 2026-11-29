@@ -93,7 +93,7 @@
    if(records.some(r=>(r.type==='childList'&&r.target===parent)||
     (r.type==='attributes'&&r.target.parentElement===parent)))schedule();
   });
-  observer.observe(parent,{childList:true,subtree:true,attributes:true,attributeFilter:['class','data-biglwa-grid-position','hidden']});
+  observer.observe(parent,{childList:true,subtree:true,attributes:true,attributeFilter:['class','data-widget-id','data-biglwa-grid-position','hidden']});
  };
  function resetLayout(parent){
   parent.classList.remove('biglwa-free-layout');
@@ -106,6 +106,7 @@
  function layout(){
   const parent=findParent();
   if(!parent)return;
+  watch(parent);
   if(!mayEdit()){if(parent.classList.contains('biglwa-free-layout'))resetLayout(parent);return;}
   // The module router hides Studio's masonry while other pages are open.
   // Never measure its 0px hidden box or write stale widths back into widgets.
@@ -113,7 +114,6 @@
   const main=parent.closest('.main');
   if(main?.classList.contains('module-view')||!(parent.clientWidth||parent.getBoundingClientRect().width)||
      getComputedStyle(parent).display==='none')return;
-  watch(parent);
   const enabled=!!parent.querySelector(':scope > [data-widget-id][data-biglwa-grid-position]');
   if(!enabled){if(parent.classList.contains('biglwa-free-layout'))resetLayout(parent);return}
   parent.classList.add('biglwa-free-layout');

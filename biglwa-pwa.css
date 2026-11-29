@@ -396,3 +396,9 @@ html.biglwa-ios-shortcuts-readonly.biglwa-ios-dock-managing body #studioApp#stud
 html.biglwa-ios-shortcuts-readonly.biglwa-ios-dock-managing body #studioApp#studioApp#studioApp#studioApp aside.sidebar #studioSidebarAvailableDock:not(:has(.is-widget-removed)){display:none!important}
 html.biglwa-ios-shortcuts-readonly.biglwa-ios-dock-managing body #studioApp#studioApp#studioApp#studioApp aside.sidebar :is(.sidebar-navigation-row,.sidebar-shortcut-row){grid-template-columns:36px 22px!important;min-width:60px!important}
 html.biglwa-ios-shortcuts-readonly body #studioApp#studioApp .hero-action-bar :is([data-shortcut-route],[data-folder-members]){cursor:pointer!important;touch-action:pan-x!important}
+
+/* Remove obsolete helper pills without hiding actual controls. */
+#studioApp .topbar .bl-nav-hints,#studioApp .topbar .bl-nav-hints-trigger,#biglwaPwaSettingsLink{display:none!important}
+@media (pointer:coarse){#studioApp .topbar #lwaProfileLoading>.lwa-profile-loading-label{display:none!important}}
+/* Preserve glass on visible cards; limit offscreen compositing on iOS. */
+html.biglwa-ios body #studioApp#studioApp#studioApp :is(.profile-card,.hero-widget-rail .customizable-widget,.masonry>.card)[data-lwa-paint-offscreen="1"]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}

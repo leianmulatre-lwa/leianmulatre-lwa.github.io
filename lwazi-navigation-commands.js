@@ -101,5 +101,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 else mountSuggestions();
 window.addEventListener('load',mountSuggestions);
 setTimeout(mountSuggestions,1000);
+if(typeof MutationObserver==='function')new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('.bl-nav-hints')||n.querySelector?.('.bl-nav-hints')))))mountSuggestions()}).observe(document.documentElement,{childList:true,subtree:true});
 
 })();
