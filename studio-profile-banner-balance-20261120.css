@@ -638,7 +638,7 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-vie
 }
 @media(max-width:900px){
  html body #studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"] .hero .profile-card .biglwa-profile-scoreboard{
-  width:min(100%,max(180px,50%))!important;height:auto!important;min-height:246px!important;max-height:none!important;
+  width:min(100%,max(248px,70%))!important;height:auto!important;min-height:246px!important;max-height:none!important;
  }
 }
 html body #studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"] .hero .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header{
