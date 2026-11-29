@@ -53,11 +53,12 @@
   }
   function reveal(){open=true;sync()}
   function close(){open=false;managing=false;sync()}
-  function manage(){managing=true;open=true;sync();rail()?.querySelector('.biglwa-ios-dock-close')?.focus()}
+  function manage(){managing=true;open=true;sync();const dock=rail();(appOnly?dock?.querySelector('[data-restore-widget], [data-avatar-restore], .sidebar-shortcut-action'):dock?.querySelector('.biglwa-ios-dock-close'))?.focus()}
   function wire(){
    const dock=rail();
-   if(dock&&!dock.querySelector('.biglwa-ios-dock-close')){
-    const done=button(appOnly?'Done restoring widgets':'Done editing shortcuts',close);done.className='biglwa-ios-dock-close';dock.prepend(done);
+   if(appOnly)dock?.querySelector('.biglwa-ios-dock-close')?.remove();
+   else if(dock&&!dock.querySelector('.biglwa-ios-dock-close')){
+    const done=button('Done editing shortcuts',close);done.className='biglwa-ios-dock-close';dock.prepend(done);
    }
    const hub=document.querySelector('#biglwaSkeletonHub');
    if(hub&&!hub.querySelector('.biglwa-ios-dock-preference')){
@@ -77,9 +78,9 @@
   new MutationObserver(wire).observe(app,{childList:true,subtree:true});
   edge.addEventListener('pointerdown',reveal);
   document.addEventListener('pointerdown',event=>{
-   if(!touchMode()||managing)return;
    if(event.target.closest?.('#biglwaIosDockEdge,#biglwaIosDockRail'))return;
-   if(open)close();
+   if(managing&&appOnly){close();return}
+   if(touchMode()&&!managing&&open)close();
   },true);
   document.addEventListener('click',event=>{
    const key=event.target.closest?.('#skeletonKeyLauncher');
@@ -87,7 +88,8 @@
    if(key&&rail()?.contains(key)&&document.querySelector('#home.module-view'))document.getElementById('moduleBack')?.click();
   },true);
   window.addEventListener('click',event=>{
-   if(touchMode()&&!managing&&event.target.closest?.('#biglwaIosDockRail :is([data-sidebar-route],#skeletonKeyLauncher,#skeletonVeveLauncher)'))setTimeout(close,0);
+   if(appOnly&&managing&&event.target.closest?.('#biglwaIosDockRail :is([data-restore-widget],[data-avatar-restore],.is-minimized .sidebar-shortcut-action,.is-widget-removed .sidebar-shortcut-action)'))setTimeout(close,0);
+   else if(touchMode()&&!managing&&event.target.closest?.('#biglwaIosDockRail :is([data-sidebar-route],#skeletonKeyLauncher,#skeletonVeveLauncher)'))setTimeout(close,0);
   },true);
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&(open||managing)){close();if(touchMode())edge.focus()}});
   window.addEventListener('biglwa:ios-dock-mode',close);
