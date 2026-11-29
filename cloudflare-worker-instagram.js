@@ -950,7 +950,7 @@ async function streamSearch(request,env){
  if(streamSearchInFlight.size>=8)streamFail('Search is busy. Try again shortly.',429);
  const task=(async()=>{
  const items=[],providers={youtube:'not configured',twitch:'not configured'};
- const official=/sponge\s*bob/i.test(q)?'UCx27Pkk8plpiosF14qXq-VA':/boondocks|adult swim/i.test(q)?'UCgPClNr5VSYC3syrDUIlzLw':/cartoon network/i.test(q)?'UCMsgXPD3wzzt8RxHJmXH7hQ':/pok[eé]mon/i.test(q)?'UCFctpiB_Hnlk3ejWfHqSm6Q':null;
+ const official=/sponge\s*bob/i.test(q)?'UCx27Pkk8plpiosF14qXq-VA':/boondocks|adult swim|rick and morty|aqua teen|smiling friends|robot chicken/i.test(q)?'UCgPClNr5VSYC3syrDUIlzLw':/cartoon network|adventure time|regular show|steven universe|courage the cowardly dog|powerpuff girls|gumball|ben 10/i.test(q)?'UCMsgXPD3wzzt8RxHJmXH7hQ':/pok[eé]mon/i.test(q)?'UCFctpiB_Hnlk3ejWfHqSm6Q':null;
  const disclosedAI=/\b(?:ai[- ]generated|ai[- ]art|ai[- ]music|made with (?:suno|udio|midjourney))\b/i;
  await Promise.allSettled([
  (async()=>{if(!env.YOUTUBE_API_KEY)return;providers.youtube='unavailable';
@@ -972,6 +972,12 @@ async function streamSearch(request,env){
  const headers={'Client-Id':env.TWITCH_CLIENT_ID,Authorization:'Bearer '+streamTwitchToken.value};
  const query=new URLSearchParams({query:q,live_only:'true',first:'8'});const r=await fetch('https://api.twitch.tv/helix/search/channels?'+query,{headers,signal:AbortSignal.timeout(4000)});if(!r.ok)return;providers.twitch='available';
  for(const x of (await r.json()).data||[]){if(!x.is_live||!/^[a-z0-9_]{2,25}$/i.test(x.broadcaster_login||'')||disclosedAI.test(x.title||''))continue;items.push({provider:'twitch',twitchChannel:x.broadcaster_login,title:x.title||x.display_name,creator:x.display_name,live:true,url:'https://www.twitch.tv/'+x.broadcaster_login,thumbnail:x.thumbnail_url||''})}
+ const games=await fetch('https://api.twitch.tv/helix/search/categories?'+new URLSearchParams({query:q,first:'4'}),{headers,signal:AbortSignal.timeout(3500)});
+ if(games.ok){const game=(await games.json()).data?.[0];if(game?.id){
+ const live=await fetch('https://api.twitch.tv/helix/streams?'+new URLSearchParams({game_id:game.id,first:'8'}),{headers,signal:AbortSignal.timeout(3500)});
+ if(live.ok)for(const x of (await live.json()).data||[]){if(x.type!=='live'||!/^[a-z0-9_]{2,25}$/i.test(x.user_login||'')||disclosedAI.test(x.title||'')||items.some(i=>i.twitchChannel===x.user_login))continue;items.push({provider:'twitch',twitchChannel:x.user_login,title:x.title,creator:x.user_name,live:true,url:'https://www.twitch.tv/'+x.user_login})}
+ }}
+
  })()]);
  items.sort((a,b)=>Number(b.preferred&&b.live)-Number(a.preferred&&a.live)||Number(b.live)-Number(a.live)||Number(b.preferred)-Number(a.preferred)||Number(b.provider==='youtube')-Number(a.provider==='youtube'));
  const value={items:items.slice(0,20),providers,checkedAt:Date.now()};if(streamSearchCache.size>=100)streamSearchCache.delete(streamSearchCache.keys().next().value);streamSearchCache.set(k,{value,expires:Date.now()+45000});return value;
