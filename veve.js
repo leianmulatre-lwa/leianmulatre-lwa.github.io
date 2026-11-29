@@ -347,7 +347,7 @@
   function photoMarkup(post,section){
     const url=picture(post),direct=video(post),embed=videoEmbed(post),src=String(post.source||'BIG LWA').toLowerCase();
     if(!url&&!direct&&!embed)return '';
-    const label=src==='pinterest'?'Pinterest':src==='instagram'?'Instagram':src==='tiktok'?'TikTok':src==='facebook'?'Facebook':src==='youtube'?'YouTube':'Big LWA';
+    const label=src==='deviantart'?'DeviantArt':src==='pinterest'?'Pinterest':src==='instagram'?'Instagram':src==='tiktok'?'TikTok':src==='facebook'?'Facebook':src==='youtube'?'YouTube':'Big LWA';
     const caption=String(post.caption||post.title||'').slice(0,240),link=safeUrl(post.sourceUrl||post.permalink);
     const clip=Boolean(direct||embed),single=(Array.isArray(post.mediaItems)?post.mediaItems.length<=1:true);
     const ratio=Number(post.aspectRatio||post.videoAspectRatio||0);
@@ -370,6 +370,7 @@
       '</div>'+
       (url&&boardPin(post)?
        '<button type="button" class="veve-pin-board-action" data-veve-save-board="'+e(post.id)+'" aria-label="Save to board" title="Save to board">⊞</button>':'')+
+      (post.dailyDeviation?'<div class="veve-deviantart-caption"><strong>'+e(post.title)+'</strong><span>by '+e(post.author)+'</span><a href="'+e(link)+'" target="_blank" rel="noopener noreferrer">Daily Deviation · view original ↗</a></div>':'')+
       ((post.veveLocation?.label||usage(post)||src==='pinterest'&&link)?'<div class="veve-photo-details">'+
         (post.veveLocation?.label?'<a class="veve-source-credit" target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/?mlat='+encodeURIComponent(post.veveLocation.lat)+'&amp;mlon='+encodeURIComponent(post.veveLocation.lng)+'">'+e(post.veveLocation.label)+' ↗</a>':'')+
         (usage(post)?'<span class="veve-usage">'+e(usage(post))+' using this Pin</span>':'')+
@@ -408,10 +409,15 @@
     const days=Math.max(0,Math.ceil((date-now)/86400000));
     return {days,label:date.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'})};
   }
+  function dailyPosts(){return state.daily.map(item=>({id:item.id,source:'deviantart',title:item.title,caption:item.title+' · by '+item.author,author:item.author,imageUrl:item.image,sourceUrl:item.url,aspectRatio:item.ratio,sourceCreatedAt:item.published,category:'visual art',dailyDeviation:true}));}
+  function findPhoto(id){return [...state.items,...dailyPosts()].find(p=>String(p.id)===String(id));}
   function blocks(key){
     if(key==='photos'){
       const available=rank(state.items).filter(p=>picture(p)||video(p)||videoEmbed(p));
-      const photos=[...available.filter(p=>p.veveFeatured===true),...available.filter(p=>p.veveFeatured!==true)].slice(0,80);
+      const art=rank(dailyPosts()).slice(0,8);
+      const photos=[...available.filter(p=>p.veveFeatured===true),...available.filter(p=>p.veveFeatured!==true)].slice(0,80-art.length);
+      const positions=art.map((_,i)=>Math.floor((i+1)*photos.length/(art.length+1)));
+      for(let i=art.length-1;i>=0;i--)photos.splice(positions[i],0,art[i]);
       return photos.length?photos.map(p=>photoMarkup(p,key)).join(''):quickCard('photos','Your collective is taking shape','Only actually published images appear here. Private Orbit imports and drafts remain in Archive.','feed');
     }
     if(key==='pinterest'){
@@ -459,22 +465,6 @@
     if(key==='closet')return quickCard('closet','community closet','Browse your closet space. Member listings are not treated as publicly available until their owners choose to publish them.','closet');
     if(key==='ads')return quickCard('sponsored','No sponsored placements','Veve will identify paid placements clearly. Nothing is labeled as sponsored until a genuine approved campaign exists.',null);
     return '';
-  }
-  function deviantArtMarkup(){
-    if(!state.daily.length)return '';
-    const cards=state.daily.slice(0,4).map(item=>{
-      const ratio=Number(item.ratio)||0;
-      return '<a class="veve-tile veve-photo veve-deviantart-tile" data-veve-origin="deviantart" href="'+e(item.url)+'" target="_blank" rel="noopener noreferrer" aria-label="Open '+e(item.title)+' by '+e(item.author)+' on DeviantArt">'+
-        '<div class="veve-photo-frame"'+(ratio?' style="--lwa-image-aspect:'+ratio+'"':'')+'>'+
-        '<img src="'+e(item.image)+'" loading="lazy" decoding="async" alt="'+e(item.title)+' by '+e(item.author)+'">'+
-        '<span class="veve-provider">DeviantArt</span></div>'+
-        '<div class="veve-deviantart-caption"><strong>'+e(item.title)+'</strong>'+
-        '<span>by '+e(item.author)+'</span><small>Daily Deviation · view original ↗</small></div></a>';
-    }).join('');
-    return '<section class="veve-deviantart-daily" aria-label="DeviantArt daily deviations">'+
-      '<div class="veve-deviantart-heading"><span>from DeviantArt</span><h2>daily deviations</h2>'+
-      '<a href="'+e(DA_DAILY_PAGE)+'" target="_blank" rel="noopener noreferrer">See the daily edit ↗</a></div>'+
-      '<div class="veve-deviantart-grid">'+cards+'</div></section>';
   }
   function settingsMarkup(){
     if(!state.showSettings)return '';
@@ -552,7 +542,6 @@
           ?'No verified engagement counts yet — showing the most recent published posts instead.'
           :'Public content only · no inferred follower activity or fabricated trends'))+'</div>'+
       settingsMarkup()+
-      ((state.active==='all'||state.active==='photos')?deviantArtMarkup():'')+
       (sectionHtml||'<div class="veve-empty">Nothing is selected. Open Customize to bring back sections.</div>');
   }
   function say(message){const el=state.mounted?.querySelector('#veveMessage');if(el)el.textContent=String(message);}
@@ -718,7 +707,7 @@
       const previewImage=ev.target.closest('.veve-photo-frame img,.veve-video-fallback');
       if(previewImage){
         const id=previewImage.closest('[data-veve-post]')?.dataset.vevePost;
-        const p=state.items.find(p=>String(p.id)===String(id));
+        const p=findPhoto(id);
         if(p)openMedia(p);return;
       }
       const b=ev.target.closest('button');if(!b)return;
@@ -729,7 +718,7 @@
         return;
       }
       if(b.hasAttribute('data-veve-view')){
-        const p=state.items.find(p=>String(p.id)===String(b.dataset.veveView));
+        const p=findPhoto(b.dataset.veveView);
         if(p)openMedia(p);return;
       }
       if(b.hasAttribute('data-veve-game')){openGame(b.dataset.veveGame);return}
@@ -812,7 +801,7 @@
     deviantArtDaily,
     interests:()=>state.interests.slice(),
     loadInterests:async()=>{await restorePrefs();return state.interests.slice()},
-    openPost(id){const post=state.items.find(p=>String(p.id)===String(id));if(post&&allowedPost(post))openMedia(post)},
+    openPost(id){const post=findPhoto(id);if(post&&allowedPost(post))openMedia(post)},
     status(){return {ready:state.initialReady,loading:state.loading,stage:state.loadStage,
       error:state.loadError,postCount:state.items.length,notesCount:state.sqwibs.length,
       deviantArtCount:state.daily.length,mounted:!!state.mounted?.isConnected}}

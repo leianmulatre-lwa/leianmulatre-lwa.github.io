@@ -99,7 +99,7 @@ test('DeviantArt daily pictures are public, credited and separated from the priv
   assert.match(veve,/backend\.deviantart\.com\/rss\.xml\?q=dailydeviation&order=5&limit=8/);
   assert.match(veve,/media:rating'\)\.toLowerCase\(\)!=='nonadult'/);
   assert.match(veve,/media:credit/);
-  assert.match(veve,/data-veve-origin="deviantart"/);
+  assert.match(veve,/source:'deviantart'/);assert.match(veve,/photos.splice\(positions\[i\],0,art\[i\]\)/);assert.doesNotMatch(veve,/function deviantArtMarkup/);
   assert.match(veve,/window\.BigLWAVeve=Object\.freeze\(\{mount,refresh,searchMedia,previewBelow,\s*deviantArtDaily/);
   assert.match(veveCss,/data-veve-origin="deviantart"\]\{--veve-rim:#45ad47\}/);
   assert.match(veveCss,/veve-deviantart-daily/);

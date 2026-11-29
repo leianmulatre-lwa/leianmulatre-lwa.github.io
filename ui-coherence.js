@@ -1799,8 +1799,10 @@
         panel.dataset.openedDetails=JSON.stringify(details);
         }
         const readJson=key=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}};
-        const savedDocked=readJson('biglwaDockedWidgetsV3'),savedOrder=readJson('biglwaWidgetOrder');
-        const lookSaved=await window.BigLWAUserDirectory?.saveCustomizations?.({appearance:{color:$('#widgetColor')?.value||'#faf7f1',radius:$('#widgetRadius')?.value||'16',opacity:$('#widgetOpacity')?.value||'84',blur:$('#widgetBlur')?.value||'18',aura:$('#auraColor')?.value||'#d85f6d',...(window.BIGLWAStudioAppearance?.snapshot?.()?.appearance||{})},wallpaper:{zoom:window.BIGLWAStudioAppearance?.snapshot()?.wallpaper?.zoom||1,fit:$('#fitSelect')?.value||'cover',position:$('#positionSelect')?.value||'center',blur:$('#blurRange')?.value||'0',overlay:$('#overlayRange')?.value||'18'},layout:{docked:Array.isArray(savedDocked)?savedDocked:[],order:savedOrder&&typeof savedOrder==='object'?savedOrder:{}}});
+        const snapshot=window.BIGLWAStudioAppearance?.snapshot?.();
+        if(!snapshot?.wallpaper||!snapshot?.appearance)throw Error('Appearance editor is still loading. Try Save changes again.');
+        if(window.BIGLWAStudioAppearance?.wallpaperBusy)throw Error('Wallpaper upload is still running. Save after it finishes.');
+        const lookSaved=await window.BigLWAUserDirectory?.saveCustomizations?.({appearance:snapshot.appearance,wallpaper:snapshot.wallpaper});
         if(!lookSaved)throw Error('Appearance could not be saved to your account. Please retry.');
         window.BIGLWAStudioAppearance?.save?.();
         if(changed)applyProfilePayload(details);moodBeforeEdit=null;$('#saveStudioMusicMeta',panel)?.click();
