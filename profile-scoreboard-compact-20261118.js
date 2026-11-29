@@ -9,6 +9,10 @@
  const hex=x=>String(x||'').toLowerCase()==='#ffffff'?'#ffffff':'';
  const boardView=value=>['compact','hidden'].includes(value)?value:'full';
  let view='full',acceptedView='full',viewSaving=false;
+ let swap='',acceptedSwap='',swapSaving=false,swapPeer=null,swapBoard=null,swapDrag=false;
+ const peerSelectors={music:'.music-card',aura:'.aura-card',avatar:'#studioAvatarCard','guest-check':'.guest-check-card'};
+ const peerLabels={music:'Tunes',aura:'Aura',avatar:'Avatar','guest-check':'Guest Check'};
+ const swapKey=value=>Object.hasOwn(peerSelectors,value)?value:'';
  const CLOCK_MODES=['clock','timer','stopwatch'];
  const DEFAULT_CLOCK_PRESETS=[{id:'focus-25',label:'Focus',durationMs:1500000},{id:'break-5',label:'Break',durationMs:300000}];
  let appliedUid='',ink='',plate='maroon',acceptedInk='',acceptedPlate='maroon',writes=Promise.resolve(),scheduled=false;
@@ -220,6 +224,83 @@
   if(!dialog.open)dialog.showModal();
  }
 
+ // Preserve the original nodes and their listeners: only their painted slots
+ // are exchanged. Normal rail tracks remain the source of width and order.
+ function clearSlotSwap(){
+  for(const node of [swapPeer,swapBoard]){
+   if(!node)continue;
+   delete node.dataset.scoreboardSwapped;delete node.dataset.scoreboardSwapPeer;
+   for(const key of ['x','y','height'])node.style.removeProperty('--scoreboard-swap-'+key);
+  }
+  swapPeer=swapBoard=null;
+ }
+ function slotGeometry(app){
+  const hero=$('.hero',app),rail=$('#heroWidgetRail',app),card=$('.profile-card:not(.profile-is-editing)',hero||app);
+  const board=card&&$('.biglwa-profile-scoreboard',card);
+  if(!hero||!rail||!board||app.dataset.scoreboardView==='hidden'||preview()||window.innerWidth<901||rail.clientWidth<860)return {hero,board,peers:[]};
+  const peers=Object.entries(peerSelectors).flatMap(([id,selector])=>{
+   const node=$(selector,rail);
+   if(!node||node.hidden||node.matches('.widget-is-minimized,.widget-is-docked,.widget-is-expanded,.avatar-is-expanded,:popover-open')||getComputedStyle(node).visibility==='hidden')return [];
+   const rect=node.getBoundingClientRect(),units=Number(node.dataset.upperSpan)||1;
+   return rect.width>0&&rect.height>0?[{id,node,rect,units}]:[];
+  });
+  return {hero,board,rail,peers};
+ }
+ function matchingSlot(boardRect,peerRect){return boardRect.width>=160&&Math.abs(boardRect.width-peerRect.width)<=4&&peerRect.height>=190&&boardRect.height>=190;}
+ function arrangeSlots(){
+  clearSlotSwap();
+  const app=$('#studioApp');if(!app)return;
+  const {hero,board,peers,rail}=slotGeometry(app);
+  if(!hero)return;
+  const mode=app.dataset.scoreboardView,units=mode==='compact'?1:2;
+  // Each measured rail card provides the true square width, including gutters.
+  if(peers.length&&rail){
+   const gap=parseFloat(getComputedStyle(rail).columnGap)||14;
+   const unit=(peers[0].rect.width-gap*(peers[0].units-1))/peers[0].units;
+   const width=Math.max(160,Math.min(hero.clientWidth*.48,unit*units+gap*(units-1)));
+   const value=Math.round(width*100)/100+'px';
+   if(hero.style.getPropertyValue('--scoreboard-slot-width')!==value)hero.style.setProperty('--scoreboard-slot-width',value);
+  }else hero.style.removeProperty('--scoreboard-slot-width');
+  const rect=board?.getBoundingClientRect();
+  const eligible=rect?peers.filter(p=>p.units===units&&matchingSlot(rect,p.rect)):[];
+  const target=eligible.find(p=>p.id===swap);
+  if(target){
+   const paint=(node,x,y,height)=>{node.style.setProperty('--scoreboard-swap-x',x+'px');node.style.setProperty('--scoreboard-swap-y',y+'px');node.style.setProperty('--scoreboard-swap-height',height+'px')};
+   paint(board,target.rect.left-rect.left,target.rect.top-rect.top,target.rect.height);
+   paint(target.node,rect.left-target.rect.left,rect.top-target.rect.top,rect.height);
+   board.dataset.scoreboardSwapped='1';target.node.dataset.scoreboardSwapPeer='1';
+   swapBoard=board;swapPeer=target.node;
+  }
+  const select=$('#skeletonScoreboardSwap');
+  if(select){
+   const options=[['','Top right'],...eligible.map(p=>[p.id,peerLabels[p.id]]),...(swap&&!target?[[swap,peerLabels[swap]+' (waiting for matching size)']]:[])];
+   const signature=JSON.stringify(options);
+   if(select.dataset.options!==signature){select.replaceChildren(...options.map(([value,label])=>new Option(label,value)));select.dataset.options=signature}
+   select.value=swap;select.disabled=swapSaving||(!eligible.length&&!swap);
+  }
+  const header=board&&$('.biglwa-scoreboard-header',board);
+  if(header)header.draggable=!!eligible.length&&!preview()&&!swapSaving;
+  if(swapDrag)for(const p of eligible)p.node.dataset.scoreboardDropReady='1';
+ }
+ async function setSwap(value){
+  const next=swapKey(value),owner=uid();
+  if(preview()||!owner||swapSaving||!window.BigLWAUserDirectory?.saveCustomizations)return;
+  // Recompute eligibility without moving or copying content.
+  clearSlotSwap();const app=$('#studioApp'),{board,peers}=app?slotGeometry(app):{peers:[]};
+  const rect=board?.getBoundingClientRect(),units=view==='compact'?1:2;
+  if(next&&(!rect||!peers.some(p=>p.id===next&&p.units===units&&matchingSlot(rect,p.rect)))){arrangeSlots();return}
+  const previous=acceptedSwap;swap=next;swapSaving=true;arrangeSlots();
+  const status=$('#skeletonScoreboardStatus');if(status){status.dataset.saving='1';status.textContent='Saving widget positions…'}
+  try{
+   const ok=await window.BigLWAUserDirectory.saveCustomizations({appearance:{scoreboardSwap:next}});
+   if(!ok||uid()!==owner)throw Error('Widget positions not saved');
+   acceptedSwap=next;if(status)status.textContent='Widget positions saved';
+  }catch(error){if(uid()===owner){swap=previous;if(status)status.textContent='Could not save widget positions · please retry'}}
+  finally{if(uid()===owner){swapSaving=false;if(status)delete status.dataset.saving;arrangeSlots()}}
+ }
+ function endSwapDrag(){
+  swapDrag=false;document.querySelectorAll('[data-scoreboard-drop-ready]').forEach(node=>delete node.dataset.scoreboardDropReady);
+ }
  function repaint(){
   if(preview())return;
   const app=$('#studioApp');if(!app)return;
@@ -247,6 +328,7 @@
   plate=s.scoreboardPlate==='clear'?'clear':'maroon';
   acceptedInk=ink;acceptedPlate=plate;
   if(!viewSaving){view=boardView(s.scoreboardView);acceptedView=view;}
+  if(!swapSaving){swap=acceptedSwap=swapKey(s.scoreboardSwap)}
   clockPrefs=normalizeClock(s.scoreboardClock);resetClockRun();
   repaint();renderClock();
  }
@@ -261,6 +343,7 @@
 
     '<label>Outer frame <select id="skeletonScoreboardPlate" aria-label="Scoreboard outer frame"><option value="maroon">Maroon red</option><option value="clear">Clear</option></select></label>'+
     '<label>Scoreboard size <select id="skeletonScoreboardView" aria-label="Scoreboard visibility and size"><option value="full">Full size</option><option value="compact">Compact</option><option value="hidden">Removed · restore here</option></select></label>'+
+    '<label>Swap position <select id="skeletonScoreboardSwap" aria-label="Swap scoreboard with matching widget"><option value="">Top right</option></select></label>'+
     '<p class="skeleton-scoreboard-status" id="skeletonScoreboardStatus" role="status">LED text follows your Aura</p>';
   area.append(block);repaint();
  }
@@ -270,12 +353,12 @@
   const hero=profile?.closest('.hero');
   if(hero&&board)hero.classList.add('biglwa-scoreboard-ready');
   if(uid()!==appliedUid){
-   ink='';plate='maroon';acceptedInk='';acceptedPlate='maroon';view=acceptedView='full';viewSaving=false;appliedUid=uid();
+   ink='';plate='maroon';acceptedInk='';acceptedPlate='maroon';view=acceptedView='full';viewSaving=false;swap=acceptedSwap='';swapSaving=false;clearSlotSwap();appliedUid=uid();
    clockPrefs=normalizeClock();resetClockRun();const dialog=$('#biglwaScoreClockDialog');if(dialog?.open)dialog.close();
    if(uid()&&window.__biglwaRemoteCustomization?.uid===uid())hydrate(window.__biglwaRemoteCustomization);
   }
   ensurePrefs();
-  repaint();renderClock();
+  repaint();renderClock();arrangeSlots();
  }
 
  // Keep the live scoreboard a right-hand tile instead of falling back on top
@@ -284,7 +367,7 @@
   const app=$('#studioApp'),hero=app?.querySelector('.hero'),
         card=hero?.querySelector('.profile-card:not(.profile-is-editing)'),
         board=card?.querySelector('.biglwa-profile-scoreboard');
-  if(!hero||!board||app.dataset.scoreboardView==='hidden')return;
+  if(!hero||!board||app.dataset.scoreboardView==='hidden'||board.dataset.scoreboardSwapped)return;
   // Clear the old class for sessions retaining previously applied JS state.
   hero.classList.remove('biglwa-scoreboard-onscreen-fallback');
   if((window.innerWidth||document.documentElement.clientWidth)<901)return;
@@ -326,14 +409,14 @@
   if(preview()||viewSaving||!uid()||!window.BigLWAUserDirectory?.saveCustomizations)return;
   const owner=uid(),previous=acceptedView,next=boardView(value);
   if(next===view)return;
-  viewSaving=true;view=next;repaint();
+  viewSaving=true;view=next;repaint();arrangeSlots();
   const status=$('#skeletonScoreboardStatus');if(status){status.dataset.saving='1';status.textContent='Saving scoreboard to your account…'}
   try{
    const ok=await window.BigLWAUserDirectory.saveCustomizations({appearance:{scoreboardView:next}});
    if(!ok||uid()!==owner)throw Error('Scoreboard layout not saved');
    acceptedView=next;if(status){delete status.dataset.saving;status.textContent='Scoreboard saved to your account'}
   }catch(error){
-   if(uid()===owner){view=previous;repaint();if(status){delete status.dataset.saving;status.textContent='Could not save scoreboard · please retry'}}
+   if(uid()===owner){view=previous;repaint();arrangeSlots();if(status){delete status.dataset.saving;status.textContent='Could not save scoreboard · please retry'}}
    console.warn('[BIG LWA] Scoreboard layout:',error);
   }finally{if(uid()===owner)viewSaving=false}
  }
@@ -361,7 +444,20 @@
    if(event.target?.id==='skeletonScoreboardColor')update('scoreboardTextColor',event.target.value);
    if(event.target?.id==='skeletonScoreboardPlate')update('scoreboardPlate',event.target.value);
    if(event.target?.id==='skeletonScoreboardView')setBoardView(event.target.value);
+   if(event.target?.id==='skeletonScoreboardSwap')setSwap(event.target.value);
   });
+  document.addEventListener('dragstart',event=>{
+   if(preview()||!event.target?.closest?.('.biglwa-scoreboard-header[draggable="true"]'))return;
+   swapDrag=true;event.dataTransfer?.setData('text/plain','biglwa-scoreboard');if(event.dataTransfer)event.dataTransfer.effectAllowed='move';arrangeSlots();
+  });
+  document.addEventListener('dragover',event=>{if(swapDrag&&event.target?.closest?.('[data-scoreboard-drop-ready]'))event.preventDefault()});
+  document.addEventListener('drop',event=>{
+   if(!swapDrag)return;const node=event.target?.closest?.('[data-scoreboard-drop-ready]');endSwapDrag();
+   if(!node)return;event.preventDefault();const id=Object.keys(peerSelectors).find(key=>node.matches(peerSelectors[key]));if(id)setSwap(swap===id?'':id);
+  });
+  document.addEventListener('dragend',endSwapDrag);
+  window.addEventListener('biglwa:studio-upper-state',schedule);
+  window.addEventListener('biglwa:studio-collapse-applied',schedule);
   window.addEventListener('biglwa:customization-remote',event=>{hydrate(event.detail);schedule()});
   document.addEventListener('biglwa:community-profile-updated',schedule);
   document.addEventListener('biglwa:profile-updated',schedule);
@@ -370,9 +466,10 @@
    schedule();
   });
   if(typeof ResizeObserver!=='undefined'){
-   const observed=new ResizeObserver(()=>requestAnimationFrame(verifyOnscreen));
+   const observed=new ResizeObserver(()=>schedule());
    const app=$('#studioApp'),hero=app?.querySelector('.hero');
    if(hero)observed.observe(hero);
+   const rail=app?.querySelector('#heroWidgetRail');if(rail)observed.observe(rail);
    const card=app?.querySelector('.profile-card');
    if(card)observed.observe(card);
    const board=card?.querySelector('.biglwa-profile-scoreboard');
@@ -386,7 +483,7 @@
 
   const host=$('#studioApp')||document.body;
   const observer=new MutationObserver(records=>{
-   if(records.some(x=>x.addedNodes?.length&&[...x.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('.profile-card,.biglwa-profile-scoreboard,#biglwaSkeletonHub')||n.querySelector?.('.biglwa-profile-scoreboard,.skeleton-analytics-details')))))schedule();
+   if(records.some(x=>x.addedNodes?.length&&[...x.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('.profile-card,.biglwa-profile-scoreboard,#biglwaSkeletonHub,#heroWidgetRail,.music-card,.aura-card,#studioAvatarCard,.guest-check-card')||n.querySelector?.('.biglwa-profile-scoreboard,.skeleton-analytics-details')))))schedule();
   });
   observer.observe(host,{childList:true,subtree:true});
   schedule();
