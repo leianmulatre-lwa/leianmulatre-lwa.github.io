@@ -1,15 +1,10 @@
-/* BIG LWA Orbit · cosmic atmosphere.
- * Original, dependency-free companion to the existing planet artwork.
- * Space-warp visual reference: https://github.com/o2bomb/space-warp
- * Never reflows the 4x2 Studio grid or the full-page connection controls.
- */
+
 #studioApp #orbit,
 #studioApp #moduleWorkspace[data-module-key="orbit"]{
   position:relative!important;
   isolation:isolate;
   background-color:#080d22!important;
-  /* Two always-visible star grids provide fallback even before the canvas
-     mounts. Nonharmonic spacing avoids a conspicuous tiled constellation. */
+
   background-image:
     radial-gradient(circle at 3px 4px,rgba(255,246,255,.17) 0 1.15px,transparent 1.8px),
     radial-gradient(circle at 16px 21px,rgba(206,217,255,.13) 0 1px,transparent 1.7px),
@@ -22,9 +17,7 @@
   background-repeat:repeat,repeat,repeat,no-repeat,no-repeat,no-repeat,no-repeat!important;
   color:#f4edfb!important;
 }
-/* Independent constellations brighten and fade at different rhythms.
- * These are a living fall-back even if WebGL/2D canvas is delayed or blocked.
- * The canvas above also twinkles EACH individual point independently. */
+
 #studioApp #orbit::before,
 #studioApp #orbit::after,
 #studioApp #moduleWorkspace[data-module-key="orbit"]::before,
@@ -69,9 +62,7 @@
 }
 #studioApp #orbit{border-color:rgba(167,133,198,.4)!important;box-shadow:inset 0 0 0 1px rgba(229,196,255,.06),0 12px 30px rgba(10,6,40,.19)!important}
 #studioApp #moduleWorkspace[data-module-key="orbit"]{border-radius:0!important;box-shadow:inset 0 0 0 1px rgba(220,204,255,.16)!important}
-/* Canvas must stay out of normal document flow even during route changes.
- * Studio reuses #moduleWorkspace; when it stops being Orbit, older styling
- * no longer matched, exposing the canvas's large intrinsic bitmap height. */
+
 #studioApp #moduleWorkspace>.orbit-space-canvas{
  position:absolute!important;inset:0!important;
  display:none!important;width:100%!important;height:100%!important;
@@ -84,8 +75,7 @@
 #studioApp #orbit>.orbit-space-canvas,
 #studioApp #moduleWorkspace[data-module-key="orbit"]>.orbit-space-canvas{
   position:absolute;inset:0;width:100%;height:100%;display:block;
-  /* Animated pixels ABOVE the decorative texture, BELOW the real controls.
-     Previous z-index:0 let the CSS star layers hide the live canvas. */
+
   z-index:2!important;pointer-events:none!important;user-select:none!important;
   border-radius:inherit;clip-path:inset(0 round 15px);
   opacity:1!important;filter:brightness(1.4);
@@ -102,8 +92,7 @@
   position:relative;z-index:3;
 }
 
-/* The widget's canvas is a true, clipped space layer: absolutely positioned,
- * never a grid child, and never a click interception surface. */
+
 #studioApp article#orbit>.orbit-space-canvas{
  display:block!important;position:absolute!important;inset:0!important;
  width:100%!important;height:100%!important;max-width:100%!important;
@@ -173,8 +162,7 @@
 #studioApp #moduleWorkspace[data-module-key="orbit"] .module-orbit-row:nth-child(3n+2) .orbit-platform-badge{animation-delay:-3.4s}
 #studioApp #moduleWorkspace[data-module-key="orbit"] #orbitPageStatus{color:#f2dfff!important}
 
-/* Frosted-lavender glass: reveal the moving star field through every nested
- * ivory surface without sacrificing contrast or touching OAuth action colors. */
+
 #studioApp #orbit #orbitGrid>button[data-orbit-app]{
   color:#fbf5ff!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.10);
@@ -280,8 +268,7 @@
 }
 
 
-/* Ivory starlight · light/day Orbit. Night mode keeps the original galaxy.
-   Preserve all connection controls, app colors, motion and pinned layout. */
+
 body:not(.night-mode) #studioApp #orbit,
 body:not(.night-mode) #studioApp #moduleWorkspace[data-module-key="orbit"]{
  background-color:#f0e8ee!important;
@@ -362,7 +349,6 @@ body:not(.night-mode) #studioApp #moduleWorkspace[data-module-key="orbit"] .orbi
  background:#65436c!important;color:#fff9f9!important;-webkit-text-fill-color:#fff9f9!important;
 }
 
-/* Day looks like a candy-colored nebula; night keeps a cooler moonlit sky. */
 body:not(.night-mode) #studioApp :is(#orbit,#moduleWorkspace[data-module-key="orbit"]){
  background-color:#f9d6ed!important;
  background-image:radial-gradient(ellipse at 10% 5%,#fff3bf,transparent 44%),radial-gradient(ellipse at 90% 12%,#fcc0e5,transparent 51%),radial-gradient(ellipse at 78% 95%,#b5e9fa,transparent 56%),linear-gradient(135deg,#f8cfe5,#dfd1fa 55%,#c9e7f8)!important;
@@ -382,8 +368,7 @@ body.night-mode #studioApp :is(#orbit,#moduleWorkspace[data-module-key="orbit"])
 }
 
 
-/* Actual independent square-tiled portal layer. Native image animation is
-   retained: no canvas conversion or stretching a single image to the card. */
+
 #studioApp #orbit>.orbit-portal-tiles{
  position:absolute!important;inset:0!important;z-index:4!important;
  width:100%!important;height:100%!important;pointer-events:none!important;
@@ -395,13 +380,11 @@ body.night-mode #studioApp :is(#orbit,#moduleWorkspace[data-module-key="orbit"])
 }
 body.night-mode #studioApp #orbit>.orbit-portal-tiles{
  background-image:var(--orbit-block,url("/assets/orbit/841666uly00b1%282%29.gif?v=20261127-12"))!important;
- animation:none!important; /* native GIF frames, not movement of a static PNG */
-}
+ animation:none!important; }
 #studioApp #orbit[data-orbit-space-mounted]>:not(#orbitGrid):not(.orbit-space-canvas):not(.orbit-portal-tiles){z-index:5!important}
 #studioApp #orbit[data-orbit-space-mounted]>#orbitGrid:focus-within{z-index:6!important}
 @media(hover:none){#studioApp #orbit>.orbit-portal-tiles{opacity:.75}}
 
-/* Aura's existing face bounces with independent bounds on each axis. */
 #studioApp#studioApp#studioApp#studioApp .aura-card.biglwa-aura-dvd:not(:popover-open){
  position:relative!important;overflow:hidden!important;isolation:isolate;
 }
@@ -419,8 +402,7 @@ body.night-mode #studioApp #orbit>.orbit-portal-tiles{
 html.biglwa-aura-cursor,html.biglwa-aura-cursor *{cursor:none!important}
 @media(prefers-reduced-motion:reduce){#studioApp#studioApp#studioApp#studioApp .aura-card.biglwa-aura-dvd #auraOrb{transform:none!important}}
 
-/* The same tiled artwork stays visible while Studio is mounting the script.
-   Once the live layer mounts, its pointer trail handles the reveal. */
+
 @media(prefers-reduced-motion:no-preference){
  #studioApp #orbit:not([data-orbit-space-mounted])::before{
   z-index:4!important;animation:none!important;opacity:1!important;transform:none!important;
@@ -434,8 +416,7 @@ html.biglwa-aura-cursor,html.biglwa-aura-cursor *{cursor:none!important}
  @media(hover:none){#studioApp #orbit:not([data-orbit-space-mounted])::before{opacity:.75!important}}
 }
 
-/* Front cover, not a background behind the planets. Keep the header and
-   footer above the cover, and let all pointer events pass through it. */
+
 #studioApp#studioApp #orbit#orbit{isolation:isolate!important;position:relative!important;overflow:hidden!important}
 #studioApp#studioApp #orbit#orbit>.orbit-portal-tiles{
  display:block!important;visibility:visible!important;opacity:1!important;
@@ -472,8 +453,7 @@ body.night-mode #studioApp#studioApp #orbit#orbit:not(:has(>.orbit-portal-tiles)
  }
 }
 
-/* One foreground planet at a time; the original clickable grid stays behind
-   the animated portal. Keep the actual planetary navigation above everything. */
+
 #studioApp#studioApp #orbit#orbit #orbitPlanetaryToggle{
  position:relative!important;z-index:45!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;
 }
@@ -491,9 +471,7 @@ body.night-mode #studioApp#studioApp #orbit#orbit:not(:has(>.orbit-portal-tiles)
 @media(prefers-reduced-motion:reduce){
  #studioApp#studioApp #orbit#orbit>.orbit-foreground-planet{display:none!important}
 }
-/* 2026-11-27: Orbit planet faces and orbit-row badges now use the exact source
-   color from the shared shadow key. Only the accent/face color changes; planets,
-   layout, links, and OAuth behavior stay where they are. */
+
 #studioApp #orbit #orbitGrid>button[data-orbit-app="instagram"],#studioApp #moduleWorkspace[data-module-key="orbit"] .module-orbit-row[data-orbit-row="instagram"]{--orbit-source:#f36b21;--orbit-ink:#fff}
 #studioApp #orbit #orbitGrid>button[data-orbit-app="deviantart"],#studioApp #moduleWorkspace[data-module-key="orbit"] .module-orbit-row[data-orbit-row="deviantart"]{--orbit-source:#45ad47;--orbit-ink:#fff}
 #studioApp #orbit #orbitGrid>button[data-orbit-app="tiktok"],#studioApp #moduleWorkspace[data-module-key="orbit"] .module-orbit-row[data-orbit-row="tiktok"]{--orbit-source:#772dcc;--orbit-ink:#fff}
@@ -534,9 +512,7 @@ body.night-mode #studioApp#studioApp #orbit#orbit:not(:has(>.orbit-portal-tiles)
  -webkit-text-fill-color:var(--orbit-ink,#fff)!important;
 }
 
-/* The day-mode Orbit skin above has a more specific background rule. Keep the
-   source colors authoritative for tiles, labels, glyphs and row badges in both
-   themes without moving any layout. */
+
 body:not(.night-mode) #studioApp #orbit #orbitGrid>button[data-orbit-app],
 body.night-mode #studioApp #orbit #orbitGrid>button[data-orbit-app],
 #studioApp #orbit #orbitGrid>button[data-orbit-app]{
@@ -562,7 +538,7 @@ body:not(.night-mode) #studioApp #moduleWorkspace[data-module-key="orbit"] .modu
  -webkit-text-fill-color:var(--orbit-ink,#fff)!important;
 }
 
-/* Provider color key on the full Orbit page, not the thumbnail. */
+
 body#studioApp #moduleWorkspace[data-module-key="orbit"] .module-orbit-row[data-orbit-row],
 body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .module-orbit-row[data-orbit-row]{
  border-color:color-mix(in srgb,var(--orbit-source,#aa84ce) 75%,transparent)!important;

@@ -5,8 +5,6 @@
     function plainSnippet(s){var el=document.createElement('textarea');el.innerHTML=String(s||'').replace(/<[^>]*>/g,' ');return el.value.replace(/\s+/g,' ').trim()}
     function localUsers(q){var out=[];try{var v=JSON.parse(localStorage.getItem('biglwaUserDirectory')||'[]');if(Array.isArray(v))out=out.concat(v)}catch(e){}if(Array.isArray(window.__biglwaUsers))out=out.concat(window.__biglwaUsers);var seen={};return out.filter(function(u){var key=String(u&&u.username||'').toLowerCase();if(seen[key]||!key||/private/i.test(String(u.accountVisibility||u.visibility||u.privacy||'')))return false;if(String(u.username||u.name||'').toLowerCase().indexOf(q)==-1)return false;seen[key]=1;return true}).slice(0,8)}
     async function searchUsers(q){var hits=[];try{if(window.BigLWAUserDirectory&&window.BigLWAUserDirectory.searchUsers)hits=await window.BigLWAUserDirectory.searchUsers(q)}catch(e){}if(!hits.length)hits=localUsers(q);return hits.slice(0,8)}
-    // Coalesce concurrent identical public discovery fetches. No persistent,
-    // cross-user, credentialed or stale cache: clear immediately on settle.
     var pendingSourceJSON=new Map();
     function fetchJSON(url){
       var key=String(url||'');
@@ -68,7 +66,6 @@
       });
     }
     function onKey(e){if(e.key==='Escape')close()}
-    // Search is part of the Studio layout: outside interactions never dismiss it.
     close=function(){document.querySelector('#studioApp .bl-lwazi-history-popover')?.setAttribute('hidden','');if(!panel)return;if(layoutObserver)layoutObserver.disconnect();if(layoutRailObserver)layoutRailObserver.disconnect();panel.remove();panel=null;document.body.classList.remove('bl-search-is-open');var search=document.getElementById('globalSearch');if(search)search.setAttribute('aria-expanded','false');document.removeEventListener('keydown',onKey,true)};
     function mount(q){close();panel=document.createElement('aside');panel.className='bl-search-panel';panel.id='bl-studio-search-results';panel.setAttribute('role','region');panel.setAttribute('aria-label','Lwazi discovery search');var search=document.getElementById('globalSearch');var anchor=(search&&search.closest('header'))||search&&search.closest('[role="banner"]')||document.querySelector('#studioApp>header')||search&&search.parentElement||document.body.firstElementChild;if(anchor&&anchor.parentNode)anchor.insertAdjacentElement('afterend',panel);else document.body.insertBefore(panel,document.body.firstElementChild);document.body.classList.add('bl-search-is-open');observeSearchLayout();if(window.__biglwaLwaziSearchUi)window.__biglwaLwaziSearchUi.bind(panel);if(window.BigLWAMusicDiscovery)window.BigLWAMusicDiscovery.attachSearch(panel);if(window.BigLWADiscoveryExtras)window.BigLWADiscoveryExtras.attach(panel);if(search){search.setAttribute('aria-controls',panel.id);search.setAttribute('aria-expanded','true')}document.addEventListener('keydown',onKey,true)}
     function internalButton(label,route){return '<button type="button" class="bl-search-go bl-search-route'+(label==='Open in Library'?' bl-search-primary-action':'')+'" data-lwazi-route="'+esc(route)+'">'+esc(label)+' &#8599;</button>'}
@@ -102,8 +99,6 @@
         '</div></article>';
     }
     function songCard(s){
-      // Only Apple-provided licensed preview clips play in-site; full tracks
-      // remain on the publisher. Never cache or proxy preview audio.
       var originalArt=String(s.artworkUrl100||''),art=originalArt.replace(/100x100bb(?=\.(?:jpg|png|webp)(?:\?|$))/i,'600x600bb');
       var original=String(s.trackViewUrl||'');
       var songUrl=/^https:\/\/(?:music|itunes)\.apple\.com\//i.test(original)?original:'';
@@ -132,7 +127,6 @@
       return '<article class="bl-search-card bl-source-card bl-lwazi-site-card"><div class="bl-search-card-body"><span class="bl-search-kicker">BIG LWA · LWA & Order</span><h3>'+esc(title)+'</h3><p>'+esc(description)+'</p><a class="bl-search-go bl-search-primary-action" href="'+esc(url)+'">Read more &#8599;</a></div></article>';
     }
     function sectionId(title){return 'bl-section-'+String(title).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
-    // Use the same symbols as the Studio/Skeleton Key, not unrelated emoji or initials.
     function sectionSymbol(title){
       const route=/^all$/i.test(title)?'veve':/images?/i.test(title)?'feed':/politic|politque/i.test(title)?'politc':/research/i.test(title)?'tools':/stream|video/i.test(title)?'stream':/people|users/i.test(title)?'connect':/books|herstory/i.test(title)?'library':/sqwidz/i.test(title)?'notes':/songs/i.test(title)?'music':/place|map/i.test(title)?'map':/games?/i.test(title)?'games':/widget/i.test(title)?'studio':null;
       if(route&&window.BigLWADiscoveryExtras?.symbol){const art=window.BigLWADiscoveryExtras.symbol(route);return /^herstory$/i.test(title)?'<span class="bl-herstory-symbol">'+art+'</span>':art;}
@@ -190,8 +184,6 @@
     window.addEventListener('resize',fitSearchPanel);
     new MutationObserver(fitSearchPanel).observe(document.body,{attributes:true,attributeFilter:['class']});
     function section(title,cards,category){if(!cards||!cards.length)return '';var ui=window.__biglwaLwaziSearchUi;var markup=cards.map(function(card,i){return ui&&ui.decorateCard?ui.decorateCard(card,i,title):card});return '<section class="bl-search-section" data-bl-category="'+esc(category||'research')+'" id="'+sectionId(title)+'"><h2><span class="bl-search-section-icon" aria-hidden="true">'+sectionSymbol(title)+'</span>'+esc(title)+'</h2><div class="bl-search-grid">'+markup.join('')+'</div></section>'}
-    // Safe, small Markdown renderer for model answers and chat follow-ups.
-    // Escape source text before introducing our own markup; no raw model HTML is trusted.
     function lwaziInline(raw){
       var source=String(raw||''),out='',from=0;
       var tokens=/\*\*([^*\n]+)\*\*|__([^_\n]+)__|(?<!\*)\*([^*\n]+)\*(?!\*)|(?<!_)_([^_\n]+)_(?!_)|`([^`\n]+)`|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g;
@@ -225,12 +217,10 @@
         block.push(line);
       });
       flushBlock();flushBullets();
-      // Only recognized Markdown markers become markup; mathematical symbols remain text.
       target.innerHTML=parts.join('')||'<p></p>';
     }
     function renderThreadReply(node,value){renderAnswer(node,value);var prefix=document.createElement('strong');prefix.className='bl-lwazi-turn-prefix';prefix.textContent='L’wazi · ';node.prepend(prefix)}
 
-    // Photo previews stay within Studio. Genuine review data requires a licensed provider.
     function renderLwaziPhotoPreview(host,query,items,images){
       if(!host||!Array.isArray(items)||!images)return;
       var placeIntent=/\b(?:where|place|places|near|nearby|visit|travel|trip|restaurant|cafe|coffee|hotel|museum|gallery|park|beach|landmark|shop|store|city|neighborhood|directions)\b/i.test(query);
@@ -260,10 +250,6 @@
 
 
 
-    // Bounded, first-party conversational responses. Complex questions remain with the model.
-    // These do not claim consciousness, racial experience, or verified outside knowledge.
-    // Evidence gathering is a choice about the requested TASK, not the grammar
-    // of the question. "why", "how", "explain", and subject nouns aren't commands.
     function wantsResearchSources(question){
       var q=String(question||'').toLowerCase().trim();
       return /\b(?:citations?|cite|bibliograph(?:y|ies)|peer[- ]reviewed|fact[- ]check(?:ing)?|verify|verification)\b/.test(q)||
@@ -312,10 +298,7 @@
     }
 
     var browserSessionPromise=null;
-    // Simple identity, social, and mathematical prompts work even without inference.
     function fastLwaziResponse(q){
-      // Stable, evidence-backed public-interest grounding for identified
-      // harmful subcultures; independent of the selected free AI model.
       var context=typeof window!=='undefined'?window.BigLWACriticalContext?.lookup(q):null;
       if(context)return context.answer;
       var social=conversationIntent(q);
@@ -329,7 +312,6 @@
       var hookIssue=null;
       if(hooks.length){
         try{
-          // Keep a cold source-library download from blocking the answer.
           var libraryForHook=window.__biglwaLwaziDeepThinking?await Promise.race([sourceLibraryPromise,new Promise(function(resolve){setTimeout(function(){resolve(null)},120)})]):null;
           var hookController=new AbortController();
           var hookStop,hookTimeout=new Promise(function(_,reject){hookStop=setTimeout(function(){hookController.abort();reject(Error('Lwazi provider timed out'))},window.__biglwaLwaziDeepThinking?27000:13000)});
@@ -348,13 +330,9 @@
         }catch(e){console.warn('[Lwazi] Secure provider endpoint unavailable:',e)}
         finally{clearTimeout(stop)}
       }
-      // Known pilot/auth/quota/time-limit failures are actionable: do not hide them behind
-      // an additional, potentially slow browser-model attempt.
       var knownFailure=explainModelFailure(hookIssue);
       if(knownFailure)return knownFailure;
       if(hookIssue)return 'L’wazi could not get a response from its live model. Search results are ready below.';
-      // Browser-local inference is an explicit choice, not a second lengthy
-      // attempt when the Cloudflare request fails or a bridge is missing.
       if(!window.__biglwaEnableBrowserLwazi)return 'L’wazi’s live AI connection is unavailable on this page. Discovery and Studio navigation still work.';
       try{
         var lm=(window.LanguageModel)||(window.ai&&window.ai.languageModel);
@@ -378,8 +356,6 @@
       if(saved&&options.restore){
         lwaziMode=['npc','deep'].includes(saved.mode)?saved.mode:'off';syncLwaziMode();
       }
-      // A pasted file URL can carry a short-lived signed access token.
-      // Do not quietly persist those URLs in L’wazi's searchable history.
       var isFileLink=Boolean(window.BigLWALinkTools?.parse(q));
       var historyId=isFileLink?null:(saved?.id||history?.add(q,lwaziMode)||null);
       activeHistoryId=historyId;
@@ -390,8 +366,6 @@
       if(!isFileLink&&navCommand&&window.BigLWANavigationCommands.navigate(navCommand)){close();return}
       var route=!isFileLink&&routeCommand(q);if(route){goRoute(route);return}
       mount(q);var current=panel;var clean=String(q).replace(/^@/,'').trim();
-      // Explicit HTTP(S) links receive purpose-specific file controls rather than
-      // being sent to general discovery/AI sources as search keywords.
       if(window.BigLWALinkTools?.renderForQuery(current,clean))return;
       var mathResult=window.BigLWAMath?.solve(clean)||null;
       panel.innerHTML='<div class="bl-search-head"><article class="bl-lwazi-answer" role="status" aria-live="polite" hidden><div class="bl-lwazi-answer-body">L’wazi is thinking…</div></article><button type="button" class="bl-search-close" aria-label="Close search results">&#10005;</button></div><section class="bl-lwazi-conversation" aria-label="Continue talking with L’wazi" hidden><p class="bl-lwazi-conversation-label">Continue this conversation with L’wazi</p><div class="bl-lwazi-conversation-turns" role="log" aria-live="polite"></div><form class="bl-lwazi-continue-form"><input class="bl-lwazi-continue-input" type="text" maxlength="450" aria-label="Follow up with L’wazi" placeholder="Ask a follow-up…" autocomplete="off"><button class="bl-lwazi-continue-send" type="submit">Send ↗</button></form></section><nav class="bl-search-category-nav" aria-label="Search result categories"><button type="button" data-bl-match="all"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('All')+'</span>All</button><button type="button" data-bl-match="users"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('People')+'</span>People</button><button type="button" data-bl-match="sqwidz"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('Sqwidz')+'</span>Sqwidz</button><button type="button" data-bl-match="books"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('Books')+'</span>Books</button><button type="button" data-bl-match="songs"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('Songs')+'</span>Songs</button><button type="button" data-bl-match="research"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('Research')+'</span>Research</button><button type="button" data-bl-match="politics"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('Politics')+'</span>Politics</button><button type="button" data-bl-match="stream"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('Stream')+'</span>Stream</button></nav><div class="bl-search-loading">Finding people, books, songs and sources…</div>';
@@ -407,8 +381,6 @@
         mathCard.append(mathLabel,mathValue,mathCopy);
         current.querySelector('.bl-search-head')?.insertBefore(mathCard,current.querySelector('.bl-search-close'));
       }
-      // Only the selected NPC/Deep mode requests an answer. Search-only
-      // never calls an AI provider or fabricates an assistant response.
       var aiActive=lwaziMode!=='off'&&!mathResult&&!options.imageOnly;
       var criticalContext=!options.imageOnly?window.BigLWACriticalContext?.lookup(clean):null;
       var answerArea=current.querySelector('.bl-lwazi-answer');
@@ -420,8 +392,6 @@
       answerArea.hidden=!aiActive&&!criticalContext;threadArea.hidden=!aiActive;
       if(criticalContext){
         if(!aiActive){
-          // Search-only remains provider-free; this is an authored safety
-          // context note, never a fabricated model answer.
           answerArea.setAttribute('aria-label','Research context and safety');
           renderAnswer(answerBody,criticalContext.answer);
         }
@@ -443,9 +413,6 @@
       function persistTurns(){
         if(historyId)history?.update(historyId,{mode:lwaziMode,turns:turns});
       }
-      // The header is the opening answer only. Once somebody replies, the
-      // conversation becomes a single chronological transcript so no answer
-      // appears in two places and a user bubble never trails the latest reply.
       var threaded=turns.length>2;
       function showTurns(){
         if(!turnArea)return;
@@ -479,8 +446,6 @@
         var follow=String(input.value||'').trim().slice(0,450);
         if(!follow||send.disabled)return;
         input.value='';
-        // Build context before appending this turn; do not repeat the newest
-        // user message twice in the model prompt.
         var prior=turns.slice(-6).map(function(t){return (t.role==='user'?'User: ':'L’wazi: ')+t.text.slice(0,220)}).join('\n');
         var fullPrompt=('You are L’wazi inside BIG LWA. Reply to the latest user conversationally, with wit, warmth, personality, and a little playful confidence when it fits; no corporate chatbot filler or forced slang. Be precise and acknowledge uncertainty.\n'+prior+'\nUser: '+follow+'\nL’wazi:').slice(-1850);
         threaded=true;
@@ -490,8 +455,6 @@
         send.disabled=true;
         var liveTurn=turns.at(-1);
         try{
-          // Use our fast, authored small-talk voice for appropriate follow-ups;
-          // the same model handles substantive follow-up questions.
           var quick=fastLwaziResponse(follow);
           var response=quick||await askLwazi(fullPrompt,[],function(partial){
             if(panel!==current||turns.at(-1)!==liveTurn)return;
@@ -515,13 +478,10 @@
         }
       });
       if(options.imageOnly||mathResult){
-        // Image selection and deterministic math should never launch unrelated
-        // Books/Songs/Wikipedia searches, or spend a free model inference.
         current.querySelector('.bl-search-category-nav')?.setAttribute('hidden','');
         current.querySelector('.bl-search-loading')?.remove();
         return;
       }
-      // One delegated handler for the canonical categories and their extended searches.
       var extraTabs=[['images','Images'],['places','Places & Maps'],['herstory','Herstory'],['widgets','Widgets'],['games','Games']];
       var extraNav=panel.querySelector('.bl-search-category-nav');
       extraTabs.forEach(function(tab){
@@ -550,7 +510,6 @@
         sections.forEach(function(section){section.style.display=matches.includes(section)?'':'none'});
         current.querySelectorAll('.bl-lwazi-map-promo').forEach(function(promo){promo.hidden=category!=='songs'});
         if(fromClick&&matches.length)matches[0].scrollIntoView({behavior:'smooth',block:'nearest'});
-        // Categories are real search pages, not hidden redirects to widgets.
         if(fromClick&&['songs','widgets','places','stream','herstory','images','games'].includes(category)){
           renderDiscovery(discoveryParts);
         }
@@ -582,17 +541,11 @@
        var wikiDetailsPromise=wikiDataPromise.then(function(items){return wikipediaImages(items).then(function(images){return {items:items,images:images}})}).catch(function(){return {items:[],images:{}}});
        var wikiPromise=wikiDetailsPromise.then(function(data){return data.items.map(function(w){return wikiCard(w,data.images[w.title],/film|movie|cinema|director/i.test(clean+' '+w.title)?'movie':'research')})}).catch(function(){return []});
        if(aiActive){wikiDetailsPromise.then(function(data){if(panel!==current||!current.isConnected)return;renderLwaziPhotoPreview(photoPreview,clean,data.items,data.images)})}
-       // Wikipedia results are fetched once for cards, not twice to block the answer.
       var libraryPromise=isSocialGreeting?Promise.resolve([]):sourceLibraryPromise.then(function(library){return sourceLibraryMatches(library,clean)}).catch(function(){return []});
        var needsResearchSources=lwaziMode!=='off'&&wantsResearchSources(clean);
-       // Normal English questions go straight to the model. Explicit evidence requests
-       // may gather citation candidates first; discovery cards load independently below.
        var sourcePreparation=needsResearchSources?Promise.all([libraryPromise,Promise.race([wikiDataPromise,new Promise(function(resolve){setTimeout(function(){resolve([])},1200)})])]):Promise.resolve([[],[]]);
        var answerPromise=lwaziMode==='off'||(options.restore&&storedTurns.length)?null:immediate?Promise.resolve(immediate):sourcePreparation.then(function(parts){var sources=parts[0].map(function(source){return {title:source.title,snippet:String(source.creator||'')+' · '+String(source.topic||'')+' · '+String(source.usage||source.notes||''),url:String(source.url||'')}});parts[1].slice(0,3).forEach(function(w){sources.push({title:w.title,snippet:String(w.snippet||'').replace(/<[^>]+>/g,''),url:'https://en.wikipedia.org/wiki/'+encodeURIComponent(String(w.title||'').replace(/\s+/g,'_'))})});return askLwazi(clean,sources,function(partial){if(panel!==current||!current.isConnected)return;var answerBox=current.querySelector('.bl-lwazi-answer-body');if(answerBox)renderAnswer(answerBox,partial)})});
-       // Never replace a response already streaming with a late source-library status.
 
-      // Render each source as it becomes ready, not after the slowest
-      // image/people/library request. One provider cannot hold up the others.
       var discoveryParts=Array.from({length:9},()=>[]),discoveryCompleted=0;
       var catalogPromise=window.BigLWADiscoveryCatalog?.load().then(function(data){return data.stories})||Promise.resolve([]);
       var vibePromise=isSocialGreeting?Promise.resolve([]):window.BigLWAVeve?.searchMedia(clean).catch(function(){return []})||Promise.resolve([]);
@@ -644,7 +597,6 @@
         if(resultArea){
           resultArea.innerHTML=html||(isSocialGreeting?'':discoveryCompleted>=9?'<p class="bl-search-empty">No public results found.</p>':'');
         }if(window.__biglwaLwaziSearchUi)window.__biglwaLwaziSearchUi.refresh(current);
-        // Search always starts in All; preserve a user's later manual tab selection.
         activateCategory(activeCategory,false);
         panel.querySelectorAll('[data-lwazi-route]').forEach(function(button){button.addEventListener('click',function(){
           if(button.dataset.lwaziBookOpen==='1'){
@@ -676,7 +628,6 @@
     }
     window.__biglwaUserCards=openPanel;window.__biglwaUserCardsClose=close;
     function boothSearchSymbol(){
-      // The card icon is the canonical Booth mark shared with the Studio.
       var source=document.querySelector('#studioApp #camera .card-head .card-icon')||
         document.querySelector('#studioApp [data-sidebar-route-row="camera"] .sidebar-route-icon')||
         document.querySelector('#studioApp [data-shortcut-row="camera"] .sidebar-route-icon');
@@ -687,7 +638,6 @@
     function installLwaziButton(){
       var search=document.getElementById('globalSearch');if(!search)return;
       var wrap=search.closest('.search-wrap')||search.parentNode;if(!wrap)return;
-      // The old floating autocomplete used this flag. Discovery now belongs in the Studio flow.
       if(!search.dataset.linkPasteBound){search.dataset.linkPasteBound='1';search.addEventListener('paste',()=>setTimeout(()=>{const value=search.value.trim();if(/^https?:\/\/\S+$/i.test(value)&&window.BigLWALinkTools?.parse(value))openPanel(value)},0))}
       search.__biglwaSearchBound=1;
       if(wrap.tagName&&wrap.tagName.toLowerCase()==='label'){
@@ -699,13 +649,10 @@
         wrap.dataset.blSearchTapBound='1';
         wrap.addEventListener('click',function(event){
           if(event.target===wrap&&search.isConnected&&!search.disabled){
-            // Keep focus inside the actual trusted tap, including iOS keyboard activation.
             search.focus({preventScroll:true});
           }
         });
       }
-      // The existing magnifying-glass glyph is no longer a separate control.
-      // L'wazi occupies this leading position; do not leave two symbols there.
       wrap.querySelectorAll('.search-icon').forEach(function(icon){icon.remove()});
       if(!wrap.querySelector('.bl-lwazi-button')){
         var button=document.createElement('button');button.type='button';button.className='bl-lwazi-button';
@@ -771,8 +718,6 @@
       }
       if(!wrap.querySelector('.bl-camera-button')){
         var camera=document.createElement('button');camera.type='button';camera.className='bl-camera-button';camera.title='Search by image';camera.setAttribute('aria-label','Search by image');
-        // Keep the image-search behavior, but use the existing Booth widget
-        // symbol, not a generic camera icon or a framed control.
         camera.innerHTML=boothSearchSymbol();
         var picker=document.createElement('input');picker.type='file';picker.accept='image/*';picker.hidden=true;picker.className='bl-search-file-input';picker.style.setProperty('display','none','important');picker.setAttribute('aria-label','Choose image to search');wrap.appendChild(picker);
         camera.onclick=function(e){e.stopPropagation();picker.click()};

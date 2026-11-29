@@ -1688,7 +1688,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
       return `<div class="module-orbit-row is-oauth" data-orbit-row="${k}"><header><b>${n}</b>${row?(row.accountSaveFailed?'<em class="orbit-state">Account sync pending</em>':row.needsReauth?'<em class="orbit-state">Reconnect required</em>':row.verifiedFromProvider?'<em class="orbit-state is-on">Connected · verified</em>':'<em class="orbit-state is-on">Connected</em>'):(links[k]?'<em class="orbit-state">Profile linked</em>':'<em class="orbit-state">Not connected</em>')}</header><div class="orbit-main">`+
        (row?`<div class="orbit-connected-card">${row.avatarUrl?'<img src="'+esc(row.avatarUrl)+'" alt="" width="46" height="46">':''}<span><b>${esc(row.name||row.username||'Connected')}</b>${row.username?'<small>@'+esc(row.username)+'</small>':''}${stats?'<small>'+stats+'</small>':''}${row.verifiedFromProvider?'<small>Authenticated with '+esc(n)+' · verified just now</small>':''}</span>${row.link?'<a class="orbit-hotlink" href="'+esc(row.link)+'" target="_blank" rel="noopener noreferrer">Open ↗</a>':k==='snapchat'&&!links[k]?'<small>Snapchat connected. Add your public profile URL using Link via URL to share a quick link.</small>':k==='tumblr'&&!links[k]?'<small>Connected, but no public blog URL returned. Add your Tumblr blog link below.</small>':''}${k==='snapchat'?'<small>Spotlight imports require Snapchat Public Profile API access; Login Kit alone only shares account identity and optional Bitmoji.</small>':''}</div>`
         :(k==='instagram'?'<div class="orbit-not-connected">'+(links[k]?'Profile link saved · no automatic sync.':'Personal account? Add your profile link. Live sync requires a creator or business account.')+'</div>':'<div class="orbit-not-connected">'+(links[k]?'Profile link saved.':k==='threads'&&pending?'Save your Threads profile URL below.':'Connect to show your account preview.')+'</div>'))+'</div>'+
-       `<div class="module-actions">${row&&ORBIT_OAUTH_PROVIDERS.includes(k)?'<button class="module-action ghost" type="button" data-orbit-verify="'+k+'">Verify status</button>':''}${k==='instagram'?'<button class="module-action" type="button" data-orbit-edit-link="instagram">'+urlLabel+'</button>':''}<button class="module-action${k==='instagram'?' ghost':''}" type="button" data-orbit-connect="${k}" ${!ORBIT_HANDS(k)||k==='threads'&&pending?'disabled':''}>${connectLabel}</button>${k==='tiktok'?'<button class="module-action ghost" type="button" data-orbit-tiktok-sync="1" title="Refresh TikTok profile and sync authorized posts without reopening Login Kit">Sync now</button>':''}${k==='x'?'<button class="module-action ghost" type="button" data-orbit-x-basic="1" title="Diagnostic: request only X profile access, without Tweet or offline permissions">Test basic X login</button>':''}${k==='facebook'?'<button class="module-action ghost" type="button" data-facebook-legacy-connect="1">Meta Business</button>':''}${row?`<button class="module-action ghost" type="button" data-orbit-unlink="${k}">Unlink</button>`:''}${k==='instagram'?'':`<button class="module-action ghost orbit-inline-link" type="button" data-orbit-edit-link="${k}">${urlLabel}</button>`}${orbitBadge(g,t)}</div>`+
+       `<div class="module-actions">${row&&ORBIT_OAUTH_PROVIDERS.includes(k)?'<button class="module-action ghost" type="button" data-orbit-verify="'+k+'">Verify status</button>':''}${k==='instagram'?'<button class="module-action" type="button" data-orbit-edit-link="instagram">'+urlLabel+'</button>':''}<button class="module-action${k==='instagram'?' ghost':''}" type="button" data-orbit-connect="${k}" ${(!ORBIT_HANDS(k)&&k!=='instagram')||k==='threads'&&pending?'disabled':''}>${connectLabel}</button>${k==='tiktok'?'<button class="module-action ghost" type="button" data-orbit-tiktok-sync="1" title="Refresh TikTok profile and sync authorized posts without reopening Login Kit">Sync now</button>':''}${k==='x'?'<button class="module-action ghost" type="button" data-orbit-x-basic="1" title="Diagnostic: request only X profile access, without Tweet or offline permissions">Test basic X login</button>':''}${k==='facebook'?'<button class="module-action ghost" type="button" data-facebook-legacy-connect="1">Meta Business</button>':''}${row?`<button class="module-action ghost" type="button" data-orbit-unlink="${k}">Unlink</button>`:''}${k==='instagram'?'':`<button class="module-action ghost orbit-inline-link" type="button" data-orbit-edit-link="${k}">${urlLabel}</button>`}${orbitBadge(g,t)}</div>`+
        orbitLinkEditor(k,n,links[k]||'')+'</div>';
      }
      return `<div class="module-orbit-row is-profile-link" data-orbit-row="${k}"><header><b>${n}</b><em class="orbit-state${links[k]?' is-on':''}">${links[k]?'Linked':'Not linked'}</em></header><div class="orbit-main"><div class="orbit-link-summary">${links[k]?'Your profile link is saved.':'Save your profile URL.'}</div></div><div class="module-actions"><button class="module-action" type="button" data-orbit-edit-link="${k}">${links[k]?'Edit URL':'Link via URL'}</button><button class="module-action ghost" type="button" data-orbit-open="${k}" ${links[k]?'':'disabled'}>Open</button>${orbitBadge(g,t)}</div>`+orbitLinkEditor(k,n,links[k]||'')+'</div>';
@@ -1785,8 +1785,12 @@ const legacyFb=e.target.closest('[data-facebook-legacy-connect]');
        }
        if(!ORBIT_LIVE.has(k)){say('This provider is not configured for sign-in yet.');return;}
        const client={instagram:window.__biglwaInstagramOrbit,tiktok:window.__biglwaTikTokOrbit,pinterest:window.__biglwaPinterest,facebook:window.BigLWAFacebookPersonal,youtube:window.__biglwaGoogleOrbit,calendar:window.__biglwaGoogleOrbit}[k];
-       if(!client?.connect){say('That connection is still loading. Try again in a moment.');return;}
+       if(!client?.connect){
+// The Instagram link must stay live even before its provider script paints; iOS has no refresh control to recover a disabled row.
+if(k==='instagram'){location.assign('https://biglwa-instagram-api.leianmulatre-284.workers.dev/oauth/start?return_to='+encodeURIComponent(location.origin+'/studio?view=orbit&orbit_return=1'));return}
+say('That connection is still loading. Try again in a moment.');return;}
        connect.disabled=true;
+       if(k==='instagram')setTimeout(()=>{if(connect.isConnected)connect.disabled=false},0);
        try{
          if(k==='instagram')await client.connect({professional:true});
          else await client.connect();
@@ -4310,8 +4314,8 @@ const legacyFb=e.target.closest('[data-facebook-legacy-connect]');
       if(ORBIT_CONNECTED.has(k)&&!ORBIT_OAUTH_PROVIDERS.includes(k)){
         const row=connected[k];
         return '<div class="module-orbit-row is-oauth" data-orbit-row="'+esc(k)+'"><header><b>'+esc(n)+'</b>'+(row?'<em class="orbit-state is-on">Connected</em>':'<em class="orbit-state">Not connected</em>')+'</header>'+orbitBadge(g,t)+
-          (row?'<div class="orbit-connected-card">'+(row.avatarUrl?'<img src="'+esc(row.avatarUrl)+'" alt="" width="46" height="46">':'')+'<span><b>'+esc(row.name||row.username||'Connected')+'</b>'+(row.username?'<small>@'+esc(row.username)+'</small>':'')+'</span><a class="orbit-hotlink" href="'+esc(row.link)+'" target="_blank" rel="noopener noreferrer">Open ↗</a></div>':'<p class="orbit-not-connected">Connect to fill this in and add your public link.</p>')+
-          '<div class="module-actions"><button class="module-action" type="button" data-orbit-connect="'+esc(k)+'" '+(!ORBIT_LIVE.has(k)?'disabled':'')+'>'+(!ORBIT_LIVE.has(k)?'Coming soon':(row?'Reconnect':'Connect'))+' '+esc(n)+'</button>'+(row?'<button class="module-action ghost" type="button" data-orbit-unlink="'+esc(k)+'">Unlink</button>':'')+'</div></div>';
+          (row?'<div class="orbit-connected-card">'+(row.avatarUrl?'<img src="'+esc(row.avatarUrl)+'" alt="" width="46" height="46">':'')+'<span><b>'+esc(row.name||row.username||'Connected')+'</b>'+(row.username?'<small>@'+esc(row.username)+'</small>':'')+'</span><a class="orbit-hotlink" href="'+esc(row.link)+'" target="_blank" rel="noopener noreferrer">Open ↗</a></div>':'<p class="orbit-not-connected">'+(k==='instagram'?'Personal accounts can save a profile link in Orbit. Live sync needs a creator or business account.':'Connect to fill this in and add your public link.')+'</p>')+
+          '<div class="module-actions"><button class="module-action" type="button" data-orbit-connect="'+esc(k)+'" '+(!ORBIT_LIVE.has(k)?'disabled':'')+'>'+(!ORBIT_LIVE.has(k)?'Coming soon':(k==='instagram'?(row?'Reconnect sync':'Live sync · pro'):(row?'Reconnect':'Connect')))+' '+esc(n)+'</button>'+(row?'<button class="module-action ghost" type="button" data-orbit-unlink="'+esc(k)+'">Unlink</button>':'')+'</div></div>';
       }
       return '<div class="module-orbit-row"><header><b>'+esc(n)+'</b>'+'</header>'+orbitBadge(g,t)+'<p class="orbit-not-connected">'+(orbitLinks()[k]?'A public link is saved for this source.':'Kept as a plain profile link.')+'</p><div class="module-actions"><button class="module-action ghost" type="button" data-orbit-manage="'+esc(k)+'">Manage in Orbit</button></div></div>';
     }).join('');
@@ -4328,7 +4332,12 @@ const legacyFb=e.target.closest('[data-facebook-legacy-connect]');
     root.addEventListener('click',event=>{
       if(event.target.closest('.biglwa-popup-close')||event.target===root){dismiss();return}
       const connect=event.target.closest('[data-orbit-connect]');
-      if(connect){const k=connect.dataset.orbitConnect;if(clients[k]?.connect)clients[k].connect();else {dismiss();openModule('orbit')}return}
+      if(connect){const k=connect.dataset.orbitConnect;
+        // The Archive popup used to hand Instagram back to Orbit with connect(),
+        // which is deliberately only a profile-link action. On iOS that dead end
+        // had no refresh control, so start the explicit live-sync OAuth here.
+        if(k==='instagram'){if(clients.instagram?.connect){dismiss();clients.instagram.connect({professional:true})}else {dismiss();openModule('orbit')}return}
+        if(clients[k]?.connect)clients[k].connect();else {dismiss();openModule('orbit')}return}
       const unlink=event.target.closest('[data-orbit-unlink]');
       if(unlink){const k=unlink.dataset.orbitUnlink;unlink.disabled=true;window.__biglwaConnections?.forget?.(k).then(()=>{dismiss();openConnectionsPopup()});return}
       const manage=event.target.closest('[data-orbit-manage]');
@@ -4954,6 +4963,9 @@ const legacyFb=e.target.closest('[data-facebook-legacy-connect]');
        `/studio/${encodeURIComponent(legacy)}`)}catch{}
   };
   window.addEventListener('popstate',()=>{const v=routeViewFromUrl();if(v)openModule(v,'',false);else closeModule(false)});
+  // A bfcache return restores the DOM exactly as it was when OAuth navigated away,
+  // including a disabled connect button. Re-arm it; there is no iOS refresh button.
+  window.addEventListener('pageshow',event=>{if(event.persisted)body.querySelectorAll('[data-orbit-connect]').forEach(button=>{button.disabled=false})});
   // Map stays on the authenticated Studio route, even when an older deep link is opened.
   const deepPanel=location.pathname.match(/^\/studio\/(map|politc)\/?$/i);
   if(deepPanel){const panel=deepPanel[1].toLowerCase();try{history.replaceState({biglwaModule:panel},'','/studio?panel='+panel)}catch{}}

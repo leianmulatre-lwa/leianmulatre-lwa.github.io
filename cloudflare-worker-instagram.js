@@ -30,6 +30,10 @@ const INSTAGRAM_TOKEN_URL = 'https://api.instagram.com/oauth/access_token';
 const INSTAGRAM_GRAPH_URL = 'https://graph.instagram.com';
 const OAUTH_SCOPES = 'instagram_business_basic,instagram_business_manage_messages,instagram_business_manage_insights';
 const SESSION_TTL = 60 * 60 * 24 * 60; // align storage with valid long-lived Instagram access tokens
+// A phone can spend minutes at Meta's consent screen and switch between Safari and the
+// installed app. Ten minutes matches Pinterest/TikTok and survives that trip; the old
+// two-minute handoff expired before many members got back to BIG LWA.
+const OAUTH_RETURN_TTL = 600;
 const FIREBASE_WEB_API_KEY = 'AIzaSyAPUT8_pLNxdh5tbGpAmXBJiID3jVcA9DY';
 
 const instagramWorker = {
@@ -54,6 +58,7 @@ async function route(request, env) {
   if (url.pathname === '/account-sync/state' && request.method === 'GET') return accountSyncState(request, env);
   if (url.pathname === '/account-sync/save' && request.method === 'POST') return accountSyncSave(request, env);
   if (url.pathname === '/account-sync/retry' && request.method === 'POST') return accountSyncRetry(request, env);
+  if (url.pathname === '/oauth/bind' && request.method === 'POST') return createBindTicket(request, env);
   if (url.pathname === '/oauth/start' && request.method === 'GET') return startOAuth(url, env);
   if (url.pathname === '/oauth/callback' && request.method === 'GET') return finishOAuth(url, env);
   if (url.pathname === '/session/exchange' && request.method === 'POST') return exchangeHandoff(request, env);
@@ -116,12 +121,34 @@ function safeRedirectUri(env) {
   }
 }
 
+/* The ticket is minted with the member's Firebase token before leaving BIG LWA, so a
+   callback that lands in iOS Safari (a different storage container from the installed
+   app) can still bind the Instagram grant to the right account. It is opaque, single-use,
+   never a Firebase token, and dies with the OAuth return. */
+async function createBindTicket(request, env) {
+  requireOrigin(request, env);
+  const header = request.headers.get('Authorization') || '';
+  const idToken = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  const uid = await firebaseUidFromToken(idToken, env);
+  if (!uid) return json({ error: 'Sign in to BIG LWA before connecting Instagram.' }, 401, request, env);
+  const ticket = randomToken(32);
+  await env.OAUTH_SESSIONS.put('bind:' + ticket, JSON.stringify({ uid, createdAt: Date.now() }), { expirationTtl: OAUTH_RETURN_TTL });
+  return json({ ticket }, 200, request, env);
+}
+
 async function startOAuth(url, env) {
   const requestedReturn = url.searchParams.get('return_to') || studioUrl(env, 'orbit');
   const returnTo = safeReturnUrl(requestedReturn, env);
   const nonce = randomToken(32);
   const state = nonce + '.' + bytesToBase64Url(await hmac(env.STATE_SECRET, nonce));
-  await env.OAUTH_SESSIONS.put('state:' + state, JSON.stringify({ returnTo, createdAt: Date.now() }), { expirationTtl: 600 });
+  let firebaseUid = '';
+  const bind = String(url.searchParams.get('bind') || '').trim();
+  if (/^[A-Za-z0-9_-]{43}$/.test(bind)) {
+    const binding = await env.OAUTH_SESSIONS.get('bind:' + bind, 'json');
+    await env.OAUTH_SESSIONS.delete('bind:' + bind);
+    if (binding?.uid) firebaseUid = String(binding.uid);
+  }
+  await env.OAUTH_SESSIONS.put('state:' + state, JSON.stringify({ returnTo, createdAt: Date.now(), firebaseUid }), { expirationTtl: OAUTH_RETURN_TTL });
   const authorization = new URL(INSTAGRAM_AUTHORIZE_URL);
   authorization.searchParams.set('client_id', env.INSTAGRAM_APP_ID);
   authorization.searchParams.set('redirect_uri', redirectUri(env));
@@ -173,12 +200,23 @@ async function finishOAuth(url, env) {
   const userId = String(shortToken.user_id || '');
   const session = { accessToken, userId, longLived, createdAt: Date.now(), expiresAt: Date.now() + expiresIn * 1000 };
   await env.OAUTH_SESSIONS.put('session:' + sessionId, JSON.stringify(session), { expirationTtl: Math.min(expiresIn, SESSION_TTL) });
+  if (saved.firebaseUid) await bindSessionToFirebase(env, sessionId, saved.firebaseUid, session.expiresAt);
   if (userId) await env.OAUTH_SESSIONS.put('user:' + userId, sessionId, { expirationTtl: Math.min(expiresIn, SESSION_TTL) });
   const handoff = randomToken(24);
-  await env.OAUTH_SESSIONS.put('handoff:' + handoff, sessionId, { expirationTtl: 120 });
+  await env.OAUTH_SESSIONS.put('handoff:' + handoff, sessionId, { expirationTtl: OAUTH_RETURN_TTL });
   const destination = new URL(saved.returnTo);
   destination.searchParams.set('instagram_handoff', handoff);
   return Response.redirect(destination.toString(), 302);
+}
+
+async function bindSessionToFirebase(env, sessionId, firebaseUid, expiresAt) {
+  const current = await env.OAUTH_SESSIONS.get('session:' + sessionId, 'json');
+  if (!current || (current.firebaseUid && current.firebaseUid !== firebaseUid)) return false;
+  const ttl = Math.min(Math.max(1, Math.ceil((Number(expiresAt || current.expiresAt) - Date.now()) / 1000)), SESSION_TTL);
+  current.firebaseUid = firebaseUid;
+  await env.OAUTH_SESSIONS.put('session:' + sessionId, JSON.stringify(current), { expirationTtl: ttl });
+  await env.OAUTH_SESSIONS.put('firebase:' + firebaseUid, sessionId, { expirationTtl: ttl });
+  return true;
 }
 
 async function exchangeHandoff(request, env) {
@@ -191,15 +229,13 @@ async function exchangeHandoff(request, env) {
   const sessionId = await env.OAUTH_SESSIONS.get(key);
   await env.OAUTH_SESSIONS.delete(key);
   if (!sessionId) return json({ error: 'Instagram handoff expired. Please reconnect.' }, 401, request, env);
-  if (firebaseUid) {
-    const current = await env.OAUTH_SESSIONS.get('session:' + sessionId, 'json');
-    if (current) {
-      current.firebaseUid = firebaseUid;
-      await env.OAUTH_SESSIONS.put('session:' + sessionId, JSON.stringify(current), { expirationTtl: Math.min(Math.max(1, Math.ceil((current.expiresAt - Date.now()) / 1000)), SESSION_TTL) });
-      await env.OAUTH_SESSIONS.put('firebase:' + firebaseUid, sessionId, { expirationTtl: Math.min(Math.max(1, Math.ceil((current.expiresAt - Date.now()) / 1000)), SESSION_TTL) });
-    }
-  }
-  return json({ session: sessionId, persisted: !!firebaseUid }, 200, request, env);
+  const bound = firebaseUid ? await bindSessionToFirebase(env, sessionId, firebaseUid) : false;
+  const current = await env.OAUTH_SESSIONS.get('session:' + sessionId, 'json');
+  // A pre-bound ticket only satisfies a return without a token. When a token is
+  // present it must belong to that same member, never merely to somebody signed in.
+  const persisted = firebaseUid ? bound : !!current?.firebaseUid;
+  if (!persisted) return json({ error: 'Instagram is linked to a different BIG LWA account.' }, 403, request, env);
+  return json({ session: sessionId, persisted }, 200, request, env);
 }
 
 async function firebaseUidFromToken(idToken, env) {
