@@ -1314,6 +1314,8 @@
     }
     });
     $$('.sidebar-widget-restore-row[data-shortcut-row]',app).forEach(row=>{if(!$('[data-widget-id="'+CSS.escape(row.dataset.shortcutRow||'')+'"]',app))row.remove()});
+    // Never save during startup or on periodic run(): restoring the local
+    // state is not a user edit and must not overwrite account settings.
     syncDock();syncPrimaryWidgetDock(app);
     if(document.documentElement.dataset.biglwaWidgetCaptureBound!=='1'){
     document.documentElement.dataset.biglwaWidgetCaptureBound='1';

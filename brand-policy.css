@@ -1009,6 +1009,10 @@ body.about-site {
  }
 }
 
+/* Login supporter marquee · true-white logo gallery.
+   Keep its PNGs, spacing and uninterrupted horizontal motion; retire only the
+   translucent ivory gradient and fading edge mask on the LOGIN page.
+   Public-information footers deliberately keep their own existing treatment. */
 #loginPage .login-supporters .supporter-viewport{
   background:#ffffff!important;
   background-color:#ffffff!important;
