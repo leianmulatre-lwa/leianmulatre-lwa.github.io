@@ -113,14 +113,23 @@ const {chromium}=require('playwright');
   const bounds=await page.locator('.contact-sheet').evaluate(el=>{const a=el.getBoundingClientRect(),b=el.querySelector(':scope>img').getBoundingClientRect();return {host:a.width,art:b.width,old:getComputedStyle(el.querySelector('.old-tile')).display,grid:getComputedStyle(el).display,clip:getComputedStyle(el).clipPath}});
   assert(Math.abs(bounds.host-bounds.art)<1&&bounds.old==='none'&&bounds.grid==='block'&&bounds.clip.includes('6.1%')&&bounds.clip.includes('round'),JSON.stringify(bounds));
   const photo=page.locator('.biglwa-feed-world-card>button');
-  const expectedShadow=await photo.evaluate(el=>{const sample=document.createElement('i');sample.style.boxShadow='1px 2px 0 color-mix(in srgb,#e60023 65%,#4b111b)';el.append(sample);const value=getComputedStyle(sample).boxShadow;sample.remove();return value});
+  const expectedShadow=await photo.evaluate(el=>{const sample=document.createElement('i');sample.style.boxShadow='2px 3px 0 color-mix(in srgb,#e60023 85%,#4b111b)';el.append(sample);const value=getComputedStyle(sample).boxShadow;sample.remove();return value});
   assert.equal(await photo.evaluate(el=>getComputedStyle(el).boxShadow),expectedShadow);
-  assert.equal(await photo.evaluate(el=>getComputedStyle(el).borderRadius),'14px');
+  assert.equal(await photo.evaluate(el=>getComputedStyle(el).borderRadius),'12px');
   await photo.evaluate(el=>el.style.setProperty('--accent','#1658be'));
-  const expectedBlue=await photo.evaluate(el=>{const sample=document.createElement('i');sample.style.boxShadow='1px 2px 0 color-mix(in srgb,#1658be 65%,#4b111b)';el.append(sample);const value=getComputedStyle(sample).boxShadow;sample.remove();return value});
+  const expectedBlue=await photo.evaluate(el=>{const sample=document.createElement('i');sample.style.boxShadow='2px 3px 0 color-mix(in srgb,#1658be 85%,#4b111b)';el.append(sample);const value=getComputedStyle(sample).boxShadow;sample.remove();return value});
   assert.equal(await photo.evaluate(el=>getComputedStyle(el).boxShadow),expectedBlue);
   assert.match(await page.locator('#feed').evaluate(el=>getComputedStyle(el).backgroundImage),/repeating-linear-gradient/);
   console.log('PASS Booth full-size artwork and hidden legacy tiles, MyFeed pixel curtain and source-colored photo shadow');
+  // Exercise actual loading-state helper and layout, not merely markup strings.
+  const feedSource=fs.readFileSync('feed-view.js','utf8');const helperStart=feedSource.indexOf('const HERO_GLOBE_STILL'),helperEnd=feedSource.indexOf('/* Film preview',helperStart);assert(helperStart>=0&&helperEnd>helperStart);
+  await page.evaluate(()=>{document.querySelector('#biglwaFeedHero').innerHTML='<div class="biglwa-feed-world-stage"><div class="biglwa-feed-world-mark"><img alt=""></div><span class="biglwa-feed-world-lights"><i></i><i></i><i></i></span><div class="biglwa-feed-world-card"><button class="biglwa-feed-hero-preview is-photo-loading"><img alt=""><span class="biglwa-feed-photo-loading"></span></button></div><small class="biglwa-feed-world-source">pulled from pinterest</small></div>'});
+  await page.evaluate(source=>{(0,eval)(source+';window.setHeroGlobeLoading=setHeroGlobeLoading;')},feedSource.slice(helperStart,helperEnd));
+  const feedGlobe=page.locator('.biglwa-feed-world-mark img');await page.evaluate(()=>window.setHeroGlobeLoading(document.querySelector('#biglwaFeedHero'),true));assert.match(await feedGlobe.getAttribute('src'),/rotating-loop-20261128.gif$/);assert.equal(await feedGlobe.evaluate(el=>el.classList.contains('is-rotating')),true);
+  assert.equal(await page.locator('.biglwa-feed-photo-loading').evaluate(el=>getComputedStyle(el,'::after').animationName),'lwa-pixel-hover');
+  await page.evaluate(()=>{const anchor=document.querySelector('#biglwaFeedHero');anchor.querySelector('.is-photo-loading').classList.remove('is-photo-loading');window.setHeroGlobeLoading(anchor,false)});assert.match(await feedGlobe.getAttribute('src'),/loading-globe-pixel-20261029.png$/);assert.equal(await feedGlobe.evaluate(el=>el.classList.contains('is-rotating')),false);
+  const layout=await page.locator('.biglwa-feed-world-stage').evaluate(el=>{const s=el.getBoundingClientRect(),t=el.querySelector('.biglwa-feed-world-source').getBoundingClientRect(),p=el.querySelector('.biglwa-feed-hero-preview').getBoundingClientRect(),g=el.querySelector('.biglwa-feed-world-mark img').getBoundingClientRect();return {center:Math.abs((s.left+s.right-t.left-t.right)/2),below:t.top>=p.bottom,globe:g.width,photo:p.width}});assert(layout.center<=2&&layout.below&&layout.globe>70&&layout.photo>90,JSON.stringify(layout));
+  console.log('PASS MyFeed globe loading lifecycle, blocks animation, larger artwork and centered attribution');
   // Real jacket sizing code, narrow portrait versus wider cover, hover and keyboard.
   await page.setContent('<main id="bl-studio-search-results"><article class="bl-search-card bl-search-book" style="width:312px;height:220px;box-sizing:border-box"><div class="bl-book-jacket" tabindex="0"><img class="bl-search-card-media" alt="Cover"></div><div class="bl-search-card-body"><h3>Hide</h3><p>Author</p></div></article></main>');
   await page.addStyleTag({path:'lwazi-search-ui.css'});await page.addScriptTag({path:'lwazi-discovery-extras.js'});

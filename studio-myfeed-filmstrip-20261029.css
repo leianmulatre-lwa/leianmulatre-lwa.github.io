@@ -370,12 +370,12 @@ html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-mark,
 html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-mark img{
  background:none!important;border:0!important;outline:0!important;box-shadow:none!important;filter:none!important;
 }
-html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-mark img{width:min(68%,70px)!important;height:auto!important;max-width:100%!important}
+html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-mark img{width:min(78.2%,80.5px)!important;height:auto!important;max-width:100%!important}
 html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-mark::before,
 html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-mark::after{content:none!important;display:none!important}
 html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-card>:is(.biglwa-feed-hero-preview,.biglwa-feed-hero-empty){
- width:min(76%,90px)!important;aspect-ratio:4/5!important;border-radius:14px!important;border:1px solid #e4d4c8!important;
- box-shadow:1px 2px 0 color-mix(in srgb,var(--accent,#c1355a) 65%,#4b111b)!important;
+ width:min(83.6%,99px)!important;aspect-ratio:4/5!important;border-radius:12px!important;border:1px solid #e4d4c8!important;
+ box-shadow:2px 3px 0 color-mix(in srgb,var(--accent,#c1355a) 85%,#4b111b)!important;
 }
 html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-source{font-size:9px!important;font-weight:500!important}
 
@@ -385,3 +385,26 @@ html body #studioApp#studioApp .masonry #feed.card:not(#orbit):not(#stream):not(
  background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.035) 0px 3px,rgba(168,31,41,.025) 3px 6px),repeating-linear-gradient(90deg,rgba(0,0,0,.035) 0px 3px,rgba(174,28,34,.022) 3px 6px),linear-gradient(90deg,#3d090f 0%,#5c121c 8%,#6a1520 13%,#4d0b13 19%,#37080e 25%,#5b111b 32%,#6b1520 38%,#480a12 45%,#36080e 50%,#5c121c 58%,#6a141f 64%,#480a12 71%,#37080e 76%,#5b111b 83%,#6a1520 89%,#490b13 96%,#3d090f 100%)!important;
  background-size:6px 6px,6px 6px,100% 100%!important;background-position:center top!important;
 }
+
+/* MyFeed only: slightly wider signal spacing, larger artwork, a centered
+   stitched attribution, and the same pixel-block loading art as Avatar. */
+html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-stage{
+ grid-template-columns:minmax(0,1fr) minmax(24px,.36fr) minmax(0,1.08fr);row-gap:5px!important;column-gap:clamp(4px,1vw,9px)!important;
+}
+html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-lights{gap:clamp(4px,.65vw,10px)}
+html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-mark img.is-rotating{transform:scale(1.25)!important;transform-origin:center!important;}
+html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-photo-loading{
+ display:grid!important;place-items:center;opacity:0;background:transparent!important;
+}
+html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-photo-loading::after{
+ content:"";display:block;width:42px;height:42px;max-width:75%;max-height:75%;
+ background:url("/assets/loading-blocks-pixel-20261029.png") center/contain no-repeat;
+ image-rendering:pixelated;animation:none;
+}
+html body #studioApp#studioApp #feed #biglwaFeedHero .is-photo-loading .biglwa-feed-photo-loading{opacity:1}
+html body #studioApp#studioApp #feed #biglwaFeedHero .is-photo-loading .biglwa-feed-photo-loading::after{animation:lwa-pixel-hover 2.3s steps(3,end) infinite}
+html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-source{
+ grid-column:1/-1;justify-self:center;align-self:center;width:100%;text-align:center;
+ font:400 11px/1.3 "CS Bergamot Stitched",Georgia,serif!important;text-transform:lowercase!important;letter-spacing:.025em;margin:1px 0 0!important;
+}
+@media(prefers-reduced-motion:reduce){html body #studioApp#studioApp #feed #biglwaFeedHero .is-photo-loading .biglwa-feed-photo-loading::after{animation:none!important}}

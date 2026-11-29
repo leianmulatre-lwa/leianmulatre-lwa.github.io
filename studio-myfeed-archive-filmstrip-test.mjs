@@ -147,7 +147,7 @@ assert(css.includes(curtainSelector),'Pixel curtain is isolated to the Studio fe
 assert(css.includes('linear-gradient(90deg,#240307 0%,#5d0a12 7%'));
 assert(!css.includes('conic-gradient(from 215deg,#ef6161'),'No whole-card rainbow background');
 assert(css.includes('box-shadow:2px 2px 0 var(--accent,#c1355a)'),'Photo shadow follows source app');
-assert(feed.includes('accentOf(provider)'));assert(feed.includes('pulled from '));assert(feed.includes('⊞</summary>'));assert(read('feed-polish.js').includes("summary.textContent='⊞'"));assert(css.includes('border-radius:14px!important'));assert(css.includes('width:min(68%,70px)!important'));assert(css.includes('width:min(76%,90px)!important'));assert(css.includes('box-shadow:1px 2px 0 color-mix'));
+assert(feed.includes('accentOf(provider)'));assert(feed.includes('pulled from '));assert(feed.includes('⊞</summary>'));assert(read('feed-polish.js').includes("summary.textContent='⊞'"));assert(css.includes('border-radius:12px!important'));assert(css.includes('width:min(78.2%,80.5px)!important'));assert(css.includes('width:min(83.6%,99px)!important'));assert(css.includes('box-shadow:2px 3px 0 color-mix'));
 for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
  assert(read(path).includes('studio-myfeed-filmstrip-20261029.css?')&&read(path).includes('widgetpolish=20261128-4'),path+' serves pixel curtain and photo shadow');
 }
