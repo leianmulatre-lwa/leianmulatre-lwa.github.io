@@ -291,7 +291,7 @@
  '<label>LED text <select id="skeletonScoreboardColor" aria-label="Scoreboard LED text color"><option value="">Current Aura</option><option value="#ffffff">White</option></select></label>'+
 
  '<label>Outer frame <select id="skeletonScoreboardPlate" aria-label="Scoreboard outer frame"><option value="maroon">Maroon red</option><option value="clear">Clear</option></select></label>'+
- '<label>Scoreboard size <select id="skeletonScoreboardView" aria-label="Scoreboard visibility and size"><option value="full">Full size</option><option value="compact">Compact</option><option value="hidden">Removed · restore here</option></select></label>'+
+ '<label>Scoreboard size <select id="skeletonScoreboardView" aria-label="Scoreboard visibility and size"><option value="full">Full size</option><option value="compact">Compact · horizontal only</option><option value="hidden">Removed · restore here</option></select></label>'+
  '<p class="skeleton-scoreboard-status" id="skeletonScoreboardStatus" role="status">LED text follows your Aura</p>';
  area.append(block);repaint();
  }
@@ -315,7 +315,7 @@
  const app=$('#studioApp'),hero=app?.querySelector('.hero'),
  card=hero?.querySelector('.profile-card:not(.profile-is-editing)'),
  board=card?.querySelector('.biglwa-profile-scoreboard');
- if(!hero||!board||app.dataset.scoreboardView==='hidden')return;
+ if(!hero||!board||['hidden','compact'].includes(app.dataset.scoreboardView))return;
  // Clear the old class for sessions retaining previously applied JS state.
  hero.classList.remove('biglwa-scoreboard-onscreen-fallback');
  if((window.innerWidth||document.documentElement.clientWidth)<901)return;

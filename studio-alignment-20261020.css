@@ -496,3 +496,25 @@ body:not(.sidebar-collapsed) #studioApp .sidebar-top{max-width:none!important}
 #studioApp .widget-is-expanded{box-sizing:border-box!important;right:12px!important;
  max-width:calc(100vw - 150px)!important;overflow-x:hidden!important}
 body.sidebar-collapsed #studioApp .widget-is-expanded{max-width:calc(100vw - 94px)!important}
+
+/* 2026-11-29: desktop owner rail belongs on the right, not the legacy left.
+   Keep this in the canonical Studio stylesheet, not only the PWA stylesheet. */
+@media(min-width:901px) and (pointer:fine){
+ html:not(.biglwa-ios):not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp.is-active{
+  --lwa-desktop-rail:var(--lwa-side-width,116px);
+ }
+ html:not(.biglwa-ios):not(.biglwa-preview-mode) body.sidebar-collapsed #studioApp#studioApp#studioApp#studioApp.is-active{--lwa-desktop-rail:var(--lwa-side-width,58px)}
+ html:not(.biglwa-ios):not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp.is-active>aside.sidebar{
+  display:flex!important;position:fixed!important;inset:var(--biglwa-dock-top,60px) 0 0 auto!important;
+  left:auto!important;right:0!important;inset-inline-start:auto!important;inset-inline-end:0!important;
+  margin:0!important;transform:none!important;translate:none!important;border-left:1px solid var(--line)!important;border-right:0!important;
+ }
+ html:not(.biglwa-ios):not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp.is-active>main#home.main{
+  margin-left:0!important;margin-right:var(--lwa-desktop-rail)!important;width:auto!important;max-width:none!important;
+ }
+ html:not(.biglwa-ios):not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp.is-active #pageWallpaper{left:0!important;right:var(--lwa-desktop-rail)!important}
+ html:not(.biglwa-ios):not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp.is-active .widget-is-expanded{
+  left:18px!important;right:calc(var(--lwa-desktop-rail) + 18px)!important;max-width:calc(100vw - var(--lwa-desktop-rail) - 36px)!important;
+ }
+ html:not(.biglwa-ios):not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp.is-active #sidebarCollapse>span{transform:scaleX(-1)!important}
+}

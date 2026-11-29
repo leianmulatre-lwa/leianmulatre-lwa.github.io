@@ -115,3 +115,50 @@ html.biglwa-ios:not(.biglwa-ios-bottom-dock) body #studioApp#studioApp#studioApp
 html.biglwa-ios:not(.biglwa-ios-bottom-dock) body #studioApp#studioApp#studioApp.lwa-ios-hide-protrudes .sidebar-top>#biglwaSkeletonQuickActions{margin-bottom:43px!important}
 #biglwaIosRailPull{display:none!important}
 html.biglwa-ios body #studioApp#studioApp#studioApp .sidebar-widget-restore-row .sidebar-widget-plus{display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+
+/* Portrait: keep the crest and account chrome at the top, anchor only the
+   live search input at the bottom. No duplicate input or remounted handlers. */
+@media(max-width:700px) and (orientation:portrait) and (pointer:coarse){
+ html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp .topbar{
+  grid-template-columns: minmax(44px,1fr) 0 minmax(0,auto)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  filter:none!important;contain:none!important;transform:none!important;perspective:none!important;
+  overflow:visible!important;z-index:1400!important;
+ }
+ html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp .topbar>.search-wrap{
+  position:fixed!important;top:auto!important;left:max(8px,env(safe-area-inset-left,0px))!important;
+  right:max(8px,env(safe-area-inset-right,0px))!important;
+  bottom:calc(var(--ios-viewport-bottom,0px) + env(safe-area-inset-bottom,0px) + 8px)!important;
+  width:auto!important;min-width:0!important;max-width:none!important;height:46px!important;max-height:none!important;
+  margin:0!important;box-sizing:border-box!important;transform:none!important;
+  border:1px solid var(--line,#c5b5a6)!important;border-radius:7px!important;
+  background:var(--skeleton-rail-surface,#f7ede8)!important;box-shadow:0 3px 16px #23151b33!important;
+  overflow:visible!important;z-index:1450!important;
+ }
+ html.biglwa-ios-bottom-dock:not([data-biglwa-dock-mode="touch"]) body #studioApp#studioApp#studioApp#studioApp .topbar>.search-wrap,
+ html.biglwa-ios-bottom-dock.biglwa-ios-dock-revealed body #studioApp#studioApp#studioApp#studioApp .topbar>.search-wrap{
+  bottom:calc(var(--ios-viewport-bottom,0px) + var(--ios-dock-height,46px) + 8px)!important;
+ }
+ html.biglwa-ios-bottom-dock[data-biglwa-dock-mode="touch"]:not(.biglwa-ios-dock-revealed) body #studioApp#studioApp#studioApp#studioApp .topbar>.search-wrap{
+  bottom:calc(var(--ios-viewport-bottom,0px) + env(safe-area-inset-bottom,0px) + 42px)!important;
+ }
+ html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp .topbar>.search-wrap>:is(.bl-lwazi-history-popover,.bl-lwazi-mode-menu,.bl-lwazi-math-preview){
+  top:auto!important;bottom:calc(100% + 6px)!important;max-height:40dvh!important;overflow-y:auto!important;
+ }
+ html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp #home.main{
+  padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))!important;
+ }
+ html.biglwa-ios-bottom-dock body #studioApp#studioApp#studioApp#studioApp #home.main{
+  padding-bottom:calc(64px + var(--ios-dock-height,46px))!important;
+ }
+ html.biglwa-ios:not(.biglwa-ios-bottom-dock) body #studioApp#studioApp#studioApp#studioApp aside.sidebar{
+  bottom:calc(62px + env(safe-area-inset-bottom,0px))!important;
+ }
+ html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp #bl-studio-search-results{
+  padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))!important;
+ }
+ html.biglwa-ios-bottom-dock body #studioApp#studioApp#studioApp#studioApp #bl-studio-search-results{
+  padding-bottom:calc(70px + var(--ios-dock-height,46px))!important;
+ }
+ body.night-mode #studioApp#studioApp#studioApp#studioApp .topbar>.search-wrap{background:#30252a!important;color:#fff6ec!important}
+}

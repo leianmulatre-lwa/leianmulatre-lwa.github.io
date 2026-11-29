@@ -79,7 +79,7 @@ const {chromium}=require('playwright');
   await board.locator('[data-scoreboard-action="minimize"]').click();
   await page.waitForFunction(()=>document.querySelector('#studioApp').dataset.scoreboardView==='compact');
   assert((await board.boundingBox()).height<fullHeight);
-  for(const width of [1600,1200,900,390]){await page.setViewportSize({width,height:900});await assertClockClearance()}
+  for(const width of [1600,1200,900,390]){await page.setViewportSize({width,height:900});await assertClockClearance();const b=await board.boundingBox();assert(b.width>b.height*1.15,'Compact scoreboard must stay horizontal: '+JSON.stringify(b));}
   await page.setViewportSize({width:1600,height:900});
   await page.waitForFunction(()=>window.savedScoreboard.some(x=>x.appearance?.scoreboardView==='compact'));
   await board.locator('[data-scoreboard-action="minimize"]').click();
