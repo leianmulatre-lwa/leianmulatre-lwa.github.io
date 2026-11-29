@@ -119,3 +119,73 @@ body.night-mode #studioApp #moduleWorkspace[data-module-key="calendar"] .calenda
 @media(prefers-reduced-motion:reduce){
  #studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-news-links a{transition:none!important}
 }
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-view-tabs{
+ display:inline-flex;gap:4px;margin:10px 0 0;padding:3px;
+ border:1px solid rgba(117,92,79,.18);border-radius:999px;background:rgba(255,255,255,.42);
+}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-view-tabs button{
+ padding:6px 13px;border:0;border-radius:999px;background:transparent;color:var(--widget-ink,#382931);
+ font:750 10px/1.2 system-ui,sans-serif;letter-spacing:.03em;cursor:pointer;
+}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-view-tabs button[aria-selected="true"]{
+ background:rgba(var(--aura-rgb,216,95,109),.16);color:inherit;
+}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-view-tabs button:focus-visible{
+ outline:2px solid rgba(var(--aura-rgb,216,95,109),.72);outline-offset:2px;
+}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-shell[data-calendar-layout="day"]{
+ grid-template-columns:minmax(0,1fr);
+}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-day-reader{
+ display:grid;gap:11px;min-width:0;
+}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-reader-head{
+ display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;
+ padding:10px 12px;border:1px solid #cdaaa0;border-radius:11px;
+ background:color-mix(in srgb,var(--widget-bg,#fff8ef) 88%,#d8aaa0);
+}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-reader-kicker{
+ color:#a0374e;font:800 9px/1.2 system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;
+}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-reader-date{
+ color:var(--widget-ink,#382931);font:600 17px/1.25 Georgia,serif;overflow-wrap:anywhere;
+}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-reader-list{
+ display:grid;gap:9px;min-width:0;
+}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-reader-item{
+ min-width:0;padding:13px 14px;border:1px solid #d8c3b8;border-radius:12px;
+ background:rgba(255,255,255,.52);overflow-wrap:anywhere;
+}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-reader-kind{
+ display:inline-block;margin-bottom:6px;padding:4px 7px;border-radius:999px;
+ background:rgba(var(--aura-rgb,216,95,109),.12);color:#a0374e;
+ font:800 9px/1.2 system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;
+}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-reader-item h3{
+ margin:0;color:var(--widget-ink,#382931);font:600 16px/1.3 Georgia,serif;overflow-wrap:anywhere;
+}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-reader-meta,
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-reader-description{
+ margin:6px 0 0;color:var(--widget-ink,#382931);font:500 12px/1.5 system-ui,sans-serif;
+ white-space:normal;overflow-wrap:anywhere;
+}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-reader-meta{font-weight:750;color:#a0374e}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-reader-empty{
+ margin:0;padding:18px;border:1px dashed #cdaaa0;border-radius:12px;
+ color:var(--widget-ink,#382931);font:500 12px/1.5 system-ui,sans-serif;
+}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-pop-image{
+ display:block;width:100%;max-width:190px;height:auto;margin:0 0 9px;
+ border:1px solid #d8c3b8;border-radius:8px;object-fit:cover;
+}
+body.night-mode #studioApp #moduleWorkspace[data-module-key="calendar"] :is(.calendar-reader-head,.calendar-reader-item){
+ background:#3b2933;border-color:#6b4a58;color:#fff0e3;
+}
+body.night-mode #studioApp #moduleWorkspace[data-module-key="calendar"] :is(.calendar-reader-kind,.calendar-reader-meta){
+ color:#ffc0ce!important;
+}
+@media(max-width:700px){
+ #studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-view-tabs{width:100%;justify-content:center}
+ #studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-reader-head{align-items:flex-start;flex-direction:column}
+}

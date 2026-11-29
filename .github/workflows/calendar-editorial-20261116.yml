@@ -9,6 +9,7 @@ on:
       - 'calendar-culture-news-profile-20261116.test.mjs'
       - 'calendar-editorial-20261116.css'
       - 'pop-culture-calendar-20261114.js'
+      - 'werk-lwazi-popcalendar-test.mjs'
       - 'profile-stats-row-20261116.css'
       - 'profile-stats-row-20261116.js'
       - 'module-pages.js'
