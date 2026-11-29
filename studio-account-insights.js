@@ -1,4 +1,3 @@
-/* Owner-only monthly observations; unknown provider metrics never become zero. */
 (()=>{
  'use strict';
  const q=(s,r=document)=>r.querySelector(s),uid=()=>window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid||'';
@@ -6,8 +5,6 @@
  let overview=null,owner='',selected=monthOf(Date.now()),pending=false,lastSnapshot='',connectionAPI=null;
  const number=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=0?Number(v):null;
  const format=v=>v==null?'Not supplied':new Intl.NumberFormat().format(v);
- // One number grammar for every audience figure. followers stays exact below
- // one million; reach and likes abbreviate thousands/millions with k/m.
  const fallbackMetric=(kind,value)=>{
    if(value==null||value===''||!Number.isFinite(Number(value))||Number(value)<0)return '—';
    const amount=Number(value),trim=v=>String(Math.round(v*10)/10).replace(/\.0$/,'');
@@ -20,15 +17,11 @@
  };
  const metricFormat=(kind,value)=>typeof window.__biglwaFormatMetric==='function'
    ?window.__biglwaFormatMetric(kind,value):fallbackMetric(kind,value);
- // A provider user ID (numeric Facebook id or TikTok open_id) is identity, not
- // a public handle. Only real vanity usernames may appear after the "@".
  const cleanHandle=value=>{
    const handle=String(value==null?'':value).trim().replace(/^@+/,'');
    if(!handle||/^-\d/.test(handle)||/^\d{6,}$/.test(handle)||handle.length>40||/\s/.test(handle))return '';
    return handle;
  };
- // A profile URL is only a fallback for the vanity handle itself. Never turn a
- // route (profile.php, /people/..., /share) into a fake @handle.
  const RESERVED_HANDLES=/^(?:profile|people|pages|groups|share|watch|photo|photos|video|videos|reel|reels|story|stories|login|home|channel|user|@)$/i;
  const linkHandle=(link,host)=>{
    try{
@@ -44,13 +37,8 @@
    if(!record||typeof record!=='object')return '';
    const direct=cleanHandle(record.username);
    if(direct)return direct;
-   // Providers that only expose a profile URL still have a real vanity handle.
-   // Numeric ids are rejected by cleanHandle, so this never leaks an id.
    return linkHandle(record.link,'facebook.com')||linkHandle(record.link);
  };
- // Stable last-known provider observations are user-scoped and only derived
- // from a verified, persisted provider profile. Never share across logins or
- // represent an unavailable field as a provider-verified zero.
  const cacheKey=accountUid=>'biglwaFollowerObservationsV2:'+accountUid;
  function previousCounts(accountUid){
    if(!accountUid)return {};
@@ -67,7 +55,6 @@
     const handle=displayHandle(record);
     const username=cleanHandle(record.username);
     const sourceUserId=String(record.sourceUserId||'').trim();
-    // Identity used to match saved observations survives a handle change.
     const accountKey=sourceUserId||username;
     const fresh=number(count),prev=last[id];
     const external=id==='tiktok'&&window.BigLWAExternalTiktok?.snapshot?.();
@@ -75,34 +62,23 @@
     const externalCount=externalMine?number(external.followers):null;
     const priorKey=prev?.accountKey||prev?.sourceUserId||'';
     const stableId=sourceUserId||'';
-    // A provider stable id wins over a display name. Replacing the TikTok
-    // account (new open_id) must never inherit the previous account's counts,
-    // even when the visible username is reused.
-    // Caches written before accountKey existed lower-cased the provider id.
     const legacyKey=String(prev?.handle||'').toLowerCase();
     const sameStable=!!stableId&&(priorKey===stableId||(!priorKey&&legacyKey===stableId.toLowerCase()));
     const differsStable=!!stableId&&!!priorKey&&priorKey!==stableId;
     const sameHandle=!differsStable&&!!handle&&!!prev?.handle&&String(prev.handle).toLowerCase()===handle.toLowerCase();
     const sameAccount=!!prev&&(sameStable||sameHandle);
-    // A basic-profile fetch must not count as a verified follower measurement.
     const checked=String(checkedAt||record.countCheckedAt||'');
     const fallback=sameAccount&&prev?.provenance!=='external'?number(prev.followers):null;
-    // A previously measured *provider* count takes precedence. Otherwise use
-    // the owner-selected public-source snapshot and label its provenance.
     const recoveredByProvider=fresh===null&&fallback===null&&externalCount!==null&&external?.verifiedFromProvider===true;
     const externalVerified=fresh===null&&fallback===null&&externalCount!==null&&!recoveredByProvider;
     const value=fresh??fallback??externalCount;
     const observedAt=recoveredByProvider?new Date().toISOString():externalVerified?String(external.checkedAt||''):
       fresh!==null?(sameAccount&&prev.followers===fresh&&prev.observedAt?prev.observedAt:(checked||new Date().toISOString())):sameAccount?prev.observedAt||'':'';
     if(fresh!==null)updates[id]={followers:fresh,handle,accountKey,sourceUserId,observedAt,metric,provenance:'provider'};
-    // Likes are cumulative provider counts; accept them from any connected app
-    // and fall back to the owner-approved external TikTok tracker snapshot.
     const providerLikes=record.verifiedFromProvider===false?null:number(record.stats?.likes??record.likes);
     const externalLikes=externalMine?number(external.likes):null;
     const receivedLikes=providerLikes??externalLikes;
     const monthlyReach=record.stats?.monthlyReach??record.monthlyReach??record.reach??null;
-    // Monthly views are reach. Pinterest publishes monthly_views directly; the
-    // public TikTok tracker exposes its own monthly statistic for the same window.
     const monthlyViews=number(record.stats?.monthlyViews??record.monthlyViews);
     const monthlyInteractions=number(record.stats?.monthlyInteractions??record.monthlyInteractions);
     const monthlyStat=externalMine?number(external.monthlyStat):null;
@@ -114,8 +90,6 @@
       isLastKnown:fresh===null&&fallback!==null,verified:(fresh!==null&&!!checked)||recoveredByProvider,
        externalVerified,source:externalVerified?'External public source':recoveredByProvider?'TikTok OAuth user.info.stats':null});
   };
-  // Provider-checked live records take priority over old Firestore snapshots;
-  // absent counts remain missing rather than becoming manufactured zeros.
   const merged={...(activeOverview.connections||{})};
   for(const [id,row]of Object.entries(activeOverview.orbitConnectedProfiles||{})){
     if(!Object.prototype.hasOwnProperty.call(merged,id))merged[id]=row;
@@ -123,7 +97,6 @@
   for(const [id,row]of Object.entries(connectionAPI?.connections?.()||{})){
     merged[id]=row;
   }
-  // Live account identities take precedence over stale saved provider IDs.
   const linked=window.BigLWAOrbitAccountLinks?.get?.()||{};
   const tiktok=window.__biglwaTikTokOrbit?.state;
   const tikProfile=tiktok?.connected&&tiktok.uid===accountUid?tiktok.profile:null;
@@ -139,7 +112,6 @@
       link:String(tikProfile?.profile_deep_link||tikProfile?.link||tikLink||existing.link||''),
       sourceUserId:String(tikProfile?.open_id||existing.sourceUserId||'')};
   }
-  // Personal Facebook and Business Login use different authorization paths.
   const personal=window.BigLWAFacebookPersonal?.get?.();
   const business=window.__biglwaFacebookOrbit?.state;
   const fbProfile=personal?.verifiedFromProvider?personal:
@@ -166,8 +138,6 @@
     if(row&&typeof row==='object')
       ingest(id,row,row.stats?.followers??row.followers,row.countCheckedAt||'');
   }
-  // YouTube provides *subscribers*, not "followers". Include these as an
-  // explicitly named source only when authenticated channel statistics exist.
   const google=window.__biglwaGoogleOrbit?.state;
   const channel=google?.connected?google.youtube:null;
   if(channel?.id && !rows.some(r=>r.id==='youtube')){
@@ -175,9 +145,6 @@
     ingest('youtube',{username:channel.id,link:'https://www.youtube.com/channel/'+encodeURIComponent(channel.id)},
       raw,new Date().toISOString(),'subscribers');
   }
-  // Provider sessions with no public profile URL (e.g. Snapchat), or
-  // Facebook's separately authenticated profile, can still appear with an
-  // honest unavailable count. Never invent followers from connection status.
   const live=[
     ['snapchat',window.BigLWAOrbitOAuth?.get?.('snapchat')],
     ['tumblr',window.BigLWAOrbitOAuth?.get?.('tumblr')],
@@ -195,9 +162,6 @@
  function summarize(rows,month){
   const followerRows=rows.filter(s=>s.followers!=null);
   const likeRows=rows.filter(s=>s.likes!=null);
-  // Reach covers a calendar month. A source may report it explicitly, or publish
-  // monthly views / its monthly tracker statistic (the product owner's definition
-  // is that monthly views and the TikTok monthly stat both count as reach).
   const reachValue=source=>{
    if(source.reach?.month===month&&source.reach?.metric==='reach'&&number(source.reach?.value)!=null)return Number(source.reach.value);
    const views=number(source.monthlyViews);if(views!=null)return views;
@@ -207,12 +171,7 @@
   return {likes:likeRows.length?likeRows.reduce((n,s)=>n+s.likes,0):null,followers:followerRows.length?followerRows.reduce((n,s)=>n+s.followers,0):null,reach:reachRows.length?reachRows.reduce((n,s)=>n+reachValue(s),0):null,coverage:followerRows.length,reachCoverage:reachRows.length};
  }
  function publishProfileMetrics(){
-  // Never publish the viewer's own aggregates into somebody else's public
-  // profile. The preview owns the strip from the viewed member's publicStats.
   if(document.documentElement.classList.contains('biglwa-preview-mode')||window.__biglwaPublicStorageView)return;
-  // The profile banner exists before Skeleton Key's analytics panel is mounted.
-  // Publishing metrics must not depend on a widget being open or which month its
-  // selector happens to show.
   const accountUid=uid(),known=!!accountUid;
   const currentMonth=monthOf(Date.now());
   const rows=known?sources():[];
@@ -267,8 +226,6 @@
      const ref=doc(db,'usernames',name),profile=await getDoc(ref);
      if(!profile.exists()||profile.data()?.uid!==who)return;
      if(owner.data()?.accountVisibility==='private'){
-      // Keep no public aggregate mirror for a private account, including one
-      // written before the account was switched to private.
       if(publicSignature==='private:'+name)return;
       await setDoc(ref,{publicStats:deleteField(),updatedAt:serverTimestamp()},{merge:true});
       publicSignature='private:'+name;
@@ -323,9 +280,6 @@
     if(!rows.length)list.textContent='Connect an account in Orbit to show verified social statistics.';
   }
   q('.analytics-status',host).textContent=!uid()?'Sign in to see your private analytics.':!known?'Account data has not loaded yet.':!current&&!saved?'No observation saved for this month.':saved?.observedAt?'Observation: '+new Date(saved.observedAt).toLocaleString():'Latest available provider data; missing data is not zero.';
-
-  // The source-of-truth profile metrics were already published above,
-  // independently of the Skeleton Key widget and its selected month.
  }
  async function refresh(){
   attachSearch();
@@ -365,9 +319,6 @@
   }
  }
  window.BigLWAAccountInsights={refresh,summarize};
- // A provider/tracker refresh can complete after the first profile paint. Let
- // that update through the 120s write throttle once so visitors see the full
- // combined Reach instead of waiting for the next owner visit.
  window.addEventListener('biglwa:external-stats-updated',()=>{publicPublishAt=0});
  window.addEventListener('biglwa:instagram-restored',refresh);
  for(const event of ['biglwa:identity-updated','biglwa:user-directory-ready','biglwa:session-verified','biglwa:external-stats-updated'])window.addEventListener(event,refresh);

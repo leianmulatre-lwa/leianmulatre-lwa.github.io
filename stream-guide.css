@@ -1,6 +1,3 @@
-/* Big LWA Stream — midcentury broadcast guide / CRT programming.
-   Standalone stylesheet, scoped to the Stream module to protect other Studio pages. */
-/* Stream inherits the global .module-shell max-width:1720px; no narrower cap. */
 .module-workspace[data-module-key="stream"] #moduleWorkspaceBody{max-width:100%;min-width:0}
 .biglwa-stream{width:100%;min-width:0;max-width:none}
 .biglwa-stream{--stream-ink:#251b1a;--stream-paper:#f5ecd7;--stream-border:#4e3028;--stream-red:#bc342c;--stream-light:#f7dd9b;--stream-gray:#b4a999;color:var(--stream-ink);font:500 13px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -10,8 +7,6 @@
 .biglwa-stream a{color:inherit}
 .biglwa-stream .stream-eyebrow,.biglwa-stream .stream-overline{font:800 10px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase}
 
-/* Keep the shared Studio heading above Stream; channel switching is inside
-   the widget content, not a competing second page masthead. */
 .biglwa-stream .stream-nav{margin:18px 0 22px;width:100%;min-width:0;border:1px solid #d5c5b4;border-radius:9px;overflow:hidden;background:rgba(247,240,230,.7)}
 .biglwa-stream .stream-nav-meta{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:9px 13px;color:#745a48;border-bottom:1px solid #d9cbbb}
 .biglwa-stream .stream-nav-clock{font:700 10px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.075em}
@@ -77,8 +72,6 @@
 .biglwa-stream .stream-slot.is-booked{background:#64877a;color:#fff8ea}
 .biglwa-stream .stream-slot.is-booked.is-selected{background:#4a7165}
 .biglwa-stream .stream-slot.is-booked small{color:#e5f0da}
-/* Hourly showcase cells are populated with real source names, not fake airtime.
-   Only approved programs use the booked/green treatment. */
 .biglwa-stream .stream-slot{min-height:138px;gap:7px}
 .biglwa-stream .stream-row-label{min-height:138px}
 .biglwa-stream .stream-slot .stream-slot-status{
@@ -102,8 +95,6 @@
 
 .biglwa-stream .stream-slot.is-now:before{content:"NOW";position:absolute;top:0;right:0;background:#ae3428;color:white;padding:3px 5px;font:800 8px/1 monospace}
 .biglwa-stream .stream-slot:hover,.biglwa-stream .stream-slot:focus-visible{outline:3px solid #a7372e;outline-offset:-4px;z-index:1;filter:brightness(1.06)}
-/* Channel-selector slots are discovery links, separated from the timed EPG.
-   No station or third-party video is made to look like a confirmed broadcast. */
 .biglwa-stream .stream-featured-band{padding:18px 16px 16px;background:linear-gradient(180deg,#e8d5b7,#eadcc7);border-top:3px double #775343}
 .biglwa-stream .stream-band-heading{display:flex;justify-content:space-between;align-items:end;gap:14px;margin:0 0 12px}
 .biglwa-stream .stream-band-heading>div{display:grid;gap:5px}
@@ -133,7 +124,6 @@
 .biglwa-stream .stream-screen.is-external .stream-screen-center small{max-width:440px}
 @media(max-width:980px){.biglwa-stream .stream-source-slots{grid-template-columns:repeat(3,minmax(0,1fr))}.biglwa-stream .stream-source-slots.is-video{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.biglwa-stream .stream-featured-band{padding:15px 9px}.biglwa-stream .stream-source-slots{grid-template-columns:repeat(2,minmax(0,1fr))}.biglwa-stream .stream-source-slot{padding:10px;min-height:96px}.biglwa-stream .stream-source-slot b{font-size:13px}.biglwa-stream .stream-source-slots.is-video{grid-template-columns:1fr 1fr}.biglwa-stream .stream-source-slot.is-creator{min-height:170px}.biglwa-stream .stream-source-slot.is-creator>img{height:80px}.biglwa-stream .stream-band-heading{align-items:flex-start;flex-direction:column}.biglwa-stream .stream-band-heading>span{text-align:left}
-/* Real daily rotation: source discovery remains distinct from verified airtime. */
 .biglwa-stream .stream-date-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:end}
 .biglwa-stream .stream-shuffle-button{min-height:40px;white-space:nowrap;padding:9px 13px;background:#b7382d;color:#fff6df;border:1px solid #622a25;border-radius:5px;font:800 11px/1.4 ui-monospace,monospace;box-shadow:2px 2px 0 #c6a487}
 .biglwa-stream .stream-shuffle-button:hover,.biglwa-stream .stream-shuffle-button:focus-visible{background:#7c2622;outline:2px solid #e6b668;outline-offset:2px}
@@ -145,7 +135,6 @@
 .biglwa-stream .stream-slot.is-twitch .stream-slot-status{color:#5d377e}
 .biglwa-stream .stream-guide-key.open{background:#cdb5e2}
 .biglwa-stream .stream-source-slots.is-twitch{grid-template-columns:repeat(3,minmax(0,1fr))}
-/* CCTV is curated ballroom footage, not a real security or surveillance camera. */
 .biglwa-stream .stream-source-slot.is-ballroom{background:#20363a;border-color:#678288;color:#f5e4c4}
 .biglwa-stream .stream-source-slot.is-ballroom .stream-source-emblem{background:radial-gradient(circle,#568283,#13272d);color:#fff1c8}
 .biglwa-stream .stream-slot.is-ballroom{background:#b8d4d0;color:#193b3d;border-bottom:4px solid #447f80}
@@ -278,7 +267,6 @@ body.night-mode .biglwa-stream .stream-request,body.night-mode .biglwa-stream .s
 @media(max-width:580px){.biglwa-stream .stream-mast{padding:20px 15px;gap:6px}.biglwa-stream .stream-testcard{min-width:100px;width:32%;border-width:5px}.biglwa-stream .stream-testcard b{font-size:13px;padding:5px}.biglwa-stream .stream-testcard small{font-size:6px}.biglwa-stream .stream-mast h1{font-size:61px}.biglwa-stream .stream-channels{grid-template-columns:repeat(4,minmax(0,1fr))}.biglwa-stream .stream-tab{padding:13px 6px;gap:4px;flex-direction:column;align-items:center;text-align:center}.biglwa-stream .stream-tab b{font-size:clamp(11px,2.6vw,15px);line-height:1.2}.biglwa-stream .stream-guide-head{padding:15px;align-items:start;flex-direction:column}.biglwa-stream .stream-guide-head label{width:100%}.biglwa-stream .stream-guide-head input{width:100%}.biglwa-stream .stream-grid{grid-template-columns:110px repeat(24,113px)}.biglwa-stream .stream-grid-corner{font-size:10px}.biglwa-stream .stream-row-label{padding:8px}.biglwa-stream .stream-row-label b{font-size:17px}.biglwa-stream .stream-guide-foot{gap:8px}.biglwa-stream .stream-guide-foot button{margin-left:0}.biglwa-stream .stream-stations,.biglwa-stream .stream-ideas{grid-template-columns:1fr}.biglwa-stream .stream-section-head{flex-direction:column;align-items:stretch}.biglwa-stream .stream-section-head label{min-width:0}.biglwa-stream .stream-request-form{grid-template-columns:1fr}.biglwa-stream .stream-wide{grid-column:1}.biglwa-stream .stream-rights{display:grid;gap:12px}.biglwa-stream .stream-live-wait{align-items:start;flex-direction:column}.biglwa-stream .stream-editorial-list article{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.biglwa-stream *, .biglwa-stream *:before{transition:none!important;scroll-behavior:auto!important}}
 
-/* Big LWA single-click radio control: always above the CRT treatment. */
 .biglwa-stream .stream-radio-play{display:inline-flex!important;position:relative;z-index:10;align-items:center;justify-content:center;min-width:162px;min-height:53px;padding:12px 24px;margin:13px auto;border:2px solid #f5d5a0;border-radius:9px;background:#ffe7ae;color:#241816!important;box-shadow:3px 4px 0 #a8573b;font:900 17px/1.2 system-ui,sans-serif!important;cursor:pointer;pointer-events:auto}
 .biglwa-stream .stream-radio-play:hover,.biglwa-stream .stream-radio-play:focus-visible{outline:3px solid #f7e6c4;outline-offset:2px;background:#fff2cb}
 .biglwa-stream .stream-radio-play:disabled{opacity:.72;cursor:progress}
@@ -287,7 +275,6 @@ body.night-mode .biglwa-stream .stream-request,body.night-mode .biglwa-stream .s
 .biglwa-stream .stream-source-slot.is-radio{touch-action:manipulation}
 .biglwa-stream .stream-screen.is-program iframe{min-height:260px;display:block}
 
-/* Betty Boop classics: episode selection stays inside the TV monitor. */
 .biglwa-stream .stream-screen.is-archive-player{aspect-ratio:auto;min-height:0;background:#171219}
 .biglwa-stream .stream-screen.is-archive-player video{display:block;width:100%;height:auto;max-height:min(57vh,570px);aspect-ratio:16/9;object-fit:contain;background:#070607;flex:auto}
 .biglwa-stream .stream-archive-episode-now{padding:10px 13px 3px;font:800 11px/1.4 ui-monospace,monospace;color:#ffe3b0}
@@ -296,8 +283,6 @@ body.night-mode .biglwa-stream .stream-request,body.night-mode .biglwa-stream .s
 .biglwa-stream .stream-episode-choice.is-active{border-color:#ffd69a;background:#7b2d28;color:#fff0d3!important}
 .biglwa-stream .stream-episode-choice:focus-visible{outline:2px solid #ffda9a;outline-offset:2px}
 
-/* One media instance follows the listener between Stream and the Studio card.
-   Fixed portal positioning keeps YouTube/Twitch iframes and audio elements mounted. */
 .biglwa-persistent-stream-player{margin:0!important;padding:0!important;max-width:none!important;border-radius:12px;background:#120f11;color:#ffedcb;box-shadow:none!important}
 .biglwa-persistent-stream-player>.stream-screen{width:100%;height:100%;min-height:0!important;aspect-ratio:auto!important;border:0!important;border-radius:9px!important;box-shadow:none!important}
 .biglwa-persistent-stream-player>.stream-screen iframe{flex:1;min-height:0!important;width:100%;height:100%;border:0}
@@ -320,7 +305,6 @@ body.night-mode .biglwa-stream .stream-request,body.night-mode .biglwa-stream .s
 #studioApp #stream>.stream-screen.stream-preview-active{padding:0!important;box-shadow:inset 0 0 0 1px #8f6143;isolation:isolate}
 #studioApp #stream .stream-screen.stream-preview-active .stream-station-photo{display:none!important}
 
-/* Daily Discovery is in the RIGHT channel panel, not over the TV image. */
 .biglwa-stream .stream-channel-copy{min-width:0;justify-content:flex-start;overflow:hidden;gap:8px}
 .biglwa-stream .stream-channel-copy h2{margin:2px 0 4px}
 .biglwa-stream .stream-channel-copy>p{margin:0 0 12px}
@@ -339,8 +323,6 @@ body.night-mode .biglwa-stream .stream-request,body.night-mode .biglwa-stream .s
 .biglwa-stream .stream-discovery-arrow{display:grid;place-items:center;min-width:44px;min-height:39px;border:1px solid #7f4b3c;border-radius:7px;background:#63342b;color:#fff8e7;font:900 26px/1 Georgia,serif}
 .biglwa-stream .stream-discovery-arrow:hover,.biglwa-stream .stream-discovery-arrow:focus-visible{outline:2px solid #a33329;background:#a33329}
 .biglwa-persistent-stream-player .stream-discovery-picker{display:none!important}
-/* The Studio preview is a viewport projection of the SAME player. Prevent
-   iframe reinitialization and CRT artwork shimmer when scrolling/resizing. */
 .biglwa-persistent-stream-player{transform:translate3d(0,0,0);will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden;isolation:isolate;contain:layout style;transition:none!important}
 .biglwa-persistent-stream-player>.stream-screen{overflow:hidden!important;backface-visibility:hidden}
 #studioApp #stream .stream-screen.stream-preview-active{contain:layout paint;border-radius:14px!important;overflow:hidden!important}
@@ -361,8 +343,6 @@ body.night-mode .biglwa-stream .stream-request,body.night-mode .biglwa-stream .s
  .biglwa-stream .stream-discovery-gallery{gap:7px}
 }
 
-/* Studio Stream containment fix: the same surface is positioned inside its
-   own player frame, never as a viewport-fixed sheet above the search bar. */
 .biglwa-stream .stream-monitor{position:relative!important;isolation:isolate;overflow:hidden!important}
 #studioApp #stream .stream-screen.stream-preview-active{position:relative!important;isolation:isolate!important;overflow:hidden!important;clip-path:inset(0 round 13px)}
 .biglwa-persistent-stream-player,
@@ -379,8 +359,6 @@ body.night-mode .biglwa-stream .stream-request,body.night-mode .biglwa-stream .s
 }
 .biglwa-persistent-stream-player>.stream-screen{height:100%!important;min-height:0!important;overflow:hidden!important}
 
-/* Keep the entire original college-radio directory visible. Only stations
-   with a configured direct audio endpoint get a Play button. */
 .biglwa-stream .stream-station{box-sizing:border-box;min-width:0}
 .biglwa-stream .stream-station-details{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
 .biglwa-stream .stream-station-details b{overflow-wrap:anywhere}
@@ -399,27 +377,21 @@ body.night-mode .biglwa-stream .stream-request,body.night-mode .biglwa-stream .s
  .biglwa-stream .stream-stations{grid-template-columns:1fr}
 }
 
-/* 2026-10-20: Keep the Betty Boop program strip readable in the wide TV screen.
-   Scroll horizontally rather than collapsing episode titles into clipped narrow cells. */
 .biglwa-stream .stream-screen.is-archive-player{min-width:0;overflow:hidden}
 .biglwa-stream .stream-episode-list{display:flex;flex-wrap:nowrap;gap:7px;min-width:0;max-width:100%;max-height:none;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;padding:9px 12px 12px;box-sizing:border-box}
 .biglwa-stream .stream-episode-choice{flex:0 0 auto;min-width:145px;max-width:210px;white-space:normal;overflow-wrap:break-word;line-height:1.4;min-height:42px}
 .biglwa-persistent-stream-player.is-studio-preview .stream-episode-list{max-height:70px;overflow-x:auto;overflow-y:hidden}
 .biglwa-persistent-stream-player.is-studio-preview .stream-episode-choice{min-width:115px;min-height:35px;max-width:160px}
 
-/* Studio is a compact TV preview, not the full episode browser. Keep the video
-   visually centered and remove the episode strip only inside Studio. */
 #studioApp .biglwa-persistent-stream-player.is-studio-preview .stream-screen.is-archive-player{display:flex;flex-direction:column;min-width:0;overflow:hidden}
 #studioApp .biglwa-persistent-stream-player.is-studio-preview .stream-screen.is-archive-player video{display:block;width:100%;height:100%;min-height:0;max-height:100%;flex:1 1 auto;object-fit:contain;aspect-ratio:auto;background:#09070b}
 #studioApp .biglwa-persistent-stream-player.is-studio-preview .stream-episode-list,
 #studioApp .biglwa-persistent-stream-player.is-studio-preview .stream-archive-episode-now{display:none!important}
 
-/* Explicit, session-only LWA TV discovery preferences (not inferred viewing history). */
 #studioApp .stream-date-actions label:has(#streamDiscoveryMood){display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap}
 #studioApp #streamDiscoveryMood{max-width:100%;min-height:32px;padding:5px 9px;border:1px solid rgba(91,59,48,.35);border-radius:9px;background:#fff9eb;color:#362c27;font:600 12px/1.4 system-ui;cursor:pointer}
 #studioApp #streamDiscoveryMood:focus-visible{outline:2px solid #8c5260;outline-offset:2px}
 
-/* 2026-10-22: draggable single-instance Stream picture-in-picture dock. */
 .biglwa-stream .stream-dock-options{display:flex;align-items:center;justify-content:flex-start;gap:12px;
   flex-wrap:wrap;padding:12px 2px 4px}
 .biglwa-stream .stream-dock-options small{font:500 11px/1.5 system-ui;color:#7e6860}
@@ -456,7 +428,6 @@ body.night-mode .biglwa-stream .stream-request,body.night-mode .biglwa-stream .s
   right:10px;bottom:12px}}
 @media(prefers-reduced-motion:reduce){#biglwaStreamDock{transition:none!important}}
 
-/* Modern Mux Media Elements on the unchanged BIG LWA television stage. */
 .biglwa-stream .stream-screen.is-program :is(youtube-video,tiktok-video,spotify-audio){
  display:block!important;position:relative;flex:1 1 auto;align-self:stretch;
  min-width:0!important;width:100%!important;max-width:100%!important;
@@ -477,8 +448,6 @@ body.night-mode .biglwa-stream .stream-request,body.night-mode .biglwa-stream .s
 body.night-mode .biglwa-stream .stream-media-link-form{background:#2b2530;color:#f7eee9;border-color:#736173}
 body.night-mode .biglwa-stream .stream-media-link-form input{background:#1e1b25;color:#fff4ec;border-color:#877988}
 
-/* Stream header quick tools: Tune a link and YouTube Orbit connect now occupy
-   the top channel bar, not an extra block below the player. */
 .biglwa-stream .stream-nav-meta{
  display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;
  align-items:center!important;gap:8px 14px!important;overflow:visible!important
@@ -537,7 +506,6 @@ body.night-mode .biglwa-stream .stream-media-link-form input{background:#1e1b25;
  .biglwa-stream .stream-nav-actions .stream-media-link-form>div{flex-basis:100%!important}
 }
 
-/* Watchable Sqwibz lives inside Stream's channel section and original player. */
 .biglwa-stream .stream-sqwibz-form{display:flex;flex-wrap:wrap;align-items:end;gap:9px;margin:14px 0;padding:14px;border:1px solid #a78676;border-radius:10px;background:#f4e5d7}
 .biglwa-stream .stream-sqwibz-form label{flex:1 1 260px;display:grid;gap:5px;font:700 11px/1.4 system-ui}
 .biglwa-stream .stream-sqwibz-form input{max-width:100%;box-sizing:border-box;padding:10px;border:1px solid #bca79a;border-radius:6px;background:#fffaf2}
@@ -547,7 +515,6 @@ body.night-mode .biglwa-stream .stream-media-link-form input{background:#1e1b25;
 .biglwa-stream .stream-sqwibz-list p{margin:0;font-size:12px;opacity:.75}
 
 
-/* Sqwidz / Stream: original TV screen on left, channel information on right. */
 .biglwa-stream.is-sqwidz-channel .stream-spotlight{
  display:grid!important;grid-template-columns:minmax(0,1.15fr) minmax(270px,.85fr)!important;
  align-items:start!important;gap:18px!important;
@@ -673,8 +640,6 @@ body.night-mode .biglwa-stream .stream-media-link-form input{background:#1e1b25;
  .biglwa-stream.is-sqwidz-channel .stream-sqwidz-stage{max-height:min(65vh,650px)}
 }
 
-/* The Studio preview owns one bottom-right Dock Stream control. Keep the
-   existing card CTA for opening Stream and preserve the single live player. */
 #studioApp #stream .stream-screen{
   position:relative!important;
   box-sizing:border-box!important;
@@ -701,7 +666,6 @@ body.night-mode .biglwa-stream .stream-media-link-form input{background:#1e1b25;
   inset:0!important;width:100%!important;height:100%!important;max-width:100%!important;
   border:0!important;border-radius:0!important;
 }
-/* The player supplies its own title while it occupies the Studio thumbnail. */
 #studioApp #stream .stream-screen.stream-preview-active:has(>.biglwa-persistent-stream-player)>strong{display:none!important}
 #studioApp #stream .stream-screen.stream-preview-active{
   padding:0!important;border:0!important;
@@ -709,9 +673,6 @@ body.night-mode .biglwa-stream .stream-media-link-form input{background:#1e1b25;
 }
 .biglwa-persistent-stream-player.is-studio-preview .stream-preview-return{display:none!important}
 
-/* The approved illustrated Stream border now belongs to the draggable Dock,
-   not the Studio widget. Studio returns to its original 5:4 preview and size.
-   Artwork stays in /assets/stream for the later framing feature. */
 #biglwaStreamDock.stream-ornate-dock{
   width:min(520px,calc(100vw - 30px))!important;
   height:auto!important;max-height:calc(100dvh - 24px)!important;
@@ -758,8 +719,6 @@ html.night-mode #biglwaStreamDock.stream-ornate-dock .stream-dock-stage>.biglwa-
 }
 
 
-/* Only selected creator streams get opt-in, provider-hosted chat. No fake
-   local participant list, copied messages, or YouTube moderation claims. */
 .biglwa-stream .stream-chat-controls{
  z-index:3;position:relative;display:flex;align-items:center;justify-content:flex-start;
  flex-wrap:wrap;gap:9px;padding:7px 11px;
@@ -820,7 +779,6 @@ html.night-mode #biglwaStreamDock.stream-ornate-dock .stream-dock-stage>.biglwa-
 }
 
 
-/* Music room / CH 05 · integration-ready, not a fake authorized player. */
 #studioApp .biglwa-stream .stream-nav .stream-channels{
   grid-template-columns:repeat(5,minmax(0,1fr))!important;
 }
@@ -911,8 +869,6 @@ body.night-mode #studioApp .biglwa-stream .stream-music-coming{
 body.night-mode #studioApp .biglwa-stream .stream-music-coming p{color:#e5d4d1!important}
 
 
-/* Stream restoration: channel selectors remain visible; extra radio source
-   cards are a separate discovery directory, never invented playable streams. */
 #studioApp .biglwa-stream .stream-nav{
  display:block!important;visibility:visible!important;opacity:1!important;
  position:relative!important;overflow:visible!important;z-index:2;
@@ -1010,7 +966,6 @@ body.dark-mode #studioApp .biglwa-stream .stream-music-other-channels>p{
  }
 }
 
-/* WLA: original monochrome standby emblem, responsive cinema directory. */
 #studioApp .biglwa-stream .stream-guide[hidden]{display:none!important}
 .biglwa-stream .wla-cinema-standby{background:#120e10!important;color:#f3e7da!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;overflow:hidden}
 .biglwa-stream .wla-cinema-standby .wla-cinema-emblem{font:400 clamp(50px,15cqh,110px)/1 Georgia,serif;color:#e8dfd5;filter:drop-shadow(0 3px 0 #0008)}
@@ -1025,7 +980,6 @@ body.dark-mode #studioApp .biglwa-stream .stream-music-other-channels>p{
 .biglwa-stream .wla-source span{font:650 11px system-ui;text-decoration:underline}
 .biglwa-stream .wla-source:focus-visible,.biglwa-stream .wla-source:hover{outline:2px solid currentColor;outline-offset:2px}
 
-/* WLA uses the supplied skull-and-crossed-swords artwork as a theme-aware mask. */
 #studioApp .biglwa-stream .stream-tv-modes{
  display:flex!important;flex-flow:row wrap!important;align-items:center!important;
  justify-content:flex-end!important;gap:5px!important;max-width:100%!important;
@@ -1073,8 +1027,6 @@ body.dark-mode #studioApp .biglwa-stream .stream-music-other-channels>p{
 .biglwa-stream .wla-catalog-link{display:inline-flex;align-items:center;padding:3px 6px;border:1px solid currentColor;border-radius:4px;font:600 10px/1.3 system-ui;text-decoration:none}
 .biglwa-stream .wla-source-imdb{background:#f5c518;color:#191512}
 
-/* WLA title skulls open a browser-style page cabinet on the Stream screen.
-   Providers that forbid framing get an honest launcher card, never a blank frame. */
 .biglwa-stream .wla-page-emulator{display:flex!important;flex-direction:column;background:#14100f!important;color:#f3e7da!important;overflow:hidden}
 .biglwa-stream .wla-page-chrome{display:flex;align-items:center;gap:7px;flex:0 0 auto;padding:6px 9px;background:#2a211f;border-bottom:1px solid #5b463f}
 .biglwa-stream .wla-page-dots{display:inline-flex;gap:4px;flex:none}
@@ -1100,7 +1052,6 @@ body.dark-mode #studioApp .biglwa-stream .stream-music-other-channels>p{
 .biglwa-stream .wla-page-actions .wla-page-primary{background:#713144;border-color:#713144}
 .biglwa-stream .wla-page-footer{justify-content:center;flex:0 0 auto;padding:5px 8px;border-top:1px solid #5b463f;background:#211917}
 .biglwa-stream .wla-page-footer small{font:500 10px/1.2 system-ui;opacity:.75}
-/* Skull handoff keeps the access note beside the film, stitched like a role card. */
 .biglwa-stream .wla-access-note{position:absolute;right:10px;bottom:10px;z-index:4;width:min(340px,calc(100% - 20px));max-height:54%;overflow:auto;border:1px solid #a38172;border-radius:4px;background:#1c1413f2;box-shadow:0 8px 18px #0009}
 .biglwa-stream .wla-access-note-head{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;background:#3a2527;border-bottom:1px solid #6a5149}
 .biglwa-stream .wla-access-note-head strong{font:400 15px/1.2 "CS Bergamot Stitched",Georgia,serif;color:#f4dccb}
@@ -1114,7 +1065,6 @@ body.dark-mode #studioApp .biglwa-stream .stream-music-other-channels>p{
  .biglwa-stream .wla-page-address{font-size:9px}
 }
 
-/* WLA's catalog lives in the right-hand panel, directly below its filters. */
 .biglwa-stream .stream-channel-copy:has(.wla-carousel){justify-content:flex-start;min-width:0;overflow:visible}
 .biglwa-stream .stream-channel-copy:has(.wla-carousel) h2{font-size:clamp(30px,3.8vw,50px)}
 .biglwa-stream .stream-channel-copy:has(.wla-carousel)>p{margin-bottom:3px}
@@ -1138,9 +1088,6 @@ body.dark-mode #studioApp .biglwa-stream .stream-music-other-channels>p{
 .biglwa-stream .wla-close-details{justify-self:end;font-size:10px}
 .biglwa-stream .wla-catalog-credits{font-size:11px;opacity:.8}
 
-/* 2026-11-28: a film-strip shelf below the player shows every Stream section,
-   not only the row belonging to the selected channel. Stitched edges and
-   blocky reel cards keep the machine/film-role language of the rest of Stream. */
 .biglwa-stream .stream-program-reel{position:relative;margin:24px 0;padding:17px 18px 18px;border:2px solid #7d6551;border-radius:6px;background:#e9dcc4;box-shadow:4px 5px 0 #cbb99c}
 .biglwa-stream .stream-program-reel::before,.biglwa-stream .stream-program-reel::after{content:"";position:absolute;left:0;right:0;height:7px;pointer-events:none;background:repeating-linear-gradient(90deg,#8a6a55 0 10px,transparent 10px 20px);opacity:.5}
 .biglwa-stream .stream-program-reel::before{top:0}
@@ -1159,7 +1106,6 @@ body.dark-mode #studioApp .biglwa-stream .stream-music-other-channels>p{
 .biglwa-stream .stream-reel-card strong{font:400 21px/1.05 "CS Bergamot Stitched",Georgia,serif}
 .biglwa-stream .stream-reel-card small{font:500 10.5px/1.4 Georgia,serif;color:#6d5548}
 .biglwa-stream .stream-reel-role{margin-top:auto;font:800 9px/1 ui-monospace,monospace;letter-spacing:.04em;color:#8e3b31}
-/* Keep the channel/segment headlines lowkey; the film reel is the loud shelf. */
 .biglwa-stream .stream-section-head .stream-eyebrow{font-size:9px;color:#967a6b;letter-spacing:.06em}
 .biglwa-stream .stream-section-head h3{font-size:clamp(21px,2.5vw,29px);color:#6b5044}
 .biglwa-stream .stream-section-head p{font-size:12px;color:#8a7164}
@@ -1170,8 +1116,6 @@ body.dark-mode #studioApp .biglwa-stream .stream-music-other-channels>p{
  .biglwa-stream .stream-reel-head h2{font-size:22px}
 }
 
-/* 2026-11-27: full TV controls live in the existing source/title strip.
-   The fallback stays inside the monitor if no source label is present. */
 .biglwa-stream #streamMonitor .stream-dock-options{
  display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:nowrap;padding:0;margin:0;flex:0 0 auto;
 }
@@ -1207,7 +1151,6 @@ body.dark-mode #studioApp .biglwa-stream .stream-music-other-channels>p{
 .biglwa-stream .wla-catalog-icon{display:inline-grid;place-items:center;min-width:34px;min-height:32px;font:700 22px/1 system-ui}
 .biglwa-stream .wla-poster-placeholder{padding:6px;font:600 11px/1.3 system-ui;text-align:center;overflow-wrap:anywhere;box-sizing:border-box}
 
-/* Compact equal squares; center the incomplete last row without inventing channels. */
 .biglwa-stream #streamStations{--radio-cols:6;--radio-gap:8px;display:flex!important;flex-wrap:wrap;justify-content:center;gap:var(--radio-gap)!important;align-items:stretch}
 .biglwa-stream #streamStations>.stream-station{flex:0 0 calc((100% - (var(--radio-cols) - 1)*var(--radio-gap))/var(--radio-cols));width:calc((100% - (var(--radio-cols) - 1)*var(--radio-gap))/var(--radio-cols));aspect-ratio:1;min-height:0!important;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:5px;padding:10px 8px!important;text-align:center;position:relative;box-sizing:border-box}
 .biglwa-stream #streamStations .stream-station-no{align-self:flex-start}
@@ -1222,7 +1165,6 @@ body.dark-mode #studioApp .biglwa-stream .stream-music-other-channels>p{
 @media(max-width:700px){.biglwa-stream #streamStations{--radio-cols:3}}
 @media(max-width:490px){.biglwa-stream #streamStations{--radio-cols:2}}
 
-/* Super 8 programme guide: film rail above and below a real channel grid. */
 .biglwa-stream .stream-program-reel{margin:9px 0 18px!important;border:2px solid #35231e!important;border-radius:3px!important;padding:15px 9px!important;background:#31211e!important;color:#f8e7ce!important;box-shadow:3px 4px 0 #22181655}
 .biglwa-stream .stream-program-reel::before,.biglwa-stream .stream-program-reel::after{height:10px;opacity:1;background:linear-gradient(#30201b,#30201b) padding-box,repeating-linear-gradient(90deg,#e5c5a0 0 10px,transparent 10px 23px);background:repeating-linear-gradient(90deg,transparent 0 7px,#e5c5a0 7px 17px,transparent 17px 25px);border-block:2px solid #30201b;box-sizing:border-box}
 .biglwa-stream .stream-reel-head h2,.biglwa-stream .stream-reel-head p,.biglwa-stream .stream-reel-head .stream-eyebrow{color:#f5dfc2!important}
@@ -1239,8 +1181,6 @@ body.dark-mode #studioApp .biglwa-stream .stream-music-other-channels>p{
 .biglwa-stream .stream-reel-grid .stream-reel-on-demand{grid-column:span 24;width:100%;align-items:flex-start;min-height:64px;position:relative}
 @media(max-width:620px){.biglwa-stream .stream-reel-grid{grid-template-columns:99px repeat(24,113px)}.biglwa-stream .stream-reel-row-label strong{font-size:14px}}
 
-/* The current guide and player are frames of the same film stock. Leave the
-   player's interactive controls and iframe fully exposed. */
 .biglwa-stream .stream-grid-scroll{border:2px solid #35231e!important;border-radius:3px;background:#30201b!important;padding-block:8px;position:relative;box-sizing:border-box}
 .biglwa-stream .stream-grid-scroll::before,.biglwa-stream .stream-grid-scroll::after{content:"";display:block;position:sticky;left:0;width:100%;height:7px;background:repeating-linear-gradient(90deg,transparent 0 7px,#e5c5a0 7px 17px,transparent 17px 25px);pointer-events:none}
 .biglwa-stream #streamMonitor{border:2px solid #35231e!important;border-radius:3px!important;box-shadow:3px 4px 0 #22181655!important}

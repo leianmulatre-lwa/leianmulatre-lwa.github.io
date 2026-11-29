@@ -107,7 +107,6 @@ let handoffPromise=null;
   const uid=authUid,api=window.__biglwaOrbitPosts;
   if(!uid||typeof api?.loadArchive!=='function')return;
   try{
-   // The archive is authoritative; never infer live status from a browser cache.
    const rows=await api.loadArchive(uid,48);
    if(authUid!==uid)return;
    for(const row of rows||[]){
@@ -177,7 +176,6 @@ let handoffPromise=null;
   if(!board){notice('Choose a board to publish.');return}
   if(saved&&boardLocks[id]===true){notice('Unlock this board before publishing.');return}
   const requested=selectedIds instanceof Set&&selectedIds.size?[...selectedIds]:null;
-  // Confirm *before* queueing; the action may start after other imports finish.
   const label=String(board.title||board.name||'Board').slice(0,100);
   if(!window.confirm('Publish '+(requested?requested.length+' selected Pins':'all available Pins')+' from "'+label+
     '"? This makes them public in your Collective Feed AND Veve. It will not publish Pins from other boards.'))return;
@@ -187,7 +185,6 @@ let handoffPromise=null;
     const importer=await waitForImporter(),publisher=window.__biglwaOrbitPosts?.publishOrbitPost;
     if(typeof importer!=='function'||typeof publisher!=='function')throw Error('Account publishing is unavailable. Refresh and retry.');
     let loaded=saved?(board.pins||[]):String(boardId)===String(id)?pins.slice():[];
-    // Pinterest paginates board results. Continue until exhausted, never cap at 20.
     if(!saved&&!requested){
       let next=String(boardId)===String(id)?pinsNext:'';
       if(!loaded.length){
@@ -329,7 +326,6 @@ let handoffPromise=null;
    const auth=getAuth(app);
    await auth.authStateReady();
    const user=auth.currentUser;
-   // A Pinterest provider failure can never reset the Big LWA UID.
    if(!user || (authUid&&user.uid!==authUid))return '';
    const token=await user.getIdToken();
    if(auth.currentUser?.uid!==user.uid)return '';
@@ -343,8 +339,6 @@ let handoffPromise=null;
  async function recoverOrBindPinterestSession(){
   const token=await firebaseIdToken();
   if(!token||!authUid){diagnostic='Pinterest is waiting for the existing Big LWA session. Your login remains unchanged.';return ''}
-  // A device-wide legacy credential might belong to another person who used this
-  // browser. Never silently claim it for the currently signed-in account.
   const local=session();
   if(storageGet(KEY))storageDrop(KEY);
   if(local){
@@ -373,7 +367,6 @@ async function api(path,body){
    ...(body?{body:JSON.stringify(body)}:{})});
   return {res,data:await res.json().catch(()=>({}))};
  };
- // Pinterest expiry never means the Firebase session expired.
  if(!session()&&path!=='health'&&path!=='session'&&path!=='disconnect'){
   const recovered=await recoverOrBindPinterestSession().catch(()=>'');
   if(!recovered){
@@ -393,10 +386,8 @@ async function api(path,body){
   const reason=String(response.data.error||'Pinterest request rejected.');
   diagnostic='Pinterest '+path+' failed (HTTP '+response.res.status+'): '+reason;
   if(response.res.status===401||response.res.status===403){
-   // Clear the provider cache only: saved media and Firebase auth are untouched.
    if(path!=='session')save('');
    connected=false;
-   // Do not clear other Orbit connections, owner data or the main account.
    diagnostic='Pinterest authorization expired. You remain signed into Big LWA; reconnect only Pinterest in Orbit.';
    document.dispatchEvent(new CustomEvent('biglwa:pinterest-status',{
     detail:{connected:false,uid:authUid,needsReconnect:true}
@@ -437,7 +428,6 @@ async function connect(){await run(async()=>{
   sessionStorage.setItem(OAUTH_UID_KEY,authUid);
   sessionStorage.removeItem(PENDING_KEY);
   const challenge=encode(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
-  // Use the canonical Studio route for OAuth return; avoid a login-gated deep link.
   const returnTo=location.origin+'/studio?view=orbit&orbit_return=1';
   location.assign(API+'start?challenge='+encodeURIComponent(challenge)+'&return_to='+encodeURIComponent(returnTo));
  })}
@@ -464,8 +454,6 @@ async function connect(){await run(async()=>{
    const result=await api('session',{handoff:pending.handoff,verifier,firebaseIdToken:token});
    if(!result.connected||!result.persisted||!result.session)throw new Error('Pinterest authorization did not finish binding to your Big LWA account.');
    save(result.session);
-   // A successful OAuth callback is not enough: verify the mapping is readable
-   // from a fresh account-scoped request, just like on a different device.
    const check=await fetch(API+'session/account',{headers:{Authorization:'Bearer '+token}});
    const mapping=await check.json().catch(()=>({}));
    if(!check.ok||!mapping.connected||mapping.session!==result.session)
@@ -537,8 +525,6 @@ async function connect(){await run(async()=>{
    diagnostic=nextItems.length?'Pinterest returned '+nextItems.length+' Pins from the selected board.':'Pinterest returned zero Pins for board '+id+'. Check access and whether the board contains Pins.';
    document.dispatchEvent(new CustomEvent('biglwa:pinterest-preview-updated'));
    render();
-   // Saved board Pins stay in Boards. A repin is not an original creation
-   // on the account owner's public profile.
    render();
    return pins;
   })();
@@ -553,7 +539,6 @@ async function connect(){await run(async()=>{
    const items=Array.isArray(data?.items)?data.items:[];
    createdPins=more?[...new Map([...createdPins,...items].map(pin=>[String(pin.id),pin])).values()]:items;
    createdNext=data?.bookmark||'';
-   // /pins?pin_filter=exclude_repins returns original Pins owned by the token.
    const originals=items.filter(pin=>/^\d+$/.test(String(pin.id||''))).map(pin=>({...pin,biglwaPinterestOrigin:'created'}));
    await importPinsToAccount(originals);
    diagnostic='Found '+createdPins.length+' original Pin'+(createdPins.length===1?'':'s')+
@@ -564,9 +549,6 @@ async function connect(){await run(async()=>{
   })();
   try{return await createdPromise}finally{createdPromise=null}
  }
- // Load complete board and original-Pin catalogs without requiring repeated
- // "Load more" clicks. Requests are sequential to protect Pinterest rate limits.
- // No automatic action here publishes a Pin or changes account privacy.
  let browseHydration=null;
  const browsePause=()=>new Promise(resolve=>setTimeout(resolve,280));
  async function hydrateBrowse({scope='all',uid=authUid,selected=boardId}={}){
@@ -604,7 +586,6 @@ async function connect(){await run(async()=>{
    if(scope==='all'||scope==='boards')await finish('boards');
    if(scope==='all'||scope==='created')await finish('created');
    if(scope==='all'||scope==='pins')await finish('pins');
-   // Covers are fetched six at a time, with no need to press anything.
    if(scope==='all'||scope==='boards'){
     const visited=new Set();
     for(let batch=0;batch<60&&uid===authUid&&connected;batch++){
@@ -629,8 +610,6 @@ async function connect(){await run(async()=>{
      throw new Error('Pinterest did not return a readable authorized profile. Check your Pinterest API permissions.');
     connected=true;
     await loadSaved();
-    // Restore media URLs from the signed-in owner's saved posts before trying
-    // to fetch Pinterest again; these are account records, not browser storage.
     try{
       const saved=await window.__biglwaOrbitPosts?.storedOrbitImageUrls?.('pinterest');
       for(const [id,urls] of Object.entries(saved||{})){
@@ -641,7 +620,6 @@ async function connect(){await run(async()=>{
     diagnostic='Pinterest connected as @'+profile.username+'.';
     document.dispatchEvent(new CustomEvent('biglwa:pinterest-status',{detail:{connected:true,uid:authUid,username:profile.username}}));
     render();
-    // Persist the connected account's public details, not its bearer token.
     try{await (window.__biglwaConnections?.refreshSource?.('pinterest',authUid) || window.__biglwaConnections?.refresh?.(authUid))}catch(error){console.warn('Pinterest connection mirror:',error)}
     await loadBoards();
     if(!boardId&&boards.length)boardId=String(orderedBoards()[0]?.id||'');
@@ -649,7 +627,6 @@ async function connect(){await run(async()=>{
     await loadCreatedPins();
     await refreshPinStates();
     render();
-    // Background pages keep populating the view while the first page is usable.
     void hydrateBrowse({scope:'all',uid:authUid,selected:boardId});
   },{silent:true});
   try{return await restorePromise}finally{restorePromise=null}
@@ -673,7 +650,6 @@ async function connect(){await run(async()=>{
     finally{syncingAll=false;render()}
   });
  }
- // Browsing must not wait for imports/sync in the mutation work queue.
  async function choose(id,more=false){
   if(!id)return;
   const uid=authUid;
@@ -711,7 +687,6 @@ async function connect(){await run(async()=>{
   return source.filter(p=>/^\d+$/.test(String(p.id||''))).slice(0,24);
  }
  function renderFeedList(list){
-  // The Feed renders only published account posts. Never inject board saves.
   list=list||document.getElementById('feedPageList');
   if(list)list.querySelectorAll('.pinterest-feed-item:not(.biglwa-pin-post)').forEach(card=>card.remove());
  }
@@ -880,7 +855,6 @@ async function connect(){await run(async()=>{
 
   return '<div class="pinterest-board-grid">'+tiles.join('')+'</div>'+((entries.length>6)?'<button type="button" data-pn-toggle-boards>'+(showAllBoards?'Show recent six':'Browse all '+entries.length+' boards')+'</button>':'');
  }
- // Private board saves are not mounted into Collective Feed.
  const waitForImporter=()=>new Promise(resolve=>{
   let attempts=0;
   const check=()=>{
@@ -905,8 +879,6 @@ async function connect(){await run(async()=>{
  let panel=document.getElementById('pinterestBoards');
  if(!panel){panel=document.createElement('section');panel.id='pinterestBoards';panel.className='module-card';panel.style.marginTop='20px';const heading=body.querySelector('.module-heading');if(heading)heading.after(panel);else body.prepend(panel)}
  panel.setAttribute('aria-busy',String(busy));
- // One selected image enters multi-select mode. All other checkboxes appear
- // until the final selection is cleared, on both imported and original Pins.
  panel.classList.toggle('pn-selection-active',selectedBoardPins.size>0||selectedOriginalPins.size>0);
  const disabled=''; // Keep connected controls usable while run() queues work.
  const originalPinsMarkup=
@@ -1104,7 +1076,6 @@ async function watchAuth(){
   await auth.authStateReady();
   authUid=auth.currentUser?.uid||'';
   restoreBoardOrder();
-  // Watch only Firebase transitions; a Pinterest 401 cannot change authUid.
   auth.onAuthStateChanged(user=>{
    const uid=user?.uid||'';
    if(uid===authUid)return;
@@ -1141,8 +1112,6 @@ async function init(){
   catch(e){
    diagnostic=e.message||'Pinterest authorization could not be completed.';
    notice(diagnostic);
-   // Keep a time-limited pending handoff to allow another attempt after account
-   // restoration; do not return before auth and UI listeners are installed.
   }
  }
  render();
@@ -1162,9 +1131,6 @@ window.addEventListener('biglwa:orbit-connection-save-error',event=>{
  importError='Pinterest connected, but BIG LWA could not save that connection to your account. Check your Firebase access rules and try refreshing.';
  render();
 });
-// Veve uses the same private, account-backed saved-collection store as Boards.
- // Only verified public Pinterest pin IDs can enter a Pinterest collection;
- // no public feed post is edited or published by this action.
  async function saveVevePin(item,boardId='default_saved'){
    const uid=authUid;
    if(!uid)throw Error('Sign in to BIG LWA before saving a discovery Pin.');
@@ -1231,15 +1197,11 @@ window.addEventListener('biglwa:orbit-connection-save-error',event=>{
  const studioBoardsSamples=["/boards%20temp%20thumbnail/0b6e427c1b03b0a862e18119fc5a946d.jpg", "/boards%20temp%20thumbnail/15b2005e7f894079f5461a5612b8b2ec.jpg", "/boards%20temp%20thumbnail/1e11bab1fe6c29fc6c0eef146f0064d7.jpg", "/boards%20temp%20thumbnail/2a7294cb4c09b2b863d15a023090d019.jpg", "/boards%20temp%20thumbnail/5156b0b96eb6a8248e54280d2c6ba900.jpg", "/boards%20temp%20thumbnail/61ba5b5f5dd60e46f636c9cde3479eae.jpg", "/boards%20temp%20thumbnail/a4d68aa776aac96bb0054c628e7d3e18.jpg", "/boards%20temp%20thumbnail/b8ce4928ebccf42c9ecc749fe0b347e9.jpg", "/boards%20temp%20thumbnail/e642fae88aa023fc8124ead156cff138.jpg", "/boards%20temp%20thumbnail/eecc0dabc950626bd32c902f28c4e7fa.jpg", "/boards%20temp%20thumbnail/fb0612c7df6af82845036d2e3e06e32a.jpg"];
  for(let i=studioBoardsSamples.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[studioBoardsSamples[i],studioBoardsSamples[j]]=[studioBoardsSamples[j],studioBoardsSamples[i]];}
  window.__biglwaBoardsTemporaryPhotos=()=>studioBoardsSamples.slice();
- // Show actual board covers in
- // the space available rather than a 190px photo marooned in a tall card.
  function paintStudioBoardGallery(){
   const card=document.querySelector('#studioApp #boards');
   if(!card)return;
   if(document.documentElement.classList.contains('biglwa-preview-mode')||
      window.__biglwaPublicStorageView){
-   // Public previews use the viewed owner's saved public boards, never
-   // an already-mounted gallery from the signed-in Studio owner.
    card.querySelector('.biglwa-studio-board-gallery')?.remove();
    card.querySelectorAll('.biglwa-studio-board-legacy-thumb').forEach(el=>el.classList.remove('biglwa-studio-board-legacy-thumb'));
    card.classList.remove('biglwa-studio-boards-full-preview');
@@ -1262,11 +1224,7 @@ window.addEventListener('biglwa:orbit-connection-save-error',event=>{
    unique.add(url);photos.push(url);
   };
   previews.forEach(item=>add(item.url));
-  // Use only the owner-approved temporary collection until real Pins arrive.
-  // Fill every aperture; temporary inspiration is labeled separately from saved Pins.
   const realPhotoCount=photos.length;
-  // Temporary art belongs to the empty-account state only. As soon as a
-  // real Pin exists, never pin decorative samples beside it or persist them.
   if(!realPhotoCount)studioBoardsSamples.forEach(add);
   if(!photos.length)return;
   const signature=photos.join('|');
@@ -1296,7 +1254,6 @@ window.addEventListener('biglwa:orbit-connection-save-error',event=>{
    if(i>=realPhotoCount)tile.title='Temporary inspiration · not saved to your boards';
    img.addEventListener('error',()=>{
     if(i<realPhotoCount){
-     // A broken remote Pin does not silently become decorative fake content.
      tile.classList.add('biglwa-board-image-unavailable');
      img.removeAttribute('src');img.alt='Board photo unavailable';
      return;
@@ -1309,13 +1266,9 @@ window.addEventListener('biglwa:orbit-connection-save-error',event=>{
    img.loading='lazy';img.decoding='async';tile.append(img);
    gallery.append(tile);
   }
-  // Preserve the source image data, while removing its duplicate tiny tile
-  // from the visible Studio card. The Boards module itself is untouched.
   originals.forEach(img=>{
    let host=img.closest('button,a')||img;
    if(host===action||gallery.contains(host))return;
-   // Hide the enclosing empty old thumbnail grid, too. Merely hiding its
-   // 190px image left a blank wrapper taking up most of the Studio card.
    while(host.parentElement&&host.parentElement!==card){
     const outer=host.parentElement;
     if(outer.querySelector('.card-head,.card-cta')||
@@ -1350,7 +1303,6 @@ window.__biglwaPinterest={connect,restore,syncAllBoards,disconnect,render,saveVe
     try{const parsed=new URL(url);if(parsed.protocol!=='https:')return;}catch{return}
     seen.add(url);out.push({id:String(id||''),url});
    };
-   // Recent selection belongs to this account and outranks stale Pinterest pins.
    const recent=recentBoardIds[0];
    const saved=savedLibrary.boards.find(board=>String(board.id)===String(recent));
    if(saved){
@@ -1376,7 +1328,6 @@ window.__biglwaPinterest={connect,restore,syncAllBoards,disconnect,render,saveVe
    return out;
   },
   get state(){return {connected,uid:authUid,profile:connected?{...profile}:{}}},diagnostics:()=>({connected,boards:boards.length,pins:pins.length,originalPins:createdPins.length,hasMoreOriginals:Boolean(createdNext),selectedBoard:boardId,recentBoardIds:[...recentBoardIds],hasSession:Boolean(session()),busy,importError,diagnostic})};
-// Pack natural-height photos in the next open column; keep source records intact.
 import('/pinterest-masonry-20261116.js?v=20261116-pack-1')
  .catch(error=>console.warn('[BIG LWA] Masonry layout unavailable:',error));
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
