@@ -52,6 +52,7 @@
  }
  function countdownText(ms){return tickText(Math.ceil((Number(ms)||0)/1000)*1000)}
  function renderClock(){
+  renderConsole();
   const board=$('#studioApp .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard');
   if(!board)return;
   let box=$('.biglwa-score-clock',board);
@@ -67,7 +68,7 @@
   let label='';
   if(prefs.mode==='timer'){
    let left=timerRemaining();
-   if(left<=0&&clockRun.running){clockRun.running=false;clockRun.startedAt=0;clockRun.accumulatedMs=timerDurationMs()}
+   finishTimer(left);
    const state=left<=0?'DONE':clockRun.running?'COUNTING':'PAUSED';
    setText($('.biglwa-score-clock-label',box),'TIMER');
    setText($('b',box),countdownText(left));
@@ -106,6 +107,27 @@
   }catch{setText(status,'Could not save clock settings. Please retry.');return false}
   finally{clockSaving=false;if(button)button.disabled=false}
  }
+ function finishTimer(left){
+  if(left<=0&&clockRun.running){clockRun.running=false;clockRun.startedAt=0;clockRun.accumulatedMs=timerDurationMs()}
+ }
+ const QUICK=[15,30,60,120,300,600];
+ const worldCities=[['Local',''],['New York','America/New_York'],['London','Europe/London'],['Tokyo','Asia/Tokyo']];
+ function quickTimer(seconds){
+  const id='quick-'+seconds;
+  if(!clockPrefs.presets.some(p=>p.id===id))clockPrefs.presets=clockPrefs.presets.slice(-11).concat({id,label:seconds<60?seconds+' sec':seconds/60+' min',durationMs:seconds*1000});
+  clockPrefs.mode='timer';clockPrefs.selectedPresetId=id;resetClockRun();clockRun.startedAt=Date.now();clockRun.running=true;
+ }
+ function renderConsole(){
+  const d=$('#biglwaScoreClockDialog');if(!d?.open)return;
+  const mode=clockPrefs.mode,now=new Date(),face=$('[data-clock-display]',d);
+  let value,detail;
+  if(mode==='timer'){const left=timerRemaining();finishTimer(left);value=countdownText(left);detail=left<=0?'TIME UP':clockRun.running?'COUNTING DOWN':clockElapsed()?'PAUSED':'READY';face.dataset.done=String(left<=0)}
+  else if(mode==='stopwatch'){value=tickText(clockElapsed());detail=clockRun.running?'RUNNING':clockElapsed()?'PAUSED':'READY';face.dataset.done='false'}
+  else{const p=clockParts(now,clockPrefs);value=p.time+':'+String(now.getSeconds()).padStart(2,'0');detail=[p.period,p.zone].filter(Boolean).join(' · ');face.dataset.done='false'}
+  setText($('b',face),value);setText($('small',face),detail);
+  const pause=$('[data-clock-pause]',d);if(pause){pause.disabled=!clockRun.running&&!clockElapsed();setText(pause,clockRun.running?'Pause':'Resume')}
+  if(mode==='clock')for(const el of d.querySelectorAll('[data-world-zone]')){const p=clockParts(now,{format:clockPrefs.format,zone:el.dataset.worldZone});setText($('b',el),p.time);setText($('small',el),p.period+' '+p.zone)}
+ }
  function populateClockPresets(dialog){
   const select=$('[name="preset"]',dialog);
   while(select.firstChild)select.removeChild(select.firstChild);
@@ -121,7 +143,8 @@
  function syncPresetFields(dialog){
   const preset=clockPreset($('[name="preset"]',dialog)?.value||clockPrefs.selectedPresetId),label=$('[name="presetLabel"]',dialog),minutes=$('[name="presetMinutes"]',dialog);
   if(label)label.value=preset?.label||'';
-  if(minutes)minutes.value=String(Math.max(1,Math.round((preset?.durationMs||1500000)/60000)));
+  if(minutes)minutes.value=String(Math.floor((preset?.durationMs||1500000)/60000));
+  $('[name="presetSeconds"]',dialog).value=String(Math.floor((preset?.durationMs||1500000)/1000)%60);
   $('[data-clock-laps]',dialog)?.setAttribute('hidden','');
  }
  function syncModeControls(dialog){
@@ -130,6 +153,9 @@
   if(presetBlock)presetBlock.hidden=mode!=='timer';
   if(lap)lap.hidden=mode!=='stopwatch';
   if(pause)pause.textContent=clockRun.running?'Pause':'Resume';
+  for(const el of dialog.querySelectorAll('[data-clock-setting]'))el.hidden=mode!=='clock';
+  $('[data-clock-run]',dialog).hidden=mode==='clock';$('[data-clock-world]',dialog).hidden=mode!=='clock';
+  for(const b of dialog.querySelectorAll('[data-clock-mode-tab]'))b.setAttribute('aria-pressed',String(b.dataset.clockModeTab===mode));
  }
  function openClock(){
   if(preview())return;
@@ -138,26 +164,30 @@
    dialog=document.createElement('dialog');dialog.id='biglwaScoreClockDialog';dialog.className='biglwa-score-clock-dialog';
    dialog.setAttribute('aria-labelledby','biglwaScoreClockTitle');
    dialog.innerHTML='<form><h2 id="biglwaScoreClockTitle">Clock, timer &amp; stopwatch</h2>'+
-    '<label>Use as<select name="mode"><option value="clock">Clock · current time</option><option value="timer">Timer · saved presets</option><option value="stopwatch">Stopwatch · laps</option></select></label>'+
-    '<label>Time format<select name="format"><option value="12h">12-hour (AM / PM)</option><option value="24h">24-hour (military)</option></select></label>'+
-    '<label>Time zone<select name="zone"></select></label>'+
-    '<fieldset data-clock-presets><legend>Timer presets</legend>'+
+    '<nav class="clock-mode-tabs" aria-label="Clock mode"><button type="button" data-clock-mode-tab="clock">Clock</button><button type="button" data-clock-mode-tab="timer">Timer</button><button type="button" data-clock-mode-tab="stopwatch">Stopwatch</button></nav><div data-clock-display><b>00:00:00</b><small>TIME</small></div><div data-clock-world>'+worldCities.map(([label,zone])=>'<div data-world-zone="'+zone+'"><span>'+label+'</span><b>--:--</b><small></small></div>').join('')+'</div>'+
+    '<label hidden>Use as<select name="mode"><option value="clock">Clock · current time</option><option value="timer">Timer · saved presets</option><option value="stopwatch">Stopwatch · laps</option></select></label>'+
+    '<label data-clock-setting>Time format<select name="format"><option value="12h">12-hour (AM / PM)</option><option value="24h">24-hour (military)</option></select></label>'+
+    '<label data-clock-setting>Time zone<select name="zone"></select></label>'+
+    '<fieldset data-clock-presets><legend>Quick countdown</legend><div class="clock-quick">'+QUICK.map(n=>'<button type="button" data-clock-quick="'+n+'">'+(n<60?n+'s':n/60+'m')+'</button>').join('')+'</div>'+
      '<label>Preset<select name="preset"></select></label>'+
      '<label>Name<input name="presetLabel" maxlength="40" autocomplete="off"></label>'+
-     '<label>Minutes<input name="presetMinutes" type="number" min="1" max="1440" step="1"></label>'+
+     '<div class="clock-duration"><label>Minutes<input name="presetMinutes" type="number" min="0" max="1440" step="1"></label><label>Seconds<input name="presetSeconds" type="number" min="0" max="59" step="1"></label></div>'+
      '<div><button type="button" data-clock-save-preset>Save preset</button><button type="button" data-clock-delete-preset>Delete preset</button></div>'+
     '</fieldset>'+
-    '<div><button type="button" data-clock-start>Start</button><button type="button" data-clock-pause>Pause</button><button type="button" data-clock-reset>Reset</button><button type="button" data-clock-lap hidden>Lap</button></div>'+
+    '<div data-clock-run><button type="button" data-clock-start>Start</button><button type="button" data-clock-pause>Pause</button><button type="button" data-clock-reset>Reset</button><button type="button" data-clock-lap hidden>Lap</button></div>'+
     '<p role="status"></p><div data-clock-laps hidden></div>'+
     '<div><button type="button" data-clock-cancel>Cancel</button><button type="submit">Save</button></div></form>';
    document.body.append(dialog);
    dialog.addEventListener('click',async event=>{
     const button=event.target?.closest?.('button'),status=$('[role="status"]',dialog);
     if(!button)return;
+    if(button.dataset.clockModeTab){const select=$('[name="mode"]',dialog);if(select.value!==button.dataset.clockModeTab){select.value=button.dataset.clockModeTab;resetClockRun();clockPrefs.mode=select.value}syncModeControls(dialog);renderClock();return}
+    if(button.dataset.clockQuick){quickTimer(Number(button.dataset.clockQuick));populateClockPresets(dialog);syncModeControls(dialog);renderClock();return}
     if(button.hasAttribute('data-clock-cancel')){dialog.close();return}
     if(button.hasAttribute('data-clock-start')||button.hasAttribute('data-clock-pause')){
      const mode=$('[name="mode"]',dialog).value,now=Date.now();
      if(mode==='timer'&&timerRemaining()<=0)resetClockRun();
+     if(clockRun.running&&button.hasAttribute('data-clock-start'))return;
      if(clockRun.running){clockRun.accumulatedMs=clockElapsed(now);clockRun.running=false;setText(status,'Paused.')}
      else{clockRun.startedAt=now;clockRun.running=true;setText(status,mode==='stopwatch'?'Stopwatch running.':'Timer running.')}
      syncModeControls(dialog);renderClock();return;
@@ -173,11 +203,11 @@
     if(button.hasAttribute('data-clock-save-preset')||button.hasAttribute('data-clock-delete-preset')){
      const deleting=button.hasAttribute('data-clock-delete-preset');
      const label=String($('[name="presetLabel"]',dialog).value||'').trim().slice(0,40);
-     const minutes=Math.round(Number($('[name="presetMinutes"]',dialog).value));
-     if(!deleting&&(!label||!Number.isFinite(minutes)||minutes<1||minutes>1440)){setText(status,'Give the preset a name and 1–1440 minutes.');return}
+     const minutes=Math.round(Number($('[name="presetMinutes"]',dialog).value)),seconds=Math.round(Number($('[name="presetSeconds"]',dialog).value)),durationMs=(minutes*60+seconds)*1000;
+     if(!deleting&&(!label||!Number.isFinite(durationMs)||durationMs<1000||durationMs>86400000)){setText(status,'Give the preset a name and a duration from 1 second to 24 hours.');return}
      const presets=deleting
       ? clockPrefs.presets.filter(p=>p.id!==$('[name="preset"]',dialog).value)
-      : clockPrefs.presets.filter(p=>p.label.toLowerCase()!==label.toLowerCase()).concat({id:(label.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'timer')+'-'+Date.now().toString(36),label,durationMs:minutes*60000}).slice(-12);
+      : clockPrefs.presets.filter(p=>p.label.toLowerCase()!==label.toLowerCase()).concat({id:(label.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'timer')+'-'+Date.now().toString(36),label,durationMs}).slice(-12);
      const next=normalizeClock({...clockPrefs,presets,selectedPresetId:deleting?'':presets[presets.length-1]?.id||''});
      if(await persistClock(next,status,button)){populateClockPresets(dialog);syncModeControls(dialog)}
      return;
@@ -191,9 +221,9 @@
     if(target.name==='preset'){
      clockPrefs.selectedPresetId=target.value;resetClockRun();syncPresetFields(dialog);syncModeControls(dialog);renderClock();return;
     }
-    if(target.name==='presetMinutes'){
-     const preset=clockPreset($('[name="preset"]',dialog).value),minutes=Math.round(Number(target.value));
-     if(preset&&Number.isFinite(minutes)&&minutes>=1&&minutes<=1440){preset.durationMs=minutes*60000;resetClockRun();renderClock();populateClockPresets(dialog);syncModeControls(dialog)}
+    if(target.name==='presetMinutes'||target.name==='presetSeconds'){
+     const preset=clockPreset($('[name="preset"]',dialog).value),durationMs=(Number($('[name="presetMinutes"]',dialog).value)*60+Number($('[name="presetSeconds"]',dialog).value))*1000;
+     if(preset&&Number.isFinite(durationMs)&&durationMs>=1000&&durationMs<=86400000){preset.durationMs=durationMs;resetClockRun();renderClock();populateClockPresets(dialog);syncModeControls(dialog)}
      return;
     }
     if(target.name==='format'||target.name==='zone'){
@@ -205,7 +235,6 @@
     const next=normalizeClock({format:$('[name="format"]',dialog).value,zone:$('[name="zone"]',dialog).value,
      mode:$('[name="mode"]',dialog).value,selectedPresetId:$('[name="preset"]',dialog).value,presets:clockPrefs.presets}),
      status=$('[role="status"]',dialog),save=$('[type="submit"]',dialog);
-    resetClockRun();
     if(await persistClock(next,status,save))dialog.close();
    });
   }
@@ -217,7 +246,7 @@
   }
   select.value=clockPrefs.zone;$('[name="format"]',dialog).value=clockPrefs.format;$('[name="mode"]',dialog).value=clockPrefs.mode;
   populateClockPresets(dialog);syncModeControls(dialog);setText($('[role="status"]',dialog),'');
-  if(!dialog.open)dialog.showModal();
+  if(!dialog.open)dialog.showModal();renderConsole();
  }
 
  function repaint(){
@@ -247,7 +276,7 @@
   plate=s.scoreboardPlate==='clear'?'clear':'maroon';
   acceptedInk=ink;acceptedPlate=plate;
   if(!viewSaving){view=boardView(s.scoreboardView);acceptedView=view;}
-  clockPrefs=normalizeClock(s.scoreboardClock);resetClockRun();
+  if(!clockRun.running&&!$('#biglwaScoreClockDialog')?.open){const next=normalizeClock(s.scoreboardClock);if(JSON.stringify(next)!==JSON.stringify(clockPrefs)){clockPrefs=next;resetClockRun()}}
   repaint();renderClock();
  }
  function ensurePrefs(){
