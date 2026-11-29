@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { renderPage, renderSitemap, publicFields } from './generate-public-records.mjs';
 
 const worker = 'https://biglwa-instagram-api.leianmulatre-284.workers.dev/media';
@@ -47,4 +50,16 @@ test('public sitemap exposes approved images and escapes captions', () => {
   assert.match(xml, /<image:loc>https:\/\/biglwa-instagram-api\.leianmulatre-284\.workers\.dev\/media\/feed-image\/uid-a\/sunset\.jpg<\/image:loc>/);
   assert.match(xml, /<image:caption>Sun &lt;set&gt;<\/image:caption>/);
   assert.ok(!xml.includes('evil.example'));
+});
+
+test('empty publishing always emits a valid manifest and sitemap without Firestore access', () => {
+  execFileSync(process.execPath,
+    [fileURLToPath(new URL('./generate-public-records.mjs', import.meta.url)), '--empty'],
+    { encoding: 'utf8', env: { ...process.env, FIREBASE_SERVICE_ACCOUNT: '' } });
+  const manifest = JSON.parse(readFileSync(new URL('../public-records/index.json', import.meta.url), 'utf8'));
+  assert.deepEqual(manifest, { records: [] });
+  const xml = readFileSync(new URL('../public-records/sitemap.xml', import.meta.url), 'utf8');
+  assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
+  assert.match(xml, /xmlns:image="http:\/\/www\.google\.com\/schemas\/sitemap-image\/1\.1"/);
+  assert.ok(!xml.includes('<url>'));
 });

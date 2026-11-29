@@ -337,6 +337,17 @@ jobs:
           git add .github/native-release-lock.json
           git -c user.name="BIG LWA Release Bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "release: restore verified native editor archive"
           git push origin HEAD:main
+      - name: Generate public-record static pages
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            node scripts/generate-public-records.mjs
+          else
+            node scripts/generate-public-records.mjs --empty
+          fi
+          test -f public-records/index.json
+          test -f public-records/sitemap.xml
       - name: Package only verified public site files
         run: |
           node --check scripts/performance/build-public-site.mjs
@@ -346,6 +357,8 @@ jobs:
           test -f dist/public/legal/index.html
           test -f dist/public/map-app.html
           test -f dist/public/bigapps/manifest.json
+          test -f dist/public/public-records/index.json
+          test -f dist/public/public-records/sitemap.xml
           # The actual published payload must contain the pending Studio fixes,
           # not merely pass tests against files in the repository.
           grep -Fq 'REAL ★ RANKINGS' dist/public/profile-stats-row-20261116.js
