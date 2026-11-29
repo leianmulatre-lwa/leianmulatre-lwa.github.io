@@ -29,7 +29,7 @@ check("PNG, JPEG, GIF and WebP are spotted", tools.includes("==='RIFF'") && tool
 check("PDF is spotted", tools.includes("==='%PDF-'"));
 check("archives are spotted", tools.includes("==='PK'") && tools.includes("==='7z'"));
 check("a mismatch cannot be trusted over the signature", /for\(const sig of SIGNATURES\)/.test(tools));
-check("the extension is only a first guess", tools.includes("let kind=BY_EXTENSION[ext]||null;"));
+check("the extension is only a first guess", tools.includes("let kind=BY_EXTENSION[ext]||(/^(image|video|audio)\\//.test(file.type||'')?file.type.split('/')[0]:null);"));
 check("an unrecognised file still gets an answer", tools.includes("kind:kind||'unknown'"));
 check("the kind is reported back", tools.includes("meta.push('Recognised as '+kind)"));
 check("video and audio are measured before being offered", tools.includes("probeMedia(file,kind)") && tools.includes("probeImage(file)"));

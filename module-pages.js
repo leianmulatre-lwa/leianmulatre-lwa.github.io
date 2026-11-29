@@ -14,7 +14,7 @@
         window.__biglwaModulePagesWaitingForMain = false;
         if (!document.querySelector('.main') || window.__biglwaModulePagesReadyV3) return;
         const script = document.createElement('script');
-        script.src = '/module-pages.js?v=20261118-map-live-guide&widgets=20261110-2&previewfix=20261110-1&crushes=20261110-2&y8=20261112-1&polish=20261112-2&mapsplit=20261113-1&booth=20261114-1&rfont=20261114-mixed1&roomheader=20261114-1&orbitcanvas=20261114-2&calendar=20261116-events-news&studioTour=20261116-1&desk=20261116-2&faceicon=20261117-1&igpersonal=20261124-1&orbitsync=20261127-1&callback=20261124-2&threads=20261125-1&avatarload=20261125-1&linkmedia=20261125-1&myfeed=20261125-1&crushlayout=20261126-1&caldedupe=20261126-1&orbitex=20261127-3&orbitpolish=20261127-2&lounge=20261127-2&boothalign=20261128-1';
+        script.src = '/module-pages.js?v=20261118-map-live-guide&widgets=20261110-2&previewfix=20261110-1&crushes=20261110-2&y8=20261112-1&polish=20261112-2&mapsplit=20261113-1&booth=20261114-1&rfont=20261114-mixed1&roomheader=20261114-1&orbitcanvas=20261114-2&calendar=20261116-events-news&studioTour=20261116-1&desk=20261116-2&faceicon=20261117-1&igpersonal=20261124-1&orbitsync=20261127-1&callback=20261124-2&threads=20261125-1&avatarload=20261125-1&linkmedia=20261125-1&myfeed=20261125-1&crushlayout=20261126-1&caldedupe=20261126-1&orbitex=20261127-3&orbitpolish=20261127-2&lounge=20261127-2&boothalign=20261128-1&dayreader=20261128-1';
         document.head.appendChild(script);
       }, 250);
     }
@@ -710,7 +710,7 @@
     #studioApp #diary .studio-public-journal-excerpt{position:relative;z-index:4;text-align:left;padding:8px 20px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font:600 12px/1.65 Georgia,serif;color:#3e342e}
     #studioApp #diary .studio-diary-preview small{display:block;margin:0 0 6px;font:800 8px/1 Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#8a6d67}
     #studioApp #diary .studio-diary-preview p{display:-webkit-box;margin:0;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:5;white-space:pre-wrap;overflow-wrap:anywhere;font:600 14px/28px Georgia,"Times New Roman",serif}
-    .calendar-shell{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,.7fr);gap:14px;margin-top:20px}.calendar-board{border:1px solid #ddd3ca;background:rgba(255,255,255,.58);border-radius:18px;padding:16px}.calendar-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.calendar-toolbar h2{margin:0;font:600 20px Georgia,serif}.calendar-weekdays,.calendar-days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.calendar-weekdays span{text-align:center;font:700 8px/1.2 system-ui;text-transform:uppercase;letter-spacing:.08em;color:#8b8179;padding:7px 2px}.calendar-day{position:relative;min-height:88px;border:1px solid #e0d7cf;border-radius:11px;background:rgba(255,255,255,.5);padding:7px;text-align:left;cursor:pointer;color:inherit}.calendar-day.other{opacity:.35}.calendar-day.today{box-shadow:inset 0 0 0 2px rgba(var(--aura-rgb,216,95,109),.55)}.calendar-day.selected{background:rgba(var(--aura-rgb,216,95,109),.12);border-color:rgba(var(--aura-rgb,216,95,109),.55)}.calendar-day-num{font:700 10px system-ui}.calendar-event-chip{display:block;margin-top:5px;padding:4px 5px;border-radius:7px;background:#eee1dc;font:700 8px/1.2 system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.calendar-mini{margin:11px 0 10px;padding:10px;border:1px solid rgba(117,92,79,.16);border-radius:12px;background:rgba(255,255,255,.26)}.calendar-mini-head{display:flex;justify-content:space-between;font:700 9px system-ui;margin-bottom:7px}.calendar-mini-weekdays,.calendar-mini-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.calendar-mini-weekdays span{padding:2px 0;text-align:center;color:#8b8179;font:800 7px/1 system-ui;text-transform:uppercase}.calendar-mini-grid span{display:grid;place-items:center;min-height:24px;border-radius:6px;font:8px system-ui;background:rgba(255,255,255,.45)}.calendar-mini-grid .today{background:rgba(var(--aura-rgb,216,95,109),.18);box-shadow:inset 0 0 0 1px rgba(var(--aura-rgb,216,95,109),.5);font-weight:800}
+    .calendar-shell{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,.7fr);gap:14px;margin-top:20px}.calendar-board{border:1px solid #ddd3ca;background:rgba(255,255,255,.58);border-radius:18px;padding:16px}.calendar-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.calendar-toolbar h2{margin:0;font:600 20px Georgia,serif}.calendar-weekdays,.calendar-days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.calendar-weekdays span{text-align:center;font:700 8px/1.2 system-ui;text-transform:uppercase;letter-spacing:.08em;color:#8b8179;padding:7px 2px}.calendar-day{position:relative;min-height:88px;border:1px solid #e0d7cf;border-radius:11px;background:rgba(255,255,255,.5);padding:7px;text-align:left;cursor:pointer;color:inherit}.calendar-day.other{opacity:.35}.calendar-day.today{box-shadow:inset 0 0 0 2px rgba(var(--aura-rgb,216,95,109),.55)}.calendar-day.selected{background:rgba(var(--aura-rgb,216,95,109),.12);border-color:rgba(var(--aura-rgb,216,95,109),.55)}.calendar-day-num{font:700 10px system-ui}.calendar-event-chip{display:block;margin-top:5px;padding:4px 5px;border-radius:7px;background:#eee1dc;font:700 8px/1.25 system-ui;white-space:normal;overflow-wrap:anywhere;line-height:1.25;max-height:2.6em;overflow:hidden}.calendar-event-chip-label{display:block}.calendar-mini{margin:11px 0 10px;padding:10px;border:1px solid rgba(117,92,79,.16);border-radius:12px;background:rgba(255,255,255,.26)}.calendar-mini-head{display:flex;justify-content:space-between;font:700 9px system-ui;margin-bottom:7px}.calendar-mini-weekdays,.calendar-mini-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.calendar-mini-weekdays span{padding:2px 0;text-align:center;color:#8b8179;font:800 7px/1 system-ui;text-transform:uppercase}.calendar-mini-grid span{display:grid;place-items:center;min-height:24px;border-radius:6px;font:8px system-ui;background:rgba(255,255,255,.45)}.calendar-mini-grid .today{background:rgba(var(--aura-rgb,216,95,109),.18);box-shadow:inset 0 0 0 1px rgba(var(--aura-rgb,216,95,109),.5);font-weight:800}
     .dyk-game{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px;margin-top:20px}.dyk-card{min-height:360px;border:1px solid #ddd3ca;background:rgba(255,255,255,.62);border-radius:24px;padding:28px;display:flex;flex-direction:column;justify-content:space-between}.dyk-kicker{font:700 9px system-ui;text-transform:uppercase;letter-spacing:.12em;color:#8b8179}.dyk-question{font:500 clamp(25px,4vw,42px)/1.08 Georgia,serif;margin:16px 0 24px}.dyk-options{display:grid;gap:8px}.dyk-option{border:1px solid #d9d0c7;background:rgba(255,255,255,.72);border-radius:12px;padding:12px 13px;text-align:left;font:600 11px system-ui;cursor:pointer}.dyk-option.correct{background:#edf6ee;border-color:#7ea787}.dyk-option.wrong{background:#f8eaea;border-color:#b98080}.dyk-option:disabled{cursor:default}.dyk-source{margin-top:13px;font-size:9px;line-height:1.5;color:#7b716a}.dyk-source a{color:inherit}.dyk-score{font:500 48px/1 Georgia,serif;margin:10px 0}.dyk-side small{font-size:9px;color:#847a73}
     .module-map{height:520px;border-radius:17px;overflow:hidden;border:1px solid #d6cbc2;background:#ddd}.map-coordinate{font:9px/1.5 ui-monospace,SFMono-Regular,monospace;color:#80756e;margin:7px 0}.map-pin-list{max-height:360px;overflow:auto}.studio-map-card{min-height:170px}.studio-map-preview-slot{margin:10px 0}.studio-map-visual{height:78px;border:1px solid #d8cec5;border-radius:12px;background:radial-gradient(circle at 30% 55%,rgba(var(--aura-rgb,216,95,109),.35) 0 4px,transparent 5px),radial-gradient(circle at 67% 32%,#202020 0 3px,transparent 4px),linear-gradient(35deg,transparent 48%,rgba(80,70,62,.14) 49% 51%,transparent 52%),linear-gradient(125deg,#e9e1d8,#f7f1ea);position:relative;overflow:hidden}.studio-map-visual:before,.studio-map-visual:after{content:"";position:absolute;border:1px solid rgba(90,79,70,.16);border-radius:50%;width:120px;height:90px}.studio-map-visual:before{left:-20px;top:25px}.studio-map-visual:after{right:-26px;top:-30px}.studio-map-pins-preview{overflow:hidden;border:1px solid rgba(112,96,84,.22);border-radius:12px;background:rgba(255,255,255,.38)}.studio-map-pins-tab{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-bottom:1px solid rgba(112,96,84,.16);background:rgba(var(--aura-rgb,216,95,109),.08)}.studio-map-pins-tab span{font:800 8px/1 system-ui;letter-spacing:.11em;text-transform:uppercase}.studio-map-pins-tab b{display:grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:rgba(var(--aura-rgb,216,95,109),.15);font:800 8px/1 system-ui}.studio-map-pins-list{display:grid;padding:3px 9px}.studio-map-pin-row{display:grid;grid-template-columns:9px minmax(0,1fr);gap:8px;align-items:center;padding:8px 1px;border-bottom:1px solid rgba(112,96,84,.1)}.studio-map-pin-row:last-child{border-bottom:0}.studio-map-pin-dot{width:7px;height:7px;border-radius:50%;background:rgb(var(--aura-rgb,216,95,109));box-shadow:0 0 0 3px rgba(var(--aura-rgb,216,95,109),.1)}.studio-map-pin-copy{min-width:0}.studio-map-pin-copy b,.studio-map-pin-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.studio-map-pin-copy b{font:700 9px/1.2 system-ui}.studio-map-pin-copy small{margin-top:3px;color:#847a73;font:8px/1.25 system-ui}.studio-map-more{padding:6px 10px 9px;color:#847a73;font:700 8px/1.2 system-ui}.night-mode .studio-map-pins-preview{background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.12)}.night-mode .studio-map-pins-tab{border-color:rgba(255,255,255,.1)}.night-mode .studio-map-pin-row{border-color:rgba(255,255,255,.08)}.night-mode .studio-map-pin-copy small,.night-mode .studio-map-more{color:#b9aea6}
     .closet-connect{display:flex;gap:8px;align-items:center}.closet-connect .module-input{flex:1}.depop-mark{width:40px;height:40px;border-radius:12px;background:#ff3f55;color:#fff;display:grid;place-items:center;font:900 9px system-ui;letter-spacing:.04em}
@@ -733,7 +733,7 @@
     .module-quiz button{width:100%;text-align:left;margin-top:7px;border:1px solid #d9d0c7;background:rgba(255,255,255,.62);border-radius:11px;padding:10px;font-size:10px;cursor:pointer}.module-quiz button.correct{border-color:#7ea787;background:#edf6ee}.module-quiz button.wrong{border-color:#b98080;background:#f8eaea}
     body.night-mode .module-workspace{background:linear-gradient(180deg,rgba(31,29,28,.97),rgba(25,23,22,.98));color:#f3eee8}.night-mode .module-card,.night-mode .module-list-item,.night-mode .module-orbit-row,.night-mode .module-launcher,.night-mode .module-input,.night-mode .module-textarea,.night-mode .module-select,.night-mode .module-chat,.night-mode .calendar-board,.night-mode .calendar-day,.night-mode .dyk-card,.night-mode .dyk-option,.night-mode .trophy-entry,.night-mode .trophy-empty,.night-mode .module-update-privacy{border-color:#504943;background:rgba(45,41,39,.78);color:#f4eee8}.night-mode .module-heading{background:transparent;border-color:rgba(244,238,232,.22);color:inherit}.night-mode .module-heading p,.night-mode .module-card>p,.night-mode .module-list-item small,.night-mode .module-route,.night-mode .module-status,.night-mode .module-launcher small,.night-mode .dyk-source,.night-mode .dyk-side small,.night-mode .trophy-meta,.night-mode .trophy-empty p,.night-mode .trophy-field>span{color:#b6aaa2}.night-mode .module-back,.night-mode .module-action.ghost,.night-mode .trophy-entry-actions button{background:#302c2a;border-color:#514a45;color:#eee7e0}.night-mode .trophy-result,.night-mode .trophy-proof{color:#e8dfd8}.night-mode .module-bubble{background:#3b3633}.night-mode .module-bubble.mine{background:#5a3d3e}.night-mode .calendar-event-chip{background:#594746}
     @media(max-width:850px){.module-grid,.calendar-shell,.dyk-game,.trophy-page-grid{grid-template-columns:1fr}.module-card.wide{grid-column:1}.module-launchers{grid-template-columns:repeat(2,minmax(0,1fr))}.module-form.two,.module-form.three{grid-template-columns:1fr}.module-orbit{grid-template-columns:1fr}.module-heading{grid-template-columns:1fr}.module-heading-actions{justify-items:start;max-width:none}.module-badge{justify-self:start}.calendar-day{min-height:68px}.photo-strip{grid-template-columns:repeat(2,1fr)}}
-    @media(max-width:560px){.calendar-board{padding:9px}.calendar-days,.calendar-weekdays{gap:2px}.calendar-day{min-height:52px;padding:4px}.calendar-event-chip{font-size:0;width:6px;height:6px;border-radius:50%;padding:0}.module-map{height:420px}.trophy-form-grid{grid-template-columns:1fr}.trophy-field.full{grid-column:1}.trophy-entry{grid-template-columns:1fr}.trophy-entry-actions{justify-content:flex-start}}
+    @media(max-width:560px){.calendar-board{padding:9px}.calendar-days,.calendar-weekdays{gap:2px}.calendar-day{min-height:52px;padding:4px}.calendar-event-chip{font-size:0;width:7px;height:7px;border-radius:50%;padding:0;overflow:hidden}.calendar-event-chip-label{display:none}.module-map{height:420px}.trophy-form-grid{grid-template-columns:1fr}.trophy-field.full{grid-column:1}.trophy-entry{grid-template-columns:1fr}.trophy-entry-actions{justify-content:flex-start}}
     .calendar-days{grid-template-columns:repeat(7,minmax(0,1fr))}
     :is([data-calendar-crush="mcm"],.calendar-crushes [data-politc-season="mcm"]){--crush-ink:#174b68;--crush-tint:#d7eaf7;--crush-dark-ink:#b8e6ff;--crush-dark-tint:#254359}
     :is([data-calendar-crush="tct"],.calendar-crushes [data-politc-season="tct"]){--crush-ink:#285337;--crush-tint:#dfefce;--crush-dark-ink:#d0f2b2;--crush-dark-tint:#31492c}
@@ -1249,6 +1249,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
     const storage='biglwaCalendarEvents';
     let view=readJSON('biglwaCalendarView',null);if(!view||!Number.isInteger(view.year)||!Number.isInteger(view.month))view={year:new Date().getFullYear(),month:new Date().getMonth()};
     let selected=localStorage.getItem('biglwaCalendarSelected')||dayKey(new Date()),remote=[],syncMessage='',loaded='',requestId=0;
+    let layout=localStorage.getItem('biglwaCalendarLayoutV1')==='day'?'day':'month',popState=window.BigLWAPopCultureCalendar?.state?.(selected)||'idle';
     const geez=window.BigLWAGeezCalendar;
     const geezSupported=Boolean(geez?.supported);
     let calendarMode=geezSupported&&localStorage.getItem('biglwaCalendarSystemV1')==='geez'?'geez':'gregorian';
@@ -1279,7 +1280,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
         return '<button class="calendar-day '+([0,6].includes(d.getDay())?'weekend ':'')+(!inMonth?'other ':'')+(selected===key?'selected ':'')+(key===dayKey(new Date())?'today':'')+'" data-cal-date="'+key+'" type="button" aria-label="'+esc(dateLabel)+'"'+(crush?' data-calendar-crush="'+crush.id+'"':'')+'>'+
           '<span class="calendar-day-num">'+(isGeez?gPart.day:d.getDate())+'</span>'+
           (crush?'<span class="calendar-crush-chip" title="'+esc(crush.title)+'" aria-label="'+esc(crush.title)+'">'+crush.short+'</span>':'')+
-          items.slice(0,limit).map(e=>'<span class="calendar-event-chip">'+esc(e.pop?'Pop · '+e.year+' · '+e.title:e.google?'G · '+e.title:e.un?'UN · '+e.title:e.title)+'</span>').join('')+
+          items.slice(0,limit).map(e=>{const label=e.pop?'Pop · '+e.title:e.google?'G · '+e.title:e.un?'UN · '+e.title:e.title;return '<span class="calendar-event-chip" title="'+esc(label)+'" aria-label="'+esc(label)+'"><span class="calendar-event-chip-label">'+esc(label)+'</span></span>'}).join('')+
           (items.length>limit?'<small>+'+(items.length-limit)+' more</small>':'')+'</button>';
       }).join('');
       const local=all.filter(x=>x.date===selected),readOnlyRows=[...googleRows(selected),...unRows(selected),...popRows(selected)];
@@ -1287,11 +1288,14 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
       const historyRows=readOnlyRows.filter(e=>e.pop);
       const popHistoryHtml='<section class="calendar-pop-history-shelf" aria-label="Pop culture history for this date">'+
         '<h3>Pop culture history</h3>'+
-        (historyRows.length?'<p class="calendar-editorial-note">Source-linked moments on this date · read-only</p>'+
-          historyRows.map(e=>'<article class="module-list-item" data-calendar-pop-history="1"><div><b>'+
-            esc(e.title)+'</b><small>'+esc(e.meta)+'</small><small>'+esc(e.description)+'</small>'+
-            '<a href="'+esc(e.url)+'" target="_blank" rel="noopener noreferrer">Read original article ↗</a></div></article>').join(''):
-          '<p class="calendar-editorial-note">No curated anniversary for this date yet.</p>')+
+        (historyRows.length?'<p class="calendar-editorial-note">Metadata pulled from Writer of Pop Culture · read-only</p>'+
+          historyRows.map(e=>'<article class="module-list-item" data-calendar-pop-history="1">'+
+            (e.image?'<img class="calendar-pop-image" src="'+esc(e.image)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'')+
+            '<div><b>'+esc(e.title)+'</b><small>'+esc(e.meta)+'</small><small>'+esc(e.description)+'</small>'+
+            '<a href="'+esc(e.url)+'" target="_blank" rel="noopener noreferrer">'+(e.writerOfPop?'Read the Writer of Pop Culture story ↗':'Read original article ↗')+'</a></div></article>').join(''):
+          (popState==='loading'?'<p class="calendar-editorial-note" role="status">Checking Writer of Pop Culture for this date…</p>':
+            popState==='error'?'<p class="calendar-editorial-note" role="status">Writer of Pop Culture could not be reached; showing the reviewed fallback when available.</p>':
+            '<p class="calendar-editorial-note">No Writer of Pop Culture entry is available for this date yet.</p>'))+
         '<a class="calendar-editorial-note" href="https://writerofpop.com/this-day-in-pop-culture-history/" target="_blank" rel="noopener noreferrer">Browse This Day in Pop Culture History ↗</a></section>';
       // Source access is always available, but headlines are not presented as
       // dated calendar events unless a verified historical date is recorded.
@@ -1308,17 +1312,42 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
       const monthLabel=isGeez?geez.label(monthGrid.grid.start):new Date(view.year,view.month,1).toLocaleString(undefined,{month:'long',year:'numeric'});
       const chosenDate=new Date(selected+'T12:00:00');
       const selectedLabel=isGeez?geez.display(chosenDate):chosenDate.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+      const readerRows=[
+        ...(selectedCrush?[{kind:'Weekly BIG LWA',title:selectedCrush.title,meta:'Weekly · '+selectedCrush.short,description:selectedCrush.detail||''}]:[]),
+        ...local.map(e=>({kind:'Saved in this browser',title:e.title,meta:e.meta||e.time||'Local event',description:''})),
+        ...googleRows(selected).map(e=>({...e,kind:'Google Calendar'})),
+        ...unRows(selected).map(e=>({...e,kind:'United Nations observance'})),
+        ...historyRows.map(e=>({...e,kind:'Pop culture history',description:e.description||''}))
+      ];
+      const dayReaderHtml='<div class="calendar-day-reader" data-calendar-reader="1" role="region" aria-label="Readable contents for '+esc(selectedLabel||selected)+'">'+
+        '<div class="calendar-reader-head"><span class="calendar-reader-kicker">Full day view</span><span class="calendar-reader-date">'+esc(selectedLabel||selected)+'</span></div>'+
+        '<p class="calendar-editorial-note">Every entry for this date, written out in full. Source links stay read-only; saved events remain local to this browser.</p>'+
+        (popState==='loading'?'<p class="calendar-editorial-note" role="status">Checking Writer of Pop Culture for this date…</p>':
+          popState==='error'?'<p class="calendar-editorial-note" role="status">Writer of Pop Culture could not be reached; showing the reviewed fallback when available.</p>':'')+
+        (readerRows.length?'<div class="calendar-reader-list">'+readerRows.map(e=>'<article class="calendar-reader-item" data-calendar-reader-kind="'+esc(e.kind)+'"><span class="calendar-reader-kind">'+esc(e.kind)+'</span><h3>'+esc(e.title)+'</h3>'+(e.meta?'<p class="calendar-reader-meta">'+esc(e.meta)+'</p>':'')+(e.description?'<p class="calendar-reader-description">'+esc(e.description)+'</p>':'')+calendarSourceLinkHtml(e)+'</article>').join('')+'</div>':'<p class="calendar-reader-empty">Nothing is scheduled for this date yet. Pop culture history is checked when a date is selected.</p>')+
+        '</div>';
       const calendarWeekdays=isGeez?['እሑ','ሰኞ','ማክ','ረቡ','ሐሙ','ዓር','ቅዳ']:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
       const modeTabs='<nav class="calendar-modes" role="tablist" aria-label="Calendar systems">'+
         '<button type="button" role="tab" data-calendar-mode="gregorian" aria-selected="'+(!isGeez)+'">Gregorian</button>'+
         '<button type="button" role="tab" data-calendar-mode="geez" aria-selected="'+isGeez+'"'+(geezSupported?'':' disabled title="Ge’ez calendar is not supported in this browser"')+'>Pre-colonial</button></nav>';
+      const viewTabs='<nav class="calendar-view-tabs" role="tablist" aria-label="Calendar layout">'+
+        '<button type="button" role="tab" data-calendar-view="month" aria-selected="'+(layout==='month')+'">Month</button>'+
+        '<button type="button" role="tab" data-calendar-view="day" aria-selected="'+(layout==='day')+'">Read day</button></nav>';
       const conversionNote=isGeez?'<p class="calendar-geez-note">Ge’ez Calendar · 13 months · '+esc(chosenDate.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}))+' Gregorian equivalent. Your events and Google sync keep their original dates.</p>':'';
-      calendarContent.innerHTML=heading('calendar')+modeTabs+'<p class="module-status" role="status">'+esc(syncMessage||(connected?'Google Calendar connected through Orbit.':'Connect Google Calendar in Orbit to see your events here.'))+'</p><div class="calendar-shell"><section class="calendar-board"><div class="calendar-toolbar"><div class="module-actions"><button class="module-action ghost" id="calPrev" aria-label="Previous month">←</button><button class="module-action ghost" id="calToday">Today</button><button class="module-action ghost" id="calOrbit" type="button">Manage in Orbit</button></div><h2>'+esc(monthLabel)+'</h2><div class="module-actions"><button class="module-action ghost" id="calNext" aria-label="Next month">→</button>'+(connected?'<button class="module-action ghost" id="calRefresh" type="button">Refresh</button>':'')+'</div></div><div class="calendar-weekdays">'+calendarWeekdays.map((x,i)=>'<span class="'+(i===0||i===6?'weekend':'')+'">'+x+'</span>').join('')+'</div><div class="calendar-days">'+days+'</div></section><aside class="module-card"><h2>'+esc(selectedLabel)+'</h2>'+conversionNote+'<p>Google events and UN observances are read-only. New events below are saved in this browser.</p><p><a href="https://www.un.org/en/observances/list-days-weeks" target="_blank" rel="noopener">UN days &amp; weeks ↗</a> · <span id="unCalendarStatus">Loading observances…</span></p><form class="module-form" id="calendarEventForm"><input class="module-input" name="title" placeholder="Event title" required><input class="module-input" type="time" name="time"><button class="module-action" type="submit">Add local event</button></form><div class="module-list" id="calendarSelectedEvents">'+crushAgenda+listHtml(local,'event')+calendarAgendaRows(readOnlyRows).map(e=>'<div class="module-list-item"><div><b>'+esc(e.title)+'</b><small>'+esc(e.meta)+'</small>'+calendarSourceLinkHtml(e)+'</div></div>').join('')+'</div>'+calendarExternalOverviewHtml(readOnlyRows)+popHistoryHtml+newsHtml+'</aside></div>';
+      calendarContent.innerHTML=heading('calendar')+modeTabs+viewTabs+'<p class="module-status" role="status">'+esc(syncMessage||(connected?'Google Calendar connected through Orbit.':'Connect Google Calendar in Orbit to see your events here.'))+'</p><div class="calendar-shell" data-calendar-layout="'+layout+'"><section class="calendar-board"><div class="calendar-toolbar"><div class="module-actions"><button class="module-action ghost" id="calPrev" aria-label="'+(layout==='day'?'Previous day':'Previous month')+'">←</button><button class="module-action ghost" id="calToday">Today</button><button class="module-action ghost" id="calOrbit" type="button">Manage in Orbit</button></div><h2>'+esc(layout==='day'?selectedLabel:monthLabel)+'</h2><div class="module-actions"><button class="module-action ghost" id="calNext" aria-label="'+(layout==='day'?'Next day':'Next month')+'">→</button>'+(connected?'<button class="module-action ghost" id="calRefresh" type="button">Refresh</button>':'')+'</div></div>'+(layout==='day'?dayReaderHtml:'<div class="calendar-weekdays">'+calendarWeekdays.map((x,i)=>'<span class="'+(i===0||i===6?'weekend':'')+'">'+x+'</span>').join('')+'</div><div class="calendar-days">'+days+'</div>')+'</section><aside class="module-card"><h2>'+esc(selectedLabel)+'</h2>'+conversionNote+'<p>Google events and UN observances are read-only. New events below are saved in this browser.</p><form class="module-form" id="calendarEventForm"><input class="module-input" name="title" placeholder="Event title" required><input class="module-input" type="time" name="time"><button class="module-action" type="submit">Add local event</button></form><div class="module-list" id="calendarSelectedEvents">'+crushAgenda+listHtml(local,'event')+calendarAgendaRows(readOnlyRows).map(e=>'<div class="module-list-item"><div><b>'+esc(e.title)+'</b><small>'+esc(e.meta)+'</small>'+calendarSourceLinkHtml(e)+'</div></div>').join('')+'</div>'+calendarExternalOverviewHtml(readOnlyRows)+popHistoryHtml+newsHtml+'</aside></div>';
       // Keep the existing nomination section in the left calendar panel on every redraw.
       calendarContent.querySelector('.calendar-board').append(crushSection);
       if(historyRows.length)window.BigLWASourceBrief?.mount(calendarContent,historyRows.map(e=>({title:e.title,url:e.url,snippet:e.description})), 'Summarize these cultural anniversaries, preserving each event date and original context.');
       const actualHeading=calendarContent.querySelector('.module-heading h1');
       if(actualHeading)actualHeading.textContent=isGeez?'Ge’ez Calendar':'Calendar';
+      const loadPop=()=>{
+        const api=window.BigLWAPopCultureCalendar;if(!api?.load)return;
+        const key=selected;popState=api.state?.(key)||'loading';draw();
+        api.load(key).then(()=>{
+          if(!active()||selected!==key)return;
+          popState=api.state?.(key)||'ready';draw();
+        }).catch(()=>{if(active()&&selected===key){popState='error';draw()}});
+      };
       $$('.calendar-modes [data-calendar-mode]',calendarContent).forEach(button=>{
         button.onclick=()=>{
           const requested=button.dataset.calendarMode;
@@ -1332,12 +1361,26 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
             writeJSON('biglwaCalendarView',view);
           }
           try{localStorage.setItem('biglwaCalendarSystemV1',calendarMode);}catch{}
-          remote=[];loaded='';++requestId;draw();load();
+          remote=[];loaded='';++requestId;draw();load();loadPop();
         };
       });
-      const unStatus=$('#unCalendarStatus',body),unData=window.BigLWAObservances?.data;
-      if(unStatus&&unData)unStatus.textContent='Auto-updated daily · last fetched '+new Date(unData.updatedAt).toLocaleDateString()+(unData.retrievedFrom.includes('indonesia.un.org')?' · UN Indonesia mirror':'')+'. Lunar dates require checking the source.';
+      $$('.calendar-view-tabs [data-calendar-view]',calendarContent).forEach(button=>{
+        button.onclick=()=>{
+          const requested=button.dataset.calendarView;
+          if(requested===layout||!['month','day'].includes(requested))return;
+          layout=requested;
+          try{localStorage.setItem('biglwaCalendarLayoutV1',layout)}catch{}
+          draw();if(layout==='day')loadPop();
+        };
+      });
       const change=n=>{
+        if(layout==='day'){
+          const d=new Date(selected+'T12:00:00');d.setDate(d.getDate()+n);selected=dayKey(d);
+          view={year:d.getFullYear(),month:d.getMonth()};writeJSON('biglwaCalendarView',view);
+          localStorage.setItem('biglwaCalendarSelected',selected);
+          if(calendarMode==='geez'&&geezSupported)geezAnchor=new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);
+          remote=[];loaded='';++requestId;draw();load();loadPop();return;
+        }
         if(calendarMode==='geez'&&geezSupported){
           const next=geez.shift(geezAnchor,n);if(!next)return;
           geezAnchor=next;
@@ -1348,10 +1391,10 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
         remote=[];loaded='';++requestId;draw();load();
       };
       $('#calPrev',body).onclick=()=>change(-1);$('#calNext',body).onclick=()=>change(1);
-      $('#calToday',body).onclick=()=>{const n=new Date();view={year:n.getFullYear(),month:n.getMonth()};selected=dayKey(n);geezAnchor=new Date(n.getFullYear(),n.getMonth(),n.getDate(),12);writeJSON('biglwaCalendarView',view);localStorage.setItem('biglwaCalendarSelected',selected);remote=[];loaded='';++requestId;draw();load()};
+      $('#calToday',body).onclick=()=>{const n=new Date();view={year:n.getFullYear(),month:n.getMonth()};selected=dayKey(n);geezAnchor=new Date(n.getFullYear(),n.getMonth(),n.getDate(),12);writeJSON('biglwaCalendarView',view);localStorage.setItem('biglwaCalendarSelected',selected);remote=[];loaded='';++requestId;draw();load();loadPop()};
       $('#calOrbit',body).onclick=()=>openModule('orbit');
-      const refresh=$('#calRefresh',body);if(refresh)refresh.onclick=()=>{loaded='';load()};
-      $$('.calendar-day',body).forEach(btn=>btn.onclick=()=>{selected=btn.dataset.calDate;localStorage.setItem('biglwaCalendarSelected',selected);draw()});
+      const refresh=$('#calRefresh',body);if(refresh)refresh.onclick=()=>{loaded='';load();loadPop()};
+      $$('.calendar-day',body).forEach(btn=>btn.onclick=()=>{selected=btn.dataset.calDate;localStorage.setItem('biglwaCalendarSelected',selected);draw();loadPop()});
       $('#calendarEventForm',body).onsubmit=e=>{e.preventDefault();const fd=new FormData(e.currentTarget),title=String(fd.get('title')||'').trim(),time=fd.get('time')||'';if(!title)return;const cur=events();cur.push({title,date:selected,time,meta:[selected,time].filter(Boolean).join(' · ')});writeJSON(storage,cur);draw()};
       $('#calendarSelectedEvents',body).onclick=e=>{const b=e.target.closest('[data-remove-item]');if(!b)return;const cur=events(),indexes=cur.map((x,i)=>x.date===selected?i:-1).filter(i=>i>=0),idx=indexes[Number(b.dataset.removeItem)];if(idx!==undefined){cur.splice(idx,1);writeJSON(storage,cur);draw()}};
     };
@@ -1369,7 +1412,13 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
       if(active())draw();
     }
     draw();load();
-    window.BigLWAObservances?.load().then(()=>{if(active())draw()}).catch(()=>{if(active()){const status=$('#unCalendarStatus',body);if(status)status.textContent='Unavailable; use the source link.'}});
+    const popApi=window.BigLWAPopCultureCalendar;
+    if(popApi?.load){
+      popState=popApi.state?.(selected)||'loading';draw();
+      popApi.load(selected).then(()=>{if(active()){popState=popApi.state?.(selected)||'ready';draw()}})
+        .catch(()=>{if(active()){popState='error';draw()}});
+    }
+    window.BigLWAObservances?.load().then(()=>{if(active())draw()}).catch(()=>{});
   }
 
   /* Primary Orbit contains API-backed accounts. Link-only destinations live in Planetary. */

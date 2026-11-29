@@ -10,24 +10,40 @@ const profileCss=get('profile-stats-row-20261116.css');
 const recovery=get('studio-recovery.js');
 const shells=['index.html','studio/index.html','404.html','live-studio-shell.html'];
 
-test('existing and additional pop culture anniversaries are dated and attributed',()=>{
- const scope={window:{}};
+test('Writer of Pop Culture metadata supplies dated pop culture history',async()=>{
+ const spaceJam={date:'2026-11-15T01:00:00',URL:'https://writerofpop.com/2026/11/15/this-day-in-pop-culture-for-november-15/',title:{rendered:'Pop Culture Flashback: &#8216;Space Jam&#8217; Turns 30 (Nov. 15)'},excerpt:{rendered:'<p>2026 marks the 30th anniversary of the film &#8220;Space Jam&#8221; starring Michael Jordan and Bugs Bunny.</p>\n'},featured_image:'https://writerofpop.com/wp-content/uploads/2020/11/Space-Jam.jpg'};
+ const january20={date:'2020-01-20T15:30:00-08:00',URL:'https://writerofpop.com/2020/01/20/this-day-in-pop-culture-for-january-20/',title:'This Day in Pop Culture for January 20',excerpt:'<p>On this day in pop culture history, the first Martin Luther King Jr. Day was celebrated.</p>',featured_image:''};
+ const requests=[];
+ const scope={window:{},URL,URLSearchParams,AbortController,setTimeout,clearTimeout,Date,console,
+  fetch:async url=>{
+   requests.push(String(url));
+   const data=String(url).includes('after=2026-11-15')?{posts:[spaceJam]}:
+    String(url).includes('slug:this-day-in-pop-culture-for-january-20')?january20:{posts:[]};
+   return {ok:true,json:async()=>data};
+  }};
  vm.runInNewContext(pop,scope,{timeout:1500});
  const calendar=scope.window.BigLWAPopCultureCalendar;
- assert.equal(calendar.onDay('2026-01-20').length,6);
- assert.equal(calendar.onDay('2026-11-15').length,1);
- assert.equal(calendar.onDay('2026-11-16').length,2);
- assert.equal(calendar.onDay('2026-11-17').length,0);
- assert.equal(calendar.onDay('2026-11-20').length,0);
- const film=calendar.onDay('2026-11-16');
- assert(film.every(e=>e.pop&&e.readOnly&&e.month===11&&e.day===16));
- assert(film.some(e=>/Home Alone/.test(e.title)&&/20thcenturystudios.com/.test(e.url)));
- assert(film.some(e=>/Harry Potter/.test(e.title)&&/catalog.afi.com/.test(e.url)));
- const article=calendar.onDay('2026-11-15')[0];
- assert.equal(article.year,2006);
- assert.match(article.url,/aljazeera.com\/news\/2026\/11\/15/);
- assert(film.every(e=>e.description.length<220));
- assert(!/localStorage|sessionStorage|fetch\(/.test(pop));
+ assert.equal(calendar.onDay('2026-11-15').length,0,'Live records appear only after metadata loads');
+ assert.equal(calendar.onDay('2026-11-16').length,0);
+ assert.equal(calendar.onDay('2026-01-20').length,6,'Reviewed fallback remains before loading');
+ await calendar.load('2026-11-15');
+ const rows=calendar.onDay('2026-11-15');
+ assert.equal(rows.length,1);
+ assert.equal(calendar.state('2026-11-15'),'ready');
+ assert.equal(rows[0].title,'‘Space Jam’ Turns 30 (Nov. 15)');
+ assert.match(rows[0].description,/30th anniversary/);
+ assert.equal(rows[0].source,'Writer of Pop Culture');
+ assert.match(rows[0].url,/^https:\/\/writerofpop\.com\/2026\/11\/15\//);
+ assert.equal(rows[0].image,'https://writerofpop.com/wp-content/uploads/2020/11/Space-Jam.jpg');
+ assert(rows[0].pop&&rows[0].readOnly&&rows[0].writerOfPop);
+ assert(rows[0].description.length<220);
+ await calendar.load('2026-01-20');
+ const january=calendar.onDay('2026-01-20');
+ assert.equal(january.length,1,'Live Writer of Pop metadata replaces the curated fallback');
+ assert.match(january[0].title,/January 20/);
+ assert(requests.some(url=>url.includes('public-api.wordpress.com/rest/v1.1/sites/writerofpop.com/posts/')));
+ assert(!/localStorage|sessionStorage/.test(pop));
+ assert.match(pop,/fetch\(/);
 });
 
 test('calendar Events show dated cultural history separately from future/current news',()=>{
@@ -44,6 +60,11 @@ test('calendar Events show dated cultural history separately from future/current
   /not a claim of political neutrality or a live news feed/
  ])assert.match(pages,pattern);
  assert.match(pages,/window.BigLWAPopCultureCalendar\?\.onDay\(key\)/);
+ assert.match(pages,/Metadata pulled from Writer of Pop Culture/);
+ assert.match(pages,/data-calendar-reader="1"/);
+ assert.match(pages,/biglwaCalendarLayoutV1/);
+ assert.match(pages,/api\.load\(key\)/);
+ assert(!/unCalendarStatus|UN days &amp; weeks|Auto-updated daily|Lunar dates require checking/.test(pages));
  assert(!/\bfetch\(\s*['"]https:\/\/www\.aljazeera\.com/.test(pages),'No browser-side RSS scraping or cross-origin assumptions');
 });
 
@@ -99,6 +120,8 @@ test('all Studio shells bust cached culture, editorial CSS, previews and profile
   assert.match(html,/pop-culture-calendar-20261114\.js\?v=20261116-sourced-history-v2/,path);
   assert.match(html,/profile-stats-row-20261116\.css\?v=20261116-roles-stats-row-v2&scoreboard=20261118-1/,path);
   assert.match(html,/module-pages\.js\?v=[^"']+&calendar=20261116-events-news&crushpreview=20261118-1/,path);
+  assert.match(html,/writerpop=20261128-1/,path);
+  assert.match(html,/dayreader=20261128-1/,path);
   assert.match(html,/studio-recovery\.js\?v=[^"']+&crush=20261118-1/,path);
  }
 });
