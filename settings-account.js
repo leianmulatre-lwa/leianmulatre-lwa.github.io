@@ -159,10 +159,10 @@
     // The owner document is the canonical record. Never restore private profile
     // details from old public cache data; derive them from the owner-only record.
     const publicFields=privateMode?
-      {bio:sdk.deleteField(),location:sdk.deleteField(),website:sdk.deleteField(),
+      {bio:sdk.deleteField(),representing:sdk.deleteField(),location:sdk.deleteField(),website:sdk.deleteField(),
        mood:sdk.deleteField(),moodStyle:sdk.deleteField(),socials:sdk.deleteField(),
        publicJournal:sdk.deleteField(),journalVisibility:'private',auraText:owner.auraText||''}
-      :{bio:owner.bio||'',location:owner.location||'',website:owner.website||'',
+      :{bio:owner.bio||'',representing:owner.representing||'',location:owner.location||'',website:owner.website||'',
          mood:owner.mood||'',moodStyle:owner.moodStyle||'',auraText:owner.auraText||'',
          journalVisibility:'private',
          ...(owner.privatePublicBackup?.socials?{socials:owner.privatePublicBackup.socials}:{})};
