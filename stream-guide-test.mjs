@@ -251,7 +251,7 @@ await check('Live guide mixes embeddable YouTube sources and real Twitch channel
  assert.ok(catalog.every(x=>x.url==='https://www.twitch.tv/'+x.twitchChannel));
  const live=win.BigLWAStreamGuide.getDailyGuide('2026-10-13').find(x=>x.category==='live').slots;
  assert.equal(live.length,24);
- assert.ok(live.some(x=>x.kind==='twitch'&&x.status.includes('UNVERIFIED')));
+ assert.ok(live.every(x=>x.kind!=='twitch'&&x.status.includes('RECORDING')),'No unverified live broadcasts are scheduled');
  assert.ok(live.some(x=>x.kind==='feature'&&x.status.includes('YOUTUBE')));
  assert.ok(live.filter(x=>x.kind==='twitch').every(x=>catalog.some(y=>y.id===x.id)));
  assert.ok(stream.includes("id:'lofi-girl-live'"));
@@ -266,7 +266,7 @@ await check('Live guide mixes embeddable YouTube sources and real Twitch channel
  assert.ok(!stream.includes('data-stream-concept'));
 });
 await check('curated Stream remains distinct from genuine approved programs',async()=>{
- assert.ok(stream.includes("const pick=show?null:guidePick(key,hour)"));
+ assert.ok(stream.includes("const pick=show?null:(guidePick(key,hour)"));
  assert.ok(stream.includes("show?'APPROVED / PROGRAMMED':pick.status"));
  assert.ok(stream.includes('not an assertion of live broadcasts'));
  assert.ok(style.includes('.stream-slot.is-curated'));
@@ -395,3 +395,5 @@ await check('Studio player is contained inside its card and cannot float over th
  assert.ok(!stream.includes("portal.querySelector('#streamDiscoveryPicker')"),'discovery does not cover player');
  assert.ok(stream.includes('if(event.currentTarget===root&&mediaPortal?.contains(event.target))return;'),'nested radio controls never trigger twice');
 });
+
+await check('public live status fails closed without provider credentials',async()=>{const res=await call('/stream/live-status');assert.equal(res.status,200);const data=await res.json();assert.deepEqual(data.live,[]);assert.ok(data.expiresAt>data.checkedAt);});

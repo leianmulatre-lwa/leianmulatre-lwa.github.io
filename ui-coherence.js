@@ -2015,8 +2015,9 @@
       let status=$('.stream-watching-status',card)||oldCounts.shift()||document.createElement('div');
       oldCounts.forEach(el=>el.remove());
       status.className='stream-watching-status';
-      if(status.textContent!=='ON AIR')status.textContent='ON AIR';
-      status.setAttribute('aria-label','On air: curated Stream playback; live viewers are not tracked');
+      const label=window.BigLWAStreamGuide?.broadcastStatus||'STANDBY';
+      if(status.textContent!==label)status.textContent=label;
+      status.setAttribute('aria-label',label+' · Stream playback');
       if(status.previousElementSibling!==screen)screen.insertAdjacentElement('afterend',status);
       const title=$(':scope > strong',screen);if(title&&title.textContent!==streamTitle)title.textContent=streamTitle;
       if(screen.classList.contains('stream-preview-active'))return;

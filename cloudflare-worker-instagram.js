@@ -904,10 +904,46 @@ function streamPublic(item) {
   return {id:item.id,title:item.title,category:item.category,videoId:item.videoId,
     youtubeUrl:item.youtubeUrl,scheduledAt:item.scheduledAt,creditedCreator:item.creditedCreator||''};
 }
+// Fixed public catalog only; credentials never reach the browser.
+const STREAM_TWITCH=['hasanabi','pokimane','qtcinderella','kaicenat','fuslie'];
+const STREAM_YOUTUBE=['MVPTGNGiI-4','kBNaBktShA4','Q0zx1vpTghg','_RdBYV6TLV0','eE1L08hNdW8','DuUUTvBihaU'];
+let streamLiveCache=null,streamLivePending=null,streamTwitchToken=null;
+async function streamLiveStatus(env){
+  if(streamLiveCache?.expiresAt>Date.now())return streamLiveCache;
+  if(streamLivePending)return streamLivePending;
+  streamLivePending=(async()=>{
+    const checkedAt=Date.now(),live=[];
+    await Promise.allSettled([
+      (async()=>{
+        if(!env.TWITCH_CLIENT_ID||!env.TWITCH_CLIENT_SECRET)return;
+        if(!streamTwitchToken||streamTwitchToken.expires<=Date.now()){
+          const response=await fetch('https://id.twitch.tv/oauth2/token',{method:'POST',body:new URLSearchParams({client_id:env.TWITCH_CLIENT_ID,client_secret:env.TWITCH_CLIENT_SECRET,grant_type:'client_credentials'}),signal:AbortSignal.timeout(3000)});
+          if(!response.ok)return;const data=await response.json();if(!data.access_token)return;
+          streamTwitchToken={value:data.access_token,expires:Date.now()+Math.max(0,Number(data.expires_in)-60)*1000};
+        }
+        const query=new URLSearchParams();for(const channel of STREAM_TWITCH)query.append('user_login',channel);
+        const response=await fetch('https://api.twitch.tv/helix/streams?'+query,{headers:{'Client-Id':env.TWITCH_CLIENT_ID,Authorization:'Bearer '+streamTwitchToken.value},signal:AbortSignal.timeout(3000)});
+        if(!response.ok){if(response.status===401)streamTwitchToken=null;return;}
+        const data=await response.json();
+        for(const item of data.data||[])if(item.type==='live'&&STREAM_TWITCH.includes(item.user_login))live.push('twitch:'+item.user_login);
+      })(),
+      (async()=>{
+        if(!env.YOUTUBE_API_KEY)return;
+        const query=new URLSearchParams({part:'snippet,liveStreamingDetails,status',id:STREAM_YOUTUBE.join(','),key:env.YOUTUBE_API_KEY});
+        const response=await fetch('https://www.googleapis.com/youtube/v3/videos?'+query,{signal:AbortSignal.timeout(4500)});
+        if(!response.ok)return;const data=await response.json();
+        for(const item of data.items||[])if(STREAM_YOUTUBE.includes(item.id)&&item.snippet?.liveBroadcastContent==='live'&&item.liveStreamingDetails?.actualStartTime&&!item.liveStreamingDetails.actualEndTime&&item.status?.embeddable===true)live.push('youtube:'+item.id);
+      })()
+    ]);
+    return streamLiveCache={live,checkedAt,expiresAt:checkedAt+45000};
+  })().finally(()=>{streamLivePending=null});
+  return streamLivePending;
+}
 async function streamRoute(request,env) {
   if(request.method==='OPTIONS')return corsPreflight(request,env);
   if(!allowedOrigin(request,env))streamFail('Origin not allowed.',403);
   const path=new URL(request.url).pathname;
+  if(path==='/stream/live-status'&&request.method==='GET')return json(await streamLiveStatus(env),200,request,env);
   const bucket=mediaBucket(env);
   if(path==='/stream/health'&&request.method==='GET')
     return json({ok:true,service:'Big LWA Stream',requests:env.STREAM_REQUESTS_ENABLED==='true',scheduled:true},200,request,env);

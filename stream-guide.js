@@ -177,6 +177,37 @@
   if(!res.ok)throw Error(json.error||'The Stream service is unavailable.');
   return json;
  };
+ // Only a fresh positive provider response qualifies a broadcast for promotion.
+ const liveSnapshot=new Map();let liveRefresh=null,liveTimer=null;
+ const liveKey=item=>item?.provider==='twitch'?'twitch:'+item.twitchChannel:item?.videoId?'youtube:'+item.videoId:'';
+ const requiresLive=item=>Boolean(item&&(item.provider==='twitch'||item.chatEligible||item.category==='live'&&!['frequencies-528','frequencies-528-cosmic'].includes(item.id)));
+ const verifiedLive=item=>(liveSnapshot.get(liveKey(item))||0)>Date.now();
+ const eligibleSource=item=>!requiresLive(item)||verifiedLive(item);
+ function liveFallback(){
+  if(!root)return;
+  const next=youtubeLive.find(item=>!requiresLive(item)&&playableFeature(item));
+  if(next){showSource(next,{silent:true});return;}
+  state.selected=null;setPlaying(false);
+  ensureMediaPortal().innerHTML='<div class="stream-screen"><div class="stream-screen-center"><strong>no confirmed live broadcasts</strong><small>Try LWA TV or radio while we check the broadcasters.</small></div></div>';
+ }
+ function reconcileLive(){
+  if(requiresLive(state.selected)&&!verifiedLive(state.selected))liveFallback();
+  if(root?.isConnected){renderGrid();renderFeaturedSlots();if(state.category==='live'&&state.followGuide&&!verifiedLive(state.selected)&&dailyPlaylist('live').some(p=>p.status.includes('LIVE NOW')))tuneCurrent();}
+  document.dispatchEvent(new CustomEvent('biglwa:stream-updated'));
+ }
+ function refreshLive(){
+  if(liveRefresh)return liveRefresh;
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),6500);
+  liveRefresh=workerFetch('live-status',{signal:ctl.signal,cache:'no-store'}).then(data=>{
+   liveSnapshot.clear();
+   const now=Date.now(),checked=Number(data.checkedAt),expires=Number(data.expiresAt);
+   if(Number.isFinite(checked)&&checked<=now+10000&&checked>=now-90000&&expires>now){
+    for(const key of Array.isArray(data.live)?data.live:[])if(typeof key==='string')liveSnapshot.set(key,Math.min(expires,now+60000));
+   }
+  }).catch(()=>{liveSnapshot.clear()}).finally(()=>{clearTimeout(timer);liveRefresh=null;reconcileLive()});
+  return liveRefresh;
+ }
+ function startLiveChecks(){refreshLive();if(!liveTimer)liveTimer=setInterval(()=>{if(!root?.isConnected&&!requiresLive(state.selected)){clearInterval(liveTimer);liveTimer=null;return;}refreshLive()},30000);}
  const localDay=(date=new Date())=>date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
  const labelHour=hour=>String((hour%12)||12)+(hour>=12?' PM':' AM');
  const niceDate=day=>{
@@ -194,6 +225,7 @@
  function setPlaying(value){
   playing=value;
   studioScreen()?.classList.toggle('is-playing',playing);
+  const status=studioScreen()?.parentElement?.querySelector('.stream-watching-status');if(status){const label=verifiedLive(state.selected)?'LIVE NOW':playing?'PLAYING':state.selected?'READY':'STANDBY';if(status.textContent!==label)status.textContent=label;status.setAttribute('aria-label',label);}
  }
  const LAST_PLAYED_KEY='biglwaStreamLastPlayedV1:';
  const accountUid=()=>String(window.__biglwaIdentity?.uid||'').trim();
@@ -216,6 +248,8 @@
   if(!saved)return false;
   if(saved.kind==='station'&&Number.isInteger(saved.index)&&stations[saved.index])selectStation(saved.index,{silent:true});
   else if(saved.kind==='feature'&&[...featured,...ballroomChannels,...youtubeLive,...twitchChannels].some(item=>item.id===saved.id)){
+   const savedSource=[...featured,...ballroomChannels,...youtubeLive,...twitchChannels].find(item=>item.id===saved.id);
+   if(!eligibleSource(savedSource))return false;
    if(twitchChannels.some(item=>item.id===saved.id))selectTwitch(saved.id,{silent:true});else selectFeature(saved.id,{silent:true});
   }else return false;
   state.followGuide=false;
@@ -464,7 +498,7 @@
    '<div><span class="stream-eyebrow">EPG / electronic program guide</span><h2>today’s rotation</h2><p>Daily shuffled picks from real channels, campus radio and DJ mixtapes. These are discovery slots, not an assertion of live broadcasts at specific hours.</p></div>',
    '<div class="stream-date-actions"><label>Discovery mood <select id="streamDiscoveryMood" class="stream-mood-select" aria-label="Choose a discovery mood"><option value="all">Everything</option><option value="gaming">Games &amp; horror</option><option value="culture">Culture &amp; commentary</option><option value="calm">Unwind</option><option value="cartoons">Cartoons</option><option value="surprise">Surprise me</option></select></label><label>Rotation date <input id="streamDate" type="date" aria-label="Rotation date" value="'+state.day+'"></label><button type="button" id="streamShuffleAgain" class="stream-shuffle-button">↻ shuffle again</button></div></div>',
    '<div class="stream-grid-scroll" tabindex="0" aria-label="Scroll through 24 daily discovery slots for the selected channel" id="streamGridScroll"><div class="stream-grid" id="streamGrid"></div></div>',
-   '<div class="stream-guide-foot"><span><i class="stream-guide-key"></i> selected channel</span><span><i class="stream-guide-key scheduled"></i> future approved program</span><span><i class="stream-guide-key source"></i> daily curator picks</span><span><i class="stream-guide-key open"></i> Twitch channel · status unverified</span><button type="button" id="streamJumpNow">jump to this hour ↗</button></div></section>',
+   '<div class="stream-guide-foot"><span><i class="stream-guide-key"></i> selected channel</span><span><i class="stream-guide-key scheduled"></i> future approved program</span><span><i class="stream-guide-key source"></i> daily curator picks</span><span><i class="stream-guide-key open"></i> Twitch · confirmed live</span><button type="button" id="streamJumpNow">jump to this hour ↗</button></div></section>',
    '<section class="stream-body" id="stream-category-content" role="tabpanel" aria-labelledby="stream-tab-podcast">',
    '<div class="stream-section-detail" id="streamSectionDetail"></div></section>',
    '<section class="stream-future" aria-label="Future programming features"><span>COMING LATER · COMMUNITY PROGRAMMING</span><strong>creator time-slot requests</strong><p>Time-slot requests, premieres and scheduled submissions will arrive in a future Stream release. Explore the curated rotation for now.</p></section>',
@@ -513,7 +547,7 @@
    renderGrid();
    if(state.followGuide){const playing=mediaPortal?.querySelector('#streamRadioAudio');const resume=playing&&!playing.paused;tuneCurrent();if(resume){const next=mediaPortal?.querySelector('#streamRadioAudio');if(next)playRadio(next,mediaPortal.querySelector('[data-radio-play]'));}}
   },30000);
-  refreshPublic();
+  refreshPublic();startLiveChecks();
  }
  function jumpNow(){
   const hour=new Date().getHours();
@@ -705,22 +739,25 @@
    // Channel directory URLs are NOT playable TV programs. Exclude them until an
    // actual video ID or directly playable archive file is available.
    const videos=tvSources().filter(item=>item.category==='lwa-tv'&&(item.section||'entertainment')===state.tvSection)
-    .filter(playableFeature).map(item=>({
+    .filter(item=>playableFeature(item)&&eligibleSource(item)).map(item=>({
      kind:'feature',id:item.id,title:item.title,subtitle:item.publishedAt?item.creator+' · '+new Date(item.publishedAt).toLocaleDateString():item.subtitle||item.creator,tags:item.tags,
      status:item.provider==='archive-video'?'CARTOONS · WATCH':'▶ WATCH VIDEO'
     }));
    return discoveryPreference(shuffled(videos,day,category,offset),category);
   }
   if(category==='live'){
-   const youtube=youtubeLive.filter(playableFeature).map(item=>({kind:'feature',id:item.id,title:item.title,subtitle:item.subtitle,status:'YOUTUBE · WATCH HERE'}));
-   const twitch=twitchChannels.map(channel=>({kind:'twitch',id:channel.id,title:channel.title,subtitle:channel.subtitle,status:'TWITCH · LIVE UNVERIFIED'}));
+   const currentDay=day===localDay();
+   const youtube=youtubeLive.filter(item=>playableFeature(item)&&(!requiresLive(item)||currentDay&&verifiedLive(item))).map(item=>({kind:'feature',id:item.id,title:item.title,subtitle:item.subtitle,status:requiresLive(item)?'YOUTUBE · LIVE NOW':'YOUTUBE · RECORDING'}));
+   const twitch=currentDay?twitchChannels.filter(verifiedLive).map(channel=>({kind:'twitch',id:channel.id,title:channel.title,subtitle:channel.subtitle,status:'TWITCH · LIVE NOW'})):[];
    return discoveryPreference(shuffled([...youtube,...twitch],day,category,offset),category);
   }
   return [];
  }
  function guidePick(category,hour,day=state.day,offset=state.shuffleOffset){
-  const queue=dailyPlaylist(category,day,offset);
+  let queue=dailyPlaylist(category,day,offset);
+  if(category==='live'&&(day!==localDay()||hour!==new Date().getHours()))queue=queue.filter(p=>p.status.includes('RECORDING'));
   if(category==='podcast'&&state.radioSection==='music'&&window.BigLWADiscoveryCatalog){return window.BigLWADiscoveryCatalog.radioPick(queue.map(p=>({...p,id:stations[p.index][0]})),day,hour)}
+  if(category==='live'&&queue.some(p=>p.status.includes('LIVE NOW')))queue=queue.filter(p=>p.status.includes('LIVE NOW'));
   return queue.length?queue[hour%queue.length]:null;
  }
  function renderGrid(){
@@ -745,11 +782,11 @@
    const heading='<button type="button" class="stream-row-label'+(chosen?' is-current':'')+'" data-stream-tab="'+key+'"><small>'+cat[2]+'</small><b>'+cat[1]+'</b><span>'+(chosen?'TUNED IN':'TUNE IN')+'</span></button>';
    const squares=hourOrder.map(hour=>{
     const show=items.find(item=>{
-     if(item.category!==key||!item.scheduledAt)return false;
+     if(item.category!==key||!item.scheduledAt||!eligibleSource(item))return false;
      const date=new Date(item.scheduledAt);
      return localDay(date)===state.day&&date.getHours()===hour;
     });
-    const pick=show?null:guidePick(key,hour);
+    const pick=show?null:(guidePick(key,hour)||{kind:'standby',title:'Standby',subtitle:'No confirmed program',status:'STANDBY'});
     const current=localDay()===state.day&&new Date().getHours()===hour;
     const classes='stream-slot '+(show?'is-booked':pick?.kind==='twitch'?'is-twitch':'is-curated')+(chosen?' is-selected':'')+(current?' is-now':'');
     const title=show?show.title:pick.title;
@@ -927,14 +964,13 @@
     return;
    }
    player.addEventListener(Player.PLAYING,()=>{if(mediaPortal?.contains(host))setPlaying(true);});
-   for(const event of [Player.PAUSE,Player.ENDED,Player.OFFLINE,Player.PLAYBACK_BLOCKED]){
-    player.addEventListener(event,()=>{if(mediaPortal?.contains(host))setPlaying(false);});
-   }
+   for(const event of [Player.PAUSE,Player.PLAYBACK_BLOCKED])if(event)player.addEventListener(event,()=>{if(mediaPortal?.contains(host))setPlaying(false);});
+   for(const event of [Player.ENDED,Player.OFFLINE])if(event)player.addEventListener(event,()=>{if(mediaPortal?.contains(host)){liveSnapshot.delete('twitch:'+channel);liveFallback();reconcileLive();}});
   });
  }
 
  function showSource(source,options={}){
-  const monitor=root?.querySelector('#streamMonitor');if(!monitor||!source)return;
+  const monitor=root?.querySelector('#streamMonitor');if(!monitor||!source||!eligibleSource(source))return;
   const surface=ensureMediaPortal();
   setPlaying(false);
   const title=escapeHTML(source.title);
@@ -1099,22 +1135,22 @@
  }
  function selectFeature(id,options={}){
   const source=[...tvSources(),...featured,...youtubeLive].find(item=>item.id===id);
-  if(!source||!source.url||!playableFeature(source))return;
+  if(!source||!source.url||!playableFeature(source)||!eligibleSource(source))return;
   showSource(source,options);
  }
  function selectTwitch(id,options={}){
   const source=twitchChannels.find(item=>item.id===id);
-  if(!source||!source.url)return;
+  if(!source||!source.url||!verifiedLive(source))return;
   showSource(source,options);
  }
  function tuneCurrent(){
   if(!root||state.category==='sqwibz'||state.category==='music'||(state.category==='lwa-tv'&&state.tvSection==='wla'))return;
   const hour=new Date().getHours();
-  const selected=state.programs.find(item=>item.category===state.category&&item.scheduledAt&&localDay(new Date(item.scheduledAt))===state.day&&new Date(item.scheduledAt).getHours()===hour);
+  const selected=state.programs.find(item=>item.category===state.category&&item.scheduledAt&&eligibleSource(item)&&localDay(new Date(item.scheduledAt))===state.day&&new Date(item.scheduledAt).getHours()===hour);
   if(selected)selectProgram(selected.id,{silent:true});
   else{
    const pick=guidePick(state.category,hour);
-   if(!pick)return;
+   if(!pick){if(state.category==='live')liveFallback();return;}
    if(pick.kind==='station')selectStation(pick.index,{silent:true});
    else if(pick.kind==='feature')selectFeature(pick.id,{silent:true});
    else if(pick.kind==='twitch')selectTwitch(pick.id,{silent:true});
@@ -1162,7 +1198,7 @@
    event.preventDefault();const query=form.querySelector('input').value.trim(),serial=++request,results=form.querySelector('.stream-program-results');if(!query)return;
    results.textContent='Finding your frequency…';await loadCatalog();if(!form.isConnected||serial!==request)return;
    const score=window.BigLWADiscoveryCatalog?.score||((item,q)=>String(item.title).toLowerCase().includes(q.toLowerCase())?1:0);
-   const candidates=stations.map((s,index)=>({title:s[0],school:s[1],state:s[2],kind:'station',index})).concat([...tvSources(),...featured.filter(s=>s.category==='podcast'),...youtubeLive].map(s=>({...s,kind:'feature'})));
+   const candidates=stations.map((s,index)=>({title:s[0],school:s[1],state:s[2],kind:'station',index})).concat([...tvSources(),...featured.filter(s=>s.category==='podcast'),...youtubeLive].filter(eligibleSource).map(s=>({...s,kind:'feature'})));
    const seen=new Set();const matches=candidates.map(item=>({item,score:score(item,query)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).filter(x=>{const key=x.item.id||'station-'+x.item.index;if(seen.has(key))return false;seen.add(key);return true}).slice(0,8);
    results.replaceChildren();
    for(const {item} of matches){const button=document.createElement('button');button.type='button';button.textContent=item.title+(item.creator?' · '+item.creator:'')+(item.kind==='station'&&!audioStreams[item.index]?' · find source':'');button.addEventListener('click',()=>{
@@ -1458,7 +1494,7 @@
    'lwa-tv':['CH 02 / THE PICTURE','lwa tv',
     'Recent creator uploads, community favorites and original programming. Choose Entertainment, News or WLA cinema.'],
    live:['CH 03 / YOUTUBE + TWITCH','live',
-    'Watch YouTube music, ASMR and frequency recordings alongside Twitch channels. Current live availability is not guaranteed.'],
+    'Watch YouTube music, ASMR and frequency recordings alongside Twitch channels. Only recently confirmed live broadcasts enter the rotation; recordings remain available.'],
    sqwibz:['CH 04 / THE TIMELINE','sqwidz',
     'Short thoughts, long reads, photos and clips from the community. Float a post, reply and keep the conversation moving.'],
    music:['LWA RADIO / MUSIC','music',
@@ -1495,7 +1531,7 @@
    // Sqwidz is mounted in the existing monitor, never in a redundant body section.
    detail.replaceChildren();
   }else{
-   detail.innerHTML='<div class="stream-section-head"><div><span class="stream-eyebrow">LIVE / YOUTUBE + TWITCH</span><h3>relax, listen & watch</h3><p>Lofi Girl, rain ASMR, frequency-based music and Twitch broadcasts can play inside the monitor. Recorded videos are labeled as recordings; channels may be offline.</p></div></div><p class="stream-directory-note">Original players retain publisher attribution and their own embed restrictions.</p>';
+   detail.innerHTML='<div class="stream-section-head"><div><span class="stream-eyebrow">LIVE / YOUTUBE + TWITCH</span><h3>relax, listen & watch</h3><p>Lofi Girl, rain ASMR, frequency-based music and Twitch broadcasts can play inside the monitor. Recordings are labeled separately. Offline and unverified broadcasts are excluded.</p></div></div><p class="stream-directory-note">Original players retain publisher attribution and their own embed restrictions.</p>';
   }
   // Always populate the NEW channel-copy node after renderCategory recreates it;
   // otherwise switching tabs discards the previous Daily Discovery cards.
@@ -1578,7 +1614,7 @@
  }
  function selectProgram(id,options={}){
   const item=state.programs.find(p=>p.id===id);
-  if(!item)return;
+  if(!item||!eligibleSource(item))return;
   setPlaying(false);
   state.selected={...item,isProgram:true};if(!options.silent)saveLastPlayed({...item,isProgram:true});state.category=item.category;paintCategories();renderGrid();renderCategory();
   const monitor=root.querySelector('#streamMonitor');
@@ -1689,7 +1725,7 @@
   if(button.matches('[data-stream-twitch]')){state.followGuide=false;selectTwitch(button.dataset.streamTwitch);return}
   if(button.matches('[data-stream-program]')){state.followGuide=false;selectProgram(button.dataset.streamProgram);return}
  }
- window.BigLWAStreamGuide={mount,searchWla:wlaGlobalSearch,openWlaSearchResult,async openFeature(id){await loadCatalog();const source=[...tvSources(),...featured,...youtubeLive].find(item=>item.id===id);if(!source||!root)return false;state.category=source.category;state.tvSection=source.section||'entertainment';if(state.category==='podcast')state.radioSection='podcast';paintCategories();renderGrid();renderCategory();state.followGuide=false;selectFeature(id);return true;},parkInStudio,dock:dockStream,undock:undockStream,showNoSignal,prefillRequest,get lastWatchedTitle(){return state.selected?.title||''},get stations(){return stations.map(s=>({name:s[0],school:s[1],state:s[2],url:s[3]}))},get featured(){return [...recentVideos(),...featured].map(f=>({...f}))},get ballroom(){return ballroomChannels.map(item=>({...item}))},get guideSlots(){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour))}))},get twitch(){return twitchChannels.map(x=>({...x}))},get playlist(){return programmedCategories().map(([category])=>({category,slots:dailyPlaylist(category).map(x=>({...x}))}))},getDailyGuide(day,offset=0){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour,day,offset))}))}};
+ window.BigLWAStreamGuide={mount,searchWla:wlaGlobalSearch,openWlaSearchResult,async openFeature(id){await loadCatalog();const source=[...tvSources(),...featured,...youtubeLive].find(item=>item.id===id);if(!source||!root||!eligibleSource(source))return false;state.category=source.category;state.tvSection=source.section||'entertainment';if(state.category==='podcast')state.radioSection='podcast';paintCategories();renderGrid();renderCategory();state.followGuide=false;selectFeature(id);return true;},parkInStudio,dock:dockStream,undock:undockStream,showNoSignal,prefillRequest,get broadcastStatus(){return verifiedLive(state.selected)?'LIVE NOW':playing?'PLAYING':state.selected?'READY':'STANDBY'},get lastWatchedTitle(){return state.selected?.title||''},get stations(){return stations.map(s=>({name:s[0],school:s[1],state:s[2],url:s[3]}))},get featured(){return [...recentVideos(),...featured].map(f=>({...f}))},get ballroom(){return ballroomChannels.map(item=>({...item}))},get guideSlots(){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour))}))},get twitch(){return twitchChannels.map(x=>({...x}))},get playlist(){return programmedCategories().map(([category])=>({category,slots:dailyPlaylist(category).map(x=>({...x}))}))},getDailyGuide(day,offset=0){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour,day,offset))}))}};
 })();
 
 /* The approved illustration is reserved for the movable Dock.
