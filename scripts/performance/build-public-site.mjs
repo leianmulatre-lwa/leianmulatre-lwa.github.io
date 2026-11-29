@@ -48,6 +48,7 @@ const final=list.filter(f=>{
 const included=new Set(final.map(f=>f.path));
 const originallyPresent=new Set(list.map(f=>f.path));
 const essential=['index.html','studio/index.html','404.html','CNAME','robots.txt','sitemap.xml',
+  'public-records/index.json','public-records/sitemap.xml',
  'legal/index.html','about/index.html','privacy/index.html','terms/index.html',
  'rights/index.html','affidavit/index.html','map-app.html',
  'assets/studio-defaults/map-bikini-bottom-fallback.webp',

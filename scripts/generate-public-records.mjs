@@ -379,6 +379,11 @@ async function writeManifestAndSitemap(entries) {
 }
 
 async function main() {
+  if (process.argv.includes('--empty')) {
+    await writeManifestAndSitemap([]);
+    console.log('generate-public-records: wrote empty index.json and public-records/sitemap.xml; no Firestore read attempted.');
+    return;
+  }
   const config = readConfig();
   const token = await mintAccessToken(config);
   const documents = await listPublicRecords(config.projectId, token);
