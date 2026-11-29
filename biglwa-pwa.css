@@ -236,40 +236,8 @@ html.biglwa-ios body #studioApp #home .widget-is-expanded{
   width:100%!important;min-width:0!important;max-width:100%!important;
   font-size:clamp(12px,1.65vw,17px)!important;min-height:27px!important;padding:2px!important;
  }
- /* Reflow real upper widgets, not duplicate cards. Four mobile slots:
-    the pair can share a row with Tunes and smaller cards can fill holes. */
- html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail{
-  grid-column:1/-1!important;grid-row:2!important;
-  grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-template-rows:none!important;
-  grid-auto-rows:auto!important;grid-auto-flow:row dense!important;gap:8px!important;
-  width:100%!important;min-width:0!important;height:auto!important;max-height:none!important;
- }
- html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>:is(.music-card,.guest-check-card)[data-upper-span="1"]{grid-column:span 1!important}
- html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>:is(.music-card,.guest-check-card)[data-upper-span="2"]{grid-column:span 2!important}
- html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>#biglwaAuraAvatarPair{
-  grid-column:span 2!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;
- }
- html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>#biglwaAuraAvatarPair:is(.is-avatar-hidden,.is-aura-hidden){
-  grid-template-columns:minmax(0,1fr)!important;grid-column:span 1!important;
- }
- html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>#biglwaAuraAvatarPair:is(.is-avatar-hidden,.is-aura-hidden)[data-upper-span="2"]{grid-column:span 2!important}
- html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>#biglwaAuraAvatarPair>:is(.aura-card,#studioAvatarCard){
-  grid-column:span 1!important;min-width:0!important;
- }
- html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(:popover-open){
-  width:100%!important;max-width:none!important;min-width:0!important;
- }
- html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(>.hero-widget-rail)>.mobile-dock.hero-action-bar{
-  grid-column:1/-1!important;grid-row:3!important;min-width:0!important;max-width:100%!important;
- }
+ html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(>.hero-widget-rail)>.mobile-dock.hero-action-bar{grid-column:1/-1!important;grid-row:3!important;min-width:0!important;max-width:100%!important}
 }
-@media (orientation:landscape) and (max-width:740px){
- html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail{
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
- }
- html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>:is(.music-card,.guest-check-card)[data-upper-span]{grid-column:span 1!important}
-}
-
 /* iOS bottom navigation. Reuse the actual Skeleton Key, Veve, shortcut
    and theme controls; no duplicated routes or independent shortcut state. */
 .biglwa-ios-dock-preference{display:grid;gap:6px;padding:9px 0;font:600 13px/1.4 system-ui}
@@ -402,3 +370,28 @@ html.biglwa-ios-shortcuts-readonly body #studioApp#studioApp .hero-action-bar :i
 @media (pointer:coarse){#studioApp .topbar #lwaProfileLoading>.lwa-profile-loading-label{display:none!important}}
 /* Preserve glass on visible cards; limit offscreen compositing on iOS. */
 html.biglwa-ios body #studioApp#studioApp#studioApp :is(.profile-card,.hero-widget-rail .customizable-widget,.masonry>.card)[data-lwa-paint-offscreen="1"]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* iOS uses the real visible cards, not the desktop's reserved tracks. */
+html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail{
+ grid-column:1/-1!important;grid-row:2!important;display:flex!important;flex-wrap:wrap!important;gap:8px!important;
+ width:100%!important;min-width:0!important;height:auto!important;max-height:none!important;align-items:stretch!important;
+}
+html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail>#biglwaAuraAvatarPair{display:contents!important}
+html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail>#biglwaAuraAvatarPair.are-both-hidden{display:none!important}
+html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded){
+ flex:1 1 calc((100% - 16px)/3)!important;width:auto!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;
+}
+html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard)[data-upper-span="2"]:not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded){flex-basis:calc((200% - 8px)/3)!important;flex-grow:2!important}
+html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard)[data-upper-span="3"]:not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded){flex-basis:100%!important}
+html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):is([hidden],.widget-is-minimized,.widget-is-docked){display:none!important}
+html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail>#biglwaAuraAvatarPair.is-aura-hidden>.aura-card,
+html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail>#biglwaAuraAvatarPair.is-avatar-hidden>#studioAvatarCard{display:none!important}
+@media(max-width:620px){
+ html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded){flex-basis:calc((100% - 8px)/2)!important}
+ html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):is([data-upper-span="2"],[data-upper-span="3"],.music-card:not(.studio-upper-square)):not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded){flex-basis:100%!important}
+}
+html.biglwa-ios.biglwa-preview-mode body #studioApp#studioApp#studioApp #home.main{margin-inline:var(--ios-left) var(--ios-right)!important;width:auto!important}
+html.biglwa-ios body #studioApp#studioApp#studioApp #home:not(.module-view)>.masonry:not(.biglwa-free-layout){columns:2 230px!important;column-gap:8px!important;column-fill:balance!important}
+html.biglwa-ios body #studioApp#studioApp#studioApp #home:not(.module-view)>.masonry:not(.biglwa-free-layout)>.card:not(.widget-is-expanded){width:100%!important;max-width:none!important;min-width:0!important;break-inside:avoid!important}
+html.biglwa-ios.biglwa-preview-mode body #studioApp#studioApp#studioApp #home>.masonry:not(:has(>[data-biglwa-public-visible="1"]~[data-biglwa-public-visible="1"])){column-count:1!important}
+html.biglwa-ios-shortcuts-readonly body #studioApp#studioApp#studioApp#studioApp aside.sidebar .biglwa-ios-dock-close{display:none!important}
