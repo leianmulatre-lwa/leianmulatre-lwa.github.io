@@ -134,6 +134,7 @@ function applyIdentity(data){
   if(display && name) display.textContent=name;
   if(handle && data.username) handle.textContent="@"+clean(data.username).replace(/^@/,"");
   if(bio && data.bio!=null) bio.textContent=clean(data.bio);
+  let flags=$(".profile-representing",card);if(!flags){flags=document.createElement("div");flags.className="profile-representing";bio?.after(flags)}flags.textContent=data.accountVisibility==="private"?"":clean(data.representing);flags.hidden=!flags.textContent;flags.setAttribute("aria-label","Representing "+flags.textContent);
   if(meta && data.location!=null){
     const spot=$("span",meta);
     if(spot) spot.textContent=clean(data.location)?"⌖ "+clean(data.location):"";
