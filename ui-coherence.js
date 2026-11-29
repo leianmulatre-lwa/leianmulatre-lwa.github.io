@@ -1520,7 +1520,7 @@
 
   function paintRepresenting(card,value){
     let row=$('.profile-representing',card);if(!row){row=document.createElement('div');row.className='profile-representing';$('.bio',card)?.after(row)}
-    row.textContent=String(value||'');row.hidden=!row.textContent;row.setAttribute('aria-label','Representing '+row.textContent);
+    row.textContent=(String(value||'').match(/(?:[\u{1F1E6}-\u{1F1FF}]{2}|\u{1F3F3}\uFE0F?\u200D[\u{1F308}\u26A7]\uFE0F?|\u{1F3F4}[\u{E0061}-\u{E007A}]+\u{E007F}|\u{1F3F4}|\u{1F3F3}\uFE0F?|\u{1F6A9})/gu)||[]).slice(0,12).join(' ');row.hidden=!row.textContent;row.setAttribute('aria-label','Representing '+row.textContent);
   }
   function applyProfilePayload(payload){
     const card=$('#studioApp .profile-card');if(!card)return false;
@@ -1699,7 +1699,7 @@
     if(saved){
     const present={};
     ['name','username','bio','location','website','auraText'].forEach(key=>{if(saved[key])present[key]=saved[key]});
-    present.mood=saved.mood;present.moodStyle=saved.moodStyle;
+    present.mood=saved.mood;present.moodStyle=saved.moodStyle;present.representing=saved.representing||'';
     applyProfilePayload(present);
     }
     const panel=$('#wallpaperPanel');if(!panel)return;
