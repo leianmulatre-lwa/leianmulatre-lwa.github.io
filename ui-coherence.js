@@ -1518,6 +1518,10 @@
     if(lines.length)copy.appendChild(document.createElement('br'),document.createTextNode(lines.join(' ')));
   }
 
+  function paintRepresenting(card,value){
+    let row=$('.profile-representing',card);if(!row){row=document.createElement('div');row.className='profile-representing';$('.bio',card)?.after(row)}
+    row.textContent=String(value||'');row.hidden=!row.textContent;row.setAttribute('aria-label','Representing '+row.textContent);
+  }
   function applyProfilePayload(payload){
     const card=$('#studioApp .profile-card');if(!card)return false;
     const data=payload&&typeof payload==='object'?payload:null;if(!data)return false;
@@ -1525,6 +1529,7 @@
     if(display&&data.name!=null)display.textContent=data.name||'Your Name';
     if(handle&&data.username!=null)handle.textContent='@'+String(data.username).replace(/^@/,'');
     if(bio&&data.bio!=null)bio.textContent=data.bio;
+    if(data.representing!=null)paintRepresenting(card,data.representing);
     if(data.location!=null){
     const location=meta&&$('span',meta);if(location)location.textContent=data.location?'⌖ '+data.location:'';
     const railLocation=$('.profile-rail-location',card);if(railLocation)railLocation.textContent=data.location||'';
@@ -1740,6 +1745,15 @@
     if(!tabs.querySelector('[data-profile-editor-tab="media"]')){const mediaTab=document.createElement('button');mediaTab.type='button';mediaTab.setAttribute('role','tab');mediaTab.setAttribute('aria-controls','profileMediaEditor');mediaTab.dataset.profileEditorTab='media';mediaTab.textContent='Song';tabs.querySelector('[data-profile-editor-tab="wallpaper"]')?.insertAdjacentElement('beforebegin',mediaTab)}
     const mediaTabLabel=$('[data-profile-editor-tab="media"]',tabs);if(mediaTabLabel)mediaTabLabel.textContent='Song';
     const widgetTabLabel=$('[data-profile-editor-tab="widgets"]',tabs);if(widgetTabLabel)widgetTabLabel.textContent='Widget & Aura';
+    if(!$('#profileRepresentingEditor',panel)){
+    const tab=document.createElement('button');tab.type='button';tab.dataset.profileEditorTab='representing';tab.setAttribute('role','tab');tab.setAttribute('aria-controls','profileRepresentingEditor');tab.textContent='Representing';tabs.append(tab);
+    const pane=document.createElement('section');pane.id='profileRepresentingEditor';pane.className='customize-section';pane.dataset.profileEditorPane='representing';pane.setAttribute('role','tabpanel');pane.hidden=true;pane.innerHTML='<h3>representing</h3><p>Choose the flags that represent you. Paste flag emojis or tap to add. Public on public profiles; hidden on private profiles.</p><label>Flags<input id="profileRepresentingInput" maxlength="160" placeholder="🇭🇹 🏳️‍🌈"></label><div class="representing-picks"></div>';
+    const input=$('#profileRepresentingInput',pane),picks=$('.representing-picks',pane);
+    const countries=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames(['en'],{type:'region',fallback:'none'}):null;
+    const flags=['🏳️‍🌈','🏳️‍⚧️','🏴','🏳️','🚩'];if(countries)for(let a=65;a<91;a++)for(let b=65;b<91;b++){const code=String.fromCharCode(a,b);if(countries.of(code)&&code!=='ZZ')flags.push(String.fromCodePoint(a+127397,b+127397))}
+    const selector=document.createElement('select');selector.setAttribute('aria-label','Choose a flag');selector.append(new Option('Add a flag…',''));for(const flag of flags){const codes=Array.from(flag).map(c=>c.codePointAt(0)-127397);let label=flag;if(codes.length===2&&codes.every(c=>c>=65&&c<=90))label+=' '+countries?.of(String.fromCharCode(...codes));selector.append(new Option(label,flag))}
+    selector.onchange=()=>{if(selector.value&&!input.value.includes(selector.value))input.value=(input.value+' '+selector.value).trim();selector.value=''};picks.append(selector);panel.append(pane);
+    }
     let actions=$('#profileEditorActions',panel);
     if(!actions){actions=document.createElement('div');actions.id='profileEditorActions';actions.className='profile-editor-actions';panel.appendChild(actions)}
     let saveAction=$('#saveProfileBtn',actions);if(!saveAction){saveAction=document.createElement('button');saveAction.type='button';saveAction.className='secondary-btn profile-editor-save';saveAction.id='saveProfileBtn';saveAction.textContent='Save changes';actions.appendChild(saveAction)}
@@ -1760,13 +1774,14 @@
     profileSection.addEventListener('input',event=>{if(event.target.matches('#profileMoodInput,#profileMoodStyle'))syncMoodPreview()});
     profileSection.addEventListener('change',event=>{if(event.target.matches('#profileMoodInput,#profileMoodStyle'))syncMoodPreview()});
     }
-    const editorDetails=()=>({name:$('#profileNameInput',panel).value.trim(),username:$('#profileUsernameInput',panel).value.trim().replace(/^@/,''),bio:$('#profileBioEditor',panel).value.trim(),location:$('#profileLocationInput',panel).value.trim(),website:$('#profileWebsiteInput',panel).value.trim(),mood:$('#profileMoodInput',panel).value.trim(),moodStyle:$('#profileMoodStyle',panel).value,auraText:$('#profileAuraTextInput',panel).value.trim()});
+    const editorDetails=()=>({name:$('#profileNameInput',panel).value.trim(),username:$('#profileUsernameInput',panel).value.trim().replace(/^@/,''),bio:$('#profileBioEditor',panel).value.trim(),representing:$('#profileRepresentingInput',panel)?.value.trim()||'',location:$('#profileLocationInput',panel).value.trim(),website:$('#profileWebsiteInput',panel).value.trim(),mood:$('#profileMoodInput',panel).value.trim(),moodStyle:$('#profileMoodStyle',panel).value,auraText:$('#profileAuraTextInput',panel).value.trim()});
     const fillEditor=()=>{
     // Private by default for every account and every edit session; the member can opt in to notifying others.
     const silent=$('#profileSilentUpdate',panel);if(silent)silent.checked=true;
     $('#profileNameInput',panel).value=display?display.textContent.trim():'';
     $('#profileUsernameInput',panel).value=window.__biglwaIdentity?.username||readOwnProfile()?.username||handle?.textContent.trim().replace(/^@/,'')||'';
     $('#profileBioEditor',panel).value=bio?bio.textContent.trim():'';
+    $('#profileRepresentingInput',panel).value=$('.profile-representing',card)?.textContent||readOwnProfile()?.representing||'';
     const loc=meta&&$('span',meta),web=meta&&$('a',meta);
     $('#profileLocationInput',panel).value=loc?loc.textContent.replace(/^⌖\s*/,'').trim():'';
     $('#profileWebsiteInput',panel).value=web?web.textContent.trim():'';
