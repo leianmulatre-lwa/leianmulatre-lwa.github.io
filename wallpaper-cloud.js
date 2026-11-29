@@ -38,62 +38,60 @@ let adminCache = { at: 0, value: false };
 
 async function firebase() {
   if (!dbPromise || !authPromise) {
-    const [{ initializeApp, getApps }, { getFirestore }, { getAuth }] = await Promise.all([
-      import('https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js'),
-      import('https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js'),
-      import('https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js')
-    ]);
-    const app = getApps()[0] || initializeApp(FIREBASE_CONFIG);
-    dbPromise = Promise.resolve(getFirestore(app));
-    authPromise = Promise.resolve(getAuth(app));
+  const [{ initializeApp, getApps }, { getFirestore }, { getAuth }] = await Promise.all([
+  import('https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js'),
+  import('https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js'),
+  import('https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js')
+  ]);
+  const app = getApps()[0] || initializeApp(FIREBASE_CONFIG);
+  dbPromise = Promise.resolve(getFirestore(app));
+  authPromise = Promise.resolve(getAuth(app));
   }
   return { db: await dbPromise, auth: await authPromise };
 }
 
 async function signedInUser() {
   try {
-    const { auth } = await firebase();
-    /* currentUser is null until the SDK finishes restoring a persisted session, so a
-       signed-in member reads as signed-out on a cold load. authStateReady() settles
-       that race instead of guessing. */
-    if (typeof auth.authStateReady === 'function') { try { await auth.authStateReady(); } catch {} }
-    return auth.currentUser || null;
+  const { auth } = await firebase();
+  /* currentUser is null until the SDK finishes restoring a persisted session, so a
+  signed-in member reads as signed-out on a cold load. authStateReady() settles
+  that race instead of guessing. */
+  if (typeof auth.authStateReady === 'function') { try { await auth.authStateReady(); } catch {} }
+  return auth.currentUser || null;
   } catch { return null; }
 }
 
 function onAuthStateChange(handler) {
   return firebase().then(({ auth }) => {
-    if (typeof auth.onAuthStateChanged !== 'function') return () => {};
-    if (typeof auth.authStateReady === 'function') auth.authStateReady().catch(() => {});
-    return auth.onAuthStateChanged((user) => { try { handler(user); } catch {} });
+  if (typeof auth.onAuthStateChanged !== 'function') return () => {};
+  if (typeof auth.authStateReady === 'function') auth.authStateReady().catch(() => {});
+  return auth.onAuthStateChanged((user) => { try { handler(user); } catch {} });
   }).catch(() => () => {});
 }
 
 function localUsername() {
   try {
-    const uid=window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid;
-    if(!uid) return '';
-    const saved = JSON.parse(localStorage.getItem('biglwaOwnProfileV1:'+uid) || 'null');
-    const value = clean(saved?.username).replace(/^@/, '').toLowerCase();
-    if (value && /^[a-z0-9._-]{5,24}$/.test(value)) return value;
+  const uid=window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid;
+  if(!uid) return '';
+  const saved = JSON.parse(localStorage.getItem('biglwaOwnProfileV1:'+uid) || 'null');
+  const value = clean(saved?.username).replace(/^@/, '').toLowerCase();
+  if (value && /^[a-z0-9._-]{5,24}$/.test(value)) return value;
   } catch {}
   return clean(window.__biglwaIdentity?.username).replace(/^@/, '').toLowerCase();
 }
 
 async function isAdmin(force = false) {
   try {
-    const user = await signedInUser();
-    if (!user) return false;
-    if (!force && Date.now() - adminCache.at < 30000) return adminCache.value;
-    const durable=await durableMedia();
-    if(Object.hasOwn(durable,'wallpaperMedia'))return durable.wallpaperMedia;
-    const { db } = await firebase();
-    const { doc, getDoc } = await import('https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js');
-    const snap = await getDoc(doc(db, ADMIN_COLLECTION, user.uid));
-    const data = snap.exists() ? (snap.data() || {}) : null;
-    const value = !!data && data.active !== false;
-    adminCache = { at: Date.now(), value };
-    return value;
+  const user = await signedInUser();
+  if (!user) return false;
+  if (!force && Date.now() - adminCache.at < 30000) return adminCache.value;
+  const { db } = await firebase();
+  const { doc, getDoc } = await import('https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js');
+  const snap = await getDoc(doc(db, ADMIN_COLLECTION, user.uid));
+  const data = snap.exists() ? (snap.data() || {}) : null;
+  const value = !!data && data.active !== false;
+  adminCache = { at: Date.now(), value };
+  return value;
   } catch { return false; }
 }
 
@@ -103,7 +101,7 @@ async function mediaHeaders(user) {
 }
 
 /* Uploads raw bytes to the Worker, which streams them into R2 under the member's uid.
-   The returned key is unguessable, so media held for review is not reachable by URL. */
+  The returned key is unguessable, so media held for review is not reachable by URL. */
 async function uploadMedia(file, { state = 'pending' } = {}) {
   const user = await signedInUser();
   if (!user) throw new Error('Sign in to save a wallpaper to your account.');
@@ -114,22 +112,22 @@ async function uploadMedia(file, { state = 'pending' } = {}) {
   const headers = await mediaHeaders(user);
   const query = new URLSearchParams({ kind: isVideo(file.type) ? 'video' : 'image', state, name: clean(file.name).slice(0, 120) });
   const response = await fetch(`${MEDIA_ENDPOINT}/media/wallpaper?${query}`, {
-    method: 'POST',
-    headers: { ...headers, 'Content-Type': file.type || 'application/octet-stream' },
-    body: file
+  method: 'POST',
+  headers: { ...headers, 'Content-Type': file.type || 'application/octet-stream' },
+  body: file
   });
   const payload = await response.json().catch(() => ({}));
   if (response.status === 404 || response.status === 405) throw new Error('Account media is not available on the server yet, so this wallpaper was not saved.');
   if (response.status === 503) throw new Error('Account media storage is not configured yet, so this wallpaper was not saved.');
   if (!response.ok) throw new Error(payload.error || 'The media store did not accept this file.');
   return {
-    key: clean(payload.key),
-    url: clean(payload.url),
-    kind: clean(payload.kind) || (isVideo(file.type) ? 'video' : 'image'),
-    contentType: clean(payload.contentType) || clean(file.type),
-    size: Number(payload.size) || file.size,
-    state: clean(payload.state) || state,
-    uploadedAt: Number(payload.createdAt) || Date.now()
+  key: clean(payload.key),
+  url: clean(payload.url),
+  kind: clean(payload.kind) || (isVideo(file.type) ? 'video' : 'image'),
+  contentType: clean(payload.contentType) || clean(file.type),
+  size: Number(payload.size) || file.size,
+  state: clean(payload.state) || state,
+  uploadedAt: Number(payload.createdAt) || Date.now()
   };
 }
 
@@ -137,16 +135,16 @@ async function deleteMedia(ref) {
   const key = clean(ref?.key);
   if (!key) return false;
   try {
-    const user = await signedInUser();
-    if (!user) return false;
-    const headers = await mediaHeaders(user);
+  const user = await signedInUser();
+  if (!user) return false;
+  const headers = await mediaHeaders(user);
     await fetch(`${MEDIA_ENDPOINT}/media/wallpaper/${key.split('/').map(encodeURIComponent).join('/')}`, { method: 'DELETE', headers });
-    return true;
+  return true;
   } catch { return false; }
 }
 
 /* Public projection. The preview only ever reads the usernames doc, so an approved
-   wallpaper is the single field a visitor can see. */
+  wallpaper is the single field a visitor can see. */
 async function writePublicMedia(username, media, ownerUid) {
   const { db } = await firebase();
   const current = await signedInUser();
@@ -154,22 +152,22 @@ async function writePublicMedia(username, media, ownerUid) {
   if (!uid || !username) return;
   const { doc, setDoc, serverTimestamp } = await import('https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js');
   const look = media
-    ? { wallpaperMedia: { url: media.url, kind: media.kind, state: 'approved', updatedAt: Date.now() } }
-    : { wallpaperMedia: null };
+  ? { wallpaperMedia: { url: media.url, kind: media.kind, state: 'approved', updatedAt: Date.now() } }
+  : { wallpaperMedia: null };
   const payload = { look, updatedAt: serverTimestamp() };
   /* A moderator publishing somebody else's approved media must leave the entry's uid and
-     the owner's account doc alone: writing them would hand the entry to the moderator and
-     make the rules reject the write, since moderators may only touch look and updatedAt. */
+  the owner's account doc alone: writing them would hand the entry to the moderator and
+  make the rules reject the write, since moderators may only touch look and updatedAt. */
   if (!ownerUid || ownerUid === current?.uid) {
-    await setDoc(doc(db, 'users', uid), { usernameLower: username, updatedAt: serverTimestamp() }, { merge: true });
-    payload.uid = uid;
+  await setDoc(doc(db, 'users', uid), { usernameLower: username, updatedAt: serverTimestamp() }, { merge: true });
+  payload.uid = uid;
   }
   await setDoc(doc(db, PROFILE_COLLECTION, username), payload, { merge: true });
 }
 
 async function durableMedia(values){
  const user=await signedInUser();if(!user)throw Error('Sign in to save account media.');
- const response=await fetch(MEDIA_ENDPOINT+'/media/profile-state',{method:values?'POST':'GET',headers:{...await mediaHeaders(user),...(values?{'Content-Type':'application/json'}:{})},...(values?{body:JSON.stringify(values)}:{})});
+ const response=await fetch(MEDIA_ENDPOINT+'/media/profile-state',{method:values?'POST':'GET',cache:'no-store',headers:{...await mediaHeaders(user),...(values?{'Content-Type':'application/json'}:{})},...(values?{body:JSON.stringify(values)}:{})});
  const data=await response.json();if(!response.ok)throw Error(data.error||'Account media could not be saved.');if((await signedInUser())?.uid!==user.uid)throw Error('Account changed while saving media.');return data;
 }
 async function publishToAccount(media, extra = {}) {
@@ -178,9 +176,9 @@ async function publishToAccount(media, extra = {}) {
   const { db } = await firebase();
   const { doc, setDoc, serverTimestamp } = await import('https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js');
   const record = {
-    key: media.key, url: media.url, kind: media.kind, contentType: media.contentType,
-    size: media.size, state: 'approved', approvedBy: extra.approvedBy || 'auto',
-    approvedAt: serverTimestamp(), updatedAt: serverTimestamp()
+  key: media.key, url: media.url, kind: media.kind, contentType: media.contentType,
+  size: media.size, state: 'approved', approvedBy: extra.approvedBy || 'auto',
+  approvedAt: serverTimestamp(), updatedAt: serverTimestamp()
   };
   await durableMedia({wallpaperMedia:{url:media.url}});
   const confirmed=await durableMedia();if(confirmed.wallpaperMedia?.url!==media.url)throw Error('Wallpaper upload finished but account confirmation failed. Please retry.');
@@ -195,6 +193,7 @@ async function clearAccountMedia() {
   const { db } = await firebase();
   const { doc, setDoc, serverTimestamp } = await import('https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js');
   await durableMedia({wallpaperMedia:null});
+  if((await durableMedia()).wallpaperMedia!==null)throw Error('Wallpaper removal was not confirmed.');
   const username = localUsername();
   void setDoc(doc(db, 'users', user.uid), { wallpaper: null, updatedAt: serverTimestamp() }, { merge: true }).then(()=>username?writePublicMedia(username,null):null).catch(error=>console.warn('[BIGLWA] Legacy wallpaper mirror deferred:',error.message));
   return true;
@@ -202,21 +201,21 @@ async function clearAccountMedia() {
 
 async function loadAccountMedia() {
   try {
-    const user = await signedInUser();
-    if (!user) return null;
-    const durable=await durableMedia();
-    if(Object.hasOwn(durable,'wallpaperMedia'))return durable.wallpaperMedia;
-    const { db } = await firebase();
-    const { doc, getDoc } = await import('https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js');
-    const snap = await getDoc(doc(db, 'users', user.uid));
-    const data = snap.exists() ? (snap.data() || {}).wallpaper : null;
-    if (!data?.url || data.state !== 'approved') return null;
-    return data;
+  const user = await signedInUser();
+  if (!user) return null;
+  const durable=await durableMedia();
+  if(Object.hasOwn(durable,'wallpaperMedia'))return durable.wallpaperMedia;
+  const { db } = await firebase();
+  const { doc, getDoc } = await import('https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js');
+  const snap = await getDoc(doc(db, 'users', user.uid));
+  const data = snap.exists() ? (snap.data() || {}).wallpaper : null;
+  if (!data?.url || data.state !== 'approved') return null;
+  return data;
   } catch(error) { throw error; }
 }
 
 /* Uncertain media still gets stored so a human can look at it, but it is never linked
-   from the profile. */
+  from the profile. */
 async function openReview(entry) {
   const user = await signedInUser();
   if (!user) throw new Error('Sign in to send media for review.');
@@ -224,37 +223,37 @@ async function openReview(entry) {
   const { collection, addDoc, serverTimestamp } = await import('https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js');
   const media = entry.media || null;
   const ref = await addDoc(collection(db, REVIEW_COLLECTION), {
-    ownerUid: user.uid,
-    username: localUsername() || null,
-    mediaKey: media?.key || null,
-    mediaUrl: media?.url || null,
-    kind: media?.kind || (entry.kind || 'image'),
-    verdict: clean(entry.verdict) || 'uncertain',
-    scores: entry.scores && typeof entry.scores === 'object' ? entry.scores : {},
-    context: clean(entry.context) || 'mixed',
-    name: clean(entry.name) || 'wallpaper',
-    state: 'pending',
-    autoPublished: false,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp()
+  ownerUid: user.uid,
+  username: localUsername() || null,
+  mediaKey: media?.key || null,
+  mediaUrl: media?.url || null,
+  kind: media?.kind || (entry.kind || 'image'),
+  verdict: clean(entry.verdict) || 'uncertain',
+  scores: entry.scores && typeof entry.scores === 'object' ? entry.scores : {},
+  context: clean(entry.context) || 'mixed',
+  name: clean(entry.name) || 'wallpaper',
+  state: 'pending',
+  autoPublished: false,
+  createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp()
   });
   return ref.id;
 }
 
 async function loadReviews({ pendingOnly = true } = {}) {
   try {
-    const user = await signedInUser();
-    if (!user) return [];
-    const admin = await isAdmin();
-    const { db } = await firebase();
-    const { collection, query, where, orderBy, getDocs } = await import('https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js');
-    /* Firestore rules cannot express "owner or admin" in one query, so a member without
-       admin rights is always scoped to their own uid. */
-    const constraints = admin
-      ? [pendingOnly ? where('state', '==', 'pending') : where('state', 'in', ['pending', 'approved', 'rejected'])]
-      : [where('ownerUid', '==', user.uid), ...(pendingOnly ? [where('state', '==', 'pending')] : [])];
-    const snap = await getDocs(query(collection(db, REVIEW_COLLECTION), ...constraints, orderBy('createdAt', 'desc')));
-    return snap.docs.map(item => ({ id: item.id, ...(item.data() || {}) }));
+  const user = await signedInUser();
+  if (!user) return [];
+  const admin = await isAdmin();
+  const { db } = await firebase();
+  const { collection, query, where, orderBy, getDocs } = await import('https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js');
+  /* Firestore rules cannot express "owner or admin" in one query, so a member without
+  admin rights is always scoped to their own uid. */
+  const constraints = admin
+  ? [pendingOnly ? where('state', '==', 'pending') : where('state', 'in', ['pending', 'approved', 'rejected'])]
+  : [where('ownerUid', '==', user.uid), ...(pendingOnly ? [where('state', '==', 'pending')] : [])];
+  const snap = await getDocs(query(collection(db, REVIEW_COLLECTION), ...constraints, orderBy('createdAt', 'desc')));
+  return snap.docs.map(item => ({ id: item.id, ...(item.data() || {}) }));
   } catch { return []; }
 }
 
@@ -271,25 +270,25 @@ async function decideReview(id, decision, note = '') {
   if (!snap.exists()) throw new Error('That review no longer exists.');
   const current = snap.data() || {};
   await setDoc(ref, {
-    state,
-    note: clean(note).slice(0, 400),
-    reviewedBy: user.uid,
-    reviewedAt: serverTimestamp(),
-    updatedAt: serverTimestamp()
+  state,
+  note: clean(note).slice(0, 400),
+  reviewedBy: user.uid,
+  reviewedAt: serverTimestamp(),
+  updatedAt: serverTimestamp()
   }, { merge: true });
   if (state === 'approved' && current.mediaUrl) {
-    const owner = current.ownerUid;
-    if (owner && current.username) {
-      const ownerSnap = await getDoc(doc(db, 'users', owner));
-      await setDoc(doc(db, 'users', owner), {
-        wallpaper: {
-          key: current.mediaKey, url: current.mediaUrl, kind: current.kind,
-          state: 'approved', approvedBy: user.uid, approvedAt: serverTimestamp(), updatedAt: serverTimestamp()
-        },
-        updatedAt: serverTimestamp()
-      }, { merge: true });
-      await writePublicMedia(current.username, { url: current.mediaUrl, kind: current.kind }, owner);
-    }
+  const owner = current.ownerUid;
+  if (owner && current.username) {
+  const ownerSnap = await getDoc(doc(db, 'users', owner));
+  await setDoc(doc(db, 'users', owner), {
+  wallpaper: {
+  key: current.mediaKey, url: current.mediaUrl, kind: current.kind,
+  state: 'approved', approvedBy: user.uid, approvedAt: serverTimestamp(), updatedAt: serverTimestamp()
+  },
+  updatedAt: serverTimestamp()
+  }, { merge: true });
+  await writePublicMedia(current.username, { url: current.mediaUrl, kind: current.kind }, owner);
+  }
   }
   if (state === 'rejected' && current.mediaKey) await deleteMedia({ key: current.mediaKey });
   return state;
