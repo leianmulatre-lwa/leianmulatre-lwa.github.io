@@ -8,9 +8,9 @@
 
   function readWidgetShortcuts(){
     try{
-      const saved=scopedLayout()?.docked??JSON.parse(localStorage.getItem(DOCKED_WIDGET_KEY)||'null');
-      if(Array.isArray(saved))return [...new Set(saved.map(String).filter(Boolean))];
-      return [];
+    const saved=scopedLayout()?.docked??JSON.parse(localStorage.getItem(DOCKED_WIDGET_KEY)||'null');
+    if(Array.isArray(saved))return [...new Set(saved.map(String).filter(Boolean))];
+    return [];
     }catch{return[]}
   }
   function writeWidgetShortcuts(items){
@@ -54,8 +54,8 @@
   }
   function sortPreferred(items,identify){
     return items.map((item,i)=>({item,i,key:identify(item)}))
-      .sort((a,b)=>defaultPriority(a.key)-defaultPriority(b.key)||a.i-b.i)
-      .map(x=>x.item);
+    .sort((a,b)=>defaultPriority(a.key)-defaultPriority(b.key)||a.i-b.i)
+    .map(x=>x.item);
   }
   function studioParents(app){
     // Several old layouts have an unnamed masonry parent, so their order was
@@ -69,34 +69,34 @@
   function realDomOrder(app){
     const order={};
     for(const parent of studioParents(app)){
-      const children=[...parent.children].filter(el=>el.dataset.widgetId);
-      if(children.length)order[parent.id]=children.map(el=>el.dataset.widgetId);
+    const children=[...parent.children].filter(el=>el.dataset.widgetId);
+    if(children.length)order[parent.id]=children.map(el=>el.dataset.widgetId);
     }
     return order;
   }
   function applyStudioOrder(app,order){
     if(!app)return;
     for(const parent of studioParents(app)){
-      const saved=Array.isArray(order?.[parent.id])?order[parent.id]:null;
-      const elements=[...parent.children].filter(el=>el.dataset.widgetId);
-      if(!elements.length)continue;
-      const rank=new Map((saved||[]).map((id,i)=>[String(id),i]));
-      const ordered=saved
-        ? elements.map((el,i)=>({el,i})).sort((a,b)=>{
-            const ra=rank.has(a.el.dataset.widgetId)?rank.get(a.el.dataset.widgetId):10000+defaultPriority(a.el.dataset.widgetRoute||a.el.dataset.widgetId);
-            const rb=rank.has(b.el.dataset.widgetId)?rank.get(b.el.dataset.widgetId):10000+defaultPriority(b.el.dataset.widgetRoute||b.el.dataset.widgetId);
-            return ra-rb||a.i-b.i;
-          }).map(x=>x.el)
-        : sortPreferred(elements,el=>el.dataset.widgetRoute||el.dataset.widgetId);
-      // Free-position layouts use saved slots as their visual order. Moving
-      // already-mounted widgets here restarts iframes, map previews and players.
-      if(parent.classList.contains('masonry')&&elements.some(el=>el.dataset.biglwaGridPosition))continue;
-      // Preserve DOM when the saved order already matches the current order.
-      if(ordered.every((el,index)=>el===elements[index]))continue;
-      ordered.forEach((el,index)=>{
-        const at=[...parent.children].filter(node=>node.dataset.widgetId)[index];
-        if(at!==el)parent.insertBefore(el,at||null);
-      });
+    const saved=Array.isArray(order?.[parent.id])?order[parent.id]:null;
+    const elements=[...parent.children].filter(el=>el.dataset.widgetId);
+    if(!elements.length)continue;
+    const rank=new Map((saved||[]).map((id,i)=>[String(id),i]));
+    const ordered=saved
+    ? elements.map((el,i)=>({el,i})).sort((a,b)=>{
+    const ra=rank.has(a.el.dataset.widgetId)?rank.get(a.el.dataset.widgetId):10000+defaultPriority(a.el.dataset.widgetRoute||a.el.dataset.widgetId);
+    const rb=rank.has(b.el.dataset.widgetId)?rank.get(b.el.dataset.widgetId):10000+defaultPriority(b.el.dataset.widgetRoute||b.el.dataset.widgetId);
+    return ra-rb||a.i-b.i;
+    }).map(x=>x.el)
+    : sortPreferred(elements,el=>el.dataset.widgetRoute||el.dataset.widgetId);
+    // Free-position layouts use saved slots as their visual order. Moving
+    // already-mounted widgets here restarts iframes, map previews and players.
+    if(parent.classList.contains('masonry')&&elements.some(el=>el.dataset.biglwaGridPosition))continue;
+    // Preserve DOM when the saved order already matches the current order.
+    if(ordered.every((el,index)=>el===elements[index]))continue;
+    ordered.forEach((el,index)=>{
+    const at=[...parent.children].filter(node=>node.dataset.widgetId)[index];
+    if(at!==el)parent.insertBefore(el,at||null);
+    });
     }
   }
   function restoreLocalStudioOrder(app){
@@ -111,32 +111,32 @@
     // The old unscoped key may belong to a different login on a shared device.
     // Migrate it only to the original account (or the first known account).
     if(owner&&owner===uid){
-      legacy=readJson('biglwaWidgetOrder',{});
+    legacy=readJson('biglwaWidgetOrder',{});
     }
     const order=saved?.order&&typeof saved.order==='object'?saved.order:legacy;
     const signature=studioParents(app).map(parent=>parent.id+':'+[...parent.children]
-      .map(x=>x.dataset.widgetId||'').filter(Boolean).sort().join('|')).join(';');
+    .map(x=>x.dataset.widgetId||'').filter(Boolean).sort().join('|')).join(';');
     // Late-loaded cards may appear after initial Studio creation. Restore only
     // when the account or membership changed, never on a timer alone.
     if(app.dataset.biglwaLayoutAppliedUid!==uid||app.dataset.biglwaLayoutMembership!==signature){
-      applyStudioOrder(app,order&&Object.keys(order).length?order:null);
-      // Restore saved free-grid coordinates, if the member has placed cards.
-      const slots=saved?.positions&&typeof saved.positions==='object'?saved.positions:{};
-      $$('.masonry [data-widget-id]',app).forEach(el=>{
-        const pos=String(slots[el.dataset.widgetId]||'');
-        if(/^\d+:\d+$/.test(pos)){
-          const [row,col]=pos.split(':').map(Number);
-          if(row>=1&&row<=60&&col>=1&&col<=6){
-            el.dataset.biglwaGridPosition=pos;
-            el.style.gridRowStart=String(row);el.style.gridColumnStart=String(col);
-            return;
-          }
-        }
-        delete el.dataset.biglwaGridPosition;
-        el.style.removeProperty('grid-row-start');el.style.removeProperty('grid-column-start');
-      });
-      app.dataset.biglwaLayoutAppliedUid=uid;
-      app.dataset.biglwaLayoutMembership=signature;
+    applyStudioOrder(app,order&&Object.keys(order).length?order:null);
+    // Restore saved free-grid coordinates, if the member has placed cards.
+    const slots=saved?.positions&&typeof saved.positions==='object'?saved.positions:{};
+    $$('.masonry [data-widget-id]',app).forEach(el=>{
+    const pos=String(slots[el.dataset.widgetId]||'');
+    if(/^\d+:\d+$/.test(pos)){
+    const [row,col]=pos.split(':').map(Number);
+    if(row>=1&&row<=60&&col>=1&&col<=6){
+    el.dataset.biglwaGridPosition=pos;
+    el.style.gridRowStart=String(row);el.style.gridColumnStart=String(col);
+    return;
+    }
+    }
+    delete el.dataset.biglwaGridPosition;
+    el.style.removeProperty('grid-row-start');el.style.removeProperty('grid-column-start');
+    });
+    app.dataset.biglwaLayoutAppliedUid=uid;
+    app.dataset.biglwaLayoutMembership=signature;
     }
   }
   function syncLayoutToAccount(){
@@ -146,44 +146,44 @@
     if(!app)return;
     const now=Date.now();
     const snapshot={
-      order:realDomOrder(app),
-      // Actual grid slots allow a card to occupy an empty column or new row.
-      positions:Object.fromEntries($$('[data-widget-id][data-biglwa-grid-position]',app)
-        .map(el=>[el.dataset.widgetId,el.dataset.biglwaGridPosition])
-        .filter(([id,pos])=>id&&/^\d+:\d+$/.test(pos))),
-      docked:readJson(DOCKED_WIDGET_KEY,[]),
-      // Yellow-minimized shortcuts stay in their original row; red-docked
-      // widgets retain their independent restore tiles after sign-in.
-      redDocked:[...app.querySelectorAll('[data-widget-id].widget-is-minimized.widget-is-docked')].map(el=>el.dataset.widgetId).filter(Boolean),
-      // Legacy header-only remains available to lower/masonry widgets.
-      // The four upper widgets use a separately saved long/square geometry.
-      collapsed:[...app.querySelectorAll('[data-widget-id].studio-header-only')]
-        .filter(el=>!['music','aura','avatar','guest-check'].includes(el.dataset.widgetId))
-        .map(el=>el.dataset.widgetId).filter(Boolean),
-      upperVariants:Object.fromEntries([
-        ['music','.music-card'],['aura','.aura-card'],
-        ['avatar','#studioAvatarCard'],['guest-check','.guest-check-card']
-      ].map(([id,selector])=>{
-        const widget=app.querySelector(selector);
-        const value=widget?.dataset.upperWidgetBeforeRemoval||
-          widget?.dataset.upperWidgetView|| (id==='music'?'long':'square');
-        return [id,id==='music'&&value==='wide'?'wide':value==='long'?'long':'square'];
-      })),
-      navigation:readJson(NAV_SHORTCUT_KEY,scopedLayout()?.navigation||[]),
-      disconnectedNavigation:[], // retired shortcut disconnect marker
-      updatedAtMs:now
+    order:realDomOrder(app),
+    // Actual grid slots allow a card to occupy an empty column or new row.
+    positions:Object.fromEntries($$('[data-widget-id][data-biglwa-grid-position]',app)
+    .map(el=>[el.dataset.widgetId,el.dataset.biglwaGridPosition])
+    .filter(([id,pos])=>id&&/^\d+:\d+$/.test(pos))),
+    docked:readJson(DOCKED_WIDGET_KEY,[]),
+    // Yellow-minimized shortcuts stay in their original row; red-docked
+    // widgets retain their independent restore tiles after sign-in.
+    redDocked:[...app.querySelectorAll('[data-widget-id].widget-is-minimized.widget-is-docked')].map(el=>el.dataset.widgetId).filter(Boolean),
+    // Legacy header-only remains available to lower/masonry widgets.
+    // The four upper widgets use a separately saved long/square geometry.
+    collapsed:[...app.querySelectorAll('[data-widget-id].studio-header-only')]
+    .filter(el=>!['music','aura','avatar','guest-check'].includes(el.dataset.widgetId))
+    .map(el=>el.dataset.widgetId).filter(Boolean),
+    upperVariants:Object.fromEntries([
+    ['music','.music-card'],['aura','.aura-card'],
+    ['avatar','#studioAvatarCard'],['guest-check','.guest-check-card']
+    ].map(([id,selector])=>{
+    const widget=app.querySelector(selector);
+    const value=widget?.dataset.upperWidgetBeforeRemoval||
+    widget?.dataset.upperWidgetView|| (id==='music'?'long':'square');
+    return [id,id==='music'&&value==='wide'?'wide':value==='long'?'long':'square'];
+    })),
+    navigation:readJson(NAV_SHORTCUT_KEY,scopedLayout()?.navigation||[]),
+    disconnectedNavigation:[], // retired shortcut disconnect marker
+    updatedAtMs:now
     };
     try{
-      localStorage.setItem('biglwaWidgetOrder',JSON.stringify(snapshot.order));
-      localStorage.setItem(scopedLayoutKey(),JSON.stringify(snapshot));
+    localStorage.setItem('biglwaWidgetOrder',JSON.stringify(snapshot.order));
+    localStorage.setItem(scopedLayoutKey(),JSON.stringify(snapshot));
     }catch{}
     pendingLayout={uid:layoutUid(),snapshot};
     clearTimeout(cloudLayoutTimer);
     cloudLayoutTimer=setTimeout(async()=>{
-      if(window.__biglwaAccountHydrated!==true||!window.BigLWAUserDirectory?.saveCustomizations)return;
-      const latest=scopedLayout();
-      if(!latest||latest.updatedAtMs!==snapshot.updatedAtMs)return;
-      await flushLayout();
+    if(window.__biglwaAccountHydrated!==true||!window.BigLWAUserDirectory?.saveCustomizations)return;
+    const latest=scopedLayout();
+    if(!latest||latest.updatedAtMs!==snapshot.updatedAtMs)return;
+    await flushLayout();
     },650);
   }
   window.BigLWAStudioLayout={
@@ -195,8 +195,8 @@
 
   function readNavigationShortcuts(fallback=[]){
     try{
-      const saved=scopedLayout()?.navigation??JSON.parse(localStorage.getItem(NAV_SHORTCUT_KEY)||'null');
-      if(Array.isArray(saved))return [...new Set(saved.map(String).filter(key=>key&&key!=='create'))].slice(0,SHORTCUT_LIMIT);
+    const saved=scopedLayout()?.navigation??JSON.parse(localStorage.getItem(NAV_SHORTCUT_KEY)||'null');
+    if(Array.isArray(saved))return [...new Set(saved.map(String).filter(key=>key&&key!=='create'))].slice(0,SHORTCUT_LIMIT);
     }catch{}
     return [...new Set(fallback.map(String).filter(key=>key&&key!=='create'))].slice(0,SHORTCUT_LIMIT);
   }
@@ -566,19 +566,19 @@
     const top=$('.sidebar-top',sidebar);
     let toggle=$('#sidebarCollapse',sidebar);
     if(!toggle){
-      toggle=document.createElement('button');
-      toggle.id='sidebarCollapse';
-      toggle.className='sidebar-collapse';
-      toggle.type='button';
-      top?.prepend(toggle);
+    toggle=document.createElement('button');
+    toggle.id='sidebarCollapse';
+    toggle.className='sidebar-collapse';
+    toggle.type='button';
+    top?.prepend(toggle);
     }
     const setCollapsed=(collapsed)=>{
-      document.body.classList.toggle('sidebar-collapsed',collapsed);
-      toggle.setAttribute('aria-expanded',collapsed?'false':'true');
-      toggle.setAttribute('aria-label',collapsed?'Expand side navigation':'Collapse side navigation');
-      toggle.setAttribute('title',collapsed?'Expand side navigation':'Collapse side navigation');
-      toggle.innerHTML=collapsed?'<span aria-hidden="true">›</span><b>More</b>':'<span aria-hidden="true">‹</span><b>Hide</b>';
-      try{localStorage.setItem('biglwaSidebarCollapsed',collapsed?'1':'0')}catch{}
+    document.body.classList.toggle('sidebar-collapsed',collapsed);
+    toggle.setAttribute('aria-expanded',collapsed?'false':'true');
+    toggle.setAttribute('aria-label',collapsed?'Expand side navigation':'Collapse side navigation');
+    toggle.setAttribute('title',collapsed?'Expand side navigation':'Collapse side navigation');
+    toggle.innerHTML=collapsed?'<span aria-hidden="true">›</span><b>More</b>':'<span aria-hidden="true">‹</span><b>Hide</b>';
+    try{localStorage.setItem('biglwaSidebarCollapsed',collapsed?'1':'0')}catch{}
     };
     const fresh=toggle.cloneNode(true);
     toggle.replaceWith(fresh);
@@ -616,14 +616,14 @@
   // The masthead reads the same symbol record as shortcuts and Skeleton Key.
   window.BigLWAWidgetSymbols=Object.freeze({
     markup(key){
-      const known=navigationCatalog.get(key)?.symbolHTML;if(known)return known;
-      const app=$('#studioApp');if(!app)return '';
-      // Veve has a dedicated launcher. Trophies now has its own canonical
-      // widget id and red-dock route, so read real artwork when available.
-      if(key==='veve')return $('.studio-veve-mark,.skeleton-veve-mark',app)?.innerHTML||'';
-      const safe=String(key||'').replace(/[^a-z0-9_-]/g,'');
-      const widget=$('[data-widget-route="'+safe+'"]',app)||$('#'+safe,app);
-      return widget?widgetIconMarkup(widget):'';
+    const known=navigationCatalog.get(key)?.symbolHTML;if(known)return known;
+    const app=$('#studioApp');if(!app)return '';
+    // Veve has a dedicated launcher. Trophies now has its own canonical
+    // widget id and red-dock route, so read real artwork when available.
+    if(key==='veve')return $('.studio-veve-mark,.skeleton-veve-mark',app)?.innerHTML||'';
+    const safe=String(key||'').replace(/[^a-z0-9_-]/g,'');
+    const widget=$('[data-widget-route="'+safe+'"]',app)||$('#'+safe,app);
+    return widget?widgetIconMarkup(widget):'';
     },
     keys(){return [...new Set([...navigationCatalog.keys(),...$$('[data-widget-route]',$('#studioApp')||document).map(n=>n.dataset.widgetRoute),'veve'])]}
 
@@ -707,16 +707,16 @@
   ];
   function seedSidebarNavigationCatalog(app){
     for(let i=0;i<SIDEBAR_ROUTE_FALLBACKS.length;i++){
-      const [key,label,fallback]=SIDEBAR_ROUTE_FALLBACKS[i];
-      const existing=navigationCatalog.get(key);
-      const widget=$('#'+key,app)||(key==='rooms'?$('#room',app):null);
-      const icon=widgetIconMarkup(widget);
-      if(!existing){
-        navigationCatalog.set(key,{key,label,href:'#'+key,policyRoute:'',
-          symbolHTML:icon||fallback,order:SHORTCUT_LIMIT+i});
-      }else if(!existing.symbolHTML||existing.symbolHTML.trim()==='•'){
-        existing.symbolHTML=icon||fallback;
-      }
+    const [key,label,fallback]=SIDEBAR_ROUTE_FALLBACKS[i];
+    const existing=navigationCatalog.get(key);
+    const widget=$('#'+key,app)||(key==='rooms'?$('#room',app):null);
+    const icon=widgetIconMarkup(widget);
+    if(!existing){
+    navigationCatalog.set(key,{key,label,href:'#'+key,policyRoute:'',
+    symbolHTML:icon||fallback,order:SHORTCUT_LIMIT+i});
+    }else if(!existing.symbolHTML||existing.symbolHTML.trim()==='•'){
+    existing.symbolHTML=icon||fallback;
+    }
     }
   }
   // Keep hover/focus targets connected through account and layout refreshes.
@@ -727,9 +727,9 @@
   function reconcileNavigationRows(dock,keys,zone){
     const existing=new Map([...dock.children].map(row=>[row.dataset.sidebarRouteRow,row]));
     const nodes=keys.map(key=>{
-      const entry=navigationCatalog.get(key),row=existing.get(key)||createSidebarNavigationRow(entry,zone);
-      const mark=row.querySelector('.sidebar-route-icon');if(mark.innerHTML!==entry.symbolHTML)mark.innerHTML=entry.symbolHTML;
-      return row;
+    const entry=navigationCatalog.get(key),row=existing.get(key)||createSidebarNavigationRow(entry,zone);
+    const mark=row.querySelector('.sidebar-route-icon');if(mark.innerHTML!==entry.symbolHTML)mark.innerHTML=entry.symbolHTML;
+    return row;
     });reconcileChildren(dock,nodes);
   }
   const folderKey='biglwaShortcutFoldersV1';
@@ -749,35 +749,35 @@
     const groups=readFolders(),byKey=new Map(links.map(link=>[link.dataset.shortcutRoute,link]));
     const used=new Set(),result=[];
     for(const link of links){
-      const key=link.dataset.shortcutRoute;
-      if(used.has(key))continue;
-      const group=groups.find(g=>g.includes(key))?.filter(k=>byKey.has(k));
-      if(!group||group.length<2){result.push(link);continue}
-      group.forEach(k=>used.add(k));
-      const name=group.map(k=>navigationCatalog.get(k).label).slice(0,2).join(' + ');
-      const id=group.join(',');
-      let button=[...bar.children].find(el=>el.dataset.folderMembers===id);
-      if(!button){
-        button=document.createElement('button');button.type='button';button.dataset.folderMembers=id;
-        const icons=document.createElement('span');icons.style.cssText='display:grid;grid-template-columns:repeat(2,1em);font-size:.7em;pointer-events:none';
-        for(const k of group.slice(0,4)){const icon=byKey.get(k).querySelector('.hero-shortcut-icon').cloneNode(true);icons.append(icon)}
-        button.append(icons);button.title=name;button.setAttribute('aria-label','Open folder '+name);
-        button.style.touchAction='none';
-        button.onclick=()=>{
-          const dialog=document.createElement('dialog');dialog.setAttribute('aria-label',name);
-          const heading=document.createElement('h3');heading.textContent=name;dialog.append(heading);
-          for(const k of group){
-            const app=document.createElement('button');app.type='button';app.append(byKey.get(k).querySelector('.hero-shortcut-icon').cloneNode(true),navigationCatalog.get(k).label);
-            app.onclick=()=>{dialog.close();document.querySelector('#studioSidebarShortcutDock [data-sidebar-route="'+CSS.escape(k)+'"]')?.click()};dialog.append(app);
-          }
-          for(const label of (shortcutsReadOnly()?['Close']:['Ungroup','Close'])){
-            const action=document.createElement('button');action.type='button';action.textContent=label;
-            action.onclick=()=>{dialog.close();if(label==='Ungroup')saveFolders(readFolders().filter(g=>!g.includes(key)))};dialog.append(action);
-          }
-          document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
-        };
-      }
-      result.push(button);
+    const key=link.dataset.shortcutRoute;
+    if(used.has(key))continue;
+    const group=groups.find(g=>g.includes(key))?.filter(k=>byKey.has(k));
+    if(!group||group.length<2){result.push(link);continue}
+    group.forEach(k=>used.add(k));
+    const name=group.map(k=>navigationCatalog.get(k).label).slice(0,2).join(' + ');
+    const id=group.join(',');
+    let button=[...bar.children].find(el=>el.dataset.folderMembers===id);
+    if(!button){
+    button=document.createElement('button');button.type='button';button.dataset.folderMembers=id;
+    const icons=document.createElement('span');icons.style.cssText='display:grid;grid-template-columns:repeat(2,1em);font-size:.7em;pointer-events:none';
+    for(const k of group.slice(0,4)){const icon=byKey.get(k).querySelector('.hero-shortcut-icon').cloneNode(true);icons.append(icon)}
+    button.append(icons);button.title=name;button.setAttribute('aria-label','Open folder '+name);
+    button.style.touchAction='none';
+    button.onclick=()=>{
+    const dialog=document.createElement('dialog');dialog.setAttribute('aria-label',name);
+    const heading=document.createElement('h3');heading.textContent=name;dialog.append(heading);
+    for(const k of group){
+    const app=document.createElement('button');app.type='button';app.append(byKey.get(k).querySelector('.hero-shortcut-icon').cloneNode(true),navigationCatalog.get(k).label);
+    app.onclick=()=>{dialog.close();document.querySelector('#studioSidebarShortcutDock [data-sidebar-route="'+CSS.escape(k)+'"]')?.click()};dialog.append(app);
+    }
+    for(const label of (shortcutsReadOnly()?['Close']:['Ungroup','Close'])){
+    const action=document.createElement('button');action.type='button';action.textContent=label;
+    action.onclick=()=>{dialog.close();if(label==='Ungroup')saveFolders(readFolders().filter(g=>!g.includes(key)))};dialog.append(action);
+    }
+    document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+    };
+    }
+    result.push(button);
     }
     bindFolderDrag(bar);return result;
   }
@@ -791,31 +791,31 @@
     function center(e,el){const r=el.getBoundingClientRect();return Math.abs(e.clientX-r.left-r.width/2)<r.width*.3&&Math.abs(e.clientY-r.top-r.height/2)<r.height*.38}
     bar.addEventListener('dragstart',e=>{if(drag)e.preventDefault()});
     bar.addEventListener('pointerdown',e=>{
-      const el=e.target.closest('a[data-shortcut-route]');
-      if(!el||!canArrange()||!e.isPrimary||e.button!==0)return;
-      drag={el,x:e.clientX,y:e.clientY,id:e.pointerId,active:false};
-      try{el.setPointerCapture(e.pointerId)}catch{drag=null;reset()}
+    const el=e.target.closest('a[data-shortcut-route]');
+    if(!el||!canArrange()||!e.isPrimary||e.button!==0)return;
+    drag={el,x:e.clientX,y:e.clientY,id:e.pointerId,active:false};
+    try{el.setPointerCapture(e.pointerId)}catch{drag=null;reset()}
     });
     bar.addEventListener('pointermove',e=>{
-      if(!drag||e.pointerId!==drag.id)return;
-      if(!drag.active&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)return;
-      drag.active=true;const over=hit(e);
-      const next=over&&bar.contains(over)&&over!==drag.el&&over.id!=='mobileCreate'&&center(e,over)?over:null;
-      if(next===target)return;reset();target=next;
-      if(next)timer=setTimeout(()=>{armed=true;const r=next.getBoundingClientRect();cue.style.left=r.left+'px';cue.style.top=Math.max(0,r.top-24)+'px';document.body.append(cue)},600);
+    if(!drag||e.pointerId!==drag.id)return;
+    if(!drag.active&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)return;
+    drag.active=true;const over=hit(e);
+    const next=over&&bar.contains(over)&&over!==drag.el&&over.id!=='mobileCreate'&&center(e,over)?over:null;
+    if(next===target)return;reset();target=next;
+    if(next)timer=setTimeout(()=>{armed=true;const r=next.getBoundingClientRect();cue.style.left=r.left+'px';cue.style.top=Math.max(0,r.top-24)+'px';document.body.append(cue)},600);
     });
     bar.addEventListener('pointerup',e=>{
-      if(!drag||e.pointerId!==drag.id)return;
-      const {el,active}=drag,over=hit(e),key=el.dataset.shortcutRoute;
-      const group=armed&&target===over&&over&&center(e,over);drag=null;reset();
-      if(!active)return;suppress=true;setTimeout(()=>suppress=false,0);
-      if(!over||!bar.contains(over)||over===el||over.id==='mobileCreate')return;
-      const dest=over.dataset.folderMembers?.split(',')[0]||over.dataset.shortcutRoute;
-      if(group){
-        const groups=readFolders().map(g=>g.filter(k=>k!==key)).filter(g=>g.length>1);
-        const existing=groups.find(g=>g.includes(dest));if(existing)existing.push(key);else groups.push([dest,key]);
-        saveFolders(groups);
-      }else moveNavigationShortcut(bar.closest('#studioApp'),key,true,dest);
+    if(!drag||e.pointerId!==drag.id)return;
+    const {el,active}=drag,over=hit(e),key=el.dataset.shortcutRoute;
+    const group=armed&&target===over&&over&&center(e,over);drag=null;reset();
+    if(!active)return;suppress=true;setTimeout(()=>suppress=false,0);
+    if(!over||!bar.contains(over)||over===el||over.id==='mobileCreate')return;
+    const dest=over.dataset.folderMembers?.split(',')[0]||over.dataset.shortcutRoute;
+    if(group){
+    const groups=readFolders().map(g=>g.filter(k=>k!==key)).filter(g=>g.length>1);
+    const existing=groups.find(g=>g.includes(dest));if(existing)existing.push(key);else groups.push([dest,key]);
+    saveFolders(groups);
+    }else moveNavigationShortcut(bar.closest('#studioApp'),key,true,dest);
     });
     bar.addEventListener('pointercancel',()=>{drag=null;reset()});
     bar.addEventListener('lostpointercapture',e=>{if(drag&&e.pointerId===drag.id){drag=null;reset()}});
@@ -836,11 +836,11 @@
     let shortcuts=readNavigationShortcuts(initialNavigationShortcuts).filter(key=>navigationCatalog.has(key));
     let hasSavedShortcuts=Array.isArray(scopedLayout()?.navigation);try{hasSavedShortcuts=hasSavedShortcuts||localStorage.getItem(NAV_SHORTCUT_KEY)!==null}catch{}
     if(!hasSavedShortcuts){
-      // Default a useful accessibility-first dock once. Existing saved orders
-      // are always honored, including people who choose another arrangement.
-      const choices=['politc','tools','calendar','map','projects','diary','notes','feed','archive'];
-      shortcuts=[...choices.filter(k=>navigationCatalog.has(k)),
-        ...initialNavigationShortcuts.filter(k=>navigationCatalog.has(k))].filter((k,i,a)=>a.indexOf(k)===i).slice(0,SHORTCUT_LIMIT);
+    // Default a useful accessibility-first dock once. Existing saved orders
+    // are always honored, including people who choose another arrangement.
+    const choices=['politc','tools','calendar','map','projects','diary','notes','feed','archive'];
+    shortcuts=[...choices.filter(k=>navigationCatalog.has(k)),
+    ...initialNavigationShortcuts.filter(k=>navigationCatalog.has(k))].filter((k,i,a)=>a.indexOf(k)===i).slice(0,SHORTCUT_LIMIT);
     }
     shortcuts=writeNavigationShortcuts(shortcuts,false);
     reconcileNavigationRows(shortcutDock,shortcuts,'shortcut');
@@ -854,8 +854,8 @@
     create.title='Open Veve discovery';create.setAttribute('aria-label','Open Veve discovery');
     const apps=shortcuts.map(key=>createHeroShortcut(navigationCatalog.get(key),existingByKey.get(key)));
     for(const app of apps){
-      app.style.touchAction=shortcutsReadOnly()?'pan-x':'none';app.draggable=false;
-      app.querySelectorAll('img').forEach(image=>image.draggable=false);
+    app.style.touchAction=shortcutsReadOnly()?'pan-x':'none';app.draggable=false;
+    app.querySelectorAll('img').forEach(image=>image.draggable=false);
     }
     const links=folderLinks(bar,apps);
     const split=Math.ceil(links.length/2);reconcileChildren(bar,[...links.slice(0,split),create,...links.slice(split)]);bar.style.setProperty('--studio-action-count',String(links.length+1));
@@ -871,9 +871,9 @@
     const current=readNavigationShortcuts(initialNavigationShortcuts||[]).filter(item=>navigationCatalog.has(item));
     const without=current.filter(item=>item!==key);
     if(connected){
-      if(!current.includes(key)&&without.length>=SHORTCUT_LIMIT){showShortcutStatus(app,'Shortcut bar is full. Remove one first.');return false}
-      const targetIndex=targetKey===key?Math.min(Math.max(current.indexOf(key),0),without.length):(targetKey?without.indexOf(targetKey):-1);
-      without.splice(targetIndex<0?without.length:targetIndex,0,key);
+    if(!current.includes(key)&&without.length>=SHORTCUT_LIMIT){showShortcutStatus(app,'Shortcut bar is full. Remove one first.');return false}
+    const targetIndex=targetKey===key?Math.min(Math.max(current.indexOf(key),0),without.length):(targetKey?without.indexOf(targetKey):-1);
+    without.splice(targetIndex<0?without.length:targetIndex,0,key);
     }
     // Moving a shortcut never changes whether a widget is removed from Studio.
     writeNavigationShortcuts(without);
@@ -887,17 +887,17 @@
     let state=null;
     const clear=()=>{if(!state)return;state.row.classList.remove('is-dragging');$$('.is-shortcut-drop-target',app).forEach(zone=>zone.classList.remove('is-shortcut-drop-target'));try{state.handle.releasePointerCapture(state.pointerId)}catch{}state=null};
     app.addEventListener('pointerdown',event=>{
-      const handle=event.target.closest('[data-shortcut-drag-handle]');if(!handle||shortcutsReadOnly())return;
-      const row=handle.closest('[data-sidebar-route-row]');if(!row)return;
-      event.preventDefault();state={handle,row,key:row.dataset.sidebarRouteRow,pointerId:event.pointerId};row.classList.add('is-dragging');try{handle.setPointerCapture(event.pointerId)}catch{}
+    const handle=event.target.closest('[data-shortcut-drag-handle]');if(!handle||shortcutsReadOnly())return;
+    const row=handle.closest('[data-sidebar-route-row]');if(!row)return;
+    event.preventDefault();state={handle,row,key:row.dataset.sidebarRouteRow,pointerId:event.pointerId};row.classList.add('is-dragging');try{handle.setPointerCapture(event.pointerId)}catch{}
     });
     app.addEventListener('pointermove',event=>{
-      if(!state)return;const hit=document.elementFromPoint(event.clientX,event.clientY);$$('.is-shortcut-drop-target',app).forEach(zone=>zone.classList.remove('is-shortcut-drop-target'));
-      const zone=hit?.closest('#studioSidebarShortcuts,#studioSidebarRest');if(zone)zone.classList.add('is-shortcut-drop-target');event.preventDefault();
+    if(!state)return;const hit=document.elementFromPoint(event.clientX,event.clientY);$$('.is-shortcut-drop-target',app).forEach(zone=>zone.classList.remove('is-shortcut-drop-target'));
+    const zone=hit?.closest('#studioSidebarShortcuts,#studioSidebarRest');if(zone)zone.classList.add('is-shortcut-drop-target');event.preventDefault();
     });
     app.addEventListener('pointerup',event=>{
-      if(!state)return;const hit=document.elementFromPoint(event.clientX,event.clientY),shortcutZone=hit?.closest('#studioSidebarShortcuts'),restZone=hit?.closest('#studioSidebarRest'),target=hit?.closest('[data-sidebar-route-row]');
-      const key=state.key;if(shortcutZone)moveNavigationShortcut(app,key,true,target?.dataset.sidebarRouteRow||'');else if(restZone)moveNavigationShortcut(app,key,false);clear();
+    if(!state)return;const hit=document.elementFromPoint(event.clientX,event.clientY),shortcutZone=hit?.closest('#studioSidebarShortcuts'),restZone=hit?.closest('#studioSidebarRest'),target=hit?.closest('[data-sidebar-route-row]');
+    const key=state.key;if(shortcutZone)moveNavigationShortcut(app,key,true,target?.dataset.sidebarRouteRow||'');else if(restZone)moveNavigationShortcut(app,key,false);clear();
     });
     app.addEventListener('pointercancel',clear);
   }
@@ -908,11 +908,11 @@
   function renameJournalNavigation(){
     // Preserve existing data-open="diary" routes/storage, change labels only.
     document.querySelectorAll('#studioApp [data-open="diary"],#studioApp [data-sidebar-route="diary"]').forEach(control=>{
-      const children=control.querySelectorAll('b,span');
-      for(const el of children){
-        if(/^diary$/i.test(el.textContent.trim()))el.textContent='Journal';
-      }
-      if(/^open diary$/i.test(control.getAttribute('aria-label')||''))control.setAttribute('aria-label','Open Journal');
+    const children=control.querySelectorAll('b,span');
+    for(const el of children){
+    if(/^diary$/i.test(el.textContent.trim()))el.textContent='Journal';
+    }
+    if(/^open diary$/i.test(control.getAttribute('aria-label')||''))control.setAttribute('aria-label','Open Journal');
     });
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',renameJournalNavigation,{once:true});
@@ -947,12 +947,12 @@
     if(id==='aura'||widget.classList.contains('aura-card'))return '<img src="/Sunsum.webp" alt="" aria-hidden="true">';
     const source=$('.card-icon,.mailbox-mark,.studio-symbol-mark',widget);
     if(source){
-      // Header optical geometry belongs to its header, never to copied sidebar icons.
-      const clean=(source.matches('img,svg')?source:source.querySelector('img,svg')||source).cloneNode(true);
-      [clean,...clean.querySelectorAll('[data-heading-layout]')].forEach(node=>{if(node.hasAttribute('data-heading-layout')){node.removeAttribute('style');node.removeAttribute('data-heading-layout')}});
-      const markup=(clean.matches('img,svg')?clean.outerHTML:clean.innerHTML).trim();
-      if(markup)return markup;
-      const text=source.textContent.trim();if(text)return text;
+    // Header optical geometry belongs to its header, never to copied sidebar icons.
+    const clean=(source.matches('img,svg')?source:source.querySelector('img,svg')||source).cloneNode(true);
+    [clean,...clean.querySelectorAll('[data-heading-layout]')].forEach(node=>{if(node.hasAttribute('data-heading-layout')){node.removeAttribute('style');node.removeAttribute('data-heading-layout')}});
+    const markup=(clean.matches('img,svg')?clean.outerHTML:clean.innerHTML).trim();
+    if(markup)return markup;
+    const text=source.textContent.trim();if(text)return text;
     }
     return widgetFallbackIcons[id]||(label.trim()[0]||'•').toUpperCase();
   }
@@ -977,8 +977,8 @@
   function refreshMinimizedWidgetIcons(app){
     if(!app)return;
     $$('.sidebar-widget-restore-row[data-shortcut-row]',app).forEach(row=>{
-      const id=row.dataset.shortcutRow||'',widget=id?$('[data-widget-id="'+CSS.escape(id)+'"]',app):null,mark=$('.sidebar-route-icon',row);if(!widget||!mark)return;
-      const icon=widgetIconMarkup(widget);if(icon&&mark.innerHTML!==icon)mark.innerHTML=icon;
+    const id=row.dataset.shortcutRow||'',widget=id?$('[data-widget-id="'+CSS.escape(id)+'"]',app):null,mark=$('.sidebar-route-icon',row);if(!widget||!mark)return;
+    const icon=widgetIconMarkup(widget);if(icon&&mark.innerHTML!==icon)mark.innerHTML=icon;
     });
   }
   function applyPreferredStudioSymbols(app){
@@ -1006,8 +1006,8 @@
     const homeEntry=navigationCatalog.get('home');
     if(homeEntry)homeEntry.symbolHTML=studioMarkup;
     $$('.hero-action-bar a[href="#home"],.hero-action-bar [data-shortcut-route="home"]',app).forEach(link=>{
-      const mark=$('.hero-shortcut-icon',link);
-      if(mark&&mark.innerHTML!==studioMarkup)mark.innerHTML=studioMarkup;
+    const mark=$('.hero-shortcut-icon',link);
+    if(mark&&mark.innerHTML!==studioMarkup)mark.innerHTML=studioMarkup;
     });
     const studioWidget=$('#studio',app);
     const studioIcon=studioWidget&&$('.card-icon,.studio-symbol-mark',studioWidget);
@@ -1023,18 +1023,18 @@
     if(toolsIcon&&!toolsIcon.querySelector('img[src="/assets/tools-hand-eye.svg"]'))toolsIcon.innerHTML='<img src="/assets/tools-hand-eye.svg" alt="">';
     const civic=$('#politc',app);
     if(civic&&!navigationCatalog.has('politc')){
-      navigationCatalog.set('politc',{
-        key:'politc',label:'Politque',href:'#politc',policyRoute:'',
-        symbolHTML:widgetIconMarkup(civic)||'<img src="/assets/politc-nyame-baatanpa.svg?v=20261014-1" alt="">',
-        order:-1
-      });
+    navigationCatalog.set('politc',{
+    key:'politc',label:'Politque',href:'#politc',policyRoute:'',
+    symbolHTML:widgetIconMarkup(civic)||'<img src="/assets/politc-nyame-baatanpa.svg?v=20261014-1" alt="">',
+    order:-1
+    });
     }
     applyPreferredStudioSymbols(app);
     navigationCatalog.forEach((entry,key)=>{
-      // Studio/home are the one canonical tipi, never a widget's module glyph.
-      if(key==='studio'||key==='home')return;
-      const widget=$('[data-widget-route="'+CSS.escape(key)+'"]',app)||$('#'+CSS.escape(key),app)||(key==='rooms'?$('#room',app):key==='room'?$('#rooms',app):null);
-      const icon=widgetIconMarkup(widget);if(icon)entry.symbolHTML=icon;
+    // Studio/home are the one canonical tipi, never a widget's module glyph.
+    if(key==='studio'||key==='home')return;
+    const widget=$('[data-widget-route="'+CSS.escape(key)+'"]',app)||$('#'+CSS.escape(key),app)||(key==='rooms'?$('#room',app):key==='room'?$('#rooms',app):null);
+    const icon=widgetIconMarkup(widget);if(icon)entry.symbolHTML=icon;
     });
     applyPreferredStudioSymbols(app);
   }
@@ -1042,8 +1042,8 @@
     if(!app)return;
     refreshNavigationCatalogFromWidgets(app);
     $$('[data-sidebar-route-row]',app).forEach(row=>{
-      const entry=navigationCatalog.get(row.dataset.sidebarRouteRow),mark=$('.sidebar-route-icon',row);
-      if(entry?.symbolHTML&&mark&&mark.innerHTML!==entry.symbolHTML)mark.innerHTML=entry.symbolHTML;
+    const entry=navigationCatalog.get(row.dataset.sidebarRouteRow),mark=$('.sidebar-route-icon',row);
+    if(entry?.symbolHTML&&mark&&mark.innerHTML!==entry.symbolHTML)mark.innerHTML=entry.symbolHTML;
     });
   }
   // When the widget already has a shortcut, its yellow minimize state stays
@@ -1052,82 +1052,82 @@
     const route=String(key||'').toLowerCase();
     if(!route)return null;
     return $$('[data-widget-id]',app).find(el=>
-      (el.dataset.widgetRoute||'').toLowerCase()===route||
-      (el.dataset.widgetId||'').toLowerCase()===route)||null;
+    (el.dataset.widgetRoute||'').toLowerCase()===route||
+    (el.dataset.widgetId||'').toLowerCase()===route)||null;
   }
   function shortcutForWidget(app,widget){
     if(!widget)return null;
     const id=widget.dataset.widgetId,route=widget.dataset.widgetRoute||id;
     return $$('[data-sidebar-route-row].is-shortcut',app).find(row=>
-      row.dataset.sidebarRouteRow===route||row.dataset.sidebarRouteRow===id)||null;
+    row.dataset.sidebarRouteRow===route||row.dataset.sidebarRouteRow===id)||null;
   }
   // This reflects the underlying red close state, not shortcut membership.
   function refreshWidgetRemovalIndicators(app){
     if(!app)return;
     $$('[data-sidebar-route-row].is-available',app).forEach(row=>{
-      const key=row.dataset.sidebarRouteRow,widget=shortcutWidget(app,key);
-      let removed=!!widget?.classList.contains('widget-is-docked');
-      if(key==='avatar'&&!removed){
-        try{removed=localStorage.getItem('biglwaAvatarWidgetVisibility:v2:'+layoutUid())==='removed'}catch{}
-      }
-      const label=navigationCatalog.get(key)?.label||key;
-      row.classList.toggle('is-widget-removed',removed);
-      row.classList.remove('is-disconnected');
-      row.dataset.widgetRemoved=removed?'true':'false';
-      const action=$('[data-add-shortcut]',row);
-      if(action){
-        const message=removed?'Restore '+label+' to Studio':'Add '+label+' to shortcut bar';
-        action.title=message;action.setAttribute('aria-label',message);
-      }
-      row.title=removed?label+' · removed from Studio, press + to restore':
-        label+' · widget in Studio; + adds a shortcut';
+    const key=row.dataset.sidebarRouteRow,widget=shortcutWidget(app,key);
+    let removed=!!widget?.classList.contains('widget-is-docked');
+    if(key==='avatar'&&!removed){
+    try{removed=localStorage.getItem('biglwaAvatarWidgetVisibility:v2:'+layoutUid())==='removed'}catch{}
+    }
+    const label=navigationCatalog.get(key)?.label||key;
+    row.classList.toggle('is-widget-removed',removed);
+    row.classList.remove('is-disconnected');
+    row.dataset.widgetRemoved=removed?'true':'false';
+    const action=$('[data-add-shortcut]',row);
+    if(action){
+    const message=removed?'Restore '+label+' to Studio':'Add '+label+' to shortcut bar';
+    action.title=message;action.setAttribute('aria-label',message);
+    }
+    row.title=removed?label+' · removed from Studio, press + to restore':
+    label+' · widget in Studio; + adds a shortcut';
     });
   }
   function syncMinimizedShortcutRows(app){
     $$('[data-sidebar-route-row].is-shortcut',app).forEach(row=>{
-      const widget=shortcutWidget(app,row.dataset.sidebarRouteRow);
-      // Legacy yellow tray may still show + for an in-place minimize; the red
-      // status LIGHT below remains exclusively tied to widget-is-docked.
-      const minimized=!!widget?.classList.contains('widget-is-minimized');
-      const action=$('[data-remove-shortcut]',row);
-      row.classList.toggle('is-minimized',minimized);
-      row.dataset.widgetMinimized=minimized?'true':'false';
-      if(action){
-        action.textContent=minimized?'+':'−';
-        const title=minimized?'Restore '+(widget.dataset.widgetLabel||row.dataset.sidebarRouteRow)+' to Studio':
-          'Disconnect '+row.dataset.sidebarRouteRow+' from shortcut bar';
-        action.title=title;action.setAttribute('aria-label',title);
-        action.setAttribute('aria-pressed',minimized?'true':'false');
-      }
+    const widget=shortcutWidget(app,row.dataset.sidebarRouteRow);
+    // Legacy yellow tray may still show + for an in-place minimize; the red
+    // status LIGHT below remains exclusively tied to widget-is-docked.
+    const minimized=!!widget?.classList.contains('widget-is-minimized');
+    const action=$('[data-remove-shortcut]',row);
+    row.classList.toggle('is-minimized',minimized);
+    row.dataset.widgetMinimized=minimized?'true':'false';
+    if(action){
+    action.textContent=minimized?'+':'−';
+    const title=minimized?'Restore '+(widget.dataset.widgetLabel||row.dataset.sidebarRouteRow)+' to Studio':
+    'Disconnect '+row.dataset.sidebarRouteRow+' from shortcut bar';
+    action.title=title;action.setAttribute('aria-label',title);
+    action.setAttribute('aria-pressed',minimized?'true':'false');
+    }
     });
   }
   function syncPrimaryWidgetDock(app){
     if(!app)return;
     const primary=$('#studioSidebarPrimary',app),rest=$('#studioSidebarRest',app),greenDock=$('#minimizedWidgetDock',primary||app),redDock=ensureRedWidgetDock(app);if(!primary||!greenDock)return;
     $$('.sidebar-widget-restore-row[data-shortcut-row]',app).forEach(row=>{
-      const id=row.dataset.shortcutRow||'';
-      const linked=shortcutWidget(app,id);
-      // The top four never produce Skeleton Key restore entries for yellow.
-      // Purge old yellow-only rows from earlier clients, preserving red close.
-      if(['music','aura','avatar','guest-check'].includes(id)&&
-        linked&&!linked.classList.contains('widget-is-docked')){
-        row.remove();return;
-      }
-      // Purge any outdated duplicate restore tile from an earlier session.
-      if(linked&&shortcutForWidget(app,linked)&&linked.classList.contains('widget-is-minimized')&&!linked.classList.contains('widget-is-docked')){
-        row.remove();return;
-      }
-      const target=greenSidebarWidgetIds.has(row.dataset.shortcutRow||'')?greenDock:redDock;
-      if(target&&row.parentElement!==target)target.appendChild(row);
+    const id=row.dataset.shortcutRow||'';
+    const linked=shortcutWidget(app,id);
+    // The top four never produce Skeleton Key restore entries for yellow.
+    // Purge old yellow-only rows from earlier clients, preserving red close.
+    if(['music','aura','avatar','guest-check'].includes(id)&&
+    linked&&!linked.classList.contains('widget-is-docked')){
+    row.remove();return;
+    }
+    // Purge any outdated duplicate restore tile from an earlier session.
+    if(linked&&shortcutForWidget(app,linked)&&linked.classList.contains('widget-is-minimized')&&!linked.classList.contains('widget-is-docked')){
+    row.remove();return;
+    }
+    const target=greenSidebarWidgetIds.has(row.dataset.shortcutRow||'')?greenDock:redDock;
+    if(target&&row.parentElement!==target)target.appendChild(row);
     });
     // Distinguish yellow square (still in Studio) from red close (removed).
     $$('.sidebar-widget-restore-row[data-shortcut-row]',app).forEach(row=>{
-      const widget=shortcutWidget(app,row.dataset.shortcutRow||'');
-      const removed=!!widget?.classList.contains('widget-is-docked');
-      row.classList.toggle('is-red-docked',removed);
-      row.dataset.widgetRemoved=removed?'true':'false';
-      row.title=removed?(widget?.dataset.widgetLabel||row.dataset.shortcutRow)+' · removed from Studio · + to restore':
-        (widget?.dataset.widgetLabel||row.dataset.shortcutRow)+' · minimized';
+    const widget=shortcutWidget(app,row.dataset.shortcutRow||'');
+    const removed=!!widget?.classList.contains('widget-is-docked');
+    row.classList.toggle('is-red-docked',removed);
+    row.dataset.widgetRemoved=removed?'true':'false';
+    row.title=removed?(widget?.dataset.widgetLabel||row.dataset.shortcutRow)+' · removed from Studio · + to restore':
+    (widget?.dataset.widgetLabel||row.dataset.shortcutRow)+' · minimized';
     });
     refreshMinimizedWidgetIcons(app);
     syncMinimizedShortcutRows(app);
@@ -1138,17 +1138,17 @@
     const normalized=String(key||'').replace(/^#/,'').toLowerCase();
     app.dataset.currentStudioRoute=normalized;
     $$('.sidebar-navigation-row.is-shortcut',app).forEach(row=>{
-      const active=!!normalized&&(row.dataset.sidebarRouteRow===normalized||
-        (normalized==='rooms'&&row.dataset.sidebarRouteRow==='room'));
-      row.classList.toggle('is-closed',!active);
-      row.dataset.shortcutState=active?'open':'closed';
+    const active=!!normalized&&(row.dataset.sidebarRouteRow===normalized||
+    (normalized==='rooms'&&row.dataset.sidebarRouteRow==='room'));
+    row.classList.toggle('is-closed',!active);
+    row.dataset.shortcutState=active?'open':'closed';
     });
     syncMinimizedShortcutRows(app);
     $$('.sidebar-route-control,.sidebar-shortcut-open,.sidebar-navigation-open,.hero-action-bar a,.hero-action-bar button',app).forEach(control=>{
-      const controlKey=(control.dataset.sidebarWidget||control.dataset.sidebarRoute||control.dataset.shortcutRoute||control.dataset.widgetRoute||control.dataset.open||(control.getAttribute('href')||'').replace(/^#/, '')||(control.id==='mobileCreate'?'create':'')).toLowerCase();
-      const current=!!normalized&&(controlKey===normalized||(normalized==='rooms'&&controlKey==='room')||(normalized==='create'&&controlKey==='desk'));
-      control.classList.toggle('is-current',current);
-      if(current)control.setAttribute('aria-current','page');else control.removeAttribute('aria-current');
+    const controlKey=(control.dataset.sidebarWidget||control.dataset.sidebarRoute||control.dataset.shortcutRoute||control.dataset.widgetRoute||control.dataset.open||(control.getAttribute('href')||'').replace(/^#/, '')||(control.id==='mobileCreate'?'create':'')).toLowerCase();
+    const current=!!normalized&&(controlKey===normalized||(normalized==='rooms'&&controlKey==='room')||(normalized==='create'&&controlKey==='desk'));
+    control.classList.toggle('is-current',current);
+    if(current)control.setAttribute('aria-current','page');else control.removeAttribute('aria-current');
     });
   }
   function showShortcutStatus(app,message){
@@ -1158,36 +1158,36 @@
     const widget=id?$('[data-widget-id="'+CSS.escape(id)+'"]',app):null;
     const destination=(route||widget?.dataset.widgetRoute||id||'').toLowerCase();
     if(destination==='home'||destination==='studio'){
-      const back=$('#moduleBack',app);
-      if(back&&!$('#moduleWorkspace',app)?.hidden)back.click();
-      else if(location.pathname!=='/studio')history.pushState({},'','/studio');
-      const hero=$('.hero,.profile-card',app);hero?.scrollIntoView?.({behavior:'smooth',block:'start'});
-      setSidebarCurrent(app,'studio');
-      return;
+    const back=$('#moduleBack',app);
+    if(back&&!$('#moduleWorkspace',app)?.hidden)back.click();
+    else if(location.pathname!=='/studio')history.pushState({},'','/studio');
+    const hero=$('.hero,.profile-card',app);hero?.scrollIntoView?.({behavior:'smooth',block:'start'});
+    setSidebarCurrent(app,'studio');
+    return;
     }
     if(destination==='guest-check'||id==='guest-check'){$('[data-open-guest="check"]',widget||app)?.click();setSidebarCurrent(app,'guest-check');return}
     if(fullWidgetRoutes.has(destination)&&typeof window.openBIGLWAModule==='function'){window.openBIGLWAModule(destination);setSidebarCurrent(app,destination);return}
     if(destination==='profile'||destination==='profile-card'||destination==='aura'||destination==='music'||widget){
-      const edit=$('#editProfileBtn',app);if(edit&&!$('.profile-card',app)?.classList.contains('profile-is-editing'))edit.click();
-      setTimeout(()=>{$('[data-profile-editor-tab="widgets"]',app)?.click();setSidebarCurrent(app,destination==='aura'||destination==='music'?destination:'profile')},0);
+    const edit=$('#editProfileBtn',app);if(edit&&!$('.profile-card',app)?.classList.contains('profile-is-editing'))edit.click();
+    setTimeout(()=>{$('[data-profile-editor-tab="widgets"]',app)?.click();setSidebarCurrent(app,destination==='aura'||destination==='music'?destination:'profile')},0);
     }
   }
   function ensureControls(){
     const widgets=$$('#studioApp .profile-card,#studioApp .customizable-widget,#studioApp .masonry .card:not(.manifesto-card)');
     widgets.forEach((el,index)=>{
-      const id=widgetId(el,index),label=widgetLabel(el,id),route=widgetRoute(el,id);
-      el.dataset.widgetId=id;el.dataset.widgetLabel=label;el.dataset.widgetRoute=route;
-      let controls=$(':scope > .widget-window-controls',el);if(!controls){controls=document.createElement('div');el.prepend(controls)}
+    const id=widgetId(el,index),label=widgetLabel(el,id),route=widgetRoute(el,id);
+    el.dataset.widgetId=id;el.dataset.widgetLabel=label;el.dataset.widgetRoute=route;
+    let controls=$(':scope > .widget-window-controls',el);if(!controls){controls=document.createElement('div');el.prepend(controls)}
       controls.className='widget-window-controls';controls.dataset.canonicalControls='1';controls.setAttribute('aria-label',`${label} window controls`);
-      const green=greenControlAction(route,id);
+    const green=greenControlAction(route,id);
       const controlMarkup=`<button class="window-light green" type="button" ${green.attribute} aria-label="${green.label}" title="${green.label}"></button><button class="window-light yellow" type="button" data-minimize-widget="${id}" aria-label="Minimize ${label}" title="Minimize ${label}"></button><button class="window-light red" type="button" data-dock-widget="${id}" aria-label="Move ${label} to Skeleton Key" title="Move to Skeleton Key"></button>`;
-      if(controls.dataset.controlMarkup!==controlMarkup){controls.innerHTML=controlMarkup;controls.dataset.controlMarkup=controlMarkup}
-      $$('.arrow-btn',el).forEach(b=>b.style.display='none');
-      let handle=$('[data-studio-drag-handle]',el);
-      if(!handle){
-        handle=document.createElement('button');handle.type='button';handle.className='widget-drag-handle';handle.dataset.studioDragHandle='1';handle.setAttribute('aria-label','Move '+label);handle.title='Drag to reorder';handle.innerHTML='<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="3" cy="3" r="1" fill="currentColor"/><circle cx="9" cy="3" r="1" fill="currentColor"/><circle cx="3" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="9" r="1" fill="currentColor"/></svg>';
-      }
-      if(handle.parentElement!==el)el.prepend(handle);
+    if(controls.dataset.controlMarkup!==controlMarkup){controls.innerHTML=controlMarkup;controls.dataset.controlMarkup=controlMarkup}
+    $$('.arrow-btn',el).forEach(b=>b.style.display='none');
+    let handle=$('[data-studio-drag-handle]',el);
+    if(!handle){
+    handle=document.createElement('button');handle.type='button';handle.className='widget-drag-handle';handle.dataset.studioDragHandle='1';handle.setAttribute('aria-label','Move '+label);handle.title='Drag to reorder';handle.innerHTML='<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="3" cy="3" r="1" fill="currentColor"/><circle cx="9" cy="3" r="1" fill="currentColor"/><circle cx="3" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="9" r="1" fill="currentColor"/></svg>';
+    }
+    if(handle.parentElement!==el)el.prepend(handle);
     });
   }
 
@@ -1198,120 +1198,120 @@
     const getApp=()=>$('#studioApp');
     const syncDock=(dock,section)=>{if(section)section.hidden=!$('[data-shortcut-row]',dock)};
     const ensureDock=app=>{
-      let section=$('#studioSidebarPrimary',app),mount=$('#minimizedWidgets',app),dock=$('#minimizedWidgetDock',app);
-      if(!section){section=document.createElement('section');section.id='studioSidebarPrimary';section.className='sidebar-section sidebar-primary-widgets';section.setAttribute('aria-label','Widgets minimized from the Studio');const shortcuts=$('#studioSidebarShortcuts',app),top=$('.sidebar-top',app)||app;if(shortcuts)shortcuts.insertAdjacentElement('beforebegin',section);else top.appendChild(section)}
-      if(!mount){mount=document.createElement('div');mount.id='minimizedWidgets';mount.className='minimized-widgets';mount.setAttribute('aria-label','Widgets closed from the Studio');mount.innerHTML='<div class="minimized-label" aria-hidden="true"></div>';section.appendChild(mount)}
-      if(mount.parentElement!==section)section.appendChild(mount);
-      if(!dock){dock=document.createElement('div');dock.id='minimizedWidgetDock';dock.className='minimized-widget-dock';mount.appendChild(dock)}
-      return {section,dock};
+    let section=$('#studioSidebarPrimary',app),mount=$('#minimizedWidgets',app),dock=$('#minimizedWidgetDock',app);
+    if(!section){section=document.createElement('section');section.id='studioSidebarPrimary';section.className='sidebar-section sidebar-primary-widgets';section.setAttribute('aria-label','Widgets minimized from the Studio');const shortcuts=$('#studioSidebarShortcuts',app),top=$('.sidebar-top',app)||app;if(shortcuts)shortcuts.insertAdjacentElement('beforebegin',section);else top.appendChild(section)}
+    if(!mount){mount=document.createElement('div');mount.id='minimizedWidgets';mount.className='minimized-widgets';mount.setAttribute('aria-label','Widgets closed from the Studio');mount.innerHTML='<div class="minimized-label" aria-hidden="true"></div>';section.appendChild(mount)}
+    if(mount.parentElement!==section)section.appendChild(mount);
+    if(!dock){dock=document.createElement('div');dock.id='minimizedWidgetDock';dock.className='minimized-widget-dock';mount.appendChild(dock)}
+    return {section,dock};
     };
     const saveMinimized=app=>writeWidgetShortcuts($$(widgetSelector,app).filter(widget=>widget.classList.contains('widget-is-minimized')).map(widget=>widget.dataset.widgetId).filter(Boolean));
     const addRestore=(app,widget)=>{
-      const id=widget.dataset.widgetId;if(!id)return;
-      const {dock:greenDock}=ensureDock(app),dock=restoreDockForWidget(app,widget,greenDock);
-      if(!dock||$('[data-shortcut-row="'+CSS.escape(id)+'"]',app))return true;
-      // Do not reconcile before the caller applies widget-is-docked.
-      // A pending RED close looked like a visible yellow widget and its
-      // restore row was incorrectly purged before the red state existed.
-      dock.appendChild(shortcutButtonMarkup(widget));saveMinimized(app);return true;
+    const id=widget.dataset.widgetId;if(!id)return;
+    const {dock:greenDock}=ensureDock(app),dock=restoreDockForWidget(app,widget,greenDock);
+    if(!dock||$('[data-shortcut-row="'+CSS.escape(id)+'"]',app))return true;
+    // Do not reconcile before the caller applies widget-is-docked.
+    // A pending RED close looked like a visible yellow widget and its
+    // restore row was incorrectly purged before the red state existed.
+    dock.appendChild(shortcutButtonMarkup(widget));saveMinimized(app);return true;
     };
     const restoreWidget=(app,id,row)=>{
-      const widget=id?$('[data-widget-id="'+CSS.escape(id)+'"]',app):null;
-      if(widget){widget.classList.remove('widget-is-minimized','widget-is-docked');const green=$('[data-expand-widget]',widget);if(green)green.setAttribute('aria-pressed','false')}
-      if(row)row.remove();
-      const {section,dock}=ensureDock(app);syncDock(dock,section);saveMinimized(app);syncPrimaryWidgetDock(app);
-      refreshWidgetRemovalIndicators(app);
+    const widget=id?$('[data-widget-id="'+CSS.escape(id)+'"]',app):null;
+    if(widget){widget.classList.remove('widget-is-minimized','widget-is-docked');const green=$('[data-expand-widget]',widget);if(green)green.setAttribute('aria-pressed','false')}
+    if(row)row.remove();
+    const {section,dock}=ensureDock(app);syncDock(dock,section);saveMinimized(app);syncPrimaryWidgetDock(app);
+    refreshWidgetRemovalIndicators(app);
     };
     const setTheme=mode=>{
-      const isDark=mode==='dark';document.body.classList.toggle('night-mode',isDark);
-      const light=$('#lightModeBtn'),dark=$('#darkModeBtn');
-      if(light)light.setAttribute('aria-pressed',isDark?'false':'true');
-      if(dark)dark.setAttribute('aria-pressed',isDark?'true':'false');
-      try{localStorage.setItem('biglwaTheme',mode)}catch{}
+    const isDark=mode==='dark';document.body.classList.toggle('night-mode',isDark);
+    const light=$('#lightModeBtn'),dark=$('#darkModeBtn');
+    if(light)light.setAttribute('aria-pressed',isDark?'false':'true');
+    if(dark)dark.setAttribute('aria-pressed',isDark?'true':'false');
+    try{localStorage.setItem('biglwaTheme',mode)}catch{}
     };
     const toggleEditorFallback=button=>{
-      const card=button.closest('.profile-card'),panel=card?($('#wallpaperPanel',card)||$('#wallpaperPanel')):$('#wallpaperPanel');
-      const opening=!card?.classList.contains('profile-is-editing');
-      if(card)card.classList.toggle('profile-is-editing',opening);
-      if(panel){panel.hidden=!opening;panel.classList.toggle('panel-hidden',!opening)}
-      button.setAttribute('aria-expanded',opening?'true':'false');button.textContent=opening?'Cancel':'Edit profile';
+    const card=button.closest('.profile-card'),panel=card?($('#wallpaperPanel',card)||$('#wallpaperPanel')):$('#wallpaperPanel');
+    const opening=!card?.classList.contains('profile-is-editing');
+    if(card)card.classList.toggle('profile-is-editing',opening);
+    if(panel){panel.hidden=!opening;panel.classList.toggle('panel-hidden',!opening)}
+    button.setAttribute('aria-expanded',opening?'true':'false');button.textContent=opening?'Cancel':'Edit profile';
     };
     document.addEventListener('click',event=>{
-      const target=event.target&&event.target.closest?event.target.closest('button,a'):null;if(!target)return;
-      if(target.id==='lightModeBtn'||target.dataset.theme==='light'){event.preventDefault();event.stopImmediatePropagation();setTheme('light');return}
-      if(target.id==='darkModeBtn'||target.dataset.theme==='dark'){event.preventDefault();event.stopImmediatePropagation();setTheme('dark');return}
-      const app=getApp();if(!app||!app.contains(target))return;
-      const sidebarWidget=target.closest('[data-sidebar-widget]');
-      if(sidebarWidget){event.preventDefault();event.stopImmediatePropagation();const id=sidebarWidget.dataset.sidebarWidget,widget=$('[data-widget-id="'+CSS.escape(id)+'"]',app);if(widget?.classList.contains('widget-is-minimized')){restoreWidget(app,id,$('[data-shortcut-row="'+CSS.escape(id)+'"]',app));return}openWidgetDestination(app,id,sidebarWidget.dataset.widgetRoute);return}
-      const sidebarRoute=target.closest('[data-sidebar-route]');
-      if(sidebarRoute&&!sidebarRoute.dataset.policyRoute){event.preventDefault();event.stopImmediatePropagation();openWidgetDestination(app,sidebarRoute.dataset.sidebarRoute,sidebarRoute.dataset.sidebarRoute);return}
-      const removeShortcut=target.closest('[data-remove-shortcut]');
-      if(removeShortcut){
-        event.preventDefault();event.stopImmediatePropagation();
-        const row=removeShortcut.closest('[data-sidebar-route-row]');
-        const minimized=shortcutWidget(app,removeShortcut.dataset.removeShortcut);
-        if(row?.classList.contains('is-minimized')&&minimized){
-          restoreWidget(app,minimized.dataset.widgetId,$('[data-shortcut-row="'+CSS.escape(minimized.dataset.widgetId)+'"]',app));
-          syncMinimizedShortcutRows(app);
-          return;
-        }
-        moveNavigationShortcut(app,removeShortcut.dataset.removeShortcut,false);return
-      }
-      const addShortcut=target.closest('[data-add-shortcut]');
-      if(addShortcut){
-        event.preventDefault();event.stopImmediatePropagation();
-        const widget=shortcutWidget(app,addShortcut.dataset.addShortcut);
-        if(addShortcut.dataset.addShortcut==='avatar'){
-          const restoreAvatar=$('[data-avatar-restore]',app);
-          let state='';try{state=localStorage.getItem('biglwaAvatarWidgetVisibility:v2:'+layoutUid())||''}catch{}
-          if(state==='removed'&&restoreAvatar){restoreAvatar.click();refreshWidgetRemovalIndicators(app);return;}
-        }
-        if(widget?.classList.contains('widget-is-docked')){
-          restoreWidget(app,widget.dataset.widgetId,$('[data-shortcut-row="'+CSS.escape(widget.dataset.widgetId)+'"]',app));
-          showShortcutStatus(app,(widget.dataset.widgetLabel||'Widget')+' restored to Studio.');
-          return;
-        }
-        moveNavigationShortcut(app,addShortcut.dataset.addShortcut,true);return;
-      }
-      const shortcut=target.closest('[data-widget-shortcut]');
-      if(shortcut){event.preventDefault();event.stopImmediatePropagation();openWidgetDestination(app,shortcut.dataset.widgetShortcut,shortcut.dataset.widgetRoute);return}
-      if(target.id==='editProfileBtn'){
-        if(target.dataset.biglwaProfileBound==='3')return;
-        event.preventDefault();event.stopImmediatePropagation();toggleEditorFallback(target);return;
-      }
-      const restore=target.closest('[data-restore-widget]');
-      if(restore){event.preventDefault();event.stopImmediatePropagation();restoreWidget(app,restore.dataset.restoreWidget,restore.closest('[data-shortcut-row]')||restore);return}
-      const control=target.closest('.widget-window-controls [data-expand-widget],.widget-window-controls [data-open-widget-settings],.widget-window-controls [data-minimize-widget],.widget-window-controls [data-dock-widget]');
-      if(!control)return;
-      event.preventDefault();event.stopImmediatePropagation();
-      const widget=control.closest(widgetSelector);if(!widget)return;
-      if(control.matches('[data-expand-widget],[data-open-widget-settings]')){
-        if(control.hasAttribute('data-open-widget-settings')){
-          const edit=$('#editProfileBtn',app);if(edit)edit.click();
-          setTimeout(()=>{$('[data-profile-editor-tab="widgets"]',app)?.click()},0);
-          return;
-        }
-        widget.classList.remove('widget-is-minimized','widget-is-docked');
-        const opening=!widget.classList.contains('widget-is-expanded');$$('.widget-is-expanded',app).forEach(item=>item.classList.remove('widget-is-expanded'));widget.classList.toggle('widget-is-expanded',opening);control.setAttribute('aria-pressed',opening?'true':'false');
-        saveMinimized(app);return;
-      }
-      if(control.matches('[data-minimize-widget]')){
-        // Yellow stays in an existing shortcut instead of creating a bottom tile.
-        // Red still docks independently, and non-shortcut widgets keep their tray.
-        const inShortcut=shortcutForWidget(app,widget);
-        const added=inShortcut?true:addRestore(app,widget);if(!added)return;
-        widget.classList.remove('widget-is-expanded','widget-is-docked');
-        widget.classList.add('widget-is-minimized');
-        const green=$('[data-expand-widget]',widget);if(green)green.setAttribute('aria-pressed','false');
-        const {section,dock}=ensureDock(app);syncDock(dock,section);
-        saveMinimized(app);syncPrimaryWidgetDock(app);syncMinimizedShortcutRows(app);
-        return;
-      }
-      const {section,dock}=ensureDock(app);
-      const added=addRestore(app,widget);if(!added)return;
-      widget.classList.remove('widget-is-expanded');widget.classList.add('widget-is-minimized','widget-is-docked');
-      syncDock(dock,section);saveMinimized(app);syncPrimaryWidgetDock(app);
-      refreshWidgetRemovalIndicators(app);
+    const target=event.target&&event.target.closest?event.target.closest('button,a'):null;if(!target)return;
+    if(target.id==='lightModeBtn'||target.dataset.theme==='light'){event.preventDefault();event.stopImmediatePropagation();setTheme('light');return}
+    if(target.id==='darkModeBtn'||target.dataset.theme==='dark'){event.preventDefault();event.stopImmediatePropagation();setTheme('dark');return}
+    const app=getApp();if(!app||!app.contains(target))return;
+    const sidebarWidget=target.closest('[data-sidebar-widget]');
+    if(sidebarWidget){event.preventDefault();event.stopImmediatePropagation();const id=sidebarWidget.dataset.sidebarWidget,widget=$('[data-widget-id="'+CSS.escape(id)+'"]',app);if(widget?.classList.contains('widget-is-minimized')){restoreWidget(app,id,$('[data-shortcut-row="'+CSS.escape(id)+'"]',app));return}openWidgetDestination(app,id,sidebarWidget.dataset.widgetRoute);return}
+    const sidebarRoute=target.closest('[data-sidebar-route]');
+    if(sidebarRoute&&!sidebarRoute.dataset.policyRoute){event.preventDefault();event.stopImmediatePropagation();openWidgetDestination(app,sidebarRoute.dataset.sidebarRoute,sidebarRoute.dataset.sidebarRoute);return}
+    const removeShortcut=target.closest('[data-remove-shortcut]');
+    if(removeShortcut){
+    event.preventDefault();event.stopImmediatePropagation();
+    const row=removeShortcut.closest('[data-sidebar-route-row]');
+    const minimized=shortcutWidget(app,removeShortcut.dataset.removeShortcut);
+    if(row?.classList.contains('is-minimized')&&minimized){
+    restoreWidget(app,minimized.dataset.widgetId,$('[data-shortcut-row="'+CSS.escape(minimized.dataset.widgetId)+'"]',app));
+    syncMinimizedShortcutRows(app);
+    return;
+    }
+    moveNavigationShortcut(app,removeShortcut.dataset.removeShortcut,false);return
+    }
+    const addShortcut=target.closest('[data-add-shortcut]');
+    if(addShortcut){
+    event.preventDefault();event.stopImmediatePropagation();
+    const widget=shortcutWidget(app,addShortcut.dataset.addShortcut);
+    if(addShortcut.dataset.addShortcut==='avatar'){
+    const restoreAvatar=$('[data-avatar-restore]',app);
+    let state='';try{state=localStorage.getItem('biglwaAvatarWidgetVisibility:v2:'+layoutUid())||''}catch{}
+    if(state==='removed'&&restoreAvatar){restoreAvatar.click();refreshWidgetRemovalIndicators(app);return;}
+    }
+    if(widget?.classList.contains('widget-is-docked')){
+    restoreWidget(app,widget.dataset.widgetId,$('[data-shortcut-row="'+CSS.escape(widget.dataset.widgetId)+'"]',app));
+    showShortcutStatus(app,(widget.dataset.widgetLabel||'Widget')+' restored to Studio.');
+    return;
+    }
+    moveNavigationShortcut(app,addShortcut.dataset.addShortcut,true);return;
+    }
+    const shortcut=target.closest('[data-widget-shortcut]');
+    if(shortcut){event.preventDefault();event.stopImmediatePropagation();openWidgetDestination(app,shortcut.dataset.widgetShortcut,shortcut.dataset.widgetRoute);return}
+    if(target.id==='editProfileBtn'){
+    if(target.dataset.biglwaProfileBound==='3')return;
+    event.preventDefault();event.stopImmediatePropagation();toggleEditorFallback(target);return;
+    }
+    const restore=target.closest('[data-restore-widget]');
+    if(restore){event.preventDefault();event.stopImmediatePropagation();restoreWidget(app,restore.dataset.restoreWidget,restore.closest('[data-shortcut-row]')||restore);return}
+    const control=target.closest('.widget-window-controls [data-expand-widget],.widget-window-controls [data-open-widget-settings],.widget-window-controls [data-minimize-widget],.widget-window-controls [data-dock-widget]');
+    if(!control)return;
+    event.preventDefault();event.stopImmediatePropagation();
+    const widget=control.closest(widgetSelector);if(!widget)return;
+    if(control.matches('[data-expand-widget],[data-open-widget-settings]')){
+    if(control.hasAttribute('data-open-widget-settings')){
+    const edit=$('#editProfileBtn',app);if(edit)edit.click();
+    setTimeout(()=>{$('[data-profile-editor-tab="widgets"]',app)?.click()},0);
+    return;
+    }
+    widget.classList.remove('widget-is-minimized','widget-is-docked');
+    const opening=!widget.classList.contains('widget-is-expanded');$$('.widget-is-expanded',app).forEach(item=>item.classList.remove('widget-is-expanded'));widget.classList.toggle('widget-is-expanded',opening);control.setAttribute('aria-pressed',opening?'true':'false');
+    saveMinimized(app);return;
+    }
+    if(control.matches('[data-minimize-widget]')){
+    // Yellow stays in an existing shortcut instead of creating a bottom tile.
+    // Red still docks independently, and non-shortcut widgets keep their tray.
+    const inShortcut=shortcutForWidget(app,widget);
+    const added=inShortcut?true:addRestore(app,widget);if(!added)return;
+    widget.classList.remove('widget-is-expanded','widget-is-docked');
+    widget.classList.add('widget-is-minimized');
+    const green=$('[data-expand-widget]',widget);if(green)green.setAttribute('aria-pressed','false');
+    const {section,dock}=ensureDock(app);syncDock(dock,section);
+    saveMinimized(app);syncPrimaryWidgetDock(app);syncMinimizedShortcutRows(app);
+    return;
+    }
+    const {section,dock}=ensureDock(app);
+    const added=addRestore(app,widget);if(!added)return;
+    widget.classList.remove('widget-is-expanded');widget.classList.add('widget-is-minimized','widget-is-docked');
+    syncDock(dock,section);saveMinimized(app);syncPrimaryWidgetDock(app);
+    refreshWidgetRemovalIndicators(app);
     },true);
     try{setTheme(localStorage.getItem('biglwaTheme')==='dark'?'dark':'light')}catch{setTheme('light')}
     document.addEventListener('biglwa:module-open',event=>{const app=getApp();if(app)setSidebarCurrent(app,event.detail?.key||'')});
@@ -1324,9 +1324,9 @@
     let minimizedMount=sidebar?$('#minimizedWidgets',sidebar):$('#minimizedWidgets',app);
     let dock=sidebar?$('#minimizedWidgetDock',sidebar):$('#minimizedWidgetDock',app);
     if(!dock){
-      if(!minimizedSection){minimizedSection=document.createElement('section');minimizedSection.id='studioSidebarPrimary';minimizedSection.className='sidebar-section sidebar-primary-widgets';minimizedSection.setAttribute('aria-label','Widgets minimized from the Studio');const shortcuts=$('#studioSidebarShortcuts',sidebar||app),top=$('.sidebar-top',sidebar)||sidebar||app;if(shortcuts)shortcuts.insertAdjacentElement('beforebegin',minimizedSection);else top.appendChild(minimizedSection)}
-      if(!minimizedMount){minimizedMount=document.createElement('div');minimizedMount.id='minimizedWidgets';minimizedMount.className='minimized-widgets';minimizedMount.setAttribute('aria-label','Widgets closed from the Studio');minimizedMount.innerHTML='<div class="minimized-label" aria-hidden="true"></div>';minimizedSection.appendChild(minimizedMount)}
-      dock=document.createElement('div');dock.id='minimizedWidgetDock';dock.className='minimized-widget-dock';minimizedMount.appendChild(dock);
+    if(!minimizedSection){minimizedSection=document.createElement('section');minimizedSection.id='studioSidebarPrimary';minimizedSection.className='sidebar-section sidebar-primary-widgets';minimizedSection.setAttribute('aria-label','Widgets minimized from the Studio');const shortcuts=$('#studioSidebarShortcuts',sidebar||app),top=$('.sidebar-top',sidebar)||sidebar||app;if(shortcuts)shortcuts.insertAdjacentElement('beforebegin',minimizedSection);else top.appendChild(minimizedSection)}
+    if(!minimizedMount){minimizedMount=document.createElement('div');minimizedMount.id='minimizedWidgets';minimizedMount.className='minimized-widgets';minimizedMount.setAttribute('aria-label','Widgets closed from the Studio');minimizedMount.innerHTML='<div class="minimized-label" aria-hidden="true"></div>';minimizedSection.appendChild(minimizedMount)}
+    dock=document.createElement('div');dock.id='minimizedWidgetDock';dock.className='minimized-widget-dock';minimizedMount.appendChild(dock);
     }
     if(minimizedMount&&minimizedMount.parentElement!==minimizedSection)minimizedSection.appendChild(minimizedMount);
     const syncDock=()=>syncPrimaryWidgetDock(app);
@@ -1340,161 +1340,161 @@
     const collapsed=new Set(Array.isArray(scoped?.collapsed)?scoped.collapsed.map(String):[]);
     const saveMinimized=()=>writeWidgetShortcuts($$(selector,app).filter(widget=>widget.classList.contains('widget-is-minimized')).map(widget=>widget.dataset.widgetId).filter(Boolean));
     const addRestore=widget=>{
-      const id=widget.dataset.widgetId,targetDock=restoreDockForWidget(app,widget,dock);if(!id||!targetDock||$('[data-shortcut-row="'+CSS.escape(id)+'"]',app))return true;
-      if(shortcutForWidget(app,widget)&&!widget.classList.contains('widget-is-docked'))return true;
-      targetDock.appendChild(shortcutButtonMarkup(widget));syncDock();return true;
+    const id=widget.dataset.widgetId,targetDock=restoreDockForWidget(app,widget,dock);if(!id||!targetDock||$('[data-shortcut-row="'+CSS.escape(id)+'"]',app))return true;
+    if(shortcutForWidget(app,widget)&&!widget.classList.contains('widget-is-docked'))return true;
+    targetDock.appendChild(shortcutButtonMarkup(widget));syncDock();return true;
     };
     widgets.forEach((widget,index)=>{
-      if(!widget.dataset.widgetId)widget.dataset.widgetId=widgetId(widget,index);
-      if(!widget.dataset.widgetLabel)widget.dataset.widgetLabel=widgetLabel(widget,widget.dataset.widgetId);
-      if(minimized.includes(widget.dataset.widgetId)){
-        const alreadyMinimized=widget.classList.contains('widget-is-minimized');
-        widget.classList.add('widget-is-minimized');
-        const inShortcut=shortcutForWidget(app,widget);
-        // Do not rewrite an already-red-docked widget during periodic hydration.
-        if(!alreadyMinimized)widget.classList.toggle('widget-is-docked',redDocked.has(widget.dataset.widgetId)||!inShortcut);
-        if(widget.classList.contains('widget-is-docked')||!inShortcut)addRestore(widget);
-      }else{widget.classList.remove('widget-is-minimized','widget-is-docked')}
-      if(['music','aura','avatar','guest-check'].includes(widget.dataset.widgetId)){
-        const views=scoped?.upperVariants||{};
-        const id=widget.dataset.widgetId;
-        const view=id==='music'&&views[id]==='wide'?'wide':views[id]==='long'?'long':views[id]==='square'?
-          'square':collapsed.has(id)?'square':id==='music'?'long':'square';
-        widget.dataset.upperWidgetView=view;
-        widget.classList.toggle('studio-upper-square',view==='square');
-        widget.classList.remove('studio-header-only');
-      }else{
-        widget.classList.toggle('studio-header-only',collapsed.has(widget.dataset.widgetId)&&!widget.classList.contains('widget-is-minimized'));
-      }
+    if(!widget.dataset.widgetId)widget.dataset.widgetId=widgetId(widget,index);
+    if(!widget.dataset.widgetLabel)widget.dataset.widgetLabel=widgetLabel(widget,widget.dataset.widgetId);
+    if(minimized.includes(widget.dataset.widgetId)){
+    const alreadyMinimized=widget.classList.contains('widget-is-minimized');
+    widget.classList.add('widget-is-minimized');
+    const inShortcut=shortcutForWidget(app,widget);
+    // Do not rewrite an already-red-docked widget during periodic hydration.
+    if(!alreadyMinimized)widget.classList.toggle('widget-is-docked',redDocked.has(widget.dataset.widgetId)||!inShortcut);
+    if(widget.classList.contains('widget-is-docked')||!inShortcut)addRestore(widget);
+    }else{widget.classList.remove('widget-is-minimized','widget-is-docked')}
+    if(['music','aura','avatar','guest-check'].includes(widget.dataset.widgetId)){
+    const views=scoped?.upperVariants||{};
+    const id=widget.dataset.widgetId;
+    const view=id==='music'&&views[id]==='wide'?'wide':views[id]==='long'?'long':views[id]==='square'?
+    'square':collapsed.has(id)?'square':id==='music'?'long':'square';
+    widget.dataset.upperWidgetView=view;
+    widget.classList.toggle('studio-upper-square',view==='square');
+    widget.classList.remove('studio-header-only');
+    }else{
+    widget.classList.toggle('studio-header-only',collapsed.has(widget.dataset.widgetId)&&!widget.classList.contains('widget-is-minimized'));
+    }
     });
     $$('.sidebar-widget-restore-row[data-shortcut-row]',app).forEach(row=>{if(!$('[data-widget-id="'+CSS.escape(row.dataset.shortcutRow||'')+'"]',app))row.remove()});
     // Never save during startup or on periodic run(): restoring the local
     // state is not a user edit and must not overwrite account settings.
     syncDock();syncPrimaryWidgetDock(app);
     if(document.documentElement.dataset.biglwaWidgetCaptureBound!=='1'){
-      document.documentElement.dataset.biglwaWidgetCaptureBound='1';
-      document.addEventListener('click',event=>{
-        const control=event.target.closest('[data-expand-widget],[data-minimize-widget],[data-rearrange-widget],[data-dock-widget],[data-restore-widget]');
-        if(!control||!app.contains(control))return;
-        event.preventDefault();event.stopImmediatePropagation();
-        if(control.matches('[data-restore-widget]')){
-          const widget=$('[data-widget-id="'+CSS.escape(control.dataset.restoreWidget)+'"]',app);
-          if(widget)widget.classList.remove('widget-is-minimized','widget-is-docked');
-          control.closest('[data-shortcut-row]')?.remove();saveMinimized();syncDock();syncPrimaryWidgetDock(app);return;
-        }
-        const widget=control.closest(selector);if(!widget)return;
-        if(control.matches('[data-expand-widget]')){
-          const opening=!widget.classList.contains('widget-is-expanded');
-          $$('.widget-is-expanded',app).forEach(w=>w.classList.remove('widget-is-expanded'));
-          widget.classList.toggle('widget-is-expanded',opening);
-          control.setAttribute('aria-pressed',opening?'true':'false');
-          return;
-        }
-        if(control.matches('[data-minimize-widget]')){widget.classList.remove('widget-is-expanded','widget-is-docked');widget.classList.add('widget-is-minimized');const green=$('[data-expand-widget]',widget);if(green)green.setAttribute('aria-pressed','false');if(!shortcutForWidget(app,widget))addRestore(widget);saveMinimized();syncPrimaryWidgetDock(app);return}
-        if(control.matches('[data-rearrange-widget]')){
-          const active=!app.classList.contains('biglwa-rearrange-mode');
-          app.classList.toggle('biglwa-rearrange-mode',active);
-          $$(selector,app).forEach(w=>w.draggable=active);
-          $$('[data-rearrange-widget]',app).forEach(b=>b.setAttribute('aria-pressed',active?'true':'false'));
-          return;
-        }
-        widget.classList.remove('widget-is-expanded');
-        widget.classList.add('widget-is-minimized');
-        addRestore(widget);saveMinimized();syncPrimaryWidgetDock(app);
-      },true);
+    document.documentElement.dataset.biglwaWidgetCaptureBound='1';
+    document.addEventListener('click',event=>{
+    const control=event.target.closest('[data-expand-widget],[data-minimize-widget],[data-rearrange-widget],[data-dock-widget],[data-restore-widget]');
+    if(!control||!app.contains(control))return;
+    event.preventDefault();event.stopImmediatePropagation();
+    if(control.matches('[data-restore-widget]')){
+    const widget=$('[data-widget-id="'+CSS.escape(control.dataset.restoreWidget)+'"]',app);
+    if(widget)widget.classList.remove('widget-is-minimized','widget-is-docked');
+    control.closest('[data-shortcut-row]')?.remove();saveMinimized();syncDock();syncPrimaryWidgetDock(app);return;
+    }
+    const widget=control.closest(selector);if(!widget)return;
+    if(control.matches('[data-expand-widget]')){
+    const opening=!widget.classList.contains('widget-is-expanded');
+    $$('.widget-is-expanded',app).forEach(w=>w.classList.remove('widget-is-expanded'));
+    widget.classList.toggle('widget-is-expanded',opening);
+    control.setAttribute('aria-pressed',opening?'true':'false');
+    return;
+    }
+    if(control.matches('[data-minimize-widget]')){widget.classList.remove('widget-is-expanded','widget-is-docked');widget.classList.add('widget-is-minimized');const green=$('[data-expand-widget]',widget);if(green)green.setAttribute('aria-pressed','false');if(!shortcutForWidget(app,widget))addRestore(widget);saveMinimized();syncPrimaryWidgetDock(app);return}
+    if(control.matches('[data-rearrange-widget]')){
+    const active=!app.classList.contains('biglwa-rearrange-mode');
+    app.classList.toggle('biglwa-rearrange-mode',active);
+    $$(selector,app).forEach(w=>w.draggable=active);
+    $$('[data-rearrange-widget]',app).forEach(b=>b.setAttribute('aria-pressed',active?'true':'false'));
+    return;
+    }
+    widget.classList.remove('widget-is-expanded');
+    widget.classList.add('widget-is-minimized');
+    addRestore(widget);saveMinimized();syncPrimaryWidgetDock(app);
+    },true);
     }
     if(app.dataset.widgetActionsBound==='1')return;app.dataset.widgetActionsBound='1';
     let dragging=null;
     app.addEventListener('click',event=>{
-      const restore=event.target.closest('[data-restore-widget]');
-      if(restore){const widget=$('[data-widget-id="'+CSS.escape(restore.dataset.restoreWidget)+'"]',app);if(widget)widget.classList.remove('widget-is-minimized','widget-is-docked');restore.closest('[data-shortcut-row]')?.remove();saveMinimized();syncDock();syncPrimaryWidgetDock(app);return}
-      const green=event.target.closest('[data-expand-widget]');
-      if(green){event.preventDefault();event.stopPropagation();const widget=green.closest(selector);if(!widget)return;const opening=!widget.classList.contains('widget-is-expanded');$$('.widget-is-expanded',app).forEach(w=>w.classList.remove('widget-is-expanded'));widget.classList.toggle('widget-is-expanded',opening);green.setAttribute('aria-pressed',opening?'true':'false');return}
-      const minimize=event.target.closest('[data-minimize-widget]');
-      if(minimize){event.preventDefault();event.stopPropagation();const widget=minimize.closest(selector);if(!widget)return;widget.classList.remove('widget-is-expanded','widget-is-docked');widget.classList.add('widget-is-minimized');const green=$('[data-expand-widget]',widget);if(green)green.setAttribute('aria-pressed','false');if(!shortcutForWidget(app,widget))addRestore(widget);saveMinimized();syncPrimaryWidgetDock(app);return}
-      const yellow=event.target.closest('[data-rearrange-widget]');
-      if(yellow){event.preventDefault();event.stopPropagation();const active=!app.classList.contains('biglwa-rearrange-mode');app.classList.toggle('biglwa-rearrange-mode',active);$$(selector,app).forEach(w=>w.draggable=false);$$('[data-rearrange-widget]',app).forEach(b=>b.setAttribute('aria-pressed',active?'true':'false'));return}
-      const red=event.target.closest('[data-dock-widget]');
-      if(red){event.preventDefault();event.stopPropagation();const widget=red.closest(selector);if(!widget)return;widget.classList.remove('widget-is-expanded');widget.classList.add('widget-is-minimized','widget-is-docked');addRestore(widget);saveMinimized();syncPrimaryWidgetDock(app);return}
+    const restore=event.target.closest('[data-restore-widget]');
+    if(restore){const widget=$('[data-widget-id="'+CSS.escape(restore.dataset.restoreWidget)+'"]',app);if(widget)widget.classList.remove('widget-is-minimized','widget-is-docked');restore.closest('[data-shortcut-row]')?.remove();saveMinimized();syncDock();syncPrimaryWidgetDock(app);return}
+    const green=event.target.closest('[data-expand-widget]');
+    if(green){event.preventDefault();event.stopPropagation();const widget=green.closest(selector);if(!widget)return;const opening=!widget.classList.contains('widget-is-expanded');$$('.widget-is-expanded',app).forEach(w=>w.classList.remove('widget-is-expanded'));widget.classList.toggle('widget-is-expanded',opening);green.setAttribute('aria-pressed',opening?'true':'false');return}
+    const minimize=event.target.closest('[data-minimize-widget]');
+    if(minimize){event.preventDefault();event.stopPropagation();const widget=minimize.closest(selector);if(!widget)return;widget.classList.remove('widget-is-expanded','widget-is-docked');widget.classList.add('widget-is-minimized');const green=$('[data-expand-widget]',widget);if(green)green.setAttribute('aria-pressed','false');if(!shortcutForWidget(app,widget))addRestore(widget);saveMinimized();syncPrimaryWidgetDock(app);return}
+    const yellow=event.target.closest('[data-rearrange-widget]');
+    if(yellow){event.preventDefault();event.stopPropagation();const active=!app.classList.contains('biglwa-rearrange-mode');app.classList.toggle('biglwa-rearrange-mode',active);$$(selector,app).forEach(w=>w.draggable=false);$$('[data-rearrange-widget]',app).forEach(b=>b.setAttribute('aria-pressed',active?'true':'false'));return}
+    const red=event.target.closest('[data-dock-widget]');
+    if(red){event.preventDefault();event.stopPropagation();const widget=red.closest(selector);if(!widget)return;widget.classList.remove('widget-is-expanded');widget.classList.add('widget-is-minimized','widget-is-docked');addRestore(widget);saveMinimized();syncPrimaryWidgetDock(app);return}
     });
     studioParents(app);
     restoreLocalStudioOrder(app);
     const writeOrder=()=>{
-      const snapshot=realDomOrder(app);
-      try{localStorage.setItem('biglwaWidgetOrder',JSON.stringify(snapshot))}catch{}
-      syncLayoutToAccount();
+    const snapshot=realDomOrder(app);
+    try{localStorage.setItem('biglwaWidgetOrder',JSON.stringify(snapshot))}catch{}
+    syncLayoutToAccount();
     };
     // Handles support keyboard reordering for people who cannot drag.
     $$('[data-studio-drag-handle]',app).forEach(handle=>{
-      handle.setAttribute('aria-keyshortcuts','Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown');
-      handle.title='Drag to reorder, or hold Alt and press an arrow key';
+    handle.setAttribute('aria-keyshortcuts','Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown');
+    handle.title='Drag to reorder, or hold Alt and press an arrow key';
     });
     let reorderStatus=$('#biglwaStudioOrderStatus',app);
     if(!reorderStatus){
-      reorderStatus=document.createElement('span');
-      reorderStatus.id='biglwaStudioOrderStatus';reorderStatus.setAttribute('role','status');
-      reorderStatus.setAttribute('aria-live','polite');
-      reorderStatus.className='biglwa-order-sr-status';
-      app.append(reorderStatus);
+    reorderStatus=document.createElement('span');
+    reorderStatus.id='biglwaStudioOrderStatus';reorderStatus.setAttribute('role','status');
+    reorderStatus.setAttribute('aria-live','polite');
+    reorderStatus.className='biglwa-order-sr-status';
+    app.append(reorderStatus);
     }
     app.addEventListener('keydown',event=>{
-      const handle=event.target.closest?.('[data-studio-drag-handle]');
-      if(!handle||!event.altKey||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return;
-      const widget=handle.closest('[data-widget-id]'),parent=widget?.parentElement;
-      if(!widget||!parent)return;
-      const siblings=[...parent.children].filter(el=>el.dataset.widgetId);
-      const at=siblings.indexOf(widget),direction=['ArrowLeft','ArrowUp'].includes(event.key)?-1:1;
-      const other=siblings[at+direction];if(!other)return;
-      event.preventDefault();event.stopPropagation();
-      if(direction<0)parent.insertBefore(widget,other);else parent.insertBefore(other,widget);
-      writeOrder();handle.focus({preventScroll:true});
-      reorderStatus.textContent=(widget.dataset.widgetLabel||widget.dataset.widgetId)+
-        ' moved to position '+(at+direction+1)+' of '+siblings.length+'. Layout saved.';
+    const handle=event.target.closest?.('[data-studio-drag-handle]');
+    if(!handle||!event.altKey||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return;
+    const widget=handle.closest('[data-widget-id]'),parent=widget?.parentElement;
+    if(!widget||!parent)return;
+    const siblings=[...parent.children].filter(el=>el.dataset.widgetId);
+    const at=siblings.indexOf(widget),direction=['ArrowLeft','ArrowUp'].includes(event.key)?-1:1;
+    const other=siblings[at+direction];if(!other)return;
+    event.preventDefault();event.stopPropagation();
+    if(direction<0)parent.insertBefore(widget,other);else parent.insertBefore(other,widget);
+    writeOrder();handle.focus({preventScroll:true});
+    reorderStatus.textContent=(widget.dataset.widgetLabel||widget.dataset.widgetId)+
+    ' moved to position '+(at+direction+1)+' of '+siblings.length+'. Layout saved.';
     });
     let dragStart=null,ghost=null,dragMove=0,dragSlot=null,dragOffX=0,dragOffY=0;
     app.addEventListener('pointerdown',event=>{
-      if(!app.classList.contains('biglwa-rearrange-mode'))return;
-      if(event.target.closest('.widget-window-controls,button,a,input,textarea,select,[data-restore-widget]'))return;
-      const widget=event.target.closest(selector);if(!widget)return;
-      const r=widget.getBoundingClientRect();
-      dragStart={widget,x:event.clientX,y:event.clientY,parent:widget.parentNode};
-      dragOffX=event.clientX-(r.left-8);dragOffY=event.clientY-(r.top-8);
-      dragMove=0;
+    if(!app.classList.contains('biglwa-rearrange-mode'))return;
+    if(event.target.closest('.widget-window-controls,button,a,input,textarea,select,[data-restore-widget]'))return;
+    const widget=event.target.closest(selector);if(!widget)return;
+    const r=widget.getBoundingClientRect();
+    dragStart={widget,x:event.clientX,y:event.clientY,parent:widget.parentNode};
+    dragOffX=event.clientX-(r.left-8);dragOffY=event.clientY-(r.top-8);
+    dragMove=0;
     });
     app.addEventListener('pointermove',event=>{
-      if(!dragStart)return;
-      const dx=event.clientX-dragStart.x,dy=event.clientY-dragStart.y;
-      if(dragMove===0&&Math.hypot(dx,dy)<6)return;
-      if(dragMove===0){
-        dragMove=1;
-        const r=dragStart.widget.getBoundingClientRect();
-        ghost=dragStart.widget.cloneNode(true);ghost.classList.add('biglwa-drag-ghost');ghost.classList.remove('widget-dragging','biglwa-drop-slot');
-        ghost.style.width=r.width+'px';ghost.style.height=r.height+'px';ghost.style.left=(r.left-8)+'px';ghost.style.top=(r.top-8)+'px';ghost.style.margin='0';
-        document.body.appendChild(ghost);
-        dragStart.widget.classList.add('widget-dragging');
-      }
-      ghost.style.left=(event.clientX-dragOffX)+'px';
-      ghost.style.top=(event.clientY-dragOffY)+'px';
-      const hit=document.elementFromPoint(event.clientX,event.clientY);
-      const target=hit&&hit.closest(selector);
-      if(dragSlot&&dragSlot!==target)dragSlot.classList.remove('biglwa-drop-slot');
-      dragSlot=null;
-      if(target&&target!==dragStart.widget&&target.parentNode===dragStart.parent){dragSlot=target;target.classList.add('biglwa-drop-slot')}
-      event.preventDefault();
+    if(!dragStart)return;
+    const dx=event.clientX-dragStart.x,dy=event.clientY-dragStart.y;
+    if(dragMove===0&&Math.hypot(dx,dy)<6)return;
+    if(dragMove===0){
+    dragMove=1;
+    const r=dragStart.widget.getBoundingClientRect();
+    ghost=dragStart.widget.cloneNode(true);ghost.classList.add('biglwa-drag-ghost');ghost.classList.remove('widget-dragging','biglwa-drop-slot');
+    ghost.style.width=r.width+'px';ghost.style.height=r.height+'px';ghost.style.left=(r.left-8)+'px';ghost.style.top=(r.top-8)+'px';ghost.style.margin='0';
+    document.body.appendChild(ghost);
+    dragStart.widget.classList.add('widget-dragging');
+    }
+    ghost.style.left=(event.clientX-dragOffX)+'px';
+    ghost.style.top=(event.clientY-dragOffY)+'px';
+    const hit=document.elementFromPoint(event.clientX,event.clientY);
+    const target=hit&&hit.closest(selector);
+    if(dragSlot&&dragSlot!==target)dragSlot.classList.remove('biglwa-drop-slot');
+    dragSlot=null;
+    if(target&&target!==dragStart.widget&&target.parentNode===dragStart.parent){dragSlot=target;target.classList.add('biglwa-drop-slot')}
+    event.preventDefault();
     });
     app.addEventListener('pointerup',event=>{
-      if(!dragStart)return;
-      dragStart.widget.classList.remove('widget-dragging');
-      const widget=dragStart.widget,parent=dragStart.parent;
-      if(dragMove&&dragSlot){
-        const before=event.clientY<dragSlot.getBoundingClientRect().top+dragSlot.getBoundingClientRect().height/2;
-        parent.insertBefore(widget,before?dragSlot:dragSlot.nextSibling);
-        writeOrder();
-        reorderStatus.textContent=(widget.dataset.widgetLabel||widget.dataset.widgetId)+' moved. Layout saved.';
-      }
-      if(dragSlot)dragSlot.classList.remove('biglwa-drop-slot');
-      if(ghost&&ghost.parentNode)ghost.parentNode.removeChild(ghost);
-      ghost=null;dragSlot=null;dragStart=null;dragMove=0;
+    if(!dragStart)return;
+    dragStart.widget.classList.remove('widget-dragging');
+    const widget=dragStart.widget,parent=dragStart.parent;
+    if(dragMove&&dragSlot){
+    const before=event.clientY<dragSlot.getBoundingClientRect().top+dragSlot.getBoundingClientRect().height/2;
+    parent.insertBefore(widget,before?dragSlot:dragSlot.nextSibling);
+    writeOrder();
+    reorderStatus.textContent=(widget.dataset.widgetLabel||widget.dataset.widgetId)+' moved. Layout saved.';
+    }
+    if(dragSlot)dragSlot.classList.remove('biglwa-drop-slot');
+    if(ghost&&ghost.parentNode)ghost.parentNode.removeChild(ghost);
+    ghost=null;dragSlot=null;dragStart=null;dragMove=0;
     });
     app.addEventListener('pointercancel',()=>{if(dragStart)dragStart.widget.classList.remove('widget-dragging');if(dragSlot)dragSlot.classList.remove('biglwa-drop-slot');if(ghost&&ghost.parentNode)ghost.parentNode.removeChild(ghost);ghost=null;dragSlot=null;dragStart=null;dragMove=0});
   }
@@ -1526,12 +1526,12 @@
     if(handle&&data.username!=null)handle.textContent='@'+String(data.username).replace(/^@/,'');
     if(bio&&data.bio!=null)bio.textContent=data.bio;
     if(data.location!=null){
-      const location=meta&&$('span',meta);if(location)location.textContent=data.location?'⌖ '+data.location:'';
-      const railLocation=$('.profile-rail-location',card);if(railLocation)railLocation.textContent=data.location||'';
+    const location=meta&&$('span',meta);if(location)location.textContent=data.location?'⌖ '+data.location:'';
+    const railLocation=$('.profile-rail-location',card);if(railLocation)railLocation.textContent=data.location||'';
     }
     if(data.website!=null&&meta){
-      const website=$('a',meta);
-      if(website){website.textContent=data.website;website.href=data.website?(/^https?:\/\//.test(data.website)?data.website:'https://'+data.website):'#'}
+    const website=$('a',meta);
+    if(website){website.textContent=data.website;website.href=data.website?(/^https?:\/\//.test(data.website)?data.website:'https://'+data.website):'#'}
     }
     if(moodCard&&(data.mood!=null||data.moodStyle!=null))renderWeeklyMood(moodCard,data.mood!=null?data.mood:($('.weekly-mood-value',moodCard)?.textContent||''),data.moodStyle||moodCard.dataset.moodStyle||'qwiky-note');
     if(data.auraText!=null)renderAuraCopy(data.auraText);
@@ -1544,60 +1544,60 @@
     const docked=Array.isArray(layout.docked)?layout.docked:[];
     const greenDock=$('#minimizedWidgetDock',app);
     $$('.profile-card,.customizable-widget,.masonry .card:not(.manifesto-card)',app).forEach(widget=>{
-      const id=widget.dataset.widgetId;if(!id||widget.classList.contains('profile-card'))return;
-      const shouldDock=docked.includes(id);
-      const isDocked=widget.classList.contains('widget-is-minimized');
-      const row=$('[data-shortcut-row="'+CSS.escape(id)+'"]',app);
-      if(shouldDock&&!isDocked){
-        widget.classList.add('widget-is-minimized','widget-is-docked');
-        if(!row&&greenDock){const target=restoreDockForWidget(app,widget,greenDock);if(target)target.appendChild(shortcutButtonMarkup(widget))}
-      }else if(!shouldDock&&isDocked){
-        widget.classList.remove('widget-is-minimized','widget-is-docked');
-        if(row)row.remove();
-      }
+    const id=widget.dataset.widgetId;if(!id||widget.classList.contains('profile-card'))return;
+    const shouldDock=docked.includes(id);
+    const isDocked=widget.classList.contains('widget-is-minimized');
+    const row=$('[data-shortcut-row="'+CSS.escape(id)+'"]',app);
+    if(shouldDock&&!isDocked){
+    widget.classList.add('widget-is-minimized','widget-is-docked');
+    if(!row&&greenDock){const target=restoreDockForWidget(app,widget,greenDock);if(target)target.appendChild(shortcutButtonMarkup(widget))}
+    }else if(!shouldDock&&isDocked){
+    widget.classList.remove('widget-is-minimized','widget-is-docked');
+    if(row)row.remove();
+    }
     });
     const upperVariants=layout.upperVariants&&typeof layout.upperVariants==='object'?layout.upperVariants:{};
     [...app.querySelectorAll('[data-widget-id]')].forEach(widget=>{
-      const id=widget.dataset.widgetId;
-      if(['music','aura','avatar','guest-check'].includes(id)){
-        const view=id==='music'&&upperVariants[id]==='wide'?'wide':upperVariants[id]==='long'?'long':upperVariants[id]==='square'?
-          'square':collapsed.has(id)?'square':id==='music'?'long':'square';
-        widget.dataset.upperWidgetView=view;
-        widget.classList.toggle('studio-upper-square',view==='square');
-        widget.classList.remove('studio-header-only');
-        return;
-      }
-      widget.classList.toggle('studio-header-only',collapsed.has(id)&&!widget.classList.contains('widget-is-minimized'));
+    const id=widget.dataset.widgetId;
+    if(['music','aura','avatar','guest-check'].includes(id)){
+    const view=id==='music'&&upperVariants[id]==='wide'?'wide':upperVariants[id]==='long'?'long':upperVariants[id]==='square'?
+    'square':collapsed.has(id)?'square':id==='music'?'long':'square';
+    widget.dataset.upperWidgetView=view;
+    widget.classList.toggle('studio-upper-square',view==='square');
+    widget.classList.remove('studio-header-only');
+    return;
+    }
+    widget.classList.toggle('studio-header-only',collapsed.has(id)&&!widget.classList.contains('widget-is-minimized'));
     });
     window.dispatchEvent(new Event('biglwa:studio-collapse-applied'));
     const positions=layout.positions&&typeof layout.positions==='object'?layout.positions:{};
     $$('.masonry [data-widget-id]',app).forEach(widget=>{
-      const pos=String(positions[widget.dataset.widgetId]||'');
-      if(/^\d+:\d+$/.test(pos)){
-        const [row,col]=pos.split(':').map(Number);
-        if(row>=1&&row<=60&&col>=1&&col<=6){
-          widget.dataset.biglwaGridPosition=pos;
-          widget.style.gridRowStart=String(row);
-          widget.style.gridColumnStart=String(col);
-          return;
-        }
-      }
-      delete widget.dataset.biglwaGridPosition;
-      widget.style.removeProperty('grid-row-start');
-      widget.style.removeProperty('grid-column-start');
+    const pos=String(positions[widget.dataset.widgetId]||'');
+    if(/^\d+:\d+$/.test(pos)){
+    const [row,col]=pos.split(':').map(Number);
+    if(row>=1&&row<=60&&col>=1&&col<=6){
+    widget.dataset.biglwaGridPosition=pos;
+    widget.style.gridRowStart=String(row);
+    widget.style.gridColumnStart=String(col);
+    return;
+    }
+    }
+    delete widget.dataset.biglwaGridPosition;
+    widget.style.removeProperty('grid-row-start');
+    widget.style.removeProperty('grid-column-start');
     });
     const order=layout.order&&typeof layout.order==='object'?layout.order:{};
     Object.keys(order).forEach(key=>{
-      const parent=$('#'+CSS.escape(key),app);if(!parent)return;
-      if(parent.classList.contains('masonry')&&parent.querySelector('[data-biglwa-grid-position]'))return;
-      const desired=Array.isArray(order[key])?order[key]:[];
-      const actual=[...parent.children].filter(el=>el.dataset.widgetId);
-      desired.forEach((id,index)=>{
-        const widget=actual.find(el=>el.dataset.widgetId===id);
-        if(!widget)return;
-        const current=[...parent.children].filter(el=>el.dataset.widgetId)[index];
-        if(current!==widget)parent.insertBefore(widget,current||null);
-      });
+    const parent=$('#'+CSS.escape(key),app);if(!parent)return;
+    if(parent.classList.contains('masonry')&&parent.querySelector('[data-biglwa-grid-position]'))return;
+    const desired=Array.isArray(order[key])?order[key]:[];
+    const actual=[...parent.children].filter(el=>el.dataset.widgetId);
+    desired.forEach((id,index)=>{
+    const widget=actual.find(el=>el.dataset.widgetId===id);
+    if(!widget)return;
+    const current=[...parent.children].filter(el=>el.dataset.widgetId)[index];
+    if(current!==widget)parent.insertBefore(widget,current||null);
+    });
     });
     syncPrimaryWidgetDock(app);
   }
@@ -1608,17 +1608,17 @@
     window.__biglwaRemoteCustomization=remote;
     const profile=remote.profile;
     if(profile&&typeof profile==='object'){
-      let saved=readOwnProfile();
-      writeOwnProfile(Object.assign({},saved,profile));
-      applyProfilePayload(profile);
-      if(profile.username){
-        try{
-          const directory=JSON.parse(localStorage.getItem('biglwaUserDirectory')||'[]');
-          const next=Array.isArray(directory)?directory.filter(user=>String(user?.username||'').toLowerCase()!==String(profile.username).toLowerCase()):[];
-          next.push({username:profile.username,name:profile.name||'',url:'/'+encodeURIComponent(profile.username)});
-          localStorage.setItem('biglwaUserDirectory',JSON.stringify(next));
-        }catch{}
-      }
+    let saved=readOwnProfile();
+    writeOwnProfile(Object.assign({},saved,profile));
+    applyProfilePayload(profile);
+    if(profile.username){
+    try{
+    const directory=JSON.parse(localStorage.getItem('biglwaUserDirectory')||'[]');
+    const next=Array.isArray(directory)?directory.filter(user=>String(user?.username||'').toLowerCase()!==String(profile.username).toLowerCase()):[];
+    next.push({username:profile.username,name:profile.name||'',url:'/'+encodeURIComponent(profile.username)});
+    localStorage.setItem('biglwaUserDirectory',JSON.stringify(next));
+    }catch{}
+    }
     }
     const custom=remote.customization&&typeof remote.customization==='object'?{...remote.customization}:{};
     // A delayed account echo must not reset an open native color picker or draft.
@@ -1626,26 +1626,26 @@
     if(custom.appearance&&typeof custom.appearance==='object'){try{localStorage.setItem('biglwaWidgetStyle:'+ownUid(),JSON.stringify(custom.appearance))}catch{}}
     if(custom.wallpaper&&typeof custom.wallpaper==='object'){try{localStorage.setItem('biglwaWallpaperSettings:'+ownUid(),JSON.stringify(custom.wallpaper))}catch{}}
     if(custom.layout&&typeof custom.layout==='object'){
-      const remoteLayout=custom.layout,local=scopedLayout();
-      // Never allow a delayed Firebase read to jump widgets back after the
-      // owner has reordered them on this device. Newer timestamps win.
-      const localTime=Number(local?.updatedAtMs)||0;
-      const remoteTime=Number(remoteLayout?.updatedAtMs)||0;
-      const chosen=localTime>remoteTime?local:remoteLayout;
-      if(localTime>remoteTime){pendingLayout={uid:layoutUid(),snapshot:local};setTimeout(flushLayout,600);}
-      if(chosen&&typeof chosen==='object'){
-        try{
-          localStorage.setItem(scopedLayoutKey(),JSON.stringify(chosen));
-          // Remote account layout may change which destinations were removed.
-          removedShortcutState={uid:'',keys:new Set()};
-          if(Array.isArray(chosen.docked))localStorage.setItem(DOCKED_WIDGET_KEY,JSON.stringify(chosen.docked));
-          if(chosen.order&&typeof chosen.order==='object')localStorage.setItem('biglwaWidgetOrder',JSON.stringify(chosen.order));
-          if(Array.isArray(chosen.navigation))localStorage.setItem(NAV_SHORTCUT_KEY,JSON.stringify(chosen.navigation));
-        }catch{}
-        applyRemoteLayout(chosen);
-        applyStudioOrder($('#studioApp'),chosen.order);
-        syncSidebarShortcutSystem();
-      }
+    const remoteLayout=custom.layout,local=scopedLayout();
+    // Never allow a delayed Firebase read to jump widgets back after the
+    // owner has reordered them on this device. Newer timestamps win.
+    const localTime=Number(local?.updatedAtMs)||0;
+    const remoteTime=Number(remoteLayout?.updatedAtMs)||0;
+    const chosen=localTime>remoteTime?local:remoteLayout;
+    if(localTime>remoteTime){pendingLayout={uid:layoutUid(),snapshot:local};setTimeout(flushLayout,600);}
+    if(chosen&&typeof chosen==='object'){
+    try{
+    localStorage.setItem(scopedLayoutKey(),JSON.stringify(chosen));
+    // Remote account layout may change which destinations were removed.
+    removedShortcutState={uid:'',keys:new Set()};
+    if(Array.isArray(chosen.docked))localStorage.setItem(DOCKED_WIDGET_KEY,JSON.stringify(chosen.docked));
+    if(chosen.order&&typeof chosen.order==='object')localStorage.setItem('biglwaWidgetOrder',JSON.stringify(chosen.order));
+    if(Array.isArray(chosen.navigation))localStorage.setItem(NAV_SHORTCUT_KEY,JSON.stringify(chosen.navigation));
+    }catch{}
+    applyRemoteLayout(chosen);
+    applyStudioOrder($('#studioApp'),chosen.order);
+    syncSidebarShortcutSystem();
+    }
     }
     try{window.BIGLWAStudioAppearance?.apply?.(custom)}catch{}
   }
@@ -1660,9 +1660,9 @@
     const meta=$('.meta-row',card);
     let rail=$('.profile-identity-rail',card);
     if(!rail){
-      rail=document.createElement('div');rail.className='profile-identity-rail';
-      const avatar=$('.profile-avatar',card);if(avatar)rail.appendChild(avatar);
-      card.prepend(rail);
+    rail=document.createElement('div');rail.className='profile-identity-rail';
+    const avatar=$('.profile-avatar',card);if(avatar)rail.appendChild(avatar);
+    card.prepend(rail);
     }
     let railLocation=$('.profile-rail-location',rail);
     if(!railLocation){railLocation=document.createElement('div');railLocation.className='profile-rail-location';railLocation.textContent=meta&&$('span',meta)?$('span',meta).textContent.replace(/^⌖\s*/,''):'';rail.appendChild(railLocation)}
@@ -1675,27 +1675,27 @@
     const rankRow=$('.profile-copy > .real-rank',card)||$('.real-rank',card);
     const rankLabel=$('.rank-label',rankRow)||$('.biglwa-rank-rail-label',rail)||$('.rank-label',card);
     if(rankRow&&rankLabel){
-      const rankTitle=$('strong',rankRow);
-      if(rankLabel.parentElement!==rankRow||rankLabel.nextElementSibling!==rankTitle){
-        rankRow.insertBefore(rankLabel,rankTitle||rankRow.firstChild);
-      }
-      rankLabel.classList.remove('biglwa-rank-rail-label');
-      rankLabel.classList.add('biglwa-rank-inline-label');
+    const rankTitle=$('strong',rankRow);
+    if(rankLabel.parentElement!==rankRow||rankLabel.nextElementSibling!==rankTitle){
+    rankRow.insertBefore(rankLabel,rankTitle||rankRow.firstChild);
+    }
+    rankLabel.classList.remove('biglwa-rank-rail-label');
+    rankLabel.classList.add('biglwa-rank-inline-label');
     }
     const stats=$('.stats',card);
     if(stats&&!$('[data-profile-stat="projects"]',stats)){
-      const projects=document.createElement('span');projects.dataset.profileStat='projects';projects.innerHTML='<b>0</b> Projects';
-      const rooms=document.createElement('span');rooms.dataset.profileStat='rooms';rooms.innerHTML='<b>0</b> Rooms';
-      stats.append(projects,rooms);
+    const projects=document.createElement('span');projects.dataset.profileStat='projects';projects.innerHTML='<b>0</b> Projects';
+    const rooms=document.createElement('span');rooms.dataset.profileStat='rooms';rooms.innerHTML='<b>0</b> Rooms';
+    stats.append(projects,rooms);
     }
     let display=$('.profile-display-name',card);
     if(!display&&copy){display=document.createElement('h2');display.className='profile-display-name';display.textContent='Your Studio';copy.prepend(display)}
     let saved=readOwnProfile();
     if(saved){
-      const present={};
-      ['name','username','bio','location','website','auraText'].forEach(key=>{if(saved[key])present[key]=saved[key]});
-      present.mood=saved.mood;present.moodStyle=saved.moodStyle;
-      applyProfilePayload(present);
+    const present={};
+    ['name','username','bio','location','website','auraText'].forEach(key=>{if(saved[key])present[key]=saved[key]});
+    present.mood=saved.mood;present.moodStyle=saved.moodStyle;
+    applyProfilePayload(present);
     }
     const panel=$('#wallpaperPanel');if(!panel)return;
     panel.classList.remove('wallpaper-panel','glass');
@@ -1706,9 +1706,9 @@
     const panelTitle=$('.panel-title',panel),panelTitleText=panelTitle&&$('strong',panelTitle);if(panelTitleText)panelTitleText.textContent='Edit profile';
     let profileSection=$('#profileDetailsEditor',panel);
     if(!profileSection){
-      profileSection=document.createElement('div');profileSection.className='customize-section profile-details-section';profileSection.id='profileDetailsEditor';
-      profileSection.innerHTML='<h3>Profile details</h3><p>Edit the identity and biography shown on your card.</p><div class="profile-editor-grid"><label>Display name<input id="profileNameInput" maxlength="60" autocomplete="name"></label><label>Username<input id="profileUsernameInput" maxlength="30" autocomplete="username"></label><label class="full">Bio<textarea id="profileBioEditor" rows="3" maxlength="300"></textarea></label><label>Location<input id="profileLocationInput" maxlength="80"></label><label>Website<input id="profileWebsiteInput" maxlength="160" inputmode="url"></label><input type="hidden" id="profileMoodInput"><input type="hidden" id="profileMoodStyle"></div>';
-      if(panelTitle)panelTitle.insertAdjacentElement('afterend',profileSection);else panel.prepend(profileSection);
+    profileSection=document.createElement('div');profileSection.className='customize-section profile-details-section';profileSection.id='profileDetailsEditor';
+    profileSection.innerHTML='<h3>Profile details</h3><p>Edit the identity and biography shown on your card.</p><div class="profile-editor-grid"><label>Display name<input id="profileNameInput" maxlength="60" autocomplete="name"></label><label>Username<input id="profileUsernameInput" maxlength="30" autocomplete="username"></label><label class="full">Bio<textarea id="profileBioEditor" rows="3" maxlength="300"></textarea></label><label>Location<input id="profileLocationInput" maxlength="80"></label><label>Website<input id="profileWebsiteInput" maxlength="160" inputmode="url"></label><input type="hidden" id="profileMoodInput"><input type="hidden" id="profileMoodStyle"></div>';
+    if(panelTitle)panelTitle.insertAdjacentElement('afterend',profileSection);else panel.prepend(profileSection);
     }
     $('#profileMoodPreview',profileSection)?.remove();
     profileSection.dataset.profileEditorPane='profile';profileSection.setAttribute('role','tabpanel');
@@ -1717,10 +1717,10 @@
     const sections=$$('.customize-section',panel),wallpaperSection=sections.find(section=>section!==profileSection&&section!==mediaSection&&!section.classList.contains('widget-style-section')),widgetSection=sections.find(section=>section.classList.contains('widget-style-section'));
     if(wallpaperSection){wallpaperSection.id=wallpaperSection.id||'profileWallpaperEditor';wallpaperSection.dataset.profileEditorPane='wallpaper';wallpaperSection.setAttribute('role','tabpanel')}
     if(widgetSection){widgetSection.id=widgetSection.id||'profileWidgetEditor';widgetSection.dataset.profileEditorPane='widgets';widgetSection.setAttribute('role','tabpanel');
-      const auraText=$('#profileAuraTextInput',panel)?.closest('label');
-      if(auraText&&!widgetSection.contains(auraText))widgetSection.append(auraText);
-      const heading=$('h3',widgetSection);if(heading)heading.textContent='Widget & Aura';
-      const intro=$('p',widgetSection);if(intro)intro.textContent='Choose widget styling, color and your Aura hue and text.';
+    const auraText=$('#profileAuraTextInput',panel)?.closest('label');
+    if(auraText&&!widgetSection.contains(auraText))widgetSection.append(auraText);
+    const heading=$('h3',widgetSection);if(heading)heading.textContent='Widget & Aura';
+    const intro=$('p',widgetSection);if(intro)intro.textContent='Choose widget styling, color and your Aura hue and text.';
     }
     const mediaHeading=$('h3',mediaSection);if(mediaHeading)mediaHeading.textContent='Song';
     const mediaIntro=$('p',mediaSection);if(mediaIntro)mediaIntro.textContent='Choose the song shown on your profile.';
@@ -1730,8 +1730,8 @@
     // Reuse any tab from an older first paint instead of creating duplicates.
     let pictureTab=tabs.querySelector('[data-profile-editor-tab="picture"]')||tabs.querySelector('[data-profile-editor-tab="highlights"]');
     if(!pictureTab){
-      pictureTab=document.createElement('button');pictureTab.type='button';
-      pictureTab.setAttribute('role','tab');
+    pictureTab=document.createElement('button');pictureTab.type='button';
+    pictureTab.setAttribute('role','tab');
     }
     pictureTab.dataset.profileEditorTab='picture';
     pictureTab.setAttribute('aria-controls','profilePictureEditor');
@@ -1746,9 +1746,9 @@
     let cancelAction=$('#cancelProfileBtn',actions);if(!cancelAction){cancelAction=document.createElement('button');cancelAction.type='button';cancelAction.className='secondary-btn profile-editor-cancel';cancelAction.id='cancelProfileBtn';cancelAction.textContent='Cancel';actions.appendChild(cancelAction)}
     let updatePrivacy=$('#profileUpdatePrivacy',actions);
     if(!updatePrivacy){
-      updatePrivacy=document.createElement('label');updatePrivacy.id='profileUpdatePrivacy';updatePrivacy.className='profile-update-privacy';
-      updatePrivacy.innerHTML='<input id="profileSilentUpdate" type="checkbox" checked><span>Do not notify followers/connections of this update</span>';
-      actions.prepend(updatePrivacy);
+    updatePrivacy=document.createElement('label');updatePrivacy.id='profileUpdatePrivacy';updatePrivacy.className='profile-update-privacy';
+    updatePrivacy.innerHTML='<input id="profileSilentUpdate" type="checkbox" checked><span>Do not notify followers/connections of this update</span>';
+    actions.prepend(updatePrivacy);
     }
     if(actions.previousElementSibling!==tabs)tabs.insertAdjacentElement('afterend',actions);
     actions.hidden=false;saveAction.hidden=false;cancelAction.hidden=false;
@@ -1756,66 +1756,66 @@
     if(tabs.dataset.biglwaTabsBound!=='1'){tabs.dataset.biglwaTabsBound='1';tabs.addEventListener('click',event=>{const tab=event.target.closest('[data-profile-editor-tab]');if(tab)showTab(tab.dataset.profileEditorTab)})}
     const syncMoodPreview=()=>renderWeeklyMood(moodCard,$('#profileMoodInput',panel)?.value.trim()||'',$('#profileMoodStyle',panel)?.value||'qwiky-note');
     if(profileSection.dataset.biglwaMoodPreviewBound!=='1'){
-      profileSection.dataset.biglwaMoodPreviewBound='1';
-      profileSection.addEventListener('input',event=>{if(event.target.matches('#profileMoodInput,#profileMoodStyle'))syncMoodPreview()});
-      profileSection.addEventListener('change',event=>{if(event.target.matches('#profileMoodInput,#profileMoodStyle'))syncMoodPreview()});
+    profileSection.dataset.biglwaMoodPreviewBound='1';
+    profileSection.addEventListener('input',event=>{if(event.target.matches('#profileMoodInput,#profileMoodStyle'))syncMoodPreview()});
+    profileSection.addEventListener('change',event=>{if(event.target.matches('#profileMoodInput,#profileMoodStyle'))syncMoodPreview()});
     }
     const editorDetails=()=>({name:$('#profileNameInput',panel).value.trim(),username:$('#profileUsernameInput',panel).value.trim().replace(/^@/,''),bio:$('#profileBioEditor',panel).value.trim(),location:$('#profileLocationInput',panel).value.trim(),website:$('#profileWebsiteInput',panel).value.trim(),mood:$('#profileMoodInput',panel).value.trim(),moodStyle:$('#profileMoodStyle',panel).value,auraText:$('#profileAuraTextInput',panel).value.trim()});
     const fillEditor=()=>{
-      // Private by default for every account and every edit session; the member can opt in to notifying others.
-      const silent=$('#profileSilentUpdate',panel);if(silent)silent.checked=true;
-      $('#profileNameInput',panel).value=display?display.textContent.trim():'';
-      $('#profileUsernameInput',panel).value=window.__biglwaIdentity?.username||readOwnProfile()?.username||handle?.textContent.trim().replace(/^@/,'')||'';
-      $('#profileBioEditor',panel).value=bio?bio.textContent.trim():'';
-      const loc=meta&&$('span',meta),web=meta&&$('a',meta);
-      $('#profileLocationInput',panel).value=loc?loc.textContent.replace(/^⌖\s*/,'').trim():'';
-      $('#profileWebsiteInput',panel).value=web?web.textContent.trim():'';
-      const moodValue=$('.weekly-mood-value',moodCard)?.textContent||'';
-      $('#profileMoodInput',panel).value=moodCard.dataset.moodPreview==='1'||moodValue==='add this week’s #mood'?'':moodValue;
-      $('#profileMoodStyle',panel).value=moodCard.dataset.moodStyle||'qwiky-note';
-      const aura=$('#studioApp .aura-card p');$('#profileAuraTextInput',panel).value=aura?aura.innerText.trim():'Focused\nbut dreaming.';
-      syncMoodPreview();panel.dataset.openedDetails=JSON.stringify(editorDetails());
+    // Private by default for every account and every edit session; the member can opt in to notifying others.
+    const silent=$('#profileSilentUpdate',panel);if(silent)silent.checked=true;
+    $('#profileNameInput',panel).value=display?display.textContent.trim():'';
+    $('#profileUsernameInput',panel).value=window.__biglwaIdentity?.username||readOwnProfile()?.username||handle?.textContent.trim().replace(/^@/,'')||'';
+    $('#profileBioEditor',panel).value=bio?bio.textContent.trim():'';
+    const loc=meta&&$('span',meta),web=meta&&$('a',meta);
+    $('#profileLocationInput',panel).value=loc?loc.textContent.replace(/^⌖\s*/,'').trim():'';
+    $('#profileWebsiteInput',panel).value=web?web.textContent.trim():'';
+    const moodValue=$('.weekly-mood-value',moodCard)?.textContent||'';
+    $('#profileMoodInput',panel).value=moodCard.dataset.moodPreview==='1'||moodValue==='add this week’s #mood'?'':moodValue;
+    $('#profileMoodStyle',panel).value=moodCard.dataset.moodStyle||'qwiky-note';
+    const aura=$('#studioApp .aura-card p');$('#profileAuraTextInput',panel).value=aura?aura.innerText.trim():'Focused\nbut dreaming.';
+    syncMoodPreview();panel.dataset.openedDetails=JSON.stringify(editorDetails());
     };
     let button=$('#editProfileBtn',card),moodBeforeEdit=null;
     const endEdit=()=>{card.classList.remove('profile-is-editing');panel.classList.add('panel-hidden');panel.hidden=true;button?.setAttribute('aria-expanded','false');if(button)button.textContent='Edit profile'};
     const cancelEdit=()=>{if($('#saveProfileBtn',panel)?.disabled)return;window.BIGLWAStudioAppearance?.cancelEdit?.();if(moodBeforeEdit){renderWeeklyMood(moodCard,moodBeforeEdit.isPreview?'':moodBeforeEdit.text,moodBeforeEdit.style);moodBeforeEdit=null}fillEditor();endEdit()};
     const startEdit=()=>{window.BIGLWAStudioAppearance?.beginEdit?.();moodBeforeEdit={text:$('.weekly-mood-value',moodCard)?.textContent||'',isPreview:moodCard.dataset.moodPreview==='1',style:moodCard.dataset.moodStyle||'qwiky-note'};fillEditor();window.BIGLWAHighlightEditor?.mount?.();showTab('picture');panel.hidden=false;panel.classList.remove('panel-hidden');card.classList.add('profile-is-editing');button?.setAttribute('aria-expanded','true');if(button)button.textContent='Cancel'};
     if(button&&button.dataset.biglwaProfileBound!=='3'){
-      const fresh=button.cloneNode(true);button.replaceWith(fresh);button=fresh;button.dataset.biglwaProfileBound='3';button.type='button';button.textContent='Edit profile';
-      button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(card.classList.contains('profile-is-editing'))cancelEdit();else startEdit()});
+    const fresh=button.cloneNode(true);button.replaceWith(fresh);button=fresh;button.dataset.biglwaProfileBound='3';button.type='button';button.textContent='Edit profile';
+    button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(card.classList.contains('profile-is-editing'))cancelEdit();else startEdit()});
     }
     if(button){button.hidden=false;button.style.pointerEvents='auto';button.setAttribute('aria-controls','wallpaperPanel');rail.insertBefore(button,railLocation||null)}
     const saveButton=$('#saveProfileBtn',panel);
     if(saveButton&&saveButton.dataset.biglwaProfileBound!=='3'){
-      saveButton.dataset.biglwaProfileBound='3';saveButton.addEventListener('click',async()=>{
-        if(saveButton.disabled)return;
-        $('#profileSaveStatus',panel)?.remove();saveButton.disabled=true;saveButton.textContent='Saving…';
-        try{
-        const details=editorDetails();
-        const changed=JSON.stringify(details)!==panel.dataset.openedDetails;
-        if(changed){
-        if(!await window.BigLWAUserDirectory?.saveProfile?.(details,{throwErrors:true}))throw Error('Your account is still connecting. Try Save changes again.');
-        try{writeOwnProfile(details);if(details.username){const directory=JSON.parse(localStorage.getItem('biglwaUserDirectory')||'[]');const next=Array.isArray(directory)?directory.filter(user=>String(user?.username||'').toLowerCase()!==details.username.toLowerCase()):[];next.push({username:details.username,name:details.name||'',url:'/'+encodeURIComponent(details.username)});localStorage.setItem('biglwaUserDirectory',JSON.stringify(next))}}catch{}
-        panel.dataset.openedDetails=JSON.stringify(details);
-        }
-        const readJson=key=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}};
-        const snapshot=window.BIGLWAStudioAppearance?.snapshot?.();
-        if(!snapshot?.wallpaper||!snapshot?.appearance)throw Error('Appearance editor is still loading. Try Save changes again.');
-        if(window.BIGLWAStudioAppearance?.wallpaperBusy)throw Error('Wallpaper upload is still running. Save after it finishes.');
-        const lookSaved=await window.BigLWAUserDirectory?.saveCustomizations?.({appearance:snapshot.appearance,wallpaper:snapshot.wallpaper});
-        if(!lookSaved)throw Error('Appearance could not be saved to your account. Please retry.');
-        window.BIGLWAStudioAppearance?.save?.();
-        if(changed)applyProfilePayload(details);moodBeforeEdit=null;$('#saveStudioMusicMeta',panel)?.click();
-        window.dispatchEvent(new CustomEvent('biglwa:studio-update',{detail:{title:'Profile updated',source:'Profile',detail:'Identity, mood, song, Aura, and profile formatting changed',notified:!$('#profileSilentUpdate',panel)?.checked}}));
-        endEdit();
-        }catch(error){let status=$('#profileSaveStatus',panel);if(!status){status=document.createElement('p');status.id='profileSaveStatus';status.setAttribute('role','alert');saveButton.after(status)}status.textContent=/quota|resource-exhausted/i.test(error.code+" "+error.message)?"Account quota reached. Keep this editor open and retry Save changes when quota is available.":error.message;}finally{saveButton.disabled=false;saveButton.textContent='Save changes';}
-      })
+    saveButton.dataset.biglwaProfileBound='3';saveButton.addEventListener('click',async()=>{
+    if(saveButton.disabled)return;
+    $('#profileSaveStatus',panel)?.remove();saveButton.disabled=true;saveButton.textContent='Saving…';
+    try{
+    const details=editorDetails();
+    const changed=JSON.stringify(details)!==panel.dataset.openedDetails;
+    if(changed){
+    if(!await window.BigLWAUserDirectory?.saveProfile?.(details,{throwErrors:true}))throw Error('Your account is still connecting. Try Save changes again.');
+    try{writeOwnProfile(details);if(details.username){const directory=JSON.parse(localStorage.getItem('biglwaUserDirectory')||'[]');const next=Array.isArray(directory)?directory.filter(user=>String(user?.username||'').toLowerCase()!==details.username.toLowerCase()):[];next.push({username:details.username,name:details.name||'',url:'/'+encodeURIComponent(details.username)});localStorage.setItem('biglwaUserDirectory',JSON.stringify(next))}}catch{}
+    panel.dataset.openedDetails=JSON.stringify(details);
+    }
+    const readJson=key=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}};
+    const snapshot=window.BIGLWAStudioAppearance?.snapshot?.();
+    if(!snapshot?.wallpaper||!snapshot?.appearance)throw Error('Appearance editor is still loading. Try Save changes again.');
+    if(window.BIGLWAStudioAppearance?.wallpaperBusy)throw Error('Wallpaper upload is still running. Save after it finishes.');
+    const lookSaved=await window.BigLWAUserDirectory?.saveCustomizations?.({appearance:snapshot.appearance,wallpaper:snapshot.wallpaper});
+    if(!lookSaved)throw Error('Appearance could not be saved to your account. Please retry.');
+    window.BIGLWAStudioAppearance?.save?.();
+    if(changed)applyProfilePayload(details);moodBeforeEdit=null;$('#saveStudioMusicMeta',panel)?.click();
+    window.dispatchEvent(new CustomEvent('biglwa:studio-update',{detail:{title:'Profile updated',source:'Profile',detail:'Identity, mood, song, Aura, and profile formatting changed',notified:!$('#profileSilentUpdate',panel)?.checked}}));
+    endEdit();
+    }catch(error){let status=$('#profileSaveStatus',panel);if(!status){status=document.createElement('p');status.id='profileSaveStatus';status.setAttribute('role','alert');saveButton.after(status)}status.textContent=/quota|resource-exhausted/i.test(error.code+" "+error.message)?"Account quota reached. Keep this editor open and retry Save changes when quota is available.":error.message;}finally{saveButton.disabled=false;saveButton.textContent='Save changes';}
+    })
     }
     const cancel=$('#cancelProfileBtn',panel);if(cancel&&cancel.dataset.biglwaProfileBound!=='3'){cancel.dataset.biglwaProfileBound='3';cancel.addEventListener('click',cancelEdit)}
     let close=$('#closePanel',panel);
     if(close&&close.dataset.biglwaProfileBound!=='3'){
-      const fresh=close.cloneNode(true);close.replaceWith(fresh);close=fresh;close.dataset.biglwaProfileBound='3';
-      close.addEventListener('click',e=>{e.preventDefault();cancelEdit()});
+    const fresh=close.cloneNode(true);close.replaceWith(fresh);close=fresh;close.dataset.biglwaProfileBound='3';
+    close.addEventListener('click',e=>{e.preventDefault();cancelEdit()});
     }
     if(!card.classList.contains('profile-is-editing')){panel.classList.add('panel-hidden');panel.hidden=true;showTab('profile')}
   }
@@ -1825,11 +1825,11 @@
     const dark=$('#darkModeBtn');
     if(!light||!dark)return;
     const setTheme=(mode)=>{
-      const isDark=mode==='dark';
-      document.body.classList.toggle('night-mode',isDark);
-      light.setAttribute('aria-pressed',isDark?'false':'true');
-      dark.setAttribute('aria-pressed',isDark?'true':'false');
-      try{localStorage.setItem('biglwaTheme',mode)}catch{}
+    const isDark=mode==='dark';
+    document.body.classList.toggle('night-mode',isDark);
+    light.setAttribute('aria-pressed',isDark?'false':'true');
+    dark.setAttribute('aria-pressed',isDark?'true':'false');
+    try{localStorage.setItem('biglwaTheme',mode)}catch{}
     };
     light.onclick=()=>setTheme('light');
     dark.onclick=()=>setTheme('dark');
@@ -1841,20 +1841,20 @@
     if(!links.length)return false;
     let done=0;
     links.forEach(a=>{
-      let mark=a.querySelector('.biglwa-policy-emblem');
-      const valid=mark&&mark.tagName==='SPAN'&&mark.classList.contains('biglwa-stitched-crest');
-      if(!valid){
-        a.replaceChildren();
-        mark=document.createElement('span');
-        mark.className='biglwa-stitched-crest biglwa-policy-emblem';
-        mark.setAttribute('aria-hidden','true');
-        a.appendChild(mark);
-      }else{
-        [...a.children].forEach(child=>{if(child!==mark)child.remove()});
-      }
-      a.dataset.biglwaPolicyLogo='1';
-      a.setAttribute('aria-label','Big LWA home');
-      done++;
+    let mark=a.querySelector('.biglwa-policy-emblem');
+    const valid=mark&&mark.tagName==='SPAN'&&mark.classList.contains('biglwa-stitched-crest');
+    if(!valid){
+    a.replaceChildren();
+    mark=document.createElement('span');
+    mark.className='biglwa-stitched-crest biglwa-policy-emblem';
+    mark.setAttribute('aria-hidden','true');
+    a.appendChild(mark);
+    }else{
+    [...a.children].forEach(child=>{if(child!==mark)child.remove()});
+    }
+    a.dataset.biglwaPolicyLogo='1';
+    a.setAttribute('aria-label','Big LWA home');
+    done++;
     });
     return done===links.length;
   }
@@ -1862,8 +1862,8 @@
   function ensureStudioHeadersLowercase(){
     const app=$('#studioApp');if(!app)return;
     $$('.masonry .card h2,.hero h2,.profile-card h2,.panel-title strong',app).forEach(el=>{
-      el.childNodes.forEach(node=>{if(node.nodeType===Node.TEXT_NODE)node.textContent=node.textContent.toLowerCase()});
-      el.style.setProperty('text-transform','lowercase','important');
+    el.childNodes.forEach(node=>{if(node.nodeType===Node.TEXT_NODE)node.textContent=node.textContent.toLowerCase()});
+    el.style.setProperty('text-transform','lowercase','important');
     });
   }
 
@@ -1880,22 +1880,22 @@
     const initial=candidate?Array.from(candidate.trim())[0].toLocaleUpperCase():'';
     const photo=String(who.avatarUrl||stored.profilePhoto?.url||stored.avatarUrl||'').trim();
     for(const el of [avatar,mini].filter(Boolean)){
-      if(photo){
-        const bg='url("'+photo.replace(/"/g,'')+'")';
-        if(el.style.backgroundImage!==bg)el.style.backgroundImage=bg;
-        el.style.backgroundSize='cover';el.style.backgroundPosition='center';
-        el.classList.add('has-photo');el.classList.remove('lwa-default-tv-avatar');
-        if(el.textContent.trim())el.textContent='';
-      }else{
-        if(el.textContent!==initial)el.textContent=initial;
-        el.style.backgroundImage='linear-gradient(rgba(10,7,13,.12),rgba(10,7,13,.4)),url("/assets/tv-no-signal.svg")';
-        el.style.backgroundSize='cover';el.style.backgroundPosition='center';
-        el.classList.remove('has-photo');el.classList.add('lwa-default-tv-avatar');
-        el.style.fontFamily='"CS Bergamot Stitched",Georgia,serif';
-      }
-      el.dataset.profileInitial=initial;
-      el.dataset.profilePictureLocked='1';
-      el.setAttribute('aria-label',candidate?candidate+' profile picture':'Profile picture');
+    if(photo){
+    const bg='url("'+photo.replace(/"/g,'')+'")';
+    if(el.style.backgroundImage!==bg)el.style.backgroundImage=bg;
+    el.style.backgroundSize='cover';el.style.backgroundPosition='center';
+    el.classList.add('has-photo');el.classList.remove('lwa-default-tv-avatar');
+    if(el.textContent.trim())el.textContent='';
+    }else{
+    if(el.textContent!==initial)el.textContent=initial;
+    el.style.backgroundImage='linear-gradient(rgba(10,7,13,.12),rgba(10,7,13,.4)),url("/assets/tv-no-signal.svg")';
+    el.style.backgroundSize='cover';el.style.backgroundPosition='center';
+    el.classList.remove('has-photo');el.classList.add('lwa-default-tv-avatar');
+    el.style.fontFamily='"CS Bergamot Stitched",Georgia,serif';
+    }
+    el.dataset.profileInitial=initial;
+    el.dataset.profilePictureLocked='1';
+    el.setAttribute('aria-label',candidate?candidate+' profile picture':'Profile picture');
     }
   }
 
@@ -1910,50 +1910,50 @@
     const source=previewing?(viewed?.publicStats||{}):(window.__biglwaProfileMetrics||{});
     const owned=previewing?!!viewed:!!uid&&source.uid===uid;
     const formatMetric=(kind,value)=>{
-      if(typeof window.__biglwaFormatMetric==='function')return window.__biglwaFormatMetric(kind,value);
-      if(value==null||value===''||!Number.isFinite(Number(value))||Number(value)<0)return '—';
-      const amount=Number(value),trim=v=>String(Math.round(v*10)/10).replace(/\.0$/,'');
-      if(kind==='followers')return amount>=1e6?trim(amount/1e6)+'m+':new Intl.NumberFormat().format(amount);
-      if(kind==='reach'||kind==='likes'){
-        if(amount>=1e6)return trim(amount/1e6)+'m+';
-        if(amount>=1000)return trim(amount/1000)+'k+';
-      }
-      return new Intl.NumberFormat().format(amount);
+    if(typeof window.__biglwaFormatMetric==='function')return window.__biglwaFormatMetric(kind,value);
+    if(value==null||value===''||!Number.isFinite(Number(value))||Number(value)<0)return '—';
+    const amount=Number(value),trim=v=>String(Math.round(v*10)/10).replace(/\.0$/,'');
+    if(kind==='followers')return amount>=1e6?trim(amount/1e6)+'m+':new Intl.NumberFormat().format(amount);
+    if(kind==='reach'||kind==='likes'){
+    if(amount>=1e6)return trim(amount/1e6)+'m+';
+    if(amount>=1000)return trim(amount/1000)+'k+';
+    }
+    return new Intl.NumberFormat().format(amount);
     };
     const number=key=>owned&&source[key]!==null&&source[key]!==undefined&&
-      Number.isFinite(Number(source[key]))?formatMetric(key,Number(source[key])):'—';
+    Number.isFinite(Number(source[key]))?formatMetric(key,Number(source[key])):'—';
     const followerNumber=owned?(source.followers!=null?formatMetric('followers',Number(source.followers)):String(source.followersDisplay||'—')):'—';
     const metrics=[['followers','Followers'],['following','Following'],['connections','Connections'],['reach','Reach'],['likes','Likes']];
     const current=[...stats.children].map(item=>[item.dataset.profileStat||'',item.textContent.replace(/\s+/g,' ').trim()]);
     const expected=metrics.map(([key,label])=>[key,(key==='followers'?followerNumber:number(key))+' '+label]);
     const same=current.length===expected.length&&current.every((item,i)=>item[0]===expected[i][0]&&item[1]===expected[i][1]);
     if(!same){
-      stats.replaceChildren(...metrics.map(([key,label])=>{
-        const item=document.createElement('span');item.dataset.profileStat=key;
-        const value=document.createElement('b');value.textContent=key==='followers'?followerNumber:number(key);
-        item.append(value,document.createTextNode(' '+label));
-        if(['followers','likes','reach','connections'].includes(key)){
-          item.classList.add('biglwa-followers-trigger');
-          item.tabIndex=0;item.setAttribute('role','button');
-          item.setAttribute('aria-label','Open Skeleton Key for verified follower counts by app');
-          item.title='Show provider counts in Skeleton Key';
-        }
-        return item;
-      }));
+    stats.replaceChildren(...metrics.map(([key,label])=>{
+    const item=document.createElement('span');item.dataset.profileStat=key;
+    const value=document.createElement('b');value.textContent=key==='followers'?followerNumber:number(key);
+    item.append(value,document.createTextNode(' '+label));
+    if(['followers','likes','reach','connections'].includes(key)){
+    item.classList.add('biglwa-followers-trigger');
+    item.tabIndex=0;item.setAttribute('role','button');
+    item.setAttribute('aria-label','Open Skeleton Key for verified follower counts by app');
+    item.title='Show provider counts in Skeleton Key';
+    }
+    return item;
+    }));
     }
     if(stats.dataset.biglwaAnalyticsBound!=='1'){
-      stats.dataset.biglwaAnalyticsBound='1';
-      const navigate=event=>{
-        const node=event.target.closest?.('[data-profile-stat]');
-        if(!node)return;
-        if(event.type==='keydown'&&event.key!=='Enter'&&event.key!==' ')return;
-        if(event.type==='keydown')event.preventDefault();
-        const metric=node.dataset.profileStat;
-        if(!['followers','likes','reach','connections'].includes(metric))return;
-        window.BigLWASiteGuide?.openAnalytics?.(metric);
-      };
-      stats.addEventListener('click',navigate);
-      stats.addEventListener('keydown',navigate);
+    stats.dataset.biglwaAnalyticsBound='1';
+    const navigate=event=>{
+    const node=event.target.closest?.('[data-profile-stat]');
+    if(!node)return;
+    if(event.type==='keydown'&&event.key!=='Enter'&&event.key!==' ')return;
+    if(event.type==='keydown')event.preventDefault();
+    const metric=node.dataset.profileStat;
+    if(!['followers','likes','reach','connections'].includes(metric))return;
+    window.BigLWASiteGuide?.openAnalytics?.(metric);
+    };
+    stats.addEventListener('click',navigate);
+    stats.addEventListener('keydown',navigate);
     }
     document.getElementById('biglwaFollowersPopover')?.remove();
     stats.dataset.biglwaMetricSource='real-profile-metrics';
@@ -1967,10 +1967,10 @@
     if(current)return String(current);
     const uid=String(window.__biglwaIdentity?.uid||'').trim();
     if(uid){
-      try{
-        const last=JSON.parse(localStorage.getItem('biglwaStreamLastPlayedV1:'+uid)||'null');
-        if(last?.title)return String(last.title).slice(0,120);
-      }catch{}
+    try{
+    const last=JSON.parse(localStorage.getItem('biglwaStreamLastPlayedV1:'+uid)||'null');
+    if(last?.title)return String(last.title).slice(0,120);
+    }catch{}
     }
     try{const saved=JSON.parse(localStorage.getItem('biglwaModule_stream')||'[]');const title=Array.isArray(saved)&&saved[0]?.title?String(saved[0].title).trim():'';return title||'After Hours: u up?'}catch{return 'After Hours: u up?'}
   }
@@ -1987,15 +1987,15 @@
     if(!watched||watched.kind==='station')return fallback;
     const player=window.BigLWAStreamGuide;
     if(watched.kind==='feature'){
-      const entry=[...(player?.featured||[]),...(player?.ballroom||[])].find(item=>item.id===watched.id);
-      if(entry?.videoId&&/^[A-Za-z0-9_-]{11}$/.test(entry.videoId)){
-       const thumb='https://i.ytimg.com/vi/'+entry.videoId+'/mqdefault.jpg';
-       return unavailableStreamThumbs.has(thumb)?fallback:thumb;
-      }
-      if(entry?.provider==='archive-video'){
-       const thumb='https://archive.org/services/img/BettyBoopCartoons';
-       return unavailableStreamThumbs.has(thumb)?fallback:thumb;
-      }
+    const entry=[...(player?.featured||[]),...(player?.ballroom||[])].find(item=>item.id===watched.id);
+    if(entry?.videoId&&/^[A-Za-z0-9_-]{11}$/.test(entry.videoId)){
+    const thumb='https://i.ytimg.com/vi/'+entry.videoId+'/mqdefault.jpg';
+    return unavailableStreamThumbs.has(thumb)?fallback:thumb;
+    }
+    if(entry?.provider==='archive-video'){
+    const thumb='https://archive.org/services/img/BettyBoopCartoons';
+    return unavailableStreamThumbs.has(thumb)?fallback:thumb;
+    }
     }
     if(watched.kind==='program')return fallback;
     return fallback;
@@ -2006,35 +2006,35 @@
     const streamTitle=latestStreamTitle();
     const streamThumbnail=lastStreamThumbnail();
     $$('.stream-card,.streaming-card,[data-widget-route="stream"],[data-widget-id="stream"],#stream',app).forEach(card=>{
-      const header=$('.card-head h2,.card-head h3',card);if(header&&header.textContent!=='Stream')header.textContent='Stream';
-      const screen=$('.stream-screen',card);
-      if(!screen)return;
-      // Top ON AIR badge was a second status; footer alone is authoritative.
-      Array.from(screen.querySelectorAll(':scope > .on-air')).forEach(badge=>badge.remove());
-      // Keep this caption outside the preview even while Stream has an active player.
-      // A zero from the former template was hardcoded, not a true watching count.
-      const oldCounts=$$(':scope > span, :scope > .stream-watching-count',screen)
-        .filter(el=>/\b(?:watching|viewers?|watchers?)\b/i.test(el.textContent||''));
-      let status=$('.stream-watching-status',card)||oldCounts.shift()||document.createElement('div');
-      oldCounts.forEach(el=>el.remove());
-      status.className='stream-watching-status';
-      const label=window.BigLWAStreamGuide?.broadcastStatus||'STANDBY';
-      if(status.textContent!==label)status.textContent=label;
-      status.setAttribute('aria-label',label+' · Stream playback');
-      if(status.previousElementSibling!==screen)screen.insertAdjacentElement('afterend',status);
-      const title=$(':scope > strong',screen);if(title&&title.textContent!==streamTitle)title.textContent=streamTitle;
-      if(screen.classList.contains('stream-preview-active'))return;
-      let photo=$('.stream-station-photo',screen);
-      if(!photo){photo=document.createElement('img');photo.className='stream-station-photo';photo.width=1920;photo.height=1080;photo.decoding='async';screen.prepend(photo)}
-      if(photo.getAttribute('src')!==streamThumbnail)photo.src=streamThumbnail;
-      photo.alt=streamThumbnail.includes('i.ytimg.com')?'Last watched Stream video thumbnail':streamThumbnail.includes('archive.org')?'Betty Boop Stream video thumbnail':'Radio booth Stream preview';
-      photo.hidden=false;
-      photo.onerror=()=>{
-       unavailableStreamThumbs.add(photo.getAttribute('src')||'');
-       photo.onerror=null;
-       photo.src='/assets/station-radio-room.webp?v=20260916-station-1';
-      };
-      // Audience labels live in the footer above; do not overlay the player.
+    const header=$('.card-head h2,.card-head h3',card);if(header&&header.textContent!=='Stream')header.textContent='Stream';
+    const screen=$('.stream-screen',card);
+    if(!screen)return;
+    // Top ON AIR badge was a second status; footer alone is authoritative.
+    Array.from(screen.querySelectorAll(':scope > .on-air')).forEach(badge=>badge.remove());
+    // Keep this caption outside the preview even while Stream has an active player.
+    // A zero from the former template was hardcoded, not a true watching count.
+    const oldCounts=$$(':scope > span, :scope > .stream-watching-count',screen)
+    .filter(el=>/\b(?:watching|viewers?|watchers?)\b/i.test(el.textContent||''));
+    let status=$('.stream-watching-status',card)||oldCounts.shift()||document.createElement('div');
+    oldCounts.forEach(el=>el.remove());
+    status.className='stream-watching-status';
+    const label=window.BigLWAStreamGuide?.broadcastStatus||'STANDBY';
+    if(status.textContent!==label)status.textContent=label;
+    status.setAttribute('aria-label',label+' · Stream playback');
+    if(status.previousElementSibling!==screen)screen.insertAdjacentElement('afterend',status);
+    const title=$(':scope > strong',screen);if(title&&title.textContent!==streamTitle)title.textContent=streamTitle;
+    if(screen.classList.contains('stream-preview-active'))return;
+    let photo=$('.stream-station-photo',screen);
+    if(!photo){photo=document.createElement('img');photo.className='stream-station-photo';photo.width=1920;photo.height=1080;photo.decoding='async';screen.prepend(photo)}
+    if(photo.getAttribute('src')!==streamThumbnail)photo.src=streamThumbnail;
+    photo.alt=streamThumbnail.includes('i.ytimg.com')?'Last watched Stream video thumbnail':streamThumbnail.includes('archive.org')?'Betty Boop Stream video thumbnail':'Radio booth Stream preview';
+    photo.hidden=false;
+    photo.onerror=()=>{
+    unavailableStreamThumbs.add(photo.getAttribute('src')||'');
+    photo.onerror=null;
+    photo.src='/assets/station-radio-room.webp?v=20260916-station-1';
+    };
+    // Audience labels live in the footer above; do not overlay the player.
     });
   }
 
@@ -2069,64 +2069,64 @@
     // sidebar-navigation renderer once re-labelled and then abandoned.
     let button=$('#mobileCreate',bar);
     if(!button){
-      button=document.createElement('button');button.id='mobileCreate';button.type='button';
-      const links=[...bar.children];
-      const middle=Math.floor(links.length/2);
-      if(links[middle])bar.insertBefore(button,links[middle]);
-      else bar.append(button);
+    button=document.createElement('button');button.id='mobileCreate';button.type='button';
+    const links=[...bar.children];
+    const middle=Math.floor(links.length/2);
+    if(links[middle])bar.insertBefore(button,links[middle]);
+    else bar.append(button);
     }
     button.classList.add('studio-veve-launcher');
     button.type='button';
     if(button.dataset.biglwaVeveTitle!=='1'||!button.querySelector('.studio-veve-mark')){
-      button.innerHTML='<span class="studio-veve-mark" aria-hidden="true">✺</span><span>veve</span>';
-      button.dataset.biglwaVeveTitle='1';
+    button.innerHTML='<span class="studio-veve-mark" aria-hidden="true">✺</span><span>veve</span>';
+    button.dataset.biglwaVeveTitle='1';
     }
     button.title='Open veve';button.setAttribute('aria-label','Open veve discovery');
     button.dataset.shortcutRoute='veve';
     button.dataset.open='veve';
     // A legacy "Create" tile in the same position duplicates discovery.
     const old=[...bar.children].filter(node=>node!==button&&/^(create)$/i.test(node.textContent?.trim()||'')&&
-      /^(#(?:desk|create)|create)$/i.test(node.getAttribute('href')||node.dataset?.open||''));
+    /^(#(?:desk|create)|create)$/i.test(node.getAttribute('href')||node.dataset?.open||''));
     old.forEach(node=>node.remove());
   }
   function syncBoothWidget(){
     const card=$('#studioApp #camera');
     if(card){
-      const header=$('.card-head h2,.card-head h3',card);
-      if(header)header.textContent='booth';
-      card.dataset.widgetLabel='Booth';
-      const sub=$('.sub',card);
-      if(sub)sub.textContent='Use our booth to feel yourself or chat with other bookiniz using Big LWA.';
-      if(!String(card.dataset.search||'').includes('video booth'))card.dataset.search=(card.dataset.search||'')+' booth photo booth video booth';
+    const header=$('.card-head h2,.card-head h3',card);
+    if(header)header.textContent='booth';
+    card.dataset.widgetLabel='Booth';
+    const sub=$('.sub',card);
+    if(sub)sub.textContent='Use our booth to feel yourself or chat with other bookiniz using Big LWA.';
+    if(!String(card.dataset.search||'').includes('video booth'))card.dataset.search=(card.dataset.search||'')+' booth photo booth video booth';
     }
     // Rename only the visible caption, never routing/storage keys or icon markup.
     $$('#studioApp [data-sidebar-route="camera"] .sidebar-route-label,#studioApp [data-open="camera"] .shortcut-label').forEach(label=>{
-      if(/^(photo\s*booth|photobooth|booth|bookini)$/i.test(label.textContent?.trim()||''))label.textContent='booth';
+    if(/^(photo\s*booth|photobooth|booth|bookini)$/i.test(label.textContent?.trim()||''))label.textContent='booth';
     });
   }
 
   function syncSmallWidgetLabels(){
     const connect=$('#studioApp #connect');
     if(connect){
-      connect.querySelectorAll('button,a').forEach(control=>{
-        let changed=false;
-        for(const leaf of control.querySelectorAll('span,small,b,strong')){
-          if(!leaf.children.length&&/^invite friends(?:\s*[→↗])?$/i.test(leaf.textContent.trim())){
-            leaf.textContent='invite boo·kiniz';changed=true;
-          }
-        }
-        if(!changed&&!control.children.length&&/^invite friends(?:\s*[→↗])?$/i.test(control.textContent.trim())){
-          control.textContent='invite boo·kiniz';changed=true;
-        }
-        if(changed)control.setAttribute('aria-label','Invite boo·kiniz');
-      });
+    connect.querySelectorAll('button,a').forEach(control=>{
+    let changed=false;
+    for(const leaf of control.querySelectorAll('span,small,b,strong')){
+    if(!leaf.children.length&&/^invite friends(?:\s*[→↗])?$/i.test(leaf.textContent.trim())){
+    leaf.textContent='invite boo·kiniz';changed=true;
+    }
+    }
+    if(!changed&&!control.children.length&&/^invite friends(?:\s*[→↗])?$/i.test(control.textContent.trim())){
+    control.textContent='invite boo·kiniz';changed=true;
+    }
+    if(changed)control.setAttribute('aria-label','Invite boo·kiniz');
+    });
     }
     const tools=$('#studioApp #tools');
     if(tools){
-      const sub=$('.sub',tools);
-      if(sub)sub.textContent="every tool you'll ever need is here. we promise.";
-      const cta=$('.card-cta',tools);
-      if(cta){cta.textContent='open tools';cta.dataset.open='tools';cta.setAttribute('aria-label','Open tools')}
+    const sub=$('.sub',tools);
+    if(sub)sub.textContent="every tool you'll ever need is here. we promise.";
+    const cta=$('.card-cta',tools);
+    if(cta){cta.textContent='open tools';cta.dataset.open='tools';cta.setAttribute('aria-label','Open tools')}
     }
   }
   function watchRoomStreamFooter(){
@@ -2134,21 +2134,21 @@
     app.dataset.roomStreamFooterWatcher='1';
     let scheduled=false;
     const repair=()=>{
-      if(scheduled)return;
-      scheduled=true;
-      setTimeout(()=>{scheduled=false;
-        try{syncRoomAvailability();syncStreamWidget()}catch(error){console.warn('Room/Stream status layout retry',error)}
-      },80);
+    if(scheduled)return;
+    scheduled=true;
+    setTimeout(()=>{scheduled=false;
+    try{syncRoomAvailability();syncStreamWidget()}catch(error){console.warn('Room/Stream status layout retry',error)}
+    },80);
     };
     // These widgets load their card content asynchronously; restore footer
     // placement after re-renders without inventing people/viewer numbers.
     for(const node of [$('#rooms',app)||$('#room',app),$('#stream',app)]){
-      if(node)new MutationObserver(mutations=>{
-        if(mutations.some(m=>m.type==='childList'&&[...m.addedNodes,...m.removedNodes].some(n=>{
-          if(n.nodeType!==1)return false;
-          return !n.matches?.('.room-presence-status,.stream-watching-status,.stream-station-photo')&&!n.closest?.('.room-presence-status,.stream-watching-status');
-        })))repair();
-      }).observe(node,{childList:true,subtree:true});
+    if(node)new MutationObserver(mutations=>{
+    if(mutations.some(m=>m.type==='childList'&&[...m.addedNodes,...m.removedNodes].some(n=>{
+    if(n.nodeType!==1)return false;
+    return !n.matches?.('.room-presence-status,.stream-watching-status,.stream-station-photo')&&!n.closest?.('.room-presence-status,.stream-watching-status');
+    })))repair();
+    }).observe(node,{childList:true,subtree:true});
     }
     document.addEventListener('biglwa:stream-updated',repair);
     document.addEventListener('biglwa:module-close',repair);
@@ -2159,7 +2159,7 @@
     const app=$('#studioApp');if(!app)return;
     syncRealProfileMetrics();
     $$('.feed-card .feed-list,#feed .feed-list',app).forEach(feedList=>{
-      feedList.replaceChildren();feedList.dataset.biglwaReset='1';
+    feedList.replaceChildren();feedList.dataset.biglwaReset='1';
     });
     syncStreamWidget();
     syncRoomAvailability();
@@ -2168,8 +2168,8 @@
     syncBoothWidget();
     syncVeveLauncher();
     if(document.documentElement.dataset.biglwaStreamSyncBound!=='1'){
-      document.documentElement.dataset.biglwaStreamSyncBound='1';
-      document.addEventListener('biglwa:stream-updated',syncStreamWidget);
+    document.documentElement.dataset.biglwaStreamSyncBound='1';
+    document.addEventListener('biglwa:stream-updated',syncStreamWidget);
     }
   }
 
@@ -2187,24 +2187,24 @@
     // Never reset or invent audience totals here.
     const rank=$('#studioApp .profile-card .real-rank');
     if(rank){
-      const value=$('strong',rank),track=$('.rank-track i',rank),next=$('.rank-next',rank);
-      if(value)value.textContent='Chopped';
-      if(track)track.style.width='0%';
-      if(next)next.textContent='next: 007';
-      if(!$('.real-rank-explanation',rank)){const explanation=document.createElement('small');explanation.className='real-rank-explanation';explanation.textContent='Real Rank reflects your progress, participation, and standing inside BIG LWA.';rank.appendChild(explanation)}
-      rank.setAttribute('aria-label','Real Rank: Chopped, progressing toward 007. Real Rank reflects your progress, participation, and standing inside BIG LWA.');
-      rank.dataset.biglwaDefault='chopped';
+    const value=$('strong',rank),track=$('.rank-track i',rank),next=$('.rank-next',rank);
+    if(value)value.textContent='Chopped';
+    if(track)track.style.width='0%';
+    if(next)next.textContent='next: 007';
+    if(!$('.real-rank-explanation',rank)){const explanation=document.createElement('small');explanation.className='real-rank-explanation';explanation.textContent='Real Rank reflects your progress, participation, and standing inside BIG LWA.';rank.appendChild(explanation)}
+    rank.setAttribute('aria-label','Real Rank: Chopped, progressing toward 007. Real Rank reflects your progress, participation, and standing inside BIG LWA.');
+    rank.dataset.biglwaDefault='chopped';
     }
     const feedList=$('#studioApp .feed-card .feed-list');
     if(feedList){
-      if(!feedList.dataset.biglwaReset){
-        feedList.dataset.biglwaReset='1';
-        feedList.innerHTML='';
-        const empty=document.createElement('div');
-        empty.style.cssText='grid-column:1/-1;padding:14px 4px 6px;color:var(--muted,#8a837c);font-size:12px;text-align:center;font-family:Inter,ui-sans-serif,system-ui,sans-serif';
-        empty.textContent='No updates yet.';
-        feedList.appendChild(empty);
-      }
+    if(!feedList.dataset.biglwaReset){
+    feedList.dataset.biglwaReset='1';
+    feedList.innerHTML='';
+    const empty=document.createElement('div');
+    empty.style.cssText='grid-column:1/-1;padding:14px 4px 6px;color:var(--muted,#8a837c);font-size:12px;text-align:center;font-family:Inter,ui-sans-serif,system-ui,sans-serif';
+    empty.textContent='No updates yet.';
+    feedList.appendChild(empty);
+    }
     }
   }
 
@@ -2217,31 +2217,31 @@
     machine.setAttribute('aria-label','Open the Big LWA Arcade and game directory');
     machine.title='Open Arcade';
     const openArcade=()=>{
-      const launcher=$('#studioApp #games .arrow-btn[data-open="games"],#studioApp #games [data-open="games"]:not(.games-library)');
-      if(launcher)launcher.click();
-      else document.querySelector('#studioApp [data-sidebar-route="games"]')?.click();
+    const launcher=$('#studioApp #games .arrow-btn[data-open="games"],#studioApp #games [data-open="games"]:not(.games-library)');
+    if(launcher)launcher.click();
+    else document.querySelector('#studioApp [data-sidebar-route="games"]')?.click();
     };
     machine.addEventListener('click',event=>{
-      if(event.target.closest('button,a,input,select,textarea,[contenteditable="true"]'))return;
-      openArcade();
+    if(event.target.closest('button,a,input,select,textarea,[contenteditable="true"]'))return;
+    openArcade();
     });
     machine.addEventListener('keydown',event=>{
-      if(event.target!==machine||!['Enter',' '].includes(event.key))return;
-      event.preventDefault();openArcade();
+    if(event.target!==machine||!['Enter',' '].includes(event.key))return;
+    event.preventDefault();openArcade();
     });
   }
   function synchronizeWidgetDockAnchor(){
     const app=$('#studioApp'),header=$('.topbar',app);
     if(!app||!header)return;
     const sync=()=>{
-      // The fixed topbar and fixed dock must share an invariant height.
-      // getBoundingClientRect().bottom moves during elastic overscroll on
-      // Safari/Chrome; offsetHeight does not. Only resize can change this.
-      const offset=Math.max(48,Math.min(window.innerHeight-80,
-        Math.round(header.offsetHeight||header.getBoundingClientRect().height||64)));
-      const value=offset+'px';
-      if(app.style.getPropertyValue('--biglwa-dock-top')!==value)
-        app.style.setProperty('--biglwa-dock-top',value);
+    // The fixed topbar and fixed dock must share an invariant height.
+    // getBoundingClientRect().bottom moves during elastic overscroll on
+    // Safari/Chrome; offsetHeight does not. Only resize can change this.
+    const offset=Math.max(48,Math.min(window.innerHeight-80,
+    Math.round(header.offsetHeight||header.getBoundingClientRect().height||64)));
+    const value=offset+'px';
+    if(app.style.getPropertyValue('--biglwa-dock-top')!==value)
+    app.style.setProperty('--biglwa-dock-top',value);
     };
     sync();
     if(app.dataset.dockAnchorBound==='1')return;
@@ -2249,8 +2249,8 @@
     window.addEventListener('resize',sync,{passive:true});
     // No scroll listener: the dock no longer chases scroll/bounce position.
     if(typeof ResizeObserver!=='undefined'){
-      const observer=new ResizeObserver(sync);observer.observe(header);
-      app._biglwaDockHeaderObserver=observer;
+    const observer=new ResizeObserver(sync);observer.observe(header);
+    app._biglwaDockHeaderObserver=observer;
     }
   }
   function run(){
@@ -2268,8 +2268,8 @@
   if(document.documentElement.dataset.biglwaCustomizationSyncBound!=='1'){
     document.documentElement.dataset.biglwaCustomizationSyncBound='1';
     window.addEventListener('biglwa:customization-remote',event=>{
-      try{applyRemoteCustomization(event.detail)}catch(err){console.warn('[BIGLWA] Remote customization apply failed:',err)}
-      setTimeout(()=>{const app=$('#studioApp');if(!app)return;applyRemoteCustomization(window.__biglwaRemoteCustomization)},60);
+    try{applyRemoteCustomization(event.detail)}catch(err){console.warn('[BIGLWA] Remote customization apply failed:',err)}
+    setTimeout(()=>{const app=$('#studioApp');if(!app)return;applyRemoteCustomization(window.__biglwaRemoteCustomization)},60);
     });
   }
   if(document.documentElement.dataset.biglwaSymbolSyncBound!=='1'){

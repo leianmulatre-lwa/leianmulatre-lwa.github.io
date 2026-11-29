@@ -426,17 +426,32 @@
 #studioApp .biglwa-score-clock:focus-visible{outline:2px solid var(--score-ink);outline-offset:3px}
 #studioApp .biglwa-score-clock:disabled{opacity:1;cursor:default}
 
-.biglwa-score-clock-dialog{width:min(340px,90vw);max-width:90vw;box-sizing:border-box;padding:18px;border:1px solid #84515c;border-radius:9px;background:#411625;color:#fff4e4;box-shadow:0 12px 40px #0008;font:13px/1.4 Inter,system-ui,sans-serif}
-.biglwa-score-clock-dialog::backdrop{background:#0007}
-.biglwa-score-clock-dialog form{display:grid;gap:12px}
-.biglwa-score-clock-dialog h2{font-size:16px;margin:0}
-.biglwa-score-clock-dialog label{display:grid;gap:5px}
-.biglwa-score-clock-dialog select{width:100%;box-sizing:border-box;background:#fff7eb;color:#23141b;border-radius:4px;padding:7px;border:1px solid #84515c}
-.biglwa-score-clock-dialog form>div{display:flex;justify-content:flex-end;gap:8px}
-.biglwa-score-clock-dialog button{background:#fff7eb;color:#411625;border:0;border-radius:4px;padding:7px 12px;cursor:pointer}
-.biglwa-score-clock-dialog p{margin:0;min-height:1em}
-.biglwa-score-clock-dialog fieldset{display:grid;gap:8px;margin:0;padding:8px}
-.biglwa-score-clock-dialog [hidden]{display:none!important}
+#biglwaScoreClockDialog{width:min(560px,94vw);max-width:94vw;max-height:90dvh;overflow:auto;box-sizing:border-box;padding:18px;border:2px solid #8b5364;border-radius:12px;background:linear-gradient(145deg,#4f172b,#240d17);color:#fff4e4;font:13px/1.4 Inter,system-ui,sans-serif}
+#biglwaScoreClockDialog::backdrop{background:#0009}
+#biglwaScoreClockDialog form{display:grid;gap:12px}
+#biglwaScoreClockDialog h2{font-size:16px;letter-spacing:.09em;text-transform:uppercase;margin:0}
+#biglwaScoreClockDialog label{display:grid;gap:5px}
+#biglwaScoreClockDialog :is(select,input){width:100%;min-width:0;box-sizing:border-box;background:#fff7eb;color:#23141b;border-radius:3px;padding:7px;border:1px solid #84515c;font:inherit}
+#biglwaScoreClockDialog form>div{display:flex;justify-content:flex-end;gap:8px}
+#biglwaScoreClockDialog button{background:#fff7eb;color:#411625;border:1px solid #976b75;border-radius:4px;padding:8px 12px;cursor:pointer;font:inherit}
+#biglwaScoreClockDialog button:disabled{opacity:.45;cursor:default}
+#biglwaScoreClockDialog .clock-mode-tabs,#biglwaScoreClockDialog .clock-quick,#biglwaScoreClockDialog .clock-duration{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#biglwaScoreClockDialog .clock-mode-tabs button{background:#290e1a;color:#fff4e4}
+#biglwaScoreClockDialog .clock-mode-tabs [aria-pressed=true]{background:#fff4e4;color:#401525}
+#biglwaScoreClockDialog [data-clock-display]{display:grid;justify-items:center;gap:4px;background:#100c0b;border:3px inset #835461;border-radius:3px;padding:18px 5px;color:#ffbe68;text-shadow:0 0 13px #f9953977}
+#biglwaScoreClockDialog [data-clock-display] b,#biglwaScoreClockDialog [data-world-zone] b{font-family:"BIGLWA Alarm Clock","Alarm Clock",monospace;font-weight:400;font-variant-numeric:tabular-nums;line-height:1.12}
+#biglwaScoreClockDialog [data-clock-display] b{font-size:clamp(36px,10vw,78px);letter-spacing:.015em}
+#biglwaScoreClockDialog [data-clock-display] small{font-size:11px;letter-spacing:.16em}
+#biglwaScoreClockDialog [data-clock-display][data-done=true]{color:#ff7782;border-color:#ed576b}
+#biglwaScoreClockDialog [data-clock-world]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#biglwaScoreClockDialog [data-world-zone]{min-width:0;display:grid;gap:3px;text-align:center;background:#160e11;border:1px solid #8b5364;padding:8px 3px;border-radius:4px}
+#biglwaScoreClockDialog [data-world-zone] b{font-size:clamp(19px,4vw,30px);color:#ffc477}
+#biglwaScoreClockDialog [data-world-zone] small{font-size:10px;color:#e6cbd2}
+#biglwaScoreClockDialog .clock-duration{grid-template-columns:repeat(2,minmax(0,1fr))}
+#biglwaScoreClockDialog p{margin:0;min-height:1em}
+#biglwaScoreClockDialog fieldset{display:grid;gap:8px;margin:0;padding:10px;min-width:0}
+#biglwaScoreClockDialog [hidden]{display:none!important}
+@media(max-width:460px){#biglwaScoreClockDialog [data-clock-world]{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #studioApp .biglwa-score-clock[data-clock-mode="timer"] .biglwa-score-clock-face>b,
 #studioApp .biglwa-score-clock[data-clock-mode="stopwatch"] .biglwa-score-clock-face>b{font-size:clamp(13px,1.25vw,20px)!important}
 
