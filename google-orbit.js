@@ -84,7 +84,7 @@
 
   async function searchVideos(q){
     q=String(q||'').trim().slice(0,120);if(!q||!hasActiveToken())return [];
-    const official=/sponge\s*bob/i.test(q)?'UCx27Pkk8plpiosF14qXq-VA':/boondocks|adult swim/i.test(q)?'UCgPClNr5VSYC3syrDUIlzLw':/cartoon network/i.test(q)?'UCMsgXPD3wzzt8RxHJmXH7hQ':/pok[eé]mon/i.test(q)?'UCFctpiB_Hnlk3ejWfHqSm6Q':null;
+    const official=/sponge\s*bob/i.test(q)?'UCx27Pkk8plpiosF14qXq-VA':/boondocks|adult swim|rick and morty|aqua teen|smiling friends|robot chicken/i.test(q)?'UCgPClNr5VSYC3syrDUIlzLw':/cartoon network|adventure time|regular show|steven universe|courage the cowardly dog|powerpuff girls|gumball|ben 10/i.test(q)?'UCMsgXPD3wzzt8RxHJmXH7hQ':/pok[eé]mon/i.test(q)?'UCFctpiB_Hnlk3ejWfHqSm6Q':null;
     const query=(live,channel)=>new URLSearchParams({part:'snippet',type:'video',maxResults:'12',safeSearch:'moderate',videoEmbeddable:'true',q,...(channel?{channelId:channel}:{}),...(live?{eventType:'live'}:{})});
     const live=await googleApi('https://www.googleapis.com/youtube/v3/search?'+query(true,official));
     const rows=live.items||[];if(rows.length<4)rows.push(...((await googleApi('https://www.googleapis.com/youtube/v3/search?'+query(false))).items||[]));
