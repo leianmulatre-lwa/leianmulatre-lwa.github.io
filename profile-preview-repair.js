@@ -40,14 +40,14 @@ function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=prof
   const restricted=access==='private'||(access==='members'&&!document.documentElement.classList.contains('biglwa-profile-viewer-member'))||(access==='boos'&&!(viewerGrant.owner===viewedUid&&viewerGrant.boo))||(access==='bookiniz'&&!(viewerGrant.owner===viewedUid&&viewerGrant.bookini));
   card.classList.toggle('public-widget-locked',restricted);
   if((personalized.has(key)&&card.dataset.publicFaceSanitized!=='1')||restricted||$('.public-widget-safe-face',card)?.textContent.startsWith('🔒')){
-   const head=$('.card-head',card);if(!head)continue;
-   if(!['boards','orbit','diary'].includes(key)||restricted){
-    for(const child of [...card.children]){if(child===head||child.matches('.widget-window-controls,[data-studio-drag-handle]'))continue;child.hidden=true;child.dataset.privatePreviewHidden='1'}
-    let face=$('.public-widget-safe-face',card);if(!face){face=document.createElement('div');face.className='public-widget-safe-face';card.append(face)}face.hidden=false;
-    face.textContent=restricted?'🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget'):({notes:'Sqwidz · thoughts, stories & conversations',calendar:'Calendar',projects:'Visualeyez · Visualslidez',archive:'Archive',library:'Library',closet:'Closet',trophies:'Achievements',map:'Shared places'}[key]||'Read-only preview');
-   }
-   if(key==='camera'&&!restricted){const face=$('.public-widget-safe-face',card);if(face){face.textContent='';const image=document.createElement('img');image.className='public-booth-image';image.src='/assets/booth-light-20261029.webp';image.alt='Booth curtains';face.append(image)}}
-   card.dataset.publicFaceSanitized='1';
+  const head=$('.card-head',card);if(!head)continue;
+  if(!['boards','orbit','diary'].includes(key)||restricted){
+  for(const child of [...card.children]){if(child===head||child.matches('.widget-window-controls,[data-studio-drag-handle]'))continue;child.hidden=true;child.dataset.privatePreviewHidden='1'}
+  let face=$('.public-widget-safe-face',card);if(!face){face=document.createElement('div');face.className='public-widget-safe-face';card.append(face)}face.hidden=false;
+  face.textContent=restricted?'🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget'):({notes:'Sqwidz · thoughts, stories & conversations',calendar:'Calendar',projects:'Visualeyez · Visualslidez',archive:'Archive',library:'Library',closet:'Closet',trophies:'Achievements',map:'Shared places'}[key]||'Read-only preview');
+  }
+  if(key==='camera'&&!restricted){const face=$('.public-widget-safe-face',card);if(face){face.textContent='';const image=document.createElement('img');image.className='public-booth-image';image.src='/assets/booth-light-20261029.webp';image.alt='Booth curtains';face.append(image)}}
+  card.dataset.publicFaceSanitized='1';
   }
  }
 }
@@ -60,21 +60,21 @@ function paintLocks(){
   const key=row.dataset.sidebarRouteRow;if(!key||key==='home')continue;
   let item=list.querySelector('[data-widget-audience-key="'+CSS.escape(key)+'"]');
   if(!item){
-   // Keep control of every widget, including those not in the short symbol guide.
-   item=document.createElement('li');item.className='tour-symbol-item';item.dataset.widgetAudienceKey=key;
-   const mark=document.createElement('span');mark.className='tour-symbol-mark';mark.setAttribute('aria-hidden','true');
-   const icon=row.querySelector('.sidebar-route-icon')?.cloneNode(true);
-   if(icon){icon.removeAttribute('id');mark.append(icon)}else mark.textContent='◈';
-   const info=document.createElement('span');info.className='tour-symbol-description';
-   const label=document.createElement('strong');label.textContent=row.querySelector('.sidebar-route-label')?.textContent||key;
-   const help=document.createElement('small');help.textContent='Widget visibility';info.append(label,help);
-   item.append(mark,info);list.append(item);
+  // Keep control of every widget, including those not in the short symbol guide.
+  item=document.createElement('li');item.className='tour-symbol-item';item.dataset.widgetAudienceKey=key;
+  const mark=document.createElement('span');mark.className='tour-symbol-mark';mark.setAttribute('aria-hidden','true');
+  const icon=row.querySelector('.sidebar-route-icon')?.cloneNode(true);
+  if(icon){icon.removeAttribute('id');mark.append(icon)}else mark.textContent='◈';
+  const info=document.createElement('span');info.className='tour-symbol-description';
+  const label=document.createElement('strong');label.textContent=row.querySelector('.sidebar-route-label')?.textContent||key;
+  const help=document.createElement('small');help.textContent='Widget visibility';info.append(label,help);
+  item.append(mark,info);list.append(item);
   }
   let button=item.querySelector('.widget-audience-lock');
   if(!button){
-   button=document.createElement('button');button.type='button';button.dataset.widgetAudience=key;
-   button.className='widget-audience-lock';button.onclick=e=>{e.stopPropagation();openAudience(key)};
-   item.append(button);
+  button=document.createElement('button');button.type='button';button.dataset.widgetAudience=key;
+  button.className='widget-audience-lock';button.onclick=e=>{e.stopPropagation();openAudience(key)};
+  item.append(button);
   }
   const level=audience[key]||'everyone';
   button.textContent=level==='everyone'?'🔓':'🔒';
@@ -108,43 +108,43 @@ async function openLocker(dialog){
   const slots=await Promise.all([1,2,3,4].map(n=>directory.profileLocker(n,undefined,0,owner)));
   doors.replaceChildren();
   slots.forEach(({preset,revision,legacyUnavailable},index)=>{
-   const n=index+1,door=document.createElement('section');
-   const savedAura=preset?.appearance?.aura;
-   if(/^#[0-9a-f]{6}$/i.test(savedAura))door.style.setProperty('--locker-color',savedAura);
-   door.innerHTML='<strong>Locker '+n+'</strong><button type="button" data-save></button><button type="button" data-use>Apply</button>';
-   const save=door.querySelector('[data-save]'),use=door.querySelector('[data-use]');
-   save.textContent=preset?'Replace':legacyUnavailable?'Save new look':'Save look';use.disabled=!preset;
-   const act=fn=>async()=>{
-    if(dialog.dataset.busy)return;
-    dialog.dataset.busy='1';doors.inert=true;
-    try{await checkOwner();await fn()}catch(error){status.textContent=error.message}
-    finally{delete dialog.dataset.busy;doors.inert=false}
-   };
-   save.onclick=act(async()=>{
-    if(legacyUnavailable&&!confirm('The previous Firestore slot cannot be checked. Save a new look as the active preset for this locker?'))return;
-    if(preset&&!confirm('Replace the look in locker '+n+'?'))return;
-    status.textContent='Saving…';
-    const [account,media]=await Promise.all([directory.loadProfile().catch(()=>null),request()]);
-    if(account&&account.uid!==owner)throw Error('Your saved settings could not be loaded.');
-    const custom=account?.customization||{},layout={...(window.BigLWAStudioLayout?.snapshot()||custom.layout||{})};
-    if(!dialog.querySelector('input').checked){delete layout.navigation;delete layout.disconnectedNavigation}
-    const live=window.BIGLWAStudioAppearance?.snapshot?.()||{};
-    const saved={appearance:{...custom.appearance,...live.appearance},wallpaper:{...custom.wallpaper,...live.wallpaper},layout,
-      media:{profilePhotoUrl:(Object.hasOwn(media,'profilePhotoUrl')?media.profilePhotoUrl:window.__biglwaIdentity?.avatarUrl)||null,profilePhotoPosition:media.profilePhotoPosition||{x:50,y:50},wallpaperMedia:Object.hasOwn(media,'wallpaperMedia')?media.wallpaperMedia:await window.BIGLWAWallpaperCloud?.load()}};
-    await checkOwner();await directory.profileLocker(n,saved,revision,owner);await draw();status.textContent='Saved to locker '+n+'.';
-   });
-   use.onclick=act(async()=>{
-    status.textContent='Applying look…';
-    const layout={...preset.layout,updatedAtMs:Date.now()};
-    if(!Object.hasOwn(layout,'navigation')){
-     const current=window.BigLWAStudioLayout?.snapshot()||(await directory.loadProfile())?.customization?.layout;
-     if(current?.navigation)layout.navigation=current.navigation;
-    }
-    await checkOwner();await request(preset.media);await checkOwner();await window.BIGLWAStudioAppearance?.refreshMedia?.();
-    if(!await directory.saveCustomizations({appearance:preset.appearance,wallpaper:preset.wallpaper,layout}))throw Error('The settings could not be applied. Try this locker again.');
-    location.reload();
-   });
-   doors.append(door);
+  const n=index+1,door=document.createElement('section');
+  const savedAura=preset?.appearance?.aura;
+  if(/^#[0-9a-f]{6}$/i.test(savedAura))door.style.setProperty('--locker-color',savedAura);
+  door.innerHTML='<strong>Locker '+n+'</strong><button type="button" data-save></button><button type="button" data-use>Apply</button>';
+  const save=door.querySelector('[data-save]'),use=door.querySelector('[data-use]');
+  save.textContent=preset?'Replace':legacyUnavailable?'Save new look':'Save look';use.disabled=!preset;
+  const act=fn=>async()=>{
+  if(dialog.dataset.busy)return;
+  dialog.dataset.busy='1';doors.inert=true;
+  try{await checkOwner();await fn()}catch(error){status.textContent=error.message}
+  finally{delete dialog.dataset.busy;doors.inert=false}
+  };
+  save.onclick=act(async()=>{
+  if(legacyUnavailable&&!confirm('The previous Firestore slot cannot be checked. Save a new look as the active preset for this locker?'))return;
+  if(preset&&!confirm('Replace the look in locker '+n+'?'))return;
+  status.textContent='Saving…';
+  const [account,media]=await Promise.all([directory.loadProfile().catch(()=>null),request()]);
+  if(account&&account.uid!==owner)throw Error('Your saved settings could not be loaded.');
+  const custom=account?.customization||{},layout={...(window.BigLWAStudioLayout?.snapshot()||custom.layout||{})};
+  if(!dialog.querySelector('input').checked){delete layout.navigation;delete layout.disconnectedNavigation}
+  const live=window.BIGLWAStudioAppearance?.snapshot?.()||{};
+  const saved={appearance:{...custom.appearance,...live.appearance},wallpaper:{...custom.wallpaper,...live.wallpaper},layout,
+  media:{profilePhotoUrl:(Object.hasOwn(media,'profilePhotoUrl')?media.profilePhotoUrl:window.__biglwaIdentity?.avatarUrl)||null,profilePhotoPosition:media.profilePhotoPosition||{x:50,y:50},wallpaperMedia:Object.hasOwn(media,'wallpaperMedia')?media.wallpaperMedia:await window.BIGLWAWallpaperCloud?.load()}};
+  await checkOwner();await directory.profileLocker(n,saved,revision,owner);await draw();status.textContent='Saved to locker '+n+'.';
+  });
+  use.onclick=act(async()=>{
+  status.textContent='Applying look…';
+  const layout={...preset.layout,updatedAtMs:Date.now()};
+  if(!Object.hasOwn(layout,'navigation')){
+  const current=window.BigLWAStudioLayout?.snapshot()||(await directory.loadProfile())?.customization?.layout;
+  if(current?.navigation)layout.navigation=current.navigation;
+  }
+  await checkOwner();await request(preset.media);await checkOwner();await window.BIGLWAStudioAppearance?.refreshMedia?.();
+  if(!await directory.saveCustomizations({appearance:preset.appearance,wallpaper:preset.wallpaper,layout}))throw Error('The settings could not be applied. Try this locker again.');
+  location.reload();
+  });
+  doors.append(door);
   });
  };
  try{await draw();status.textContent=''}catch(error){status.textContent=error.message}
@@ -161,7 +161,7 @@ function restoreMountedMedia(){
   if(!uid)return;
   if(mediaSnapshot?.uid!==uid){restoreMedia();return}
   if(mediaSnapshot.photo)for(const el of document.querySelectorAll('#studioApp .mini-avatar:not(.has-photo),#studioApp .profile-avatar:not(.has-photo)')){
-   el.style.backgroundImage='url("'+String(mediaSnapshot.photo).replaceAll('"','')+'")';el.style.backgroundSize='cover';el.style.backgroundPosition=(mediaSnapshot.position?.x??50)+'% '+(mediaSnapshot.position?.y??50)+'%';el.classList.add('has-photo');el.classList.remove('lwa-default-tv-avatar');el.textContent='';
+  el.style.backgroundImage='url("'+String(mediaSnapshot.photo).replaceAll('"','')+'")';el.style.backgroundSize='cover';el.style.backgroundPosition=(mediaSnapshot.position?.x??50)+'% '+(mediaSnapshot.position?.y??50)+'%';el.classList.add('has-photo');el.classList.remove('lwa-default-tv-avatar');el.textContent='';
   }
   const page=$('#studioApp #pageWallpaper');
   if(page&&page!==lastWallpaperNode){lastWallpaperNode=page;if(!page.classList.contains('custom-image')&&!page.classList.contains('biglwa-video-wallpaper'))window.BIGLWAStudioAppearance?.refreshMedia?.()}
