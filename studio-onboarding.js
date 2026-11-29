@@ -19,7 +19,7 @@ const steps=[
 {"title":"A world of dates","area":"Calendar","key":"calendar","body":"Calendar combines your dates, connected Google events and UN international days and weeks. The UN list refreshes daily and shows its source and last fetch date. UN observances are read-only; check the source for lunar observances."},
 {"title":"All yours","area":"Studio","body":"The pink tutorial card can be removed with X. Reopen this guide anytime from the Studio sidebar. You control publication, deletion, and public visibility."}
 ];
-const symbolKey=[
+ const symbolKey=[
 {label:'Studio',key:'studio',detail:'Return to your Studio home',fallbackAsset:'/assets/studio-tipi-symbol.svg?v=20261026-1'},
 {label:'Visualizr',key:'projects',detail:'Your creative work',fallbackAsset:'/assets/projects-symbol.svg?v=20260924-projects-symbol-1'},
 {label:'Trophies',key:'trophies',detail:'Your real rank, earned achievements and trophy case',fallback:'♛'},
@@ -129,7 +129,7 @@ description.append(name,detail);row.append(glyph,description);root.append(row);
 }
 if(root.id==='biglwaSkeletonSymbols')window.BigLWAProfileRepair?.paintLocks?.();
 }
-let index=0,card=null,dialog=null,currentUid='guest';
+ let index=0,card=null,dialog=null,currentUid='guest';
 const $=(q,root=document)=>root.querySelector(q);
 const uid=()=>String(window.__biglwaIdentity?.uid||'guest');
 const key=()=>DISMISSED+uid();
