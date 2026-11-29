@@ -400,7 +400,7 @@ html body #studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-sco
 
 /* Resolve Aura at Studio root, not a nested profile's legacy LED variables.
    Only an explicit White mode can override the live Aura; ignore legacy hex ink. */
-#studioApp{--scoreboard-live-aura:var(--scoreboard-contrast-fallback,#fff)}
+#studioApp{--scoreboard-live-aura:var(--scoreboard-contrast-fallback,rgb(var(--aura-rgb,255,255,255)))}
 html body #studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard{
  --score-ink:var(--scoreboard-live-aura,#fff)!important;
 }
