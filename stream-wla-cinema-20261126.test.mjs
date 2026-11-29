@@ -36,7 +36,7 @@ test('WLA shows source labels only for reviewed playback and provider entries',(
  const general=scope.rows.find(x=>x.title==='The General');assert(general.video&&general.tubi);
  assert(scope.rows.filter(x=>x.video).length>=4);assert(scope.rows.filter(x=>x.tubi).length>=3);
  assert.match(js,/api\.tvmaze\.com\/schedule\?country=US/);assert.match(js,/browseToday\(\)/);
- assert.match(js,/WLA · free here/);assert.match(js,/Tubi · free with ads/);assert.match(js,/Title info only/);
+ assert.match(js,/Free · watch here/);assert.match(js,/Tubi · free with ads/);assert.match(js,/Title info only/);
  assert.match(js,/no sponsorship is implied/);
 });
 
