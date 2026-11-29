@@ -140,14 +140,14 @@ assert(trophyCss.includes('.trophy-case-version>.module-card'),'Trophies version
 
 assert(!read('studio-experience.js').includes('function ensureStreamDockButton'), 'Wide black dock bar is no longer inserted');
 
-assert(feed.includes('/assets/loading-globe-pixel-20261029.png'));assert(feed.includes('is-photo-loading'));assert(css.includes('biglwa-feed-pixel-load'));assert(css.includes('.biglwa-feed-world-mark::before{content:none!important;display:none!important}'));assert(feed.includes('document.hidden||anchor.hidden'));assert(feed.includes('sessionStorage.getItem'));assert(index.includes('&worldpreview=20261127-1'));
+assert(feed.includes('/assets/loading-globe-matched-still-20261129.gif'));assert(feed.includes('is-photo-loading'));assert(css.includes('biglwa-feed-pixel-load'));assert(css.includes('.biglwa-feed-world-mark::before{content:none!important;display:none!important}'));assert(feed.includes('document.hidden||anchor.hidden'));assert(feed.includes('sessionStorage.getItem'));assert(index.includes('&worldpreview=20261127-1'));
 
 const curtainSelector='html body #studioApp#studioApp .masonry #feed.card:not(#orbit):not(#stream):not(#camera)';
 assert(css.includes(curtainSelector),'Pixel curtain is isolated to the Studio feed widget');
 assert(css.includes('linear-gradient(90deg,#240307 0%,#5d0a12 7%'));
 assert(!css.includes('conic-gradient(from 215deg,#ef6161'),'No whole-card rainbow background');
 assert(css.includes('box-shadow:2px 2px 0 var(--accent,#c1355a)'),'Photo shadow follows source app');
-assert(feed.includes('accentOf(provider)'));assert(feed.includes('pulled from '));assert(feed.includes('⊞</summary>'));assert(read('feed-polish.js').includes("summary.textContent='⊞'"));assert(css.includes('border-radius:12px!important'));assert(css.includes('width:min(78.2%,80.5px)!important'));assert(css.includes('width:min(83.6%,99px)!important'));assert(css.includes('box-shadow:2px 3px 0 color-mix'));
+assert(feed.includes('accentOf(provider)'));assert(feed.includes('pulled from '));assert(feed.includes('⊞</summary>'));assert(read('feed-polish.js').includes("summary.textContent='⊞'"));assert(css.includes('border-radius:12px!important'));assert(css.includes('width:min(100%,103px)!important'));assert(css.includes('width:min(83.6%,99px)!important'));assert(css.includes('box-shadow:2px 3px 0 color-mix'));
 for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
  assert(read(path).includes('studio-myfeed-filmstrip-20261029.css?')&&read(path).includes('widgetpolish=20261128-4'),path+' serves pixel curtain and photo shadow');
 }

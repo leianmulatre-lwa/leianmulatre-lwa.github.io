@@ -714,8 +714,8 @@ function timestampMs(value) {
    defaults or edits the underlying feed order and account data. */
 const HERO_SLOTS = 1;
 const HERO_ROTATION_MS = 30000;
-const HERO_GLOBE_STILL='/assets/loading-globe-pixel-20261029.png';
-const HERO_GLOBE_LOOP='/assets/loading-globe-rotating-loop-20261128.gif';
+const HERO_GLOBE_STILL='/assets/loading-globe-matched-still-20261129.gif';
+const HERO_GLOBE_LOOP='/assets/loading-globe-rotating-slow-20261129.gif';
 function setHeroGlobeLoading(anchor,loading){
  const globe=anchor?.querySelector('.biglwa-feed-world-mark img');
  if(!globe)return;
@@ -845,7 +845,7 @@ function renderHero(force,rotate=false) {
   });
 
   anchor.innerHTML='<div class="biglwa-feed-world-stage" aria-label="MyFeed photo preview">'+
-    '<div class="biglwa-feed-world-mark" aria-hidden="true"><img src="'+HERO_GLOBE_STILL+'" alt="" width="96" height="96" decoding="async"></div>'+
+    '<div class="biglwa-feed-world-mark" aria-hidden="true"><img src="'+HERO_GLOBE_STILL+'" alt="" width="328" height="299" decoding="async"></div>'+
     '<span class="biglwa-feed-world-lights" aria-hidden="true"><i></i><i></i><i></i></span>'+
     '<div class="biglwa-feed-world-card">'+(cards.length?cards.join(""):'<div class="biglwa-feed-hero-empty">'+(requiresSync?'Image needs sync':'Your photos go here')+'</div>')+'</div>'+(heroSource?'<small class="biglwa-feed-world-source">'+esc(heroSource)+'</small>':'')+'</div>'+
     (requiresSync?'<button type="button" class="biglwa-feed-resync" data-feed-resync>↻ Restore imported photos</button><small class="biglwa-feed-sync-note" role="status">Reconnect Orbit if the original service no longer allows image downloads.</small>':'');

@@ -15,7 +15,7 @@
   const lights=document.createElement('span');lights.className='lwa-pixel-lights';
   for(let n=0;n<3;n++)lights.append(document.createElement('i'));
   const staticGlobe='/assets/loading-globe-pixel-20261029.png';
-  const globe=figure('globe',window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?staticGlobe:'/assets/loading-globe-rotating-loop-20261128.gif');
+  const globe=figure('globe',window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?staticGlobe:'/assets/loading-globe-rotating-slow-20261129.gif');
   globe.querySelector('img').classList.toggle('lwa-pixel-globe-loop',!globe.querySelector('img').src.endsWith(staticGlobe));
   globe.querySelector('img').addEventListener('error',event=>{if(!event.target.src.endsWith(staticGlobe)){event.target.classList.remove('lwa-pixel-globe-loop');event.target.src=staticGlobe}});
   el.append(globe,lights,

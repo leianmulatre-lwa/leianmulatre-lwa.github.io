@@ -295,7 +295,15 @@ test('rotating loading globe repeats indefinitely without changing original fram
  const extension=Buffer.from([33,255,11,...Buffer.from('NETSCAPE2.0'),3,1,0,0,0]);
  original[4]=57; // GIF89a is required for the application extension.
  assert.deepEqual(loop,Buffer.concat([original.subarray(0,at),extension,original.subarray(at)]));
- assert(read('studio-loading-pixel-20261029.js').includes('/assets/loading-globe-rotating-loop-20261128.gif'));
+ assert(read('studio-loading-pixel-20261029.js').includes('/assets/loading-globe-rotating-slow-20261129.gif'));
+ const slowed=readFileSync(new URL('./assets/loading-globe-rotating-slow-20261129.gif',import.meta.url));
+ const still=readFileSync(new URL('./assets/loading-globe-matched-still-20261129.gif',import.meta.url));
+ // Parse actual blocks rather than searching compressed pixel data for markers.
+ let pos=at,firstControl=-1,firstEnd=-1,frames=0;const expected=Buffer.from(loop);
+ while(pos<expected.length){const start=pos,tag=expected[pos++];if(tag===0x3b)break;if(tag===0x21){const type=expected[pos++];if(type===249){assert.equal(expected[pos],4);if(firstControl<0)firstControl=start;assert.equal(expected.readUInt16LE(pos+2),10);expected.writeUInt16LE(16,pos+2);}while(pos<expected.length){const n=expected[pos++];if(!n)break;pos+=n;}}else if(tag===0x2c){const flags=expected[pos+8];pos+=9;if(flags&128)pos+=3*2**((flags&7)+1);pos++;while(pos<expected.length){const n=expected[pos++];if(!n)break;pos+=n;}frames++;if(firstEnd<0)firstEnd=pos;}else assert.fail('Invalid GIF block '+tag);}
+ assert.equal(frames,15);assert.deepEqual(slowed,expected,'Only timing changes; retain every frame and infinite loop');
+ assert.deepEqual(still,Buffer.concat([expected.subarray(0,at),expected.subarray(firstControl,firstEnd),Buffer.from([0x3b])]),'Idle Earth is exactly the animated first frame');
+ assert(read('feed-view.js').includes('/assets/loading-globe-rotating-slow-20261129.gif')&&read('feed-view.js').includes('/assets/loading-globe-matched-still-20261129.gif'));
  assert.match(read('studio-loading-pixel-20261029.css'),/lwa-pixel-globe-loop\{\s*width:clamp\(106\.4px,12\.35vw,186\.2px\)/);
  const curtain=read('studio-myfeed-filmstrip-20261029.css').split('Medium-contrast MyFeed curtain').pop();
  assert.match(curtain,/linear-gradient\(90deg,#3d090f 0%/);
