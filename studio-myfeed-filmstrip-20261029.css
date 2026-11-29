@@ -188,6 +188,9 @@
 }
 
 
+/* Orbit's rainbow signature stays in the existing photo-count slot.
+   It is a visual reference to Orbit, never a fabricated connected status.
+   The counter stays legible and does not change its source or interactions. */
 #studioApp #biglwaFeedHero .biglwa-feed-hero-head span{
   position:relative!important;
   display:inline-block!important;
