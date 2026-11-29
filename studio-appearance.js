@@ -520,9 +520,15 @@
 
   /* The account doc is the source of truth, so signing in on another device restores the
      same wallpaper. Legacy device-only blobs are dropped, never migrated silently. */
-  let restored=false,restoring=false;
+  let restored=false,restoring=false,mediaEpoch=0,mediaBusy=false,mediaUid='';
+  const viewing=()=>window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode');
+  const mediaKey='biglwaConfirmedWallpaperV1';
+  function commitMedia(media){mediaEpoch++;restored=true;saveOwned(mediaKey,{media:media||null});if(media?.url)paintWallpaper(media);else clearWallpaperDisplay()}
+  function refreshMedia(){mediaEpoch++;restored=false;restoring=false;return restoreWallpaper()}
+
   async function restoreWallpaper(){
-    if(restored||restoring)return;restoring=true;
+    if(restored||restoring||mediaBusy||viewing())return;restoring=true;
+    const epoch=mediaEpoch,owner=activeUid();
     const cloud=window.BIGLWAWallpaperCloud;
     try{
       if(!cloud){setSafetyStatus('idle','Choose a file to run a private, on-device safety check.');return}
@@ -533,17 +539,20 @@
         setSafetyStatus('idle','Sign in to load the wallpaper saved to your account.');
         return;
       }
+      if(!owner||activeUid()!==owner||viewing()||epoch!==mediaEpoch)return;
+      const cached=readOwned(mediaKey);if(cached?.media?.url&&!activeWallpaperSource)paintWallpaper(cached.media);
       const media=await cloud.load();
-      restored=true;
+      if(epoch!==mediaEpoch||activeUid()!==owner||mediaBusy||viewing())return;
+      restored=true;saveOwned(mediaKey,{media:media||null});
       if(media&&media.state==='approved'){
         paintWallpaper(media);
         const [state,message,badge]=wallpaperStatusCopy(media,null);
         setSafetyStatus(state,message,badge);
         return;
       }
-      setSafetyStatus('idle','Choose a file to run a private, on-device safety check.');
-    }catch{restored=false;setSafetyStatus('error','Your account wallpaper could not be refreshed. Retry when connected.')}
-    finally{restoring=false}
+      clearWallpaperDisplay();setSafetyStatus('idle','Choose a file to run a private, on-device safety check.');
+    }catch{if(epoch===mediaEpoch&&!viewing()){restored=false;setSafetyStatus('error','Your account wallpaper could not be refreshed. Retry when connected.')}}
+    finally{if(epoch===mediaEpoch)restoring=false}
   }
 
   /* The session can resolve late on a cold load, or appear after a sign-in without a
@@ -551,7 +560,7 @@
   function watchAccountMedia(){
     const cloud=window.BIGLWAWallpaperCloud;
     if(!cloud||typeof cloud.onAuthStateChange!=='function')return;
-    cloud.onAuthStateChange((user)=>{if(user){restored=false;restoring=false;restoreWallpaper()}});
+    cloud.onAuthStateChange(user=>{const next=user?.uid||'';if(next===mediaUid)return;mediaUid=next;mediaEpoch++;restored=false;restoring=false;if(!viewing()){clearWallpaperDisplay();if(next)restoreWallpaper()}});
   }
 
   function wallpaperReviewAlert(message){
@@ -570,6 +579,7 @@
   async function processWallpaper(file,context,button,input){
     const safety=window.BIGLWAWallpaperSafety;
     const cloud=window.BIGLWAWallpaperCloud,ownerAtUpload=activeUid();
+    if(mediaBusy)return;mediaBusy=true;mediaEpoch++;restoring=false;
     button.disabled=true;input.disabled=true;setSafetyStatus('checking',file.type.startsWith('video/')?'Checking multiple frames from this video on your device…':'Checking this image on your device…');
     try{
       let result;
@@ -602,7 +612,7 @@
       if(confident){
         await cloud.publish(media,{approvedBy:result.status==='local-only'?'validated-file':'auto'});
         if(activeUid()!==ownerAtUpload)throw Error('Account changed while uploading. Reopen Studio.');
-        paintWallpaper(media);
+        commitMedia(media);
         const [state,message,badge]=wallpaperStatusCopy(media,rating);
         setSafetyStatus(state,result.status==='local-only'?'Wallpaper saved to your account.':message,badge);
         document.dispatchEvent(new CustomEvent('biglwa:wallpaper-published',{detail:{username:cloud.username(),url:media.url,kind:media.kind}}));
@@ -618,7 +628,7 @@
     }catch(error){
       setSafetyStatus('error',error?.message||'The wallpaper could not be saved to your account.');
     }
-    finally{button.disabled=false;input.disabled=false;input.value=''}
+    finally{mediaBusy=false;button.disabled=false;input.disabled=false;input.value=''}
   }
 
   function ensureWallpaperEditor(){
@@ -670,8 +680,9 @@
       button.addEventListener('click',event=>{event.preventDefault();input.click()});
       input.addEventListener('change',()=>{const file=input.files?.[0];if(file)processWallpaper(file,$('#wallpaperMediaContext',section)?.value||'mixed',button,input)});
       $('#removeWallpaper',section)?.addEventListener('click',async()=>{
-        try{await window.BIGLWAWallpaperCloud?.removeWallpaper();clearWallpaperDisplay();setSafetyStatus('idle','Custom wallpaper removed from your account. Choose a file to run a new safety check.')}
-        catch{setSafetyStatus('error','The wallpaper could not be removed from your account.')}
+        if(mediaBusy)return;mediaBusy=true;mediaEpoch++;restoring=false;
+        try{if(!await window.BIGLWAWallpaperCloud?.removeWallpaper())throw Error('Removal not confirmed');commitMedia(null);setSafetyStatus('idle','Custom wallpaper removed from your account. Choose a file to run a new safety check.')}
+        catch{setSafetyStatus('error','The wallpaper could not be removed from your account.')}finally{mediaBusy=false}
       });
       section.addEventListener('input',event=>{if(event.target.matches('#fitSelect,#positionSelect,#blurRange,#auraRange,#overlayRange'))applyWallpaperSettings(true)});
       section.addEventListener('change',event=>{if(event.target.matches('#fitSelect,#positionSelect,#blurRange,#auraRange,#overlayRange'))applyWallpaperSettings(true)});
@@ -700,7 +711,7 @@
   window.BIGLWAStudioAppearance={
     snapshot:()=>({appearance:readAppearance(),wallpaper:currentWallpaperSettings()}),
     beginEdit(){appearanceDraft={appearance:readAppearance(),wallpaper:currentWallpaperSettings()};},
-    get wallpaperBusy(){return !!$('#changeWallpaper')?.disabled},
+    get wallpaperBusy(){return mediaBusy||!!$('#changeWallpaper')?.disabled},
     cancelEdit(){
       const draft=appearanceDraft;if(!draft)return;appearanceDraft=null;
       const mapping={widgetColor:'color',widgetRadius:'radius',widgetOpacity:'opacity',widgetBlur:'blur',auraColor:'aura',widgetFinish:'finish',widgetDepth:'depth',widgetShadowAngle:'shadowAngle'};
@@ -711,7 +722,8 @@
       syncColorChoices('widgetColor');syncColorChoices('auraColor');
     },
     save(){appearanceDraft=null;applyAppearance(true);applyWallpaperSettings(true);return true},
-    restoreOwner(){if(!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')){restoreAppearance();restoreWallpaperSettings()}},
+    restoreOwner(){if(!viewing()){restoreAppearance();restoreWallpaperSettings();refreshMedia()}},
+    refreshMedia,
     apply(values={}){
       if($('#studioApp .profile-card.profile-is-editing'))return;
       if(!values.appearance&&!values.wallpaper&&!values.media&&!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')){restoreAppearance();restoreWallpaperSettings();return;}
@@ -737,7 +749,7 @@
       }catch{}
       applyAppearance(false);applyWallpaperSettings(false);
       /* A signed-out preview passes the approved public media URL straight through. */
-      if(values&&values.media&&values.media.url)paintWallpaper(values.media);
+      if(viewing()&&values?.media?.url)paintWallpaper(values.media);
       // Viewing a public profile must never overwrite the viewer's theme or wallpaper.
       if(!document.documentElement.classList.contains('biglwa-preview-mode')){
         try{if(values.appearance)applyAppearance(true);if(values.wallpaper)applyWallpaperSettings(true)}catch{}
