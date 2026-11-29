@@ -1,387 +1,424 @@
+/* BIG LWA · 2026-11-20 · profile banner, dedicated scoreboard and shortcut shelf.
+   Visual-only changes: keep the existing account stats, saved mood, and shortcuts. */
 
-
+/* The mood remains saved for the editor, but is no longer rendered on the
+   non-editing profile banner. Target its live ID independently of nesting. */
 #studioApp .hero:has(>.profile-card:not(.profile-is-editing)) #weeklyMoodCard,
 #studioApp .hero .profile-card:not(.profile-is-editing) .weekly-mood-card {
-display:none!important;
-visibility:hidden!important;
+  display:none!important;
+  visibility:hidden!important;
 }
 
+/* Make the banner and its adjacent scoreboard one shorter upper row.
+   Keep the second row's Aura/Avatar/Guest Check/Tunes sizing untouched. */
 @media (min-width:901px) {
-#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
-.hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard) {
-grid-template-rows:246px auto auto!important;
+  #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
+  .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard) {
+    grid-template-rows:246px auto auto!important;
+  }
+  #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
+  .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)
+  >.profile-card:not(.profile-is-editing) {
+    height:246px!important;min-height:246px!important;max-height:246px!important;
+  }
+  #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
+  .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)
+  .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard {
+    height:246px!important;min-height:246px!important;max-height:246px!important;
+  }
+  #studioApp#studioApp:not(.profile-editor-wallpaper)
+  .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)
+  .profile-card:not(.profile-is-editing) .profile-copy {
+    padding-bottom:30px!important;
+  }
 }
-#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
-.hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)
->.profile-card:not(.profile-is-editing) {
-height:246px!important;min-height:246px!important;max-height:246px!important;
-}
-#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
-.hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)
-.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard {
-height:246px!important;min-height:246px!important;max-height:246px!important;
-}
-#studioApp#studioApp:not(.profile-editor-wallpaper)
-.hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)
-.profile-card:not(.profile-is-editing) .profile-copy {
-padding-bottom:30px!important;
-}
-}
-
+/* Preserve the flexible native profile/scoreboard stacking on narrow screens. */
 @media (max-width:900px) {
-#studioApp .hero .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard {
-height:auto!important;min-height:0!important;max-height:none!important;
-}
+  #studioApp .hero .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard {
+    height:auto!important;min-height:0!important;max-height:none!important;
+  }
 }
 
+/* Top-centre treatment: PROFILE STATS, then the existing animated loading art.
+   Pseudo-elements are decorative; no new image, stats node or click target. */
 #studioApp#studioApp#studioApp .hero.biglwa-scoreboard-ready
 .profile-card .biglwa-profile-scoreboard {
-justify-content:flex-start!important;
-padding-top:10px!important;
+  justify-content:flex-start!important;
+  padding-top:10px!important;
 }
 #studioApp#studioApp#studioApp .profile-card
 .biglwa-profile-scoreboard>.biglwa-scoreboard-header {
-flex:0 0 79px!important;
-box-sizing:border-box!important;
-width:100%!important;min-height:79px!important;height:79px!important;
-margin:0!important;padding:0 40px!important;
-text-align:center!important;
+  flex:0 0 79px!important;
+  box-sizing:border-box!important;
+  width:100%!important;min-height:79px!important;height:79px!important;
+  margin:0!important;padding:0 40px!important;
+  text-align:center!important;
 }
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard::before,
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard::after {
-content:"";position:absolute;top:32px;
-width:41px;height:41px;
-background-repeat:no-repeat;background-position:center;
-background-size:contain;
-image-rendering:pixelated;
-pointer-events:none;user-select:none;
-filter:drop-shadow(2px 3px 0 rgba(14,0,9,.35));
-animation:biglwa-score-pixel-float 3.2s steps(3,end) infinite;
+  content:"";position:absolute;top:32px;
+  width:41px;height:41px;
+  background-repeat:no-repeat;background-position:center;
+  background-size:contain;
+  image-rendering:pixelated;
+  pointer-events:none;user-select:none;
+  filter:drop-shadow(2px 3px 0 rgba(14,0,9,.35));
+  animation:biglwa-score-pixel-float 3.2s steps(3,end) infinite;
 }
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard::before {
-left:calc(50% - 46px);
-background-image:url("/assets/loading-globe-pixel-20261029.png");
+  left:calc(50% - 46px);
+  background-image:url("/assets/loading-globe-pixel-20261029.png");
 }
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard::after {
-left:calc(50% + 5px);
-background-image:url("/assets/loading-blocks-pixel-20261029.png");
-animation-delay:-1.35s;
+  left:calc(50% + 5px);
+  background-image:url("/assets/loading-blocks-pixel-20261029.png");
+  animation-delay:-1.35s;
 }
 @keyframes biglwa-score-pixel-float {
-0%,100% {transform:translateY(0)}
-50% {transform:translateY(-4px)}
+  0%,100% {transform:translateY(0)}
+  50% {transform:translateY(-4px)}
 }
 @media (prefers-reduced-motion:reduce) {
-#studioApp .profile-card .biglwa-profile-scoreboard::before,
-#studioApp .profile-card .biglwa-profile-scoreboard::after {
-animation:none!important;
+  #studioApp .profile-card .biglwa-profile-scoreboard::before,
+  #studioApp .profile-card .biglwa-profile-scoreboard::after {
+    animation:none!important;
+  }
 }
-}
-
+/* The center trophy slot is now the original pixel blocks sprite, not LWA text.
+   This decorates ::after only; its five live metric nodes remain untouched. */
 #studioApp#studioApp#studioApp .profile-card
 .biglwa-profile-scoreboard>.stats.stats::after {
-content:""!important;
-width:46px!important;min-width:0!important;max-width:none!important;
-height:43px!important;min-height:0!important;
-margin:0!important;padding:0!important;place-self:center!important;
-border:0!important;border-radius:0!important;box-shadow:none!important;
-background:transparent url("/assets/loading-blocks-pixel-20261029.png") center/contain no-repeat!important;
-image-rendering:pixelated;
-filter:drop-shadow(1px 2px 0 rgba(14,0,9,.35));
-pointer-events:none;user-select:none;
-animation:none!important;
+  content:""!important;
+  width:46px!important;min-width:0!important;max-width:none!important;
+  height:43px!important;min-height:0!important;
+  margin:0!important;padding:0!important;place-self:center!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+  background:transparent url("/assets/loading-blocks-pixel-20261029.png") center/contain no-repeat!important;
+  image-rendering:pixelated;
+  filter:drop-shadow(1px 2px 0 rgba(14,0,9,.35));
+  pointer-events:none;user-select:none;
+  animation:none!important;
 }
 
+/* The shortcut bar fills the same grid track as the upper widgets even
+   while the scoreboard or profile editor is mounting. */
 #studioApp#studioApp#studioApp .hero:has(>.hero-widget-rail)>.mobile-dock.hero-action-bar {
-position:relative!important;
-grid-column:1/-1!important;grid-row:3!important;
-inset:auto!important;transform:none!important;
-width:100%!important;max-width:none!important;min-width:0!important;
-margin:0!important;
-justify-self:stretch!important;align-self:start!important;
-box-sizing:border-box!important;
-overflow-x:auto!important;
+  position:relative!important;
+  grid-column:1/-1!important;grid-row:3!important;
+  inset:auto!important;transform:none!important;
+  width:100%!important;max-width:none!important;min-width:0!important;
+  margin:0!important;
+  justify-self:stretch!important;align-self:start!important;
+  box-sizing:border-box!important;
+  overflow-x:auto!important;
 }
 
+/* Return the second-row modules to the pre-scoreboard height contract;
+   do not stretch Guest Check, Aura, Avatar or Tunes with the profile banner. */
 #studioApp#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>.hero-widget-rail.hero-widget-rail {
---studio-upper-card-height:206px!important;
+  --studio-upper-card-height:206px!important;
 }
 
+/* Title above a single floating globe; pixel blocks now live in the grid's
+   middle-bottom emblem slot, rather than appearing twice above the stats. */
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard::before {
-left:calc(50% - 21px)!important;
+  left:calc(50% - 21px)!important;
 }
-
+/* Inner stitched seam is independent of the number displays and never catches input. */
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard::after {
-content:""!important;display:block!important;position:absolute!important;
-inset:5px!important;width:auto!important;height:auto!important;
-box-sizing:border-box!important;border:0!important;
-
---score-stitch-ink:rgba(255,255,255,.92);
-border-radius:0!important;
-background:
-repeating-linear-gradient(90deg,var(--score-stitch-ink) 0 6px,transparent 6px 8px) top left/100% 3px no-repeat,
-repeating-linear-gradient(90deg,var(--score-stitch-ink) 0 6px,transparent 6px 8px) bottom left/100% 3px no-repeat,
-repeating-linear-gradient(0deg,var(--score-stitch-ink) 0 6px,transparent 6px 8px) top left/3px 100% no-repeat,
-repeating-linear-gradient(0deg,var(--score-stitch-ink) 0 6px,transparent 6px 8px) top right/3px 100% no-repeat!important;
-box-shadow:none!important;
-filter:none!important;animation:none!important;transform:none!important;
-pointer-events:none!important;z-index:1!important;
+  content:""!important;display:block!important;position:absolute!important;
+  inset:5px!important;width:auto!important;height:auto!important;
+  box-sizing:border-box!important;border:0!important;
+  /* Four stitched edges: 3px stroke, 6px thread, 2px gap. Unlike dashed
+     borders, the stitch length and gap stay consistent at every card width. */
+  --score-stitch-ink:rgba(255,255,255,.92);
+  border-radius:0!important;
+  background:
+    repeating-linear-gradient(90deg,var(--score-stitch-ink) 0 6px,transparent 6px 8px) top left/100% 3px no-repeat,
+    repeating-linear-gradient(90deg,var(--score-stitch-ink) 0 6px,transparent 6px 8px) bottom left/100% 3px no-repeat,
+    repeating-linear-gradient(0deg,var(--score-stitch-ink) 0 6px,transparent 6px 8px) top left/3px 100% no-repeat,
+    repeating-linear-gradient(0deg,var(--score-stitch-ink) 0 6px,transparent 6px 8px) top right/3px 100% no-repeat!important;
+  box-shadow:none!important;
+  filter:none!important;animation:none!important;transform:none!important;
+  pointer-events:none!important;z-index:1!important;
 }
-
+/* Replace the upper-left dash with a star. Existing three-dot window
+   controls remain in the opposite corner and retain their handlers. */
 #studioApp#studioApp#studioApp .profile-card
 .biglwa-profile-scoreboard>.biglwa-scoreboard-header::before {
-content:"★"!important;
-position:absolute!important;left:10px!important;top:-3px!important;
-width:24px!important;height:25px!important;
-background:transparent!important;box-shadow:none!important;
-color:var(--score-ink,#ffffff)!important;
-font:400 23px/25px Georgia,serif!important;
-text-shadow:0 0 5px color-mix(in srgb,var(--score-ink,#ffffff) 55%,transparent)!important;
+  content:"★"!important;
+  position:absolute!important;left:10px!important;top:-3px!important;
+  width:24px!important;height:25px!important;
+  background:transparent!important;box-shadow:none!important;
+  color:var(--score-ink,#ffffff)!important;
+  font:400 23px/25px Georgia,serif!important;
+  text-shadow:0 0 5px color-mix(in srgb,var(--score-ink,#ffffff) 55%,transparent)!important;
 }
 
+/* Rank label, title, bar and next milestone share a single aligned row.
+   Profile identity buttons and location stay outside this rank track. */
 @media (min-width:901px) {
-#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
-.hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)
-.profile-card:not(.profile-is-editing) .profile-copy>.real-rank.real-rank {
-display:grid!important;
-grid-template-columns:max-content max-content minmax(80px,1fr) max-content!important;
-align-items:center!important;
-gap:10px!important;
-bottom:12px!important;
-padding-top:8px!important;
-margin-top:0!important;
-}
+ #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
+ .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)
+ .profile-card:not(.profile-is-editing) .profile-copy>.real-rank.real-rank {
+   display:grid!important;
+   grid-template-columns:max-content max-content minmax(80px,1fr) max-content!important;
+   align-items:center!important;
+   gap:10px!important;
+   bottom:12px!important;
+   padding-top:8px!important;
+   margin-top:0!important;
+ }
 }
 #studioApp#studioApp .profile-card .real-rank strong[role="link"] {
-cursor:pointer;transition:opacity .16s ease;
+  cursor:pointer;transition:opacity .16s ease;
 }
 #studioApp#studioApp .profile-card .real-rank strong[role="link"]:hover {
-opacity:.76;
+  opacity:.76;
 }
 #studioApp#studioApp .profile-card .real-rank strong[role="link"]:focus-visible {
-outline:2px solid var(--biglwa-score-ink,#f1b66e);
-outline-offset:3px;border-radius:3px;
+  outline:2px solid var(--biglwa-score-ink,#f1b66e);
+  outline-offset:3px;border-radius:3px;
 }
 #studioApp .profile-card .profile-identity-rail>.rank-label,
 #studioApp .profile-card .profile-identity-rail .biglwa-rank-rail-label {
-display:none!important;
+  display:none!important;
 }
 @media (prefers-reduced-motion:reduce) {
-#studioApp .profile-card .biglwa-profile-scoreboard>.stats.stats::after {
-animation:none!important;
-}
+ #studioApp .profile-card .biglwa-profile-scoreboard>.stats.stats::after {
+   animation:none!important;
+ }
 }
 
+
+/* 2026-11-21 · scoreboard header placement from annotated owner screenshot.
+   The FIVE real stat nodes and the independent 246px right tile do not move,
+   nor do the lower Aura/Avatar/Tunes/Guest Check widgets. Raise only the
+   decorative header contents and floating loading-screen globe. */
 #studioApp#studioApp#studioApp .profile-card
 .biglwa-profile-scoreboard>.biglwa-scoreboard-header {
-position:relative!important;
-transform:translateY(-13px)!important;
+  position:relative!important;
+  transform:translateY(-13px)!important;
 }
 #studioApp#studioApp#studioApp .profile-card
 .biglwa-profile-scoreboard::before {
-top:23px!important;
+  top:23px!important;
 }
 #studioApp#studioApp#studioApp .profile-card
 .biglwa-profile-scoreboard>.biglwa-scoreboard-header::before {
-left:11px!important;
-top:-3px!important;
+  left:11px!important;
+  top:-3px!important;
 }
 #studioApp#studioApp#studioApp .profile-card
 .biglwa-profile-scoreboard>.biglwa-scoreboard-header::after {
-content:none!important;
-display:none!important;
+  content:none!important;
+  display:none!important;
 }
 
+/* Avatar title+symbol tuck into the same left-edge grid as neighboring
+   widget headings, with the same padding for collapsed and regular widths.
+   Keep the existing controls and drag handle clickable. */
 #studioApp#studioApp #heroWidgetRail #biglwaAuraAvatarPair
 >#studioAvatarCard:not(.avatar-is-expanded) .biglwa-avatar-head>.card-kicker {
-margin-left:-6px!important;
+  margin-left:-6px!important;
 }
 #studioApp#studioApp #heroWidgetRail #biglwaAuraAvatarPair
 >#studioAvatarCard:not(.avatar-is-expanded) .biglwa-avatar-head .studio-heading-image-symbol {
-width:23px!important;height:23px!important;
-flex:0 0 23px!important;
+  width:23px!important;height:23px!important;
+  flex:0 0 23px!important;
 }
 #studioApp#studioApp #heroWidgetRail #biglwaAuraAvatarPair
 >#studioAvatarCard:not(.avatar-is-expanded) .avatar-window-controls {
-top:1px!important;right:0!important;
+  top:1px!important;right:0!important;
 }
 @media(max-width:560px){
-#studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header {
-transform:translateY(-7px)!important;
-}
-#studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard::before {
-top:26px!important;
-}
+  #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header {
+    transform:translateY(-7px)!important;
+  }
+  #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard::before {
+    top:26px!important;
+  }
 }
 
+
+/* 2026-11-21 · profile overlap repair. The social showcase originally forced
+   the stories into a two-row grid. Keep a separate compact identity column,
+   a ONE-row horizontal highlights scroller, and a rank row in normal flow.
+   Preserve real member data, editor behavior and the lower widget row. */
 @media(min-width:901px){
-#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
-.hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)
->.profile-card:not(.profile-is-editing){
-display:grid!important;
-grid-template-columns:140px minmax(0,1fr)!important;
-align-items:stretch!important;column-gap:14px!important;
-height:246px!important;min-height:246px!important;max-height:246px!important;
-box-sizing:border-box!important;padding:12px 16px!important;
-overflow:visible!important;
+  #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
+  .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)
+  >.profile-card:not(.profile-is-editing){
+    display:grid!important;
+    grid-template-columns:140px minmax(0,1fr)!important;
+    align-items:stretch!important;column-gap:14px!important;
+    height:246px!important;min-height:246px!important;max-height:246px!important;
+    box-sizing:border-box!important;padding:12px 16px!important;
+    overflow:visible!important;
+  }
+  #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
+  .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)
+  .profile-card:not(.profile-is-editing) .profile-identity-rail{
+    display:flex!important;flex-direction:column!important;
+    align-items:center!important;justify-content:flex-start!important;
+    gap:8px!important;padding:4px!important;margin:0!important;
+    min-width:0!important;min-height:0!important;height:100%!important;
+    max-height:100%!important;box-sizing:border-box!important;
+  }
+  #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
+  .hero .profile-card:not(.profile-is-editing) .profile-identity-rail>.profile-avatar{
+    display:grid!important;place-items:center!important;flex:0 0 108px!important;
+    width:108px!important;height:108px!important;
+    min-width:108px!important;min-height:108px!important;
+    max-width:108px!important;max-height:108px!important;
+    object-fit:cover!important;margin:0!important;
+    align-self:center!important;
+  }
+  #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
+  .hero .profile-card:not(.profile-is-editing) .profile-identity-rail>#editProfileBtn{
+    position:static!important;inset:auto!important;
+    flex:0 0 32px!important;width:108px!important;
+    min-width:0!important;max-width:108px!important;
+    height:32px!important;min-height:32px!important;
+    padding:6px 10px!important;margin:0!important;
+    align-self:center!important;white-space:nowrap!important;
+  }
+  #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
+  .hero .profile-card:not(.profile-is-editing) .profile-identity-rail>.profile-rail-location{
+    order:3!important;position:static!important;inset:auto!important;
+    flex:0 0 auto!important;align-self:stretch!important;
+    margin:0!important;padding:0 2px!important;min-width:0!important;
+    max-width:100%!important;max-height:36px!important;
+    font:600 10px/1.35 Inter,system-ui,sans-serif!important;
+    text-align:center!important;white-space:normal!important;
+    overflow-wrap:anywhere!important;overflow:hidden!important;
+  }
+  #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
+  .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)
+  .profile-card:not(.profile-is-editing) .profile-copy{
+    display:flex!important;flex-direction:column!important;
+    align-self:stretch!important;min-width:0!important;
+    min-height:0!important;max-height:100%!important;
+    padding:3px 0!important;margin:0!important;
+    gap:4px!important;box-sizing:border-box!important;
+  }
+  #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
+  .hero .profile-card:not(.profile-is-editing) .profile-copy>.profile-name-line{
+    flex:0 0 auto!important;margin:0 0 2px!important;
+  }
+  #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
+  .hero .profile-card:not(.profile-is-editing) .profile-copy>.biglwa-profile-role-statline{
+    flex:0 0 auto!important;min-width:0!important;
+    margin:0!important;
+  }
+  #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
+  .hero .profile-card:not(.profile-is-editing) .biglwa-profile-bio-roles{
+    gap:4px!important;
+  }
+  #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
+  .hero .profile-card:not(.profile-is-editing) .profile-copy>.biglwa-stories-ribbon{
+    display:flex!important;flex:0 0 75px!important;
+    min-height:0!important;height:75px!important;max-height:75px!important;
+    width:100%!important;max-width:100%!important;min-width:0!important;
+    margin:2px 0 0!important;padding:0!important;
+    overflow:hidden!important;align-items:flex-start!important;
+  }
+  #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
+  .hero .profile-card:not(.profile-is-editing) .profile-copy>.biglwa-stories-ribbon .biglwa-stories-track{
+    display:flex!important;flex-flow:row nowrap!important;
+    grid-template-columns:none!important;align-items:flex-start!important;
+    justify-content:space-between!important;gap:clamp(14px,3%,36px)!important;
+    flex:1 1 auto!important;width:100%!important;max-width:100%!important;
+    min-width:0!important;max-height:75px!important;
+    padding:2px!important;box-sizing:border-box!important;
+    overflow-x:auto!important;overflow-y:hidden!important;
+    overscroll-behavior-x:contain!important;
+    scrollbar-width:thin!important;
+  }
+  #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
+  .hero .profile-card:not(.profile-is-editing) .profile-copy>.biglwa-stories-ribbon .biglwa-story-bubble{
+    flex:0 0 52px!important;width:52px!important;min-width:52px!important;
+    max-width:52px!important;align-self:flex-start!important;
+  }
+  #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
+  .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)
+  .profile-card:not(.profile-is-editing) .profile-copy>.real-rank.real-rank{
+    position:static!important;inset:auto!important;
+    display:grid!important;
+    grid-template-columns:max-content max-content minmax(34px,1fr) max-content!important;
+    align-items:center!important;column-gap:6px!important;row-gap:2px!important;
+    flex:0 0 auto!important;min-width:0!important;max-width:100%!important;
+    margin:auto 0 0!important;padding:6px 0 0!important;
+  }
+  #studioApp#studioApp#studioApp .profile-card:not(.profile-is-editing)
+  .profile-copy>.real-rank .rank-track{
+    min-width:34px!important;
+  }
 }
-#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
-.hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)
-.profile-card:not(.profile-is-editing) .profile-identity-rail{
-display:flex!important;flex-direction:column!important;
-align-items:center!important;justify-content:flex-start!important;
-gap:8px!important;padding:4px!important;margin:0!important;
-min-width:0!important;min-height:0!important;height:100%!important;
-max-height:100%!important;box-sizing:border-box!important;
-}
-#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
-.hero .profile-card:not(.profile-is-editing) .profile-identity-rail>.profile-avatar{
-display:grid!important;place-items:center!important;flex:0 0 108px!important;
-width:108px!important;height:108px!important;
-min-width:108px!important;min-height:108px!important;
-max-width:108px!important;max-height:108px!important;
-object-fit:cover!important;margin:0!important;
-align-self:center!important;
-}
-#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
-.hero .profile-card:not(.profile-is-editing) .profile-identity-rail>#editProfileBtn{
-position:static!important;inset:auto!important;
-flex:0 0 32px!important;width:108px!important;
-min-width:0!important;max-width:108px!important;
-height:32px!important;min-height:32px!important;
-padding:6px 10px!important;margin:0!important;
-align-self:center!important;white-space:nowrap!important;
-}
-#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
-.hero .profile-card:not(.profile-is-editing) .profile-identity-rail>.profile-rail-location{
-order:3!important;position:static!important;inset:auto!important;
-flex:0 0 auto!important;align-self:stretch!important;
-margin:0!important;padding:0 2px!important;min-width:0!important;
-max-width:100%!important;max-height:36px!important;
-font:600 10px/1.35 Inter,system-ui,sans-serif!important;
-text-align:center!important;white-space:normal!important;
-overflow-wrap:anywhere!important;overflow:hidden!important;
-}
-#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
-.hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)
-.profile-card:not(.profile-is-editing) .profile-copy{
-display:flex!important;flex-direction:column!important;
-align-self:stretch!important;min-width:0!important;
-min-height:0!important;max-height:100%!important;
-padding:3px 0!important;margin:0!important;
-gap:4px!important;box-sizing:border-box!important;
-}
-#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
-.hero .profile-card:not(.profile-is-editing) .profile-copy>.profile-name-line{
-flex:0 0 auto!important;margin:0 0 2px!important;
-}
-#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
-.hero .profile-card:not(.profile-is-editing) .profile-copy>.biglwa-profile-role-statline{
-flex:0 0 auto!important;min-width:0!important;
-margin:0!important;
-}
-#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
-.hero .profile-card:not(.profile-is-editing) .biglwa-profile-bio-roles{
-gap:4px!important;
-}
-#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
-.hero .profile-card:not(.profile-is-editing) .profile-copy>.biglwa-stories-ribbon{
-display:flex!important;flex:0 0 75px!important;
-min-height:0!important;height:75px!important;max-height:75px!important;
-width:100%!important;max-width:100%!important;min-width:0!important;
-margin:2px 0 0!important;padding:0!important;
-overflow:hidden!important;align-items:flex-start!important;
-}
-#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
-.hero .profile-card:not(.profile-is-editing) .profile-copy>.biglwa-stories-ribbon .biglwa-stories-track{
-display:flex!important;flex-flow:row nowrap!important;
-grid-template-columns:none!important;align-items:flex-start!important;
-justify-content:space-between!important;gap:clamp(14px,3%,36px)!important;
-flex:1 1 auto!important;width:100%!important;max-width:100%!important;
-min-width:0!important;max-height:75px!important;
-padding:2px!important;box-sizing:border-box!important;
-overflow-x:auto!important;overflow-y:hidden!important;
-overscroll-behavior-x:contain!important;
-scrollbar-width:thin!important;
-}
-#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
-.hero .profile-card:not(.profile-is-editing) .profile-copy>.biglwa-stories-ribbon .biglwa-story-bubble{
-flex:0 0 52px!important;width:52px!important;min-width:52px!important;
-max-width:52px!important;align-self:flex-start!important;
-}
-#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
-.hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)
-.profile-card:not(.profile-is-editing) .profile-copy>.real-rank.real-rank{
-position:static!important;inset:auto!important;
-display:grid!important;
-grid-template-columns:max-content max-content minmax(34px,1fr) max-content!important;
-align-items:center!important;column-gap:6px!important;row-gap:2px!important;
-flex:0 0 auto!important;min-width:0!important;max-width:100%!important;
-margin:auto 0 0!important;padding:6px 0 0!important;
-}
-#studioApp#studioApp#studioApp .profile-card:not(.profile-is-editing)
-.profile-copy>.real-rank .rank-track{
-min-width:34px!important;
-}
-}
-
+/* At narrower widths the profile stacks naturally, without absolute rank
+   coordinates or the desktop photo height. Do not resize the lower widgets. */
 @media(max-width:900px){
-#studioApp#studioApp:not(.profile-editor-wallpaper)
-.hero .profile-card:not(.profile-is-editing) .profile-copy>.biglwa-stories-ribbon .biglwa-stories-track{
-display:flex!important;flex-flow:row nowrap!important;
-grid-template-columns:none!important;overflow-x:auto!important;overflow-y:hidden!important;
-width:100%!important;max-width:100%!important;
-}
-#studioApp#studioApp:not(.profile-editor-wallpaper)
-.hero .profile-card:not(.profile-is-editing) .profile-copy>.real-rank.real-rank{
-position:static!important;inset:auto!important;
-margin:12px 0 0!important;
-}
+  #studioApp#studioApp:not(.profile-editor-wallpaper)
+  .hero .profile-card:not(.profile-is-editing) .profile-copy>.biglwa-stories-ribbon .biglwa-stories-track{
+    display:flex!important;flex-flow:row nowrap!important;
+    grid-template-columns:none!important;overflow-x:auto!important;overflow-y:hidden!important;
+    width:100%!important;max-width:100%!important;
+  }
+  #studioApp#studioApp:not(.profile-editor-wallpaper)
+  .hero .profile-card:not(.profile-is-editing) .profile-copy>.real-rank.real-rank{
+    position:static!important;inset:auto!important;
+    margin:12px 0 0!important;
+  }
 }
 
+/* 2026-11-24: scoreboard window indicators match the Tunes stereo's
+   18px square RGB keys (studio-upper-rail-size-contract-20261103.css).
+   Decorative only: retain the existing scoreboard and all metric handlers. */
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header {
-padding-inline:70px!important;
+  padding-inline:70px!important;
 }
 #studioApp#studioApp#studioApp .profile-card .biglwa-scoreboard-lights {
-position:absolute!important;top:-1px!important;right:8px!important;
-display:flex!important;align-items:center!important;gap:3px!important;
-padding:2px!important;border-radius:4px!important;background:#111514!important;
-box-shadow:inset 0 1px 3px #000!important;pointer-events:none!important;
+  position:absolute!important;top:-1px!important;right:8px!important;
+  display:flex!important;align-items:center!important;gap:3px!important;
+  padding:2px!important;border-radius:4px!important;background:#111514!important;
+  box-shadow:inset 0 1px 3px #000!important;pointer-events:none!important;
 }
 #studioApp#studioApp#studioApp .profile-card .biglwa-scoreboard-lights>.window-light {
-display:block!important;flex:0 0 18px!important;
-width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;
-border:1px solid #161b19!important;border-radius:3px!important;
-padding:0!important;margin:0!important;box-sizing:border-box!important;
-box-shadow:inset 0 1px 1px #ffffff55,inset 0 -1px 1px #0005!important;
-transform:none!important;
+  display:block!important;flex:0 0 18px!important;
+  width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;
+  border:1px solid #161b19!important;border-radius:3px!important;
+  padding:0!important;margin:0!important;box-sizing:border-box!important;
+  box-shadow:inset 0 1px 1px #ffffff55,inset 0 -1px 1px #0005!important;
+  transform:none!important;
 }
 #studioApp#studioApp#studioApp .profile-card .biglwa-scoreboard-lights>.window-light.green{background:#58a36d!important}
 #studioApp#studioApp#studioApp .profile-card .biglwa-scoreboard-lights>.window-light.yellow{background:#e5bd45!important}
 #studioApp#studioApp#studioApp .profile-card .biglwa-scoreboard-lights>.window-light.red{background:#df5b56!important}
 @media(max-width:360px){
-#studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header{padding-inline:48px!important}
-#studioApp#studioApp#studioApp .profile-card .biglwa-scoreboard-lights{transform:scale(.72);transform-origin:right top;right:3px!important}
+ #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header{padding-inline:48px!important}
+ #studioApp#studioApp#studioApp .profile-card .biglwa-scoreboard-lights{transform:scale(.72);transform-origin:right top;right:3px!important}
 }
 
+/* Live clock occupies only the former upper globe slot; keep all five stats,
+   the lower pixel-block emblem, rank labels and independent tile dimensions. */
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard::before{display:none!important}
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.biglwa-score-clock{
-position:relative!important;inset:auto!important;transform:none!important;
-z-index:3!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:4px!important;
-width:max-content!important;min-width:0!important;max-width:48%!important;padding:0!important;margin:0!important;
-background:transparent!important;border:0!important;box-shadow:none!important;color:var(--score-ink)!important;
-cursor:pointer;font:650 9px/1.1 Inter,system-ui,sans-serif!important;white-space:nowrap!important;
+ position:relative!important;inset:auto!important;transform:none!important;
+ z-index:3!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:4px!important;
+ width:max-content!important;min-width:0!important;max-width:48%!important;padding:0!important;margin:0!important;
+ background:transparent!important;border:0!important;box-shadow:none!important;color:var(--score-ink)!important;
+ cursor:pointer;font:650 9px/1.1 Inter,system-ui,sans-serif!important;white-space:nowrap!important;
 }
 #studioApp .biglwa-score-clock-label{letter-spacing:.12em}
 #studioApp .biglwa-score-clock-face{
-display:inline-flex;align-items:baseline;justify-content:center;gap:4px;
-box-sizing:border-box;min-height:30px;padding:2px 8px 3px;border:1px solid #84515c;border-radius:3px;
-background:linear-gradient(#0d0e12,#010206);box-shadow:inset 0 0 0 1px #020205,inset 0 1px rgba(255,255,255,.08);
-color:inherit;text-shadow:0 0 5px color-mix(in srgb,var(--score-ink) 55%,transparent);
+ display:inline-flex;align-items:baseline;justify-content:center;gap:4px;
+ box-sizing:border-box;min-height:30px;padding:2px 8px 3px;border:1px solid #84515c;border-radius:3px;
+ background:linear-gradient(#0d0e12,#010206);box-shadow:inset 0 0 0 1px #020205,inset 0 1px rgba(255,255,255,.08);
+ color:inherit;text-shadow:0 0 5px color-mix(in srgb,var(--score-ink) 55%,transparent);
 }
 #studioApp .biglwa-score-clock-face>b{
-font:700 clamp(16px,1.6vw,25px)/1.05 "BIGLWA Alarm Clock","Alarm Clock","AlarmClock",monospace!important;
-font-variant-numeric:tabular-nums lining-nums!important;color:inherit!important;
+ font:700 clamp(16px,1.6vw,25px)/1.05 "BIGLWA Alarm Clock","Alarm Clock","AlarmClock",monospace!important;
+ font-variant-numeric:tabular-nums lining-nums!important;color:inherit!important;
 }
 #studioApp .biglwa-score-clock-face>small{font:700 9px/1 Inter,system-ui,sans-serif;color:inherit}
 #studioApp .biglwa-score-clock-face>small:empty{display:none}
@@ -418,135 +455,145 @@ font-variant-numeric:tabular-nums lining-nums!important;color:inherit!important;
 #studioApp .biglwa-score-clock[data-clock-mode="timer"] .biglwa-score-clock-face>b,
 #studioApp .biglwa-score-clock[data-clock-mode="stopwatch"] .biglwa-score-clock-face>b{font-size:clamp(13px,1.25vw,20px)!important}
 
+/* Solid white clock outline; paired stat windows have equal width. */
 #studioApp .biglwa-score-clock-face{
-outline:2px solid rgba(255,255,255,.94);outline-offset:2px;border-radius:0!important;
+ outline:2px solid rgba(255,255,255,.94);outline-offset:2px;border-radius:0!important;
 }
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.stats.stats
 :is([data-profile-stat="followers"],[data-profile-stat="following"],[data-profile-stat="reach"],[data-profile-stat="likes"]) b{
-width:min(100%,8ch)!important;min-width:0!important;max-width:100%!important;
+ width:min(100%,8ch)!important;min-width:0!important;max-width:100%!important;
 }
 
+/* Pixel blocks rest after loading. Use the existing real profile loader
+   (not unrelated widget requests or a new artificial timer). */
 @media (prefers-reduced-motion:no-preference) {
-#studioApp#studioApp#studioApp:has(#lwaProfileLoading:not([hidden]) .lwa-profile-loading-label:not([hidden]))
-.profile-card .biglwa-profile-scoreboard>.stats.stats::after {
-animation:biglwa-score-pixel-float 3.2s steps(3,end) -1.35s infinite!important;
+ #studioApp#studioApp#studioApp:has(#lwaProfileLoading:not([hidden]) .lwa-profile-loading-label:not([hidden]))
+ .profile-card .biglwa-profile-scoreboard>.stats.stats::after {
+   animation:biglwa-score-pixel-float 3.2s steps(3,end) -1.35s infinite!important;
+ }
 }
-}
-
+/* Maintain a little more clearance when the stacked mobile title is lower. */
 @media(max-width:560px){
-#studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header{
-flex-basis:83px!important;min-height:83px!important;height:83px!important;
-}
+ #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header{
+   flex-basis:83px!important;min-height:83px!important;height:83px!important;
+ }
 }
 
+/* The rank label and rank row use the SAME card-relative bottom anchor.
+   On the desktop banner, the identity column is 140px, gap 14px, and
+   horizontal padding 16px. Leave the profile copy and highlights untouched. */
 #studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero .profile-card:not(.profile-is-editing) .profile-copy>.real-rank.real-rank{
-display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
-align-items:center!important;justify-content:flex-start!important;gap:10px!important;
-box-sizing:border-box!important;min-width:0!important;max-width:none!important;
-height:28px!important;min-height:28px!important;max-height:28px!important;
-padding:0!important;border-top:0!important;transform:none!important;
+ display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+ align-items:center!important;justify-content:flex-start!important;gap:10px!important;
+ box-sizing:border-box!important;min-width:0!important;max-width:none!important;
+ height:28px!important;min-height:28px!important;max-height:28px!important;
+ padding:0!important;border-top:0!important;transform:none!important;
 }
 #studioApp#studioApp#studioApp#studioApp .profile-card:not(.profile-is-editing) .profile-copy>.real-rank.real-rank>strong,
 #studioApp#studioApp#studioApp#studioApp .profile-card:not(.profile-is-editing) .profile-copy>.real-rank.real-rank>.rank-next{
-flex:0 0 auto!important;width:auto!important;min-width:0!important;max-width:none!important;
-align-self:center!important;white-space:nowrap!important;margin:0!important;
+ flex:0 0 auto!important;width:auto!important;min-width:0!important;max-width:none!important;
+ align-self:center!important;white-space:nowrap!important;margin:0!important;
 }
 #studioApp#studioApp#studioApp#studioApp .profile-card:not(.profile-is-editing) .profile-copy>.real-rank.real-rank>.rank-track{
-position:relative!important;display:block!important;flex:1 1 0%!important;
-width:auto!important;min-width:64px!important;max-width:none!important;
-height:12px!important;min-height:12px!important;max-height:12px!important;
-box-sizing:border-box!important;align-self:center!important;overflow:visible!important;
-margin:0!important;padding:0!important;
+ position:relative!important;display:block!important;flex:1 1 0%!important;
+ width:auto!important;min-width:64px!important;max-width:none!important;
+ height:12px!important;min-height:12px!important;max-height:12px!important;
+ box-sizing:border-box!important;align-self:center!important;overflow:visible!important;
+ margin:0!important;padding:0!important;
 }
 #studioApp#studioApp#studioApp#studioApp .profile-card:not(.profile-is-editing) .profile-copy>.real-rank.real-rank>:is(.rank-label,.real-rank-label,.real-rank-explanation){
-display:none!important;
+ display:none!important;
 }
 #studioApp#studioApp#studioApp#studioApp .hero .profile-card:not(.profile-is-editing) .profile-identity-rail>.profile-rail-location,
 #studioApp#studioApp#studioApp#studioApp .hero .profile-card:not(.profile-is-editing) .profile-identity-rail>.real-rank-label{
-box-sizing:border-box!important;text-align:center!important;justify-content:center!important;
+ box-sizing:border-box!important;text-align:center!important;justify-content:center!important;
 }
 @media(min-width:901px){
-#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero>.profile-card:not(.profile-is-editing){
-position:relative!important;--biglwa-rank-bottom:16px;--biglwa-rank-height:28px;
-}
-#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero>.profile-card:not(.profile-is-editing) :is(.profile-identity-rail,.profile-copy){
-position:static!important;inset:auto!important;
-}
-#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero>.profile-card:not(.profile-is-editing) .profile-identity-rail>.real-rank-label{
-position:absolute!important;top:auto!important;bottom:var(--biglwa-rank-bottom)!important;
-left:16px!important;right:auto!important;width:140px!important;
-height:var(--biglwa-rank-height)!important;min-height:var(--biglwa-rank-height)!important;
-margin:0!important;padding:0!important;display:flex!important;align-items:center!important;
-justify-content:center!important;transform:none!important;z-index:2!important;
-}
-#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero>.profile-card:not(.profile-is-editing) .profile-copy>.real-rank.real-rank{
-position:absolute!important;top:auto!important;bottom:var(--biglwa-rank-bottom)!important;
-left:170px!important;right:16px!important;width:auto!important;
-height:var(--biglwa-rank-height)!important;margin:0!important;z-index:2!important;
-}
+ #studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero>.profile-card:not(.profile-is-editing){
+  position:relative!important;--biglwa-rank-bottom:16px;--biglwa-rank-height:28px;
+ }
+ #studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero>.profile-card:not(.profile-is-editing) :is(.profile-identity-rail,.profile-copy){
+  position:static!important;inset:auto!important;
+ }
+ #studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero>.profile-card:not(.profile-is-editing) .profile-identity-rail>.real-rank-label{
+  position:absolute!important;top:auto!important;bottom:var(--biglwa-rank-bottom)!important;
+  left:16px!important;right:auto!important;width:140px!important;
+  height:var(--biglwa-rank-height)!important;min-height:var(--biglwa-rank-height)!important;
+  margin:0!important;padding:0!important;display:flex!important;align-items:center!important;
+  justify-content:center!important;transform:none!important;z-index:2!important;
+ }
+ #studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero>.profile-card:not(.profile-is-editing) .profile-copy>.real-rank.real-rank{
+  position:absolute!important;top:auto!important;bottom:var(--biglwa-rank-bottom)!important;
+  left:170px!important;right:16px!important;width:auto!important;
+  height:var(--biglwa-rank-height)!important;margin:0!important;z-index:2!important;
+ }
 }
 @media(max-width:900px){
-#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero .profile-card:not(.profile-is-editing) .profile-identity-rail>.real-rank-label{
-position:static!important;inset:auto!important;width:100%!important;height:auto!important;
-margin:0!important;padding:2px 0!important;
+ #studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero .profile-card:not(.profile-is-editing) .profile-identity-rail>.real-rank-label{
+  position:static!important;inset:auto!important;width:100%!important;height:auto!important;
+  margin:0!important;padding:2px 0!important;
+ }
+ #studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero .profile-card:not(.profile-is-editing) .profile-copy>.real-rank.real-rank{
+  position:static!important;inset:auto!important;width:100%!important;
+  margin:12px 0 0!important;
+ }
+ #studioApp#studioApp#studioApp#studioApp .profile-card:not(.profile-is-editing) .profile-copy>.real-rank.real-rank>.rank-track{
+  min-width:24px!important;
+ }
 }
-#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero .profile-card:not(.profile-is-editing) .profile-copy>.real-rank.real-rank{
-position:static!important;inset:auto!important;width:100%!important;
-margin:12px 0 0!important;
-}
-#studioApp#studioApp#studioApp#studioApp .profile-card:not(.profile-is-editing) .profile-copy>.real-rank.real-rank>.rank-track{
-min-width:24px!important;
-}
-}
-
+/* Square scoreboard cabinet and matching inner seam; leave all controls,
+   digital readouts, proportions and the existing shadow unchanged. */
 #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard,
 #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard::after{
-border-radius:0!important;
+ border-radius:0!important;
 }
 
+/* Neutralize legacy avatar offsets and align the entire identity stack.
+   Keep the rank baseline, highlights and the card dimensions intact. */
 #studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero .profile-card:not(.profile-is-editing) .profile-identity-rail>.profile-avatar{
-position:relative!important;left:0!important;right:auto!important;transform:translateX(-2px)!important;
+ position:relative!important;left:0!important;right:auto!important;transform:translateX(-2px)!important;
 }
 #studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero .profile-card:not(.profile-is-editing) .profile-identity-rail>#editProfileBtn{
-transform:translateX(-2px)!important;
+ transform:translateX(-2px)!important;
 }
-
+/* Both white and inset clock borders meet at true square corners. */
 #studioApp#studioApp .biglwa-profile-scoreboard .biglwa-score-clock-face{
-border-radius:0!important;
+ border-radius:0!important;
 }
 
+/* One scoreboard header baseline: identical star/control centres inside the stitched seam. */
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header{
-position:relative!important;transform:none!important;flex:0 0 22px!important;min-height:22px!important;height:22px!important;
-display:block!important;line-height:22px!important;padding:0 70px!important;text-align:center!important;
+ position:relative!important;transform:none!important;flex:0 0 22px!important;min-height:22px!important;height:22px!important;
+ display:block!important;line-height:22px!important;padding:0 70px!important;text-align:center!important;
 }
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header::before{
-top:0!important;left:1px!important;width:24px!important;height:22px!important;line-height:22px!important;
+ top:0!important;left:1px!important;width:24px!important;height:22px!important;line-height:22px!important;
 }
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard .biglwa-scoreboard-lights{
-top:0!important;right:1px!important;height:22px!important;box-sizing:border-box!important;padding:2px!important;transform:none!important;pointer-events:auto!important;z-index:6!important;
+ top:0!important;right:1px!important;height:22px!important;box-sizing:border-box!important;padding:2px!important;transform:none!important;pointer-events:auto!important;z-index:6!important;
 }
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-scoreboard-lights>.window-light{
-cursor:pointer!important;pointer-events:auto!important;appearance:none!important;min-width:18px!important;min-height:18px!important;
+ cursor:pointer!important;pointer-events:auto!important;appearance:none!important;min-width:18px!important;min-height:18px!important;
 }
 html body #studioApp .biglwa-scoreboard-lights>button:focus-visible{outline:2px solid white!important;outline-offset:2px}
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard>.biglwa-score-clock{
-position:relative!important;inset:auto!important;transform:none!important;order:1!important;align-self:center!important;flex:0 0 auto!important;gap:2px!important;margin:3px 0 8px!important;
+ position:relative!important;inset:auto!important;transform:none!important;order:1!important;align-self:center!important;flex:0 0 auto!important;gap:2px!important;margin:3px 0 8px!important;
 }
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard>.stats.stats{
-align-items:start!important;row-gap:4px!important;grid-template-rows:repeat(2,minmax(52px,auto))!important;
+ align-items:start!important;row-gap:4px!important;grid-template-rows:repeat(2,minmax(52px,auto))!important;
 }
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard>.stats.stats>[data-profile-stat]{
-min-height:48px!important;padding-top:1px!important;
+ min-height:48px!important;padding-top:1px!important;
 }
 html body #studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="hidden"] .hero .profile-card .biglwa-profile-scoreboard{display:none!important;visibility:hidden!important;pointer-events:none!important}
 @media(min-width:901px){
-html body #studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="hidden"] .hero>.profile-card:not(.profile-is-editing){grid-column:1/-1!important;width:100%!important}
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="hidden"] .hero>.profile-card:not(.profile-is-editing){grid-column:1/-1!important;width:100%!important}
 }
 html body #studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"] .hero .profile-card .biglwa-profile-scoreboard{
-height:190px!important;min-height:190px!important;max-height:190px!important;padding-top:9px!important;justify-content:flex-start!important;
+ height:190px!important;min-height:190px!important;max-height:190px!important;padding-top:9px!important;justify-content:flex-start!important;
 }
 html body #studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"] .hero .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header{
-flex-basis:22px!important;min-height:22px!important;height:22px!important;
+ flex-basis:22px!important;min-height:22px!important;height:22px!important;
 }
 html body #studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"] .hero .profile-card .biglwa-profile-scoreboard>.biglwa-score-clock{inset:auto!important;gap:1px!important;margin:2px 0 5px!important}
 html body #studioApp[data-scoreboard-view="compact"] .biglwa-score-clock-face{min-height:23px!important;padding:1px 6px!important}
@@ -557,13 +604,16 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-vie
 html.biglwa-preview-mode #studioApp .biglwa-scoreboard-lights{pointer-events:none!important}
 html.biglwa-preview-mode #studioApp .biglwa-scoreboard-lights>button{pointer-events:none!important}
 @media(max-width:560px){
-html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header{padding-inline:48px!important}
-html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-scoreboard-lights{gap:2px!important}
-html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-scoreboard-lights>.window-light{width:14px!important;height:14px!important;min-width:14px!important;min-height:14px!important;flex-basis:14px!important}
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header{padding-inline:48px!important}
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-scoreboard-lights{gap:2px!important}
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-scoreboard-lights>.window-light{width:14px!important;height:14px!important;min-width:14px!important;min-height:14px!important;flex-basis:14px!important}
 }
 
+/* Clock geometry: independent normal-flow rows. Never position the clock over
+   the heading or let its label/outline/time zone intrude into the stat grid.
+   Preserve the cabinet footprint, five metrics, seam and window actions. */
 html body #studioApp#studioApp#studioApp#studioApp#studioApp:not([data-scoreboard-view="hidden"]) .hero .profile-card .biglwa-profile-scoreboard:has(>.biglwa-score-clock){
-display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;padding-top:10px!important;
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;padding-top:10px!important;
 }
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header{order:0!important;box-sizing:border-box!important;white-space:nowrap!important;}
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard>.stats.stats{order:2!important;flex:0 0 auto!important;}
