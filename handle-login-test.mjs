@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { normalizeHandle, requestHandleCustomToken } from './handle-login-ui.js';
+import { normalizeHandle, isUsernameIdentifier, requestHandleCustomToken } from './handle-login-ui.js';
 
 const read = (name) => readFileSync(new URL('./' + name, import.meta.url), 'utf8');
 const worker = read('cloudflare-worker-instagram.js');
 
 assert.equal(normalizeHandle('  @Sam.Kalina '), 'sam.kalina');
 assert.equal(normalizeHandle('@@imanI'), 'imani');
+for (const value of ['imani', '@Imani', '  Sam.Kalina  ']) assert.equal(isUsernameIdentifier(value), true);
+for (const value of ['imani@example.com', '  imani+tag@example.com ', '']) assert.equal(isUsernameIdentifier(value), false);
 
 assert.match(worker, /pathname === '\/auth\/handle-login' && request\.method === 'POST'/,
   'Worker exposes the handle login route');
@@ -42,12 +44,17 @@ const offline = async () => ({ ok: false, status: 503, json: async () => ({}) })
 await assert.rejects(() => requestHandleCustomToken('@imani', 'pw', offline), /unavailable/);
 
 const client = read('handle-login-ui.js');
+assert.match(client, /Email or username/);
+assert.doesNotMatch(client, /Sign in with @handle|Use email instead/);
+assert.match(client, /email.type = creating \? 'email' : 'text'/);
+assert.match(client, /if \(isCreating\(\)\) return/);
+assert.match(client, /Enter your account email to reset your password/);
 assert.match(client, /signInWithCustomToken\(getAuth\(app\), token\)/,
   'Browser hands the custom token to Firebase Auth');
 assert.match(client, /document\.addEventListener\('submit'[\s\S]*?true\)/,
   'Handle interception runs before the legacy submit listener');
 for (const shell of ['index.html', '404.html', 'studio/index.html', 'live-studio-shell.html']) {
-  assert.match(read(shell), /handle-login-ui\.js\?v=20261126-handle-1/, shell + ' loads the handle login bridge');
+  assert.match(read(shell), /handle-login-ui\.js\?v=20261129-unified-1/, shell + ' loads the handle login bridge');
 }
 console.log('PASS · @handle resolves server-side and returns only a Firebase custom token');
 console.log('PASS · handle normalization, throttling, and generic client errors');
