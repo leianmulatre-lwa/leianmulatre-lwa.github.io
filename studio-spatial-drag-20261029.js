@@ -13,6 +13,10 @@
  const findParent=()=>document.querySelector(APP+' .masonry');
  const raf=callback=>typeof requestAnimationFrame==='function'?requestAnimationFrame(callback):setTimeout(callback,0);
  const columns=()=>{
+  if(document.documentElement.classList.contains('biglwa-ios')){
+   const parent=findParent(),available=parent?.clientWidth||parent?.getBoundingClientRect().width||0;
+   return available>=468?2:1;
+  }
   const narrow=query=>typeof window.matchMedia==='function'&&window.matchMedia(query).matches;
   return narrow('(max-width:620px)')?1:narrow('(max-width:980px)')?2:4;
  };
