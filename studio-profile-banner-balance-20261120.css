@@ -580,3 +580,45 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card
 html body #studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"] .hero .profile-card .biglwa-profile-scoreboard:has(>.biglwa-score-clock){padding-top:9px!important;}
 html body #studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"] .hero .profile-card .biglwa-profile-scoreboard .biglwa-score-clock-label,html body #studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"] .hero .profile-card .biglwa-profile-scoreboard .biglwa-score-clock-zone{font-size:8px!important;line-height:9px!important;}
 @media(max-width:560px){html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header{font-size:9px!important;letter-spacing:.045em!important;padding-inline:48px!important;}}
+
+/* Minimized scoreboard = horizontal upper-widget tile, never a square.
+   Keep the one live board inside the profile for stats/clock ownership.
+   Reserve an entire grid row below the banner: no overlap, no lost metrics. */
+html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"]:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard){
+ --lwa-compact-board-height:174px;--lwa-compact-board-gap:12px;
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+ grid-template-rows:auto var(--lwa-compact-board-height) auto auto!important;row-gap:var(--lwa-compact-board-gap)!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"]:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)>.profile-card:not(.profile-is-editing){
+ grid-column:1/-1!important;grid-row:1!important;width:100%!important;max-width:none!important;overflow:visible!important;position:relative!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"]:not(.profile-editor-wallpaper) .hero .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{
+ position:absolute!important;inset:calc(100% + var(--lwa-compact-board-gap,12px)) auto auto 0!important;
+ width:100%!important;min-width:0!important;max-width:none!important;
+ height:var(--lwa-compact-board-height,174px)!important;min-height:var(--lwa-compact-board-height,174px)!important;max-height:none!important;
+ aspect-ratio:2 / 1!important;box-sizing:border-box!important;margin:0!important;display:flex!important;flex-direction:column!important;
+ align-items:stretch!important;justify-content:flex-start!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"]:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)>.hero-widget-rail{
+ grid-column:1/-1!important;grid-row:3!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"]:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)>.mobile-dock.hero-action-bar{
+ grid-column:1/-1!important;grid-row:4!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"] .hero .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header{
+ height:22px!important;min-height:22px!important;flex:0 0 22px!important;line-height:22px!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"] .hero .profile-card .biglwa-profile-scoreboard>.stats.stats{
+ grid-template-rows:repeat(2,minmax(35px,auto))!important;row-gap:2px!important;flex:0 0 auto!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"] .hero .profile-card .biglwa-profile-scoreboard>.stats.stats>[data-profile-stat]{
+ min-height:35px!important;gap:1px!important;padding:0!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"] .hero .profile-card .biglwa-profile-scoreboard>.stats.stats [data-profile-stat] b{
+ min-height:22px!important;font-size:clamp(14px,1.8vw,18px)!important;padding:1px 4px!important;
+}
+@media(max-width:700px){
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"]:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard){
+  --lwa-compact-board-height:170px;
+ }
+}
