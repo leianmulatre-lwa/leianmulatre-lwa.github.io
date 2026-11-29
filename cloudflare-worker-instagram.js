@@ -558,6 +558,11 @@ export default {
       try{const {mediaStateRoute}=await import('./profile-media-state.js');return await mediaStateRoute(request,config,{user:mediaUser,json,preflight:corsPreflight,allowed:allowedOrigin})}
       catch(error){return json({error:error.publicMessage||'Profile media could not be loaded.'},error.status||500,request,config)}
     }
+    if (new URL(request.url).pathname.startsWith('/media/public-record')) {
+      const config={...env,SITE_URL:env.SITE_URL||'https://biglwa.com'};
+      try{const {publicRecordRoute}=await import('./public-record.js');return await publicRecordRoute(request,config,{user:mediaUser,json,preflight:corsPreflight,allowed:allowedOrigin})}
+      catch(error){return json({error:error.publicMessage||'Public record service is unavailable.'},error.status||500,request,config)}
+    }
     if (new URL(request.url).pathname.startsWith('/media/')) {
       const config = { ...env, SITE_URL: env.SITE_URL || 'https://biglwa.com' };
       try { return await mediaRoute(request, config); }

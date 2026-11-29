@@ -1,7 +1,3 @@
-/* BIGLWA shared account + username directory
- * Firebase Authentication owns sign-in credentials. Firestore owns the member profile
- * and username directory so account data can live in one cloud-backed place.
- */
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyAPUT8_pLNxdh5tbGpAmXBJiID3jVcA9DY",
   authDomain: "biglwa.firebaseapp.com",
@@ -35,9 +31,6 @@ const safePhotoPosition=value=>{
   return {x:axis(value?.x),y:axis(value?.y)};
 };
 
-/* Which hosts a public social link is allowed to point at. A visitor clicking a link on
-  someone else's profile is leaving the site, so the address has to be one we recognise
-  rather than whatever string ended up in the document. */
 const SOCIAL_HOSTS={
   facebook:["facebook.com","www.facebook.com","fb.com","www.fb.com"],
   threads:["threads.com","www.threads.com","threads.net","www.threads.net"],
@@ -52,7 +45,6 @@ const SOCIAL_HOSTS={
 
 function localUsername(){
   let saved=null;
-  // Unscoped old profile data must never become the current member's username.
   try{const uid=window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid; if(uid)saved=JSON.parse(localStorage.getItem("biglwaOwnProfileV1:"+uid)||"null")}catch{}
   const username=clean(document.getElementById("loginUsername")?.value)||clean(saved?.username);
   return validUsername(username)?normalize(username):"";
@@ -194,17 +186,12 @@ async function saveCustomizations(custom={}){
   }catch(err){console.warn('[BIGLWA] Customization sync unavailable:',err);return false;}
 }
 
-/* Public projection of a member's look. Written into the already-public
- * usernames doc so signed-out visitors can render a studio preview without
- * ever reading the owner-only users doc. Settings only, never media. */
 function sanitizeLayout(raw){
  const value=raw&&typeof raw==='object'?raw:{},order={};
  const cleanIds=items=>Array.isArray(items)?[...new Set(items.filter(x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(x)))].slice(0,80):[];
  for(const key of ['heroWidgetRail','biglwaStudioMasonry'])if(value.order?.[key])order[key]=cleanIds(value.order[key]);
  return {order,docked:cleanIds(value.docked)};
 }
-/* The small, explicitly edited Highlight presentation may be mirrored publicly.
-  Never publish authentication state, full source archives, or private drafts. */
 function sanitizeHighlightEdits(raw){
   if(!raw||typeof raw!=="object")return {version:1,imported:{},custom:[]};
   const cover=value=>{
@@ -273,8 +260,6 @@ async function savePublicLook(custom={}){
   overlay:safeNumber(wallpaper.overlay,0)
   }
   };
-  /* Record the username on the owner-only account doc first: that binding is what the
-  security rules trust, and writing it repairs a public profile whose uid is stale. */
   await setDoc(doc(db,"users",user.uid),{usernameLower:username.toLowerCase(),updatedAt:serverTimestamp()},{merge:true});
   await setDoc(doc(db,"usernames",username),{uid:user.uid,look,updatedAt:serverTimestamp()},{merge:true});
   return true;
@@ -284,10 +269,6 @@ async function savePublicLook(custom={}){
   }
 }
 
-/* The social links are written by the connection mirror, but a public document is not
- * trusted just because it is readable: a link is only kept if it is https and on the
- * provider's own host. Anything else is dropped here as well as on the way in, so a
- * hand-edited document still cannot put an arbitrary address in front of a visitor. */
 function readSocials(raw){
   if(!raw||typeof raw!=="object")return [];
   return Object.entries(raw).flatMap(([id,entry])=>{
@@ -310,8 +291,6 @@ function readSocials(raw){
   }).slice(0,8);
 }
 
-/* The only journal publication endpoint: explicit owner action, private by
- * default. Never mirror local screenplay/Sqwip or Sqwib Note content here. */
 async function publishJournal(rawText,viewable){
   const {db,auth}=await getFirebase();
   await auth.authStateReady();
@@ -339,6 +318,33 @@ async function mergePublicMedia(data){
   if(data.uid){try{const response=await fetch('https://biglwa-instagram-api.leianmulatre-284.workers.dev/media/profile-state/'+encodeURIComponent(data.uid),{cache:'no-store',signal:AbortSignal.timeout(6000)});if(response.ok){const media=await response.json();if(media.uid===data.uid){if(media.photoKnown)data.profilePhotoUrl=media.profilePhotoUrl;if(media.profilePhotoPosition)data.profilePhotoPosition=media.profilePhotoPosition;if(media.wallpaperKnown)data.look={...(data.look||{}),wallpaperMedia:media.wallpaperMedia};data.widgetAudience=media.widgetAudience||{}}}}catch{}}
 }
 
+const PUBLIC_RECORD_FIELDS=['name','bio','location','website','mood','profilePhotoUrl'];
+function publicRecordAllow(data){
+  return data.publicRecordPublished===true&&Array.isArray(data.publicRecordFields)?data.publicRecordFields:null;
+}
+function publicRecordAllows(data,key){
+  const allow=publicRecordAllow(data);
+  return !!allow&&(allow.includes(key)||(key==='profilePhotoUrl'&&allow.includes('photo')));
+}
+function applyPublicRecordVisibility(data){
+  if(!publicRecordAllow(data))return;
+  for(const key of PUBLIC_RECORD_FIELDS)if(!publicRecordAllows(data,key))data[key]='';
+}
+function normalizePublicRecordImages(list,max=6){
+  return (Array.isArray(list)?list.slice(0,max):[]).map(image=>typeof image==='string'?{url:clean(image),caption:''}:{url:clean(image?.url),caption:safeText(image?.caption,120)}).filter(image=>/^https:\/\//.test(image.url));
+}
+function chosenPublicRecordImages(data){
+  return publicRecordAllows(data,'images')?normalizePublicRecordImages(data.publicRecordImages,6):[];
+}
+async function fetchPublicRecordImages(username){
+  try{
+  const response=await fetch('https://biglwa-instagram-api.leianmulatre-284.workers.dev/media/public-record/'+encodeURIComponent(username),{cache:'no-store',signal:AbortSignal.timeout(4000)});
+  if(!response.ok)return [];
+  const data=await response.json(),record=data?.record||data||{};
+  return normalizePublicRecordImages(record.chosenImages||record.publicRecordImages||record.images,6);
+  }catch{return []}
+}
+
 async function loadPublicProfile(rawUsername){
   const username=normalize(rawUsername);
   if(!validUsername(username))return null;
@@ -349,6 +355,8 @@ async function loadPublicProfile(rawUsername){
   if(!snap.exists())return null;
   const data={...(snap.data()||{})};
   await mergePublicMedia(data);
+  applyPublicRecordVisibility(data);
+  const chosenImages=chosenPublicRecordImages(data);
   const look=data.look&&typeof data.look==="object"?data.look:null;
   return {
   uid:clean(data.uid),
@@ -364,6 +372,7 @@ async function loadPublicProfile(rawUsername){
   auraText:clean(data.auraText),
   profilePhotoUrl:/^https:\/\/biglwa-instagram-api\.leianmulatre-284\.workers\.dev\/media\/profile-photo\//.test(String(data.profilePhotoUrl||''))?String(data.profilePhotoUrl):'',
   profilePhotoPosition:safePhotoPosition(data.profilePhotoPosition),
+  chosenImages,
   studioAvatarPublic:(()=>{
   const avatar=data.studioAvatarPublic,url=String(avatar?.url||'');
   const owned= /^https:\/\/biglwa-instagram-api\.leianmulatre-284\.workers\.dev\/media\/(?:profile-photo|feed-image)\//.test(url);
@@ -407,8 +416,6 @@ async function loadPublicProfile(rawUsername){
   blur:safeNumber(look.wallpaper&&look.wallpaper.blur,0),
   overlay:safeNumber(look.wallpaper&&look.wallpaper.overlay,0)
   },
-  /* Only an approved wallpaper is ever mirrored here, so a signed-out visitor can
-  render it while held or rejected media stays invisible. */
   wallpaperMedia:(()=>{
   const media=look.wallpaperMedia;
   if(!media||typeof media!=="object")return null;
@@ -506,11 +513,13 @@ export async function searchUsers(rawQuery){
   return Promise.all(snap.docs.map(async d=>{
   const x=d.data()||{};
   const visible=x.accountVisibility!=='private';
-  if(visible)await mergePublicMedia(x);
+  if(visible){await mergePublicMedia(x);applyPublicRecordVisibility(x);}
+  const chosenImages=visible&&publicRecordAllows(x,'images')?await fetchPublicRecordImages(x.username||d.id):[];
   return {
   profilePhotoUrl:visible?x.profilePhotoUrl||'':'',
   auraColor:visible?x.look?.auraColor||'':'',
   profilePhotoPosition:safePhotoPosition(x.profilePhotoPosition),
+  chosenImages,
   username:x.username||d.id,name:x.name||"",url:x.url||("/"+encodeURIComponent(x.username||d.id)),bio:x.accountVisibility==='private'?'':x.bio||"",location:x.accountVisibility==='private'?'':x.location||"",website:x.accountVisibility==='private'?'':x.website||"",mood:x.accountVisibility==='private'?'':x.mood||"",moodStyle:x.accountVisibility==='private'?'':x.moodStyle||""};
   }));
   }catch(err){
@@ -526,7 +535,6 @@ async function autoSyncSignedInAccount(){
   if(!user)return;
   const loginUsername=document.getElementById("loginUsername");
   let saved=null;
-  // Do not auto-publish another user's legacy device profile.
   try{const uid=window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid;if(uid===user.uid)saved=JSON.parse(localStorage.getItem("biglwaOwnProfileV1:"+uid)||"null")}catch{}
   const username=clean(loginUsername?.value)||clean(saved?.username);
   if(!validUsername(username))return;
@@ -569,7 +577,6 @@ async function loadArchiveForUsername(rawUsername){
   }
 }
 
-// Private analytics and people added. These fields are never copied to usernames.
 async function ownAccountContext(){
  const {db,auth}=await getFirebase();await auth.authStateReady();
  const owner=auth.currentUser?.uid;if(!owner)throw Error('Sign in to manage your connections.');

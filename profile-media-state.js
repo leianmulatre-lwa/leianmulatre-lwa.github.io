@@ -19,9 +19,9 @@ async function ownedMedia(bucket,uid,value,type){
  if(!['biglwa-instagram-api.leianmulatre-284.workers.dev','api.biglwa.com'].includes(url.hostname)||url.protocol!=='https:')fail('Choose media saved to your BIG LWA account.');
  const match=new RegExp('^/media/'+type+'/([^/]+)/([^/]+)$').exec(url.pathname);
  if(!match||decodeURIComponent(match[1])!==uid||!/^[-A-Za-z0-9_.]+$/.test(match[2]))fail('This file belongs to another account.',403);
- const folder=type==='profile-photo'?'profile-photos':'wallpapers';const object=await bucket.head(folder+'/'+uid+'/'+match[2]);
+ const folders={wallpaper:'wallpapers','profile-photo':'profile-photos','feed-image':'feed-images'};const folder=folders[type]||'wallpapers';const object=await bucket.head(folder+'/'+uid+'/'+match[2]);
  if(!object||object.customMetadata?.uid!==uid)fail('This account file could not be found.',404);
- if(object.customMetadata?.state!=='approved')fail('This wallpaper was flagged and cannot be published yet.',403);
+ if(object.customMetadata?.state!=='approved')fail('This media was flagged and cannot be published yet.',403);
  return {url:url.href,kind:object.customMetadata?.kind==='video'?'video':'image',state:'approved'};
 }
 export async function mediaStateRoute(request,env,{user,json,preflight,allowed}){

@@ -318,6 +318,16 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Public record entries are published by the server-admin Worker only.
+    // Visitors get a fresh read; nobody gets a client-side write, and audits stay private.
+    match /publicRecords/{username} {
+      allow read: if true;
+      allow write: if false;
+    }
+    match /publicRecordAudits/{auditId} {
+      allow read, write: if false;
+    }
+
     // Deny everything else by default.
     match /{document=**} {
       allow read, write: if false;
