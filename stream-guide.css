@@ -1000,7 +1000,7 @@ mask:url('/assets/wla-skull-mask.png') center/contain no-repeat;
 .biglwa-stream .wla-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,138px),1fr));gap:9px;max-height:440px;overflow:auto;padding:2px}
 .biglwa-stream .wla-result{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:5px;text-align:left;min-width:0;border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;padding:8px}
 .biglwa-stream .wla-result-open{display:grid;gap:6px;min-width:0;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
-.biglwa-stream .wla-skull-open{display:grid;place-items:center;align-self:end;width:28px;min-height:28px;padding:3px;border:1px solid currentColor;border-radius:5px;background:transparent;color:inherit;cursor:pointer}
+.biglwa-stream .wla-skull-open{display:grid;place-items:center;align-self:end;width:28px;min-height:28px;padding:3px;border:1px solid currentColor;border-radius:5px;background:#713144;color:#fff4e8;cursor:pointer}
 .biglwa-stream .wla-skull-open:hover,.biglwa-stream .wla-skull-open:focus-visible{background:#713144;color:#fff4e8;outline:2px solid currentColor;outline-offset:1px}
 .biglwa-stream .wla-result img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:4px}
 .biglwa-stream .wla-poster-placeholder{width:100%;height:auto;aspect-ratio:2/3;opacity:.45}
@@ -1052,12 +1052,12 @@ mask:url('/assets/wla-skull-mask.png') center/contain no-repeat;
 .biglwa-stream .wla-page-actions .wla-page-primary{background:#713144;border-color:#713144}
 .biglwa-stream .wla-page-footer{justify-content:center;flex:0 0 auto;padding:5px 8px;border-top:1px solid #5b463f;background:#211917}
 .biglwa-stream .wla-page-footer small{font:500 10px/1.2 system-ui;opacity:.75}
-.biglwa-stream .wla-access-note{position:absolute;right:10px;bottom:10px;z-index:4;width:min(340px,calc(100% - 20px));max-height:54%;overflow:auto;border:1px solid #a38172;border-radius:4px;background:#1c1413f2;box-shadow:0 8px 18px #0009}
+.biglwa-stream .wla-access-note{position:fixed;inset:0;margin:auto;width:min(720px,92vw);max-height:88dvh;box-sizing:border-box;overflow:auto;padding:12px;border:7px solid #30201b;border-radius:3px;background:#241a18;color:#fff1df;box-shadow:0 0 0 2px #a38172,0 20px 80px #000b;background-image:repeating-linear-gradient(90deg,#e5c5a0 0 10px,transparent 10px 22px);background-size:auto 6px;background-repeat:repeat-x;background-position:top}.biglwa-stream .wla-access-note::backdrop{background:#000b}
 .biglwa-stream .wla-access-note-head{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;background:#3a2527;border-bottom:1px solid #6a5149}
-.biglwa-stream .wla-access-note-head strong{font:400 15px/1.2 "CS Bergamot Stitched",Georgia,serif;color:#f4dccb}
+.biglwa-stream .wla-access-note-head strong{font:400 23px/1.2 "CS Bergamot Stitched",Georgia,serif;color:#f4dccb}
 .biglwa-stream .wla-access-note-close{flex:none;border:1px solid #8b7066;border-radius:3px;background:#472f2d;color:#f6e9db;cursor:pointer;font:700 13px/1 system-ui;padding:3px 6px}
 .biglwa-stream .wla-access-note-copy{display:grid;gap:7px;padding:8px 10px}
-.biglwa-stream .wla-access-note-copy p{margin:0;font:400 10.5px/1.45 system-ui;opacity:.9}
+.biglwa-stream .wla-access-note-copy p{margin:0;font:400 14px/1.6 system-ui;opacity:.9}
 .biglwa-stream .wla-access-note-copy p:last-child{color:#f4c7aa;font-weight:650}
 @media(max-width:520px){
 .biglwa-stream .wla-page-card{grid-template-columns:64px minmax(0,1fr);gap:8px;padding:8px}
@@ -1074,7 +1074,7 @@ mask:url('/assets/wla-skull-mask.png') center/contain no-repeat;
 .biglwa-stream .wla-carousel .wla-results{display:flex;flex-flow:row nowrap;align-items:stretch;overflow-x:auto;overflow-y:hidden;max-height:none;min-width:0;gap:6px;padding:3px 1px 5px;scroll-snap-type:x proximity;scrollbar-width:none;overscroll-behavior-x:contain}
 .biglwa-stream .wla-carousel .wla-results::-webkit-scrollbar{display:none}
 .biglwa-stream .wla-carousel .wla-result{flex:0 0 clamp(92px,20%,128px);width:clamp(92px,20%,128px);grid-template-columns:minmax(0,1fr) 24px;min-width:0;max-width:none;scroll-snap-align:start;padding:4px;gap:4px;overflow:hidden}
-.biglwa-stream .wla-carousel .wla-skull-open{width:24px;min-height:24px;padding:2px}
+.biglwa-stream .wla-carousel .wla-skull-open{width:28px;min-height:28px;padding:2px;background:#713144;color:#fff4e8}
 .biglwa-stream .wla-carousel .wla-result img,.biglwa-stream .wla-carousel .wla-poster-placeholder{width:100%;height:auto;aspect-ratio:2/3;max-height:120px;object-fit:cover}
 .biglwa-stream .wla-carousel .wla-result-label{font:600 10px/1.2 system-ui;gap:3px}
 .biglwa-stream .wla-carousel .wla-result-label>strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
