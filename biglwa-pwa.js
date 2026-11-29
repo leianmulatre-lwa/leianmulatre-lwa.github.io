@@ -14,8 +14,6 @@
  const status=document.createElement('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  const setStatus=value=>{status.textContent=value;};
  const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b;};
- // A physical-device preference: the same account may have a different
- // dock preference on another phone. No change to saved desktop shortcuts.
  const dockKey='biglwaIosBottomDockModeV1';
  const readDockMode=()=>{try{return localStorage.getItem(dockKey)==='touch'?'touch':'always'}catch{return 'always'}};
  function dockPreference(){
@@ -70,7 +68,6 @@
     }else panel.append(button('Manage shortcuts & closed widgets',manage));
     hub.querySelector('.skeleton-quick-actions')?.after(panel);
    }
-   // Only change state if needed: observers must not create a render loop.
    if(dock&&dock.id!=='biglwaIosDockRail')sync();
   }
   wire();sync();
@@ -84,7 +81,6 @@
   },true);
   document.addEventListener('click',event=>{
    const key=event.target.closest?.('#skeletonKeyLauncher');
-   // The original Key is a Studio card, so return from a module before opening it.
    if(key&&rail()?.contains(key)&&document.querySelector('#home.module-view'))document.getElementById('moduleBack')?.click();
   },true);
   window.addEventListener('click',event=>{
@@ -135,7 +131,6 @@
     if(!registration){setStatus('The app is still preparing. Try again once the notification service is ready.');return;}
     enable.disabled=true;
     try{
-     // Request permission directly from this trusted tap, before awaiting any network request.
      const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
      if(permission!=='granted'){setStatus('Notifications are off. You can change them in device settings.');return;}
      await registration.showNotification('BIG LWA',{body:'Your test notification is working.',icon:'/apple-touch-icon.png',tag:'biglwa-local-test',data:{url:'/studio'}});
@@ -149,8 +144,6 @@
     remote.disabled=true;
     const {endpoint,user,expected}=prepared;
     try{
-     // Invoke subscribe directly from this trusted click; all configuration,
-     // service-worker setup and account discovery have already completed.
      const sub=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:expected});
      await refreshSubscription();
      await sendRemoteTest(endpoint,user,sub);
