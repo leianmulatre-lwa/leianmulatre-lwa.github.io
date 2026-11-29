@@ -169,7 +169,7 @@
  };
  const liveSnapshot=new Map();let liveRefresh=null,liveTimer=null;
  const liveKey=item=>item?.provider==='twitch'?'twitch:'+item.twitchChannel:item?.videoId?'youtube:'+item.videoId:'';
- const requiresLive=item=>Boolean(item&&(item.provider==='twitch'||item.chatEligible||item.category==='live'&&!item.recording));
+ const requiresLive=item=>Boolean(item&&(item.provider==='twitch'||!item.searchResult&&(item.chatEligible||item.category==='live'&&!item.recording)));
  const verifiedLive=item=>(liveSnapshot.get(liveKey(item))||0)>Date.now();
  const eligibleSource=item=>!requiresLive(item)||verifiedLive(item)||(item?.searchResult&&item.live===true&&Date.now()-item.checkedAt<60000);
  function liveFallback(){
@@ -1165,7 +1165,7 @@
   copy.querySelector('p').after(form);
   let request=0;const input=form.querySelector('input'),results=form.querySelector('.stream-program-results'),status=form.querySelector('.stream-search-status'),clear=form.querySelector('[data-stream-clear-search]'),picker=copy.querySelector('#streamDiscoveryPicker');
   const reset=()=>{request++;input.value='';results.replaceChildren();status.textContent='';clear.hidden=true;copy.classList.remove('stream-search-active');renderFeaturedSlots()};
-  clear.onclick=reset;input.addEventListener('input',()=>{if(!input.value.trim())reset()});
+  clear.onclick=reset;input.addEventListener('input',()=>{if(!input.value.trim())reset();else request++});
   const play=item=>{
    state.followGuide=false;
    results.querySelectorAll('[aria-pressed]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.resultId===(item.videoId||item.twitchChannel||item.id||String(item.index)))));
@@ -1187,7 +1187,7 @@
   form.addEventListener('submit',async event=>{
    event.preventDefault();const query=input.value.trim(),serial=++request;if(!query)return;
    clear.hidden=false;copy.classList.add('stream-search-active');results.replaceChildren();status.textContent='Finding videos and sounds…';
-   const direct=embeddedStreamLink(query);if(direct){add(direct);status.textContent='Select the video to play.';return}
+   const direct=embeddedStreamLink(query);if(direct){add({...direct,checkedAt:Date.now()});status.textContent='Select the video to play.';return}
    const score=window.BigLWADiscoveryCatalog?.score||((item,q)=>String([item.title,item.subtitle,item.creator,item.tags].join(' ')).toLowerCase().includes(q.toLowerCase())?1:0);
    const local=()=>stations.map((s,index)=>({title:s[0],school:s[1],state:s[2],index})).concat([...tvSources(),...featured.filter(x=>x.category==='podcast'),...youtubeLive].filter(x=>eligibleSource(x)||x.id==='asmr-rain')).map(item=>({item,score:score(item,query)})).filter(x=>x.score>0||frequencyMatch(x.item,query)&&/\b\d{2,5}\s*hz\b/i.test(query)||x.item.id==='rain-field'&&/rain|sleep|thunder/i.test(query)).sort((a,b)=>b.score-a.score).map(x=>({...x.item,live:verifiedLive(x.item),checkedAt:Date.now()}));
    const paint=(items,message)=>{if(serial!==request||!form.isConnected)return;results.replaceChildren();diverseSearch(items,query).forEach(add);status.textContent=results.children.length?message:'No matching videos yet. Try another search or open YouTube.'};
@@ -1458,7 +1458,7 @@
   copy.querySelector('h2').textContent='wla';
   copy.querySelector('.stream-eyebrow').textContent='CH 02 / THE CINEMA';
   copy.querySelector('p').textContent='Find a title, choose a season or episode, and watch when an authorized source is available.';
-  const picker=copy.querySelector('#streamDiscoveryPicker');
+  
   picker.innerHTML='<form class="wla-title-search"><label for="wlaTitleQuery">Find a movie or series</label><div><input id="wlaTitleQuery" name="q" type="search" maxlength="180" required placeholder="Title, movie or show…"><button type="submit">Find</button></div></form><nav class="wla-browse" aria-label="Filter catalog"><button type="button" data-wla-filter="all" aria-pressed="true">All</button><button type="button" data-wla-filter="movie" aria-pressed="false">Movies</button><button type="button" data-wla-filter="series" aria-pressed="false">Series</button><button type="button" data-wla-filter="film" aria-pressed="false">Watch here</button><button type="button" data-wla-filter="tubi" aria-pressed="false">Free on Tubi</button><button type="button" data-wla-home>Browse today</button></nav>';
   picker.insertAdjacentHTML('beforeend','<p class="wla-status" role="status" aria-live="polite"></p><div class="wla-catalog-fallback" data-wla-catalog-fallback hidden></div><div class="wla-carousel"><button type="button" class="wla-arrow" data-wla-step="-1" aria-label="Previous titles">‹</button><div class="wla-results" tabindex="0" aria-label="Movie and series titles"></div><button type="button" class="wla-arrow" data-wla-step="1" aria-label="Next titles">›</button></div><div class="wla-selection" hidden></div>');
   detail.innerHTML='<details class="wla-catalog-credits"><summary>Catalog sources</summary><small class="wla-attribution">Series data: <a href="https://www.tvmaze.com/api" target="_blank" rel="noopener noreferrer">TVmaze</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. Movie metadata: <a href="https://www.wikidata.org/" target="_blank" rel="noopener noreferrer">Wikidata (CC0)</a>. Daily TV listings are refreshed from TVmaze’s US schedule; they do not imply streaming availability. Tubi links are reviewed listings, subject to provider availability; no sponsorship is implied. Ratings come from <a href="https://imdb.com/" target="_blank" rel="noopener noreferrer">IMDb</a> through Cinemeta. Cinejoy links open its own catalog; WLA does not extract, proxy or host third-party streams. Title lookups hand off to Cinejoy first, then 7Movies and the <a href="https://fmhy.net/video" target="_blank" rel="noopener noreferrer">FMHY video directory</a>.</small></details>';
