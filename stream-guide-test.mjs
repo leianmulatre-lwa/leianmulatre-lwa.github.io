@@ -260,7 +260,7 @@ await check('Live guide mixes embeddable YouTube sources and real Twitch channel
  assert.ok(stream.includes("id:'lofi-girl-live'"));
  assert.ok(stream.includes("id:'asmr-rain'"));
  assert.ok(!stream.includes("id:'weather-fox'"),'FOX Weather must be removed');
- assert.ok(stream.includes("id:'frequencies-528'"));
+ assert.ok(!stream.includes("id:'frequencies-528'"));assert.ok(live.some(x=>x.id==='handpan-432'));assert.ok(live.some(x=>x.id==='rain-field'));
  assert.ok(stream.includes('https://player.twitch.tv/?channel='));
  assert.ok(stream.includes('if(changing||!state.selected)tuneCurrent()'),'switching channels tunes the current pick');
  assert.ok(stream.includes("encodeURIComponent(window.location.hostname)"),'Twitch embed must pass the actual parent domain');
@@ -400,3 +400,16 @@ await check('Studio player is contained inside its card and cannot float over th
 });
 
 await check('public live status fails closed without provider credentials',async()=>{const res=await call('/stream/live-status');assert.equal(res.status,200);const data=await res.json();assert.deepEqual(data.live,[]);assert.ok(data.expiresAt>data.checkedAt);});
+
+await check('visual search preserves exact Hz, source thumbnail and creator diversity',async()=>{
+ const a=stream.indexOf(' function searchThumbnail'),b=stream.indexOf(' function mountStreamSearch',a);
+ const api=vm.runInNewContext(stream.slice(a,b)+';({searchThumbnail,frequencyMatch,diverseSearch})',{URL});
+ assert.equal(api.searchThumbnail({videoId:'9QneqUhCVtU'}),'https://i.ytimg.com/vi/9QneqUhCVtU/hqdefault.jpg');
+ assert.equal(api.searchThumbnail({thumbnail:'https://example.com/fake.jpg'}),'');
+ assert.equal(api.frequencyMatch({title:'528 Hz'},'432 Hz'),false);
+ assert.equal(api.frequencyMatch({title:'432 Hz handpan'},'432 hz'),true);
+ const result=api.diverseSearch([{videoId:'aaaaaaaaaaa',title:'Rain',creator:'A'},{videoId:'bbbbbbbbbbb',title:'Rain',creator:'A'},{videoId:'ccccccccccc',title:'Rain',creator:'B'},{videoId:'ddddddddddd',title:'AI-generated Rain',creator:'C'}],'rain');
+ assert.deepEqual(Array.from(result,x=>x.videoId),['aaaaaaaaaaa','ccccccccccc','bbbbbbbbbbb']);
+ assert.match(stream,/stream-search-card/);assert.match(stream,/showSource\(\{\.\.\.item,category:state.category/);
+ assert.match(style,/\.stream-search-art img/);
+});
