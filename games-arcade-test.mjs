@@ -9,6 +9,9 @@ const start = pages.indexOf('  function renderGames(){');
 const end = pages.indexOf('  const dykQuestions=[',start);
 assert.ok(start > 0 && end > start, 'renderGames exists');
 const arcade = pages.slice(start,end);
+const catalogStart=pages.indexOf('  function arcadeGameCatalog(){');
+assert.ok(catalogStart>=0&&catalogStart<start,'Shared game catalog exists before the Arcade renderer');
+const catalog=pages.slice(catalogStart,start);
 
 const cases=[
  ['one shared cabinet screen', (arcade.match(/id="arcadeScreen"/g)||[]).length===1],
@@ -31,7 +34,7 @@ const cases=[
  ['arcade never opens popups', !arcade.includes('window.open(') && !arcade.includes('arcadePopup')],
  ['external references open separately while local games stay in studio', arcade.includes("link.target=uri.origin===location.origin?'_self':'_blank'")],
  ['links remain visible inside the cabinet', arcade.includes('arcade-game-quicklinks')],
- ['miniclip official web destinations',arcade.includes("title:'8 Ball Pool'") && arcade.includes("title:'Agar.io'") && arcade.includes('https://8ballpool.com/en/game') && arcade.includes('https://agar.io/')],
+ ['miniclip official web destinations',catalog.includes("title:'8 Ball Pool'") && catalog.includes("title:'Agar.io'") && catalog.includes('https://8ballpool.com/en/game') && catalog.includes('https://agar.io/')],
  ['connected avatar pane',arcade.includes('biglwa-game-avatar-sidecar') && arcade.includes('biglwaGameAvatarLive') && arcade.includes('[data-game-avatar-edit]')],
  ['game preview can be restored', arcade.includes("if(target.matches('[data-arcade-preview]')){if(selectedGame)showGameLinks(selectedGame)")],
  ['quit restores animated carousel', arcade.includes('emulatorScreen.innerHTML=previewMarkup')],
@@ -43,7 +46,7 @@ const cases=[
  ['Y8 publisher-list embeds use only allowlisted Y8 host', arcade.includes("game.launch==='embed'") && arcade.includes("target.hostname==='www.y8.com'") && arcade.includes("target.pathname")],
  ['Y8 retains official original game-page fallback', arcade.includes("game.original?new URL(game.original):uri")],
  ['searchable grouped Y8 directory preserves full native Arcade', arcade.includes('arcadeY8Search') && arcade.includes('arcadeY8Category') && arcade.includes('arcade-category-group') && arcade.includes('refreshDirectory') && arcade.includes('games.map(seeAlso)')],
- ['Y8 publisher catalog is added to existing game library', arcade.includes('window.BigLWAY8EmbedCatalog') && arcade.includes('gameLibrary.push(...y8Games.map')],
+ ['Y8 publisher catalog is added to existing game library', catalog.includes('window.BigLWAY8EmbedCatalog') && catalog.includes('gameLibrary.push(...y8Games.map') && arcade.includes('const gameLibrary=arcadeGameCatalog()')],
  ['Y8 manifest loads before original Games runtime', shell.indexOf('y8-embeds-20261112.js')>0 && shell.indexOf('y8-embeds-20261112.js')<shell.indexOf('module-pages.js?v=')],
  ['updated script version used', shell.includes('module-pages.js?v=')]
 ];
