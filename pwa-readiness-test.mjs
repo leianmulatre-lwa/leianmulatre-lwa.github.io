@@ -28,7 +28,11 @@ assert.match(iosCSS,/--ios-rail:42px/);
 assert.match(iosCSS,/--ios-home-left:max\(8px,calc\(var\(--ios-left\) - 12px\)\)/);
 assert.match(iosCSS,/#moduleWorkspace:not\(\[hidden\]\)::before/);
 assert.match(iosCSS,/right:100%;width:var\(--ios-left\)/);
-assert.match(iosCSS,/grid-auto-flow:row dense!important/);
+assert.match(iosCSS,/display:flex!important;flex-wrap:wrap!important;gap:8px!important/);
+assert.match(iosCSS,/flex:1 1 calc\(\(100% - 16px\)\/3\)!important/);
+assert.match(iosCSS,/#biglwaAuraAvatarPair\{display:contents!important\}/);
+assert.match(iosCSS,/columns:2 230px!important/);
+assert.match(iosCSS,/column-count:1!important/);
 assert.match(iosCSS,/--ios-score-width:clamp\(178px,25vw,242px\)/);
 assert.match(iosCSS,/scroll-snap-type:x proximity/);
 console.log('PASS iOS landscape rail, safe-area background, compact scoreboard and upper widget reflow');
@@ -50,10 +54,15 @@ assert.match(iosCSS,/#skeletonKeyLauncher,#skeletonVeveLauncher,\.sidebar-theme-
 assert.match(iosCSS,/biglwa-ios-dock-managing/);
 console.log('PASS iOS bottom dock, per-device preference, touch reveal, orientation and existing shortcut controls');
 
-assert.match(client,/window\.addEventListener\('click',event=>\{\s*if\(touchMode\(\)/);
+assert.match(client,/else if\(touchMode\(\)&&!managing/);
+assert.doesNotMatch(client,/Done restoring widgets/);
+assert.match(client,/if\(managing&&appOnly\)\{close\(\);return\}/);
 assert.match(iosCSS,/left:env\(safe-area-inset-left,0px\);right:env\(safe-area-inset-right,0px\);bottom:env\(safe-area-inset-bottom,0px\)/);
 
 assert.match(client,/const appOnly=standalone\(\)/);
 assert.match(client,/Restore closed widgets/);
 assert.match(client,/open BIG LWA in your web browser/);
 assert.match(iosCSS,/biglwa-ios-shortcuts-readonly/);
+
+assert.match(read('studio-spatial-drag-20261029.js'),/return available>=468\?2:1/);
+console.log('PASS iOS restore drawer dismissal and viewport-aware widget packing');
