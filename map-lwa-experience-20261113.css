@@ -350,3 +350,21 @@ body.map-workspace-split .map-action-tabs{gap:4px}
 body.map-workspace-split #mapPlanPane .map-plan{border:0!important;box-shadow:none!important}
 body.map-workspace-split .map-brand-strip .map-brand-tag{display:none}
 body.map-workspace-split .map-plan .map-mode-buttons{gap:4px}
+
+/* 2026-11-28: keep the map's blocky machine language while stitching in the
+   same film-role vocabulary as Stream. Trim is decorative and never covers
+   the Leaflet controls, trip fields or pin editor. */
+body.embedded .map-stage::before,body.embedded .map-stage::after{
+ content:"";position:absolute;left:0;right:0;height:9px;z-index:470;pointer-events:none;
+ background:repeating-linear-gradient(90deg,#7b3546 0 12px,transparent 12px 24px);opacity:.55
+}
+body.embedded .map-stage::before{top:0}
+body.embedded .map-stage::after{bottom:0}
+body.embedded .map-brand-strip{padding-bottom:6px;border-bottom:1px dashed #c38e9d}
+body.embedded .map-brand-strip b{font:400 14px/1.2 "CS Bergamot Stitched",Georgia,serif;color:#7d3444}
+body.embedded .map-plan{border-left:4px solid #8a354b;border-radius:4px 14px 14px 4px;box-shadow:3px 3px 0 #e3bdc5}
+body.map-workspace-split #mapPlanPane .map-plan{border-left:4px solid #8a354b!important;box-shadow:none}
+body.embedded .map-plan input,body.embedded .map-plan button,body.embedded .map-plan a{border-radius:3px}
+body.embedded .pin-row{border:1px solid #d9bcc4;border-radius:4px;box-shadow:2px 2px 0 #e3bdc5}
+body.embedded .map-desk-heading{font-family:"CS Bergamot Stitched",Georgia,serif;font-weight:400}
+body.preview .map-stage::before,body.preview .map-stage::after{opacity:.3}
