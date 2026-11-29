@@ -1379,12 +1379,12 @@ const anchor=wlaEl('a',label,cls);anchor.href=safe;anchor.target='_blank';anchor
  function wlaAccessNote(){
 const note=wlaEl('dialog','','wla-access-note');note.setAttribute('aria-label','The politics of access');
 const head=wlaEl('div','','wla-access-note-head');head.append(wlaEl('strong','☠ the politics of access.'));
-const close=wlaEl('button','×','wla-access-note-close');close.type='button';close.setAttribute('aria-label','Close access note');close.onclick=()=>note.close();
+const close=wlaEl('button','×','wla-access-note-close');close.type='button';close.setAttribute('aria-label','Close access note');close.onclick=()=>{if(note.close)note.close();else note.remove()};
 head.append(close);const copy=wlaEl('div','','wla-access-note-copy');for(const paragraph of WLA_ACCESS_NOTE)copy.append(wlaEl('p',paragraph));
 note.append(head,copy);note.addEventListener('close',()=>note.remove(),{once:true});return note;
 }
 function showWlaAccess(){
-document.querySelector('dialog.wla-access-note')?.remove();const note=wlaAccessNote();root.append(note);note.showModal();
+document.querySelector('dialog.wla-access-note')?.remove();const note=wlaAccessNote();root.append(note);if(note.showModal)note.showModal();else note.setAttribute('open','');
 }
  function restoreWlaStandby(){
 wlaEmulatorItem=null;
@@ -1392,7 +1392,7 @@ const monitor=root?.querySelector('#streamMonitor');if(monitor)targetMedia(monit
 ensureMediaPortal().innerHTML=WLA_STANDBY;
  }
  function openWlaExternal(item,forcedUrl){
-if(item.video&&!forcedUrl){const monitor=root?.querySelector('#streamMonitor');if(monitor)targetMedia(monitor);setPlaying(false);const video=document.createElement('video');video.src=item.video;video.controls=true;video.playsInline=true;video.preload='metadata';video.className='wla-film-player';ensureMediaPortal().replaceChildren(video);showWlaAccess();return true;}
+if(item.video&&!forcedUrl){const monitor=root?.querySelector('#streamMonitor');if(monitor)targetMedia(monitor);setPlaying(false);const video=document.createElement('video');video.src=item.video;video.controls=true;video.playsInline=true;video.preload='metadata';video.className='wla-film-player';const credit=wlaEl('small',item.credit||'Original licensed source','wla-player-credit');ensureMediaPortal().replaceChildren(video,credit);showWlaAccess();return true;}
 const sources=wlaSearchSources(item);
 const primary=forcedUrl||sources[0]?.url||'';if(!primary)return false;
 wlaEmulatorItem={...item};setPlaying(false);
@@ -1493,7 +1493,7 @@ if(item.image||wlaPosterFallback(item)){const image=node('img');image.alt=item.t
 else open.append(placeholder());
 const labels=node('span','','wla-result-label');labels.append(node('strong',item.title),node('small',[item.year,item.kind==='series'?'Series':item.kind==='film'?'Full film · watch here':'Movie'].filter(Boolean).join(' · ')));
 const tags=node('span','','wla-source-tags');
-if(item.video){const tag=node('span','','wla-source-tag wla-source-own');const skull=node('span','','wla-skull-mask');skull.setAttribute('aria-hidden','true');tag.textContent='Free · watch here';tag.className='wla-source-tag wla-source-info';tags.append(tag)}
+if(item.video){tags.append(node('span','Free · watch here','wla-source-tag wla-source-own'))}
 if(item.tubi)tags.append(node('span','Tubi · free with ads ↗','wla-source-tag wla-source-tubi'));
 if(item.imdbRating)tags.append(node('span','IMDb ★ '+Number(item.imdbRating).toFixed(1),'wla-source-tag wla-source-imdb'));
 if(!item.video&&!item.tubi)tags.append(node('span',item.daily?'Today’s TV · info only':'Title info only','wla-source-tag wla-source-info'));
