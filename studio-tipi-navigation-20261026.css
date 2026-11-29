@@ -74,3 +74,11 @@ body.night-mode #studioApp .studio-brand-row>a.brand.biglwa-block-brand .biglwa-
   max-width:44px!important;max-height:44px!important;flex-basis:44px!important;
  }
 }
+
+/* Only a deliberate home click reveals MyFeed's real symbol. */
+#studioApp .studio-brand-row>a.brand.biglwa-block-brand.biglwa-brand-refreshing:not(.biglwa-brand-in-module)>.biglwa-topbar-crest{display:none!important;opacity:0!important;visibility:hidden!important}
+#studioApp .studio-brand-row>a.brand.biglwa-block-brand.biglwa-brand-refreshing:not(.biglwa-brand-in-module)>.biglwa-topbar-current{display:grid!important;place-items:center!important;opacity:1!important;visibility:visible!important}
+#studioApp .studio-brand-row>a.brand.biglwa-block-brand.biglwa-brand-refreshing .masthead-native-symbol{width:var(--masthead-size)!important;height:var(--masthead-size)!important;animation:lwa-feed-refresh-spin 1.5s linear infinite}
+#studioApp .studio-brand-row>a.brand.biglwa-block-brand.biglwa-brand-refreshing .masthead-native-symbol>img{width:100%!important;height:100%!important}
+@keyframes lwa-feed-refresh-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#studioApp .studio-brand-row>a.brand.biglwa-block-brand.biglwa-brand-refreshing .masthead-native-symbol{animation:none}}

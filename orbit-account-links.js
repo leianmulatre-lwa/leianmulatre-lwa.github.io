@@ -57,7 +57,7 @@ async function firebase(){
 }
 async function load(nextUid){
   const g=++generation;
-  uid=nextUid||'';links={};extraLinks=[];ready=false;
+  const member=nextUid||'';if(member!==uid){links={};extraLinks=[];ready=false}uid=member;
   if(!uid){broadcast();return;}
   try{
     const f=await firebase();await f.auth.authStateReady();
@@ -70,7 +70,7 @@ async function load(nextUid){
       .slice(0,25);
     ready=true;broadcast();
   }catch(err){
-    if(g===generation){ready=false;links={};console.warn('Orbit account links:',err)}
+    if(g===generation){console.warn('Orbit account links:',err)}
   }
 }
 const normalizedDestination=(value)=>{
@@ -154,10 +154,12 @@ async function importLocalLinks(){
 }
 export function startOrbitAccountLinks(){
   if(window.BigLWAOrbitAccountLinks)return;
-  const api={get:()=>({...links}),getExtra:()=>extraLinks.map(x=>({...x})),addExtra,removeExtra,save,ready:()=>ready,owner:()=>uid,localPending:()=>Object.keys(localLegacy).filter(k=>!links[k]),importLocalLinks};
+  const api={get:()=>({...links}),getExtra:()=>extraLinks.map(x=>({...x})),addExtra,removeExtra,save,ready:()=>ready,owner:()=>uid,refresh:()=>load(identity()?.uid||''),localPending:()=>Object.keys(localLegacy).filter(k=>!links[k]),importLocalLinks};
   window.BigLWAOrbitAccountLinks=api;
   startIdentity();onIdentityChange(who=>load(who?.uid||''));
   load(identity()?.uid||'');
+  window.addEventListener('biglwa:session-verified',()=>api.refresh());
+  window.addEventListener('pageshow',event=>{if(event.persisted)api.refresh()});
   return api;
 }
 startOrbitAccountLinks();

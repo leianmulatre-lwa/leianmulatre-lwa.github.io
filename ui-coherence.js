@@ -577,13 +577,14 @@
     toggle.setAttribute('aria-expanded',collapsed?'false':'true');
     toggle.setAttribute('aria-label',collapsed?'Expand side navigation':'Collapse side navigation');
     toggle.setAttribute('title',collapsed?'Expand side navigation':'Collapse side navigation');
-    toggle.innerHTML=collapsed?'<span aria-hidden="true">›</span><b>More</b>':'<span aria-hidden="true">‹</span><b>Hide</b>';
+    const label=collapsed?'More':'Hide';if(toggle.querySelector('b')?.textContent!==label)toggle.innerHTML=collapsed?'<span aria-hidden="true">›</span><b>More</b>':'<span aria-hidden="true">‹</span><b>Hide</b>';
     try{localStorage.setItem('biglwaSidebarCollapsed',collapsed?'1':'0')}catch{}
     };
-    const fresh=toggle.cloneNode(true);
-    toggle.replaceWith(fresh);
-    toggle=fresh;
-    toggle.addEventListener('click',()=>setCollapsed(!document.body.classList.contains('sidebar-collapsed')));
+    if(toggle.dataset.lwaCollapseBound!=='1'){
+      const fresh=toggle.cloneNode(true);toggle.replaceWith(fresh);toggle=fresh;
+      toggle.dataset.lwaCollapseBound='1';
+      toggle.addEventListener('click',()=>setCollapsed(!document.body.classList.contains('sidebar-collapsed')));
+    }
     try{setCollapsed(localStorage.getItem('biglwaSidebarCollapsed')==='1')}catch{setCollapsed(false)}
 
     const legacyNavigation=$$(':scope > nav a,:scope > nav button',top);
@@ -1129,6 +1130,15 @@
     row.title=removed?(widget?.dataset.widgetLabel||row.dataset.shortcutRow)+' · removed from Studio · + to restore':
     (widget?.dataset.widgetLabel||row.dataset.shortcutRow)+' · minimized';
     });
+    // Repair missing restore tiles for every red-closed widget, including a
+    // destination already present in the shortcut rail.
+    $('[data-widget-id].widget-is-docked',app).forEach(widget=>{
+      const id=widget.dataset.widgetId;
+      if(!id||$('.sidebar-widget-restore-row[data-shortcut-row="'+CSS.escape(id)+'"]',app))return;
+      if(id==='avatar'&&$('[data-avatar-restore]',app))return;
+      const target=restoreDockForWidget(app,widget,greenDock);
+      if(target){const row=shortcutButtonMarkup(widget);row.classList.add('is-red-docked');row.dataset.widgetRemoved='true';target.append(row);}
+    });
     refreshMinimizedWidgetIcons(app);
     syncMinimizedShortcutRows(app);
     primary.hidden=!$('[data-shortcut-row],.sidebar-upper-compact-row',greenDock);
@@ -1209,7 +1219,7 @@
     const addRestore=(app,widget)=>{
     const id=widget.dataset.widgetId;if(!id)return;
     const {dock:greenDock}=ensureDock(app),dock=restoreDockForWidget(app,widget,greenDock);
-    if(!dock||$('[data-shortcut-row="'+CSS.escape(id)+'"]',app))return true;
+    if(!dock||$('.sidebar-widget-restore-row[data-shortcut-row="'+CSS.escape(id)+'"]',app))return true;
     // Do not reconcile before the caller applies widget-is-docked.
     // A pending RED close looked like a visible yellow widget and its
     // restore row was incorrectly purged before the red state existed.
@@ -1340,7 +1350,7 @@
     const collapsed=new Set(Array.isArray(scoped?.collapsed)?scoped.collapsed.map(String):[]);
     const saveMinimized=()=>writeWidgetShortcuts($$(selector,app).filter(widget=>widget.classList.contains('widget-is-minimized')).map(widget=>widget.dataset.widgetId).filter(Boolean));
     const addRestore=widget=>{
-    const id=widget.dataset.widgetId,targetDock=restoreDockForWidget(app,widget,dock);if(!id||!targetDock||$('[data-shortcut-row="'+CSS.escape(id)+'"]',app))return true;
+    const id=widget.dataset.widgetId,targetDock=restoreDockForWidget(app,widget,dock);if(!id||!targetDock||$('.sidebar-widget-restore-row[data-shortcut-row="'+CSS.escape(id)+'"]',app))return true;
     if(shortcutForWidget(app,widget)&&!widget.classList.contains('widget-is-docked'))return true;
     targetDock.appendChild(shortcutButtonMarkup(widget));syncDock();return true;
     };
@@ -2234,6 +2244,10 @@
     const app=$('#studioApp'),header=$('.topbar',app);
     if(!app||!header)return;
     const sync=()=>{
+    const sidebar=$('.sidebar',app);
+    const width=sidebar?.getBoundingClientRect?.().width||0;
+    const sideValue=(document.body.classList.contains('biglwa-sidebar-hidden')?0:Math.round(width))+'px';
+    if(width&&app.style.getPropertyValue('--lwa-side-width')!==sideValue)app.style.setProperty('--lwa-side-width',sideValue);
     // The fixed topbar and fixed dock must share an invariant height.
     // getBoundingClientRect().bottom moves during elastic overscroll on
     // Safari/Chrome; offsetHeight does not. Only resize can change this.
@@ -2249,7 +2263,7 @@
     window.addEventListener('resize',sync,{passive:true});
     // No scroll listener: the dock no longer chases scroll/bounce position.
     if(typeof ResizeObserver!=='undefined'){
-    const observer=new ResizeObserver(sync);observer.observe(header);
+    const observer=new ResizeObserver(sync);observer.observe(header);const sidebar=$('.sidebar',app);if(sidebar)observer.observe(sidebar);
     app._biglwaDockHeaderObserver=observer;
     }
   }

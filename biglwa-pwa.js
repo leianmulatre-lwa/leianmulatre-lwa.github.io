@@ -20,7 +20,7 @@
   const wrap=document.createElement('label');wrap.className='biglwa-ios-dock-preference';
   const title=document.createElement('strong');title.textContent='Skeleton Key · bottom dock';
   const select=document.createElement('select');select.setAttribute('aria-label','Bottom dock visibility');
-  for(const [value,label] of [['side','Left side toolbar'],['always','Always on bottom'],['touch','Reveal when bottom edge is touched']]){
+  for(const [value,label] of [['side','Right side toolbar'],['always','Always on bottom'],['touch','Reveal when bottom edge is touched']]){
    const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option);
   }
   select.value=readDockMode();
@@ -38,7 +38,6 @@
   const edge=button('Show bottom dock',()=>reveal());edge.id='biglwaIosDockEdge';edge.setAttribute('aria-controls','biglwaIosDockRail');edge.setAttribute('aria-expanded','false');
   edge.innerHTML='<span aria-hidden="true"></span><span class="biglwa-dock-sr">Show bottom dock</span>';
   document.body.append(edge);
-  const pull=button('Expand or collapse Skeleton Key toolbar',()=>{if(document.body.classList.contains('biglwa-sidebar-hidden'))document.getElementById('biglwaSidebarShowTab')?.click();else document.getElementById('sidebarCollapse')?.click()});pull.id='biglwaIosRailPull';pull.setAttribute('aria-label','Expand or collapse Skeleton Key toolbar');pull.innerHTML='<span aria-hidden="true"></span>';pull.hidden=true;document.body.append(pull);
   let open=false,managing=false,pullFrame=0,wireFrame=0;
   const rail=()=>document.querySelector('#studioApp aside.sidebar');
   const touchMode=()=>readDockMode()==='touch';
@@ -53,18 +52,19 @@
    if(pullFrame)return;
    pullFrame=requestAnimationFrame(()=>{
     pullFrame=0;
-    const dock=rail(),toggle=document.getElementById('sidebarCollapse');
-    const hiddenRail=document.body.classList.contains('biglwa-sidebar-hidden');
-    const side=readDockMode()==='side'&&!managing&&!root.classList.contains('biglwa-preview-mode')&&!window.__biglwaPublicStorageView&&dock?.getClientRects().length;
-    pull.hidden=!side;if(!side)return;
-    const r=dock.getBoundingClientRect(),t=toggle?.getBoundingClientRect(),v=window.visualViewport;
-    const w=v?.width||innerWidth,h=v?.height||innerHeight;
-    const edge=hiddenRail?0:r.right;
-    // Center on the real Hide button, rather than the quick-action row.
-    const y=t?.height?t.top+t.height/2:r.top+95;
-    pull.style.left=Math.max(0,Math.min(w-32,edge-16))+'px';
-    pull.style.top=Math.max(0,Math.min(h-38,y-19))+'px';
-    pull.setAttribute('aria-expanded',String(!document.body.classList.contains('sidebar-collapsed')&&!hiddenRail));
+    const dock=rail(),toggle=document.getElementById('sidebarCollapse'),quick=document.getElementById('biglwaSkeletonQuickActions');
+    if(!dock||!toggle||!quick)return;
+    const side=readDockMode()==='side'&&!managing&&!root.classList.contains('biglwa-preview-mode');
+    const app=document.getElementById('studioApp');
+    if(!app)return;
+    const active=side&&appOnly;
+    app.classList.toggle('lwa-ios-hide-protrudes',active);
+    if(!active)return;
+    const q=quick.getBoundingClientRect(),r=dock.getBoundingClientRect();
+    const top=Math.round(Math.max(r.top+4,q.bottom+5));
+    const width=Math.max(28,Math.round(r.width-6+7));
+    for(const [name,value] of [['--lwa-hide-top',top+'px'],['--lwa-hide-width',width+'px']])
+     if(app.style.getPropertyValue(name)!==value)app.style.setProperty(name,value);
    });
   }
   function viewportChanged(){viewportBottom();positionPull()}
@@ -114,7 +114,7 @@
   // discarded the pending click on iOS and could activate the page behind it.
   edge.addEventListener('pointerdown',event=>event.stopPropagation());
   document.addEventListener('pointerdown',event=>{
-   if(event.target.closest?.('#biglwaIosDockEdge,#biglwaIosDockRail,#biglwaIosRailPull'))return;
+   if(event.target.closest?.('#biglwaIosDockEdge,#biglwaIosDockRail'))return;
    if(managing&&appOnly){close();return}
    if(touchMode()&&!managing&&open)close();
   },true);

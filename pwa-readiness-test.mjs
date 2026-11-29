@@ -70,8 +70,9 @@ console.log('PASS iOS restore drawer dismissal and viewport-aware widget packing
 
 assert.match(iosCSS,/display:grid!important;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
 assert.doesNotMatch(iosCSS,/hero-widget-rail\{\s*display:grid!important;grid-template-columns:repeat\(3/);
-assert.match(client,/Left side toolbar/);
-assert.match(client,/const edge=hiddenRail\?0:r\.right/);
+assert.match(client,/Right side toolbar/);
+assert.match(client,/lwa-ios-hide-protrudes/);
+assert.doesNotMatch(client,/pull=button\('Expand or collapse Skeleton Key toolbar/);
 assert.match(iosCSS,/bottom:var\(--ios-viewport-bottom,0px\)!important/);
 assert.match(client,/visualViewport\?\.addEventListener\('resize',viewportChanged/);
 console.log('PASS two upper tracks, left rail, aligned overlay handle, and visual viewport dock anchor');

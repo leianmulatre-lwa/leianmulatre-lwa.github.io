@@ -47,6 +47,9 @@ assert.equal(closed,1,'Click returns home without reloading');
 assert.equal(brand.dataset.biglwaActiveModule,'','Clicking back returns the masthead to its Studio crest');
 assert.ok(!brand.classList.contains('biglwa-brand-in-module'),'Home never shows the tipi as its default');
 assert.equal(brand.getAttribute('aria-label'),'Studio home','Logo accessible on home');
+assert.match(mark,/else refreshHome\(\)/);
+assert.match(route,/else window\.BigLWAStudioMark\?\.refreshHome\?\.\(\)/);
+assert.match(style,/biglwa-brand-refreshing:not\(\.biglwa-brand-in-module\)/);
 dom.window.close();
 function setup(uid,remote,search=''){
  const saved=new Map([['biglwaLastStudioView','orbit']]),calls=[],tasks=[],cloud=[];

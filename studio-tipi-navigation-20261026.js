@@ -62,6 +62,37 @@
    }
    return mark;
  }
+ let refreshTask=null;
+ function refreshHome(){
+   if(moduleKey()||document.documentElement.classList.contains('biglwa-preview-mode')||window.__biglwaPublicStorageView)return;
+   if(refreshTask)return refreshTask;
+   const brand=$brand();if(!brand)return;
+   const current=$('.biglwa-topbar-current',brand),feed=iconFor('feed');
+   if(current&&feed)current.replaceChildren(feed);
+   brand.classList.add('biglwa-brand-refreshing');brand.setAttribute('aria-busy','true');
+   const start=Date.now();
+   const jobs=[
+     ()=>window.BigLWAOrbitOAuth?.load?.(),
+     ()=>window.BigLWAFacebookPersonal?.load?.(),
+     ()=>window.__biglwaInstagramOrbit?.restore?.({silent:true}),
+     ()=>window.__biglwaPinterest?.restore?.(),
+     ()=>window.__biglwaTikTokOrbit?.restore?.(),
+     ()=>window.BigLWAOrbitAccountLinks?.refresh?.()
+   ];
+   refreshTask=(async()=>{
+     try{
+       await Promise.allSettled(jobs.map(job=>Promise.resolve().then(job)));
+       await window.__biglwaFeed?.refresh?.();
+       window.BigLWAStudioAssetRecovery?.schedule?.();
+       window.dispatchEvent(new Event('biglwa:studio-refresh-complete'));
+     }finally{
+       await new Promise(resolve=>setTimeout(resolve,Math.max(0,450-(Date.now()-start))));
+       refreshTask=null;
+       brand.classList.remove('biglwa-brand-refreshing');brand.removeAttribute('aria-busy');sync();
+     }
+   })();
+   refreshTask.catch(error=>console.warn('[BIGLWA] Studio refresh:',error));return refreshTask;
+ }
  function sync(){
    const brand=$brand();if(!brand)return false;
    let tipi=$('.biglwa-module-tipi',brand);
@@ -87,7 +118,7 @@
    brand.dataset.biglwaActiveModule=key;
    brand.dataset.biglwaTipiReady='1';
    brand.setAttribute('aria-label',key?'Return to Studio':'Studio home');
-   brand.title=key?'Return to Studio':'Studio home';
+   brand.title=key?'Return to Studio':'Refresh Studio & MyFeed';
    if(brand.dataset.biglwaTipiBound!=='1'){
      brand.dataset.biglwaTipiBound='1';
      brand.addEventListener('click',event=>{
@@ -98,7 +129,7 @@
          if(back)back.click();
          else {try{history.pushState({},'','/studio')}catch{}
            window.dispatchEvent(new PopStateEvent('popstate'));}
-       }
+       }else refreshHome();
        queueMicrotask(sync);
      },true);
    }
@@ -126,5 +157,5 @@
    setTimeout(()=>clearInterval(timer),10000);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
- window.BigLWAStudioMark={sync,iconFor,get keys(){return window.BigLWAWidgetSymbols?.keys()||[]}};
+ window.BigLWAStudioMark={sync,iconFor,refreshHome,get keys(){return window.BigLWAWidgetSymbols?.keys()||[]}};
 })();
