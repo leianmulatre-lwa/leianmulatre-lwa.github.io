@@ -14,8 +14,6 @@
  const status=document.createElement('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  const setStatus=value=>{status.textContent=value;};
  const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b;};
- // A physical-device preference: the same account may have a different
- // dock preference on another phone. No change to saved desktop shortcuts.
  const dockKey='biglwaIosBottomDockModeV1';
  const readDockMode=()=>{try{return localStorage.getItem(dockKey)==='touch'?'touch':'always'}catch{return 'always'}};
  function dockPreference(){
@@ -53,11 +51,12 @@
   }
   function reveal(){open=true;sync()}
   function close(){open=false;managing=false;sync()}
-  function manage(){managing=true;open=true;sync();rail()?.querySelector('.biglwa-ios-dock-close')?.focus()}
+  function manage(){managing=true;open=true;sync();const dock=rail();(appOnly?dock?.querySelector('[data-restore-widget], [data-avatar-restore], .sidebar-shortcut-action'):dock?.querySelector('.biglwa-ios-dock-close'))?.focus()}
   function wire(){
    const dock=rail();
-   if(dock&&!dock.querySelector('.biglwa-ios-dock-close')){
-    const done=button(appOnly?'Done restoring widgets':'Done editing shortcuts',close);done.className='biglwa-ios-dock-close';dock.prepend(done);
+   if(appOnly)dock?.querySelector('.biglwa-ios-dock-close')?.remove();
+   else if(dock&&!dock.querySelector('.biglwa-ios-dock-close')){
+    const done=button('Done editing shortcuts',close);done.className='biglwa-ios-dock-close';dock.prepend(done);
    }
    const hub=document.querySelector('#biglwaSkeletonHub');
    if(hub&&!hub.querySelector('.biglwa-ios-dock-preference')){
@@ -69,7 +68,6 @@
     }else panel.append(button('Manage shortcuts & closed widgets',manage));
     hub.querySelector('.skeleton-quick-actions')?.after(panel);
    }
-   // Only change state if needed: observers must not create a render loop.
    if(dock&&dock.id!=='biglwaIosDockRail')sync();
   }
   wire();sync();
@@ -77,17 +75,17 @@
   new MutationObserver(wire).observe(app,{childList:true,subtree:true});
   edge.addEventListener('pointerdown',reveal);
   document.addEventListener('pointerdown',event=>{
-   if(!touchMode()||managing)return;
    if(event.target.closest?.('#biglwaIosDockEdge,#biglwaIosDockRail'))return;
-   if(open)close();
+   if(managing&&appOnly){close();return}
+   if(touchMode()&&!managing&&open)close();
   },true);
   document.addEventListener('click',event=>{
    const key=event.target.closest?.('#skeletonKeyLauncher');
-   // The original Key is a Studio card, so return from a module before opening it.
    if(key&&rail()?.contains(key)&&document.querySelector('#home.module-view'))document.getElementById('moduleBack')?.click();
   },true);
   window.addEventListener('click',event=>{
-   if(touchMode()&&!managing&&event.target.closest?.('#biglwaIosDockRail :is([data-sidebar-route],#skeletonKeyLauncher,#skeletonVeveLauncher)'))setTimeout(close,0);
+   if(appOnly&&managing&&event.target.closest?.('#biglwaIosDockRail :is([data-restore-widget],[data-avatar-restore],.is-minimized .sidebar-shortcut-action,.is-widget-removed .sidebar-shortcut-action)'))setTimeout(close,0);
+   else if(touchMode()&&!managing&&event.target.closest?.('#biglwaIosDockRail :is([data-sidebar-route],#skeletonKeyLauncher,#skeletonVeveLauncher)'))setTimeout(close,0);
   },true);
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&(open||managing)){close();if(touchMode())edge.focus()}});
   window.addEventListener('biglwa:ios-dock-mode',close);
@@ -133,7 +131,6 @@
     if(!registration){setStatus('The app is still preparing. Try again once the notification service is ready.');return;}
     enable.disabled=true;
     try{
-     // Request permission directly from this trusted tap, before awaiting any network request.
      const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
      if(permission!=='granted'){setStatus('Notifications are off. You can change them in device settings.');return;}
      await registration.showNotification('BIG LWA',{body:'Your test notification is working.',icon:'/apple-touch-icon.png',tag:'biglwa-local-test',data:{url:'/studio'}});
@@ -147,8 +144,6 @@
     remote.disabled=true;
     const {endpoint,user,expected}=prepared;
     try{
-     // Invoke subscribe directly from this trusted click; all configuration,
-     // service-worker setup and account discovery have already completed.
      const sub=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:expected});
      await refreshSubscription();
      await sendRemoteTest(endpoint,user,sub);
