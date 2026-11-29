@@ -1153,7 +1153,9 @@
  const valid=item.provider==='youtube'&&/^[\w-]{11}$/.test(item.videoId||'')||item.provider==='twitch'&&/^[a-z0-9_]{2,25}$/i.test(item.twitchChannel||'');if(!valid)continue;
  const url=item.provider==='youtube'?'https://www.youtube.com/watch?v='+item.videoId:'https://www.twitch.tv/'+item.twitchChannel;
  const source={...item,url,category:'lwa-tv',searchResult:true,checkedAt:data.checkedAt,source:item.provider.toUpperCase()+' · '+(item.live?'Live when checked':'Recording'),id:'search:'+item.provider+':'+(item.videoId||item.twitchChannel)};
+ const row=document.createElement('div');row.className='stream-search-result';
  add((item.live?'LIVE · ':'VIDEO · ')+item.title+' · '+item.creator,()=>{if(item.provider==='twitch'&&Date.now()-source.checkedAt>=60000){form.requestSubmit();return}state.followGuide=false;showSource(source)});
+ row.append(results.lastElementChild);const flag=document.createElement('button');flag.type='button';flag.textContent='Flag suspected AI';flag.onclick=async()=>{if(!confirm('Flag this video for human review?'))return;flag.disabled=true;try{await authRequest('content-report',{id:source.id,source:source.provider,url:source.url,reason:'suspected-ai'});flag.textContent='Flagged for review'}catch{flag.textContent='Retry flag';flag.disabled=false}};row.append(flag);results.append(row);
  }
  const score=window.BigLWADiscoveryCatalog?.score||((item,q)=>String(item.title).toLowerCase().includes(q.toLowerCase())?1:0);
  const local=stations.map((s,index)=>({title:s[0],school:s[1],state:s[2],index})).concat([...tvSources(),...featured.filter(x=>x.category==='podcast'),...youtubeLive].filter(x=>eligibleSource(x)||x.id==='asmr-rain'));
