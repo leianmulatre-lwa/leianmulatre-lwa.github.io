@@ -650,3 +650,15 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-vie
 html body #studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"] .hero .profile-card .biglwa-profile-scoreboard>.stats.stats [data-profile-stat] b{font-size:clamp(11px,1vw,18px)!important;padding-inline:2px!important;min-width:0!important}
 #studioApp .biglwa-scoreboard-header[draggable="true"]{cursor:grab}
 #studioApp [data-scoreboard-drop-ready]{outline:2px dashed var(--widget-ink,#fff)!important;outline-offset:-4px}
+
+/* The board can use the shorter receiving rail slot without clipping its clock. */
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard[data-scoreboard-swapped]>.stats.stats{
+ grid-template-rows:repeat(2,minmax(40px,auto))!important;row-gap:3px!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard[data-scoreboard-swapped]>.stats.stats>[data-profile-stat]{
+ min-height:38px!important;gap:2px!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard[data-scoreboard-swapped]>.stats.stats [data-profile-stat] b{
+ min-height:23px!important;font-size:clamp(12px,1.15vw,18px)!important;padding-block:1px!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard[data-scoreboard-swapped]>.biglwa-score-clock{gap:1px!important;margin:2px 0 5px!important}
