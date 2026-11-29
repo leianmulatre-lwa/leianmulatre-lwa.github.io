@@ -1163,7 +1163,7 @@
   const form=document.createElement('form');form.className='stream-program-search';
   form.innerHTML='<label for="streamProgramQuery">Find your frequency</label><div class="stream-search-input"><input id="streamProgramQuery" type="search" maxlength="120" placeholder="Rain, 432 Hz, SpongeBob, a creator…" required><button type="submit">Find</button><button type="button" data-stream-clear-search hidden>×</button></div><small>Search any video or sound, not just the programming dial.</small><p class="stream-search-status" role="status" aria-live="polite"></p><div class="stream-program-results" aria-label="Choose a search result"></div>';
   copy.querySelector('p').after(form);
-  let request=0;const input=form.querySelector('input'),results=form.querySelector('.stream-program-results'),status=form.querySelector('.stream-search-status'),clear=form.querySelector('[data-stream-clear-search]'),picker=copy.querySelector('#streamDiscoveryPicker');
+  let request=0;const input=form.querySelector('input'),results=form.querySelector('.stream-program-results'),status=form.querySelector('.stream-search-status'),clear=form.querySelector('[data-stream-clear-search]');
   const reset=()=>{request++;input.value='';results.replaceChildren();status.textContent='';clear.hidden=true;copy.classList.remove('stream-search-active');renderFeaturedSlots()};
   clear.onclick=reset;input.addEventListener('input',()=>{if(!input.value.trim())reset();else request++});
   const play=item=>{
@@ -1172,7 +1172,7 @@
    if(item.index!=null){if(audioStreams[item.index])selectStation(item.index);else window.open(stations[item.index][3],'_blank','noopener,noreferrer');return}
    if(item.provider==='twitch'&&(!item.live||Date.now()-item.checkedAt>=60000)){form.requestSubmit();return}
    if(!item.videoId&&item.provider==='youtube'&&item.url){window.open(item.url,'_blank','noopener,noreferrer');return}
-   showSource({...item,category:state.category,recording:item.provider==='youtube'&&!item.live,searchResult:true,chatEligible:false});
+   showSource({...item,category:state.category,source:item.source||(item.provider==='youtube'?'YouTube':item.provider==='twitch'?'Twitch':'Original source')+' · '+(item.live?'Live when checked':'Video on demand'),recording:item.provider==='youtube'&&!item.live,searchResult:true,chatEligible:false});
   };
   const add=item=>{
    const button=document.createElement('button');button.type='button';button.className='stream-search-card';button.dataset.resultId=item.videoId||item.twitchChannel||item.id||String(item.index);button.setAttribute('aria-pressed','false');
