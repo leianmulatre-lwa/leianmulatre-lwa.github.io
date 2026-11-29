@@ -89,9 +89,9 @@ test('shell cache keys bust every edited Orbit asset in every shell and self-loa
 });
 
 test('performance budgets include the current WLA shell references',()=>{
-  assert.match(audit,/landingJsRefs:121,landingCssRefs:96/);
+  assert.match(audit,/landingJsRefs:120,landingCssRefs:96/);
   assert.match(audit,/landingJsRawBytes:2900000,landingCssRawBytes:1076500/);
-  assert.match(audit,/studioJsRefs:120,studioCssRefs:95/);
+  assert.match(audit,/studioJsRefs:119,studioCssRefs:95/);
   assert.match(audit,/studioJsRawBytes:2900000,studioCssRawBytes:1076500/);
 });
 
@@ -99,7 +99,7 @@ test('DeviantArt daily pictures are public, credited and separated from the priv
   assert.match(veve,/backend\.deviantart\.com\/rss\.xml\?q=dailydeviation&order=5&limit=8/);
   assert.match(veve,/media:rating'\)\.toLowerCase\(\)!=='nonadult'/);
   assert.match(veve,/media:credit/);
-  assert.match(veve,/data-veve-origin="deviantart"/);
+  assert.match(veve,/source:'deviantart'/);assert.match(veve,/photos.splice\(positions\[i\],0,art\[i\]\)/);assert.doesNotMatch(veve,/function deviantArtMarkup/);
   assert.match(veve,/window\.BigLWAVeve=Object\.freeze\(\{mount,refresh,searchMedia,previewBelow,\s*deviantArtDaily/);
   assert.match(veveCss,/data-veve-origin="deviantart"\]\{--veve-rim:#45ad47\}/);
   assert.match(veveCss,/veve-deviantart-daily/);
