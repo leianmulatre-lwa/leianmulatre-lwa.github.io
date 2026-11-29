@@ -2246,7 +2246,7 @@
     const sync=()=>{
     const sidebar=$('.sidebar',app);
     const width=sidebar?.getBoundingClientRect?.().width||0;
-    const sideValue=(document.body.classList.contains('biglwa-sidebar-hidden')?0:Math.round(width))+'px';
+    const sideValue=(width&&document.body.classList.contains('biglwa-sidebar-hidden')?0:Math.round(width))+'px';
     if(width&&app.style.getPropertyValue('--lwa-side-width')!==sideValue)app.style.setProperty('--lwa-side-width',sideValue);
     // The fixed topbar and fixed dock must share an invariant height.
     // getBoundingClientRect().bottom moves during elastic overscroll on
