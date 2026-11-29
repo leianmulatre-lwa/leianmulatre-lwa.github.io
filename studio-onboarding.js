@@ -7,6 +7,7 @@
  window.__biglwaStudioOnboarding=true;
  const DISMISSED='biglwaStudioTutorialDismissed:v1:';
  const steps=[
+  {"title":"Made by people, for people","area":"BIG LWA","body":"This is a space for real people and human-made art, not an AI-content platform. Do not post AI-generated artwork, video, music or other synthetic creations. We do not promote AI-generated media. Flag suspected AI content for review; a report is not proof. L’wazi and assistive tools are here to help people, not replace creators."},
   {"title":"Your creative Studio","area":"Studio","body":"Your Studio holds your profile, projects, music and widgets. The left sidebar is your shortcut desk; the header opens full pages."},
   {"title":"Meet L’wazi","area":"Your agent","body":"L’wazi introduces your Studio and starts your Veve with the interests you chose. You stay in control: edit interests and sensitivity anytime in Settings. Optional identity and heritage answers stay private and are never used to infer your interests."},
   {"title":"Skeleton Key","area":"Studio icons","visual":"symbols","body":"These are the same symbols used across your Studio. Find the matching icon in the sidebar or shortcut bar."},
