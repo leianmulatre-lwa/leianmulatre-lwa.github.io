@@ -1,5 +1,4 @@
-/* BIG LWA · classic gym scoreboard · 2026-11-18
-   Existing .stats elements continue to own counts and Skeleton Key actions. */
+
 #studioApp .hero.biglwa-scoreboard-ready .profile-card .biglwa-profile-role-statline>.biglwa-profile-scoreboard{
  --score-ink:var(--biglwa-score-ink,rgb(var(--aura-rgb,255,255,255)));
  position:relative!important;display:block!important;box-sizing:border-box!important;
@@ -97,8 +96,7 @@ body.night-mode #studioApp .hero.biglwa-scoreboard-ready .profile-card .biglwa-p
 #studioApp .biglwa-skeleton-hub .skeleton-scoreboard-prefs :is(input,button,select):focus-visible{
  outline:2px solid #7d314b;outline-offset:2px;
 }
-/* Profile remains the metric data owner; the board overhangs into its own
-   upper-right tile. No second number source and no loss of stats listeners. */
+
 @media(min-width:901px){
  #studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready:has(>.profile-card:not(.profile-is-editing)){
   display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr))!important;
@@ -155,12 +153,6 @@ body.night-mode #studioApp .hero.biglwa-scoreboard-ready .profile-card .biglwa-p
  }
 }
 
-
-/* 20261119 scoreboard visibility repair.
-   The profile card could remain full-width after late widget/profile CSS updates,
-   while the scoreboard sat at left:100%+16px entirely outside the viewport.
-   Drive the split using the ACTUAL board descendant rather than a JS-only class.
-   Keep both banner and scoreboard at equal height above the lower widget row. */
 @media(min-width:901px){
  #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard){
   display:grid!important;
@@ -199,9 +191,9 @@ body.night-mode #studioApp .hero.biglwa-scoreboard-ready .profile-card .biglwa-p
   grid-column:1/-1!important;grid-row:2!important;min-width:0!important;
   width:100%!important;margin:0!important;
  }
- /* Never place the scoreboard over the member's profile banner. */
+ 
 }
-/* Narrow screens never use off-card positioning; stack underneath the bio. */
+
 @media(max-width:900px){
  #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{
   position:relative!important;inset:auto!important;
@@ -211,20 +203,12 @@ body.night-mode #studioApp .hero.biglwa-scoreboard-ready .profile-card .biglwa-p
  }
 }
 
-
-/* Studio hero balance · 2026-11-19 · profile / scoreboard / upper row */
-/* Keep the saved weekly mood data available to its existing editor, but
-   remove the visible paper note from every Studio profile banner. */
 #studioApp .profile-card #weeklyMoodCard{display:none!important}
 
-/* The existing Aura/Avatar, Guest Check, and Music Box size contract owns
-   all upper widget heights. Adjust its variable, not each widget separately. */
 #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>.hero-widget-rail.hero-widget-rail{
  --studio-upper-card-height:246px!important;
 }
 
-/* Real Studio shortcut links stay connected to the existing shortcut manager.
-   Center the rail below the widgets rather than leaving it off to one side. */
 #studioApp#studioApp .hero:has(>.hero-widget-rail)>.mobile-dock.hero-action-bar{
  position:relative!important;
  grid-column:1/-1!important;grid-row:3!important;
@@ -242,8 +226,6 @@ body.night-mode #studioApp .hero.biglwa-scoreboard-ready .profile-card .biglwa-p
  }
 }
 
-/* Compact the profile banner and its original, off-banner scoreboard in the
-   same desktop grid row, without moving/recreating any account metric nodes. */
 @media(min-width:901px){
  #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)>.profile-card:not(.profile-is-editing){
   height:246px!important;min-height:246px!important;max-height:246px!important;
@@ -268,7 +250,6 @@ body.night-mode #studioApp .hero.biglwa-scoreboard-ready .profile-card .biglwa-p
  }
 }
 
-/* Preserve responsive stacking and enough room for variable-length profiles. */
 @media(min-width:901px) and (max-width:1200px){
  #studioApp#studioApp:not(.profile-editor-wallpaper) .hero>.profile-card:not(.profile-is-editing){
   min-height:246px!important;
@@ -290,22 +271,18 @@ body.night-mode #studioApp .hero.biglwa-scoreboard-ready .profile-card .biglwa-p
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.stats.stats [data-profile-stat] b{
  min-height:31px!important;padding:2px 6px 3px!important;
 }
-/* LWA uses the same first-party Stitch face as the Studio headings;
-   only this word changes, never the numeric Alarm Clock font. */
+
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.stats.stats::after{
  font-family:"CS Bergamot Stitched",Georgia,"Times New Roman",serif!important;
  font-style:normal!important;font-size:17px!important;font-weight:400!important;
  letter-spacing:.025em!important;
 }
 
-/* Visual Avatar dot order only: leave existing remove/enlarge handlers and
-   their accessible labels attached to the correct colored buttons. */
 #studioApp #studioAvatarCard .avatar-window-controls{flex-direction:row!important}
 #studioApp #studioAvatarCard .avatar-window-controls>.window-light.green{order:1!important}
 #studioApp #studioAvatarCard .avatar-window-controls>.window-light.yellow{order:2!important}
 #studioApp #studioAvatarCard .avatar-window-controls>.window-light.red{order:3!important}
 
-/* Scoreboard must be a distinct right-hand tile, never an overlay. */
 @media(min-width:901px){
  #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
  .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard){
@@ -354,8 +331,7 @@ body.night-mode #studioApp .hero.biglwa-scoreboard-ready .profile-card .biglwa-p
  }
 }
 @media(max-width:900px){
- /* A narrow screen intentionally stacks widgets. Unlike the previous fallback,
-    this never floats the scoreboard on top of profile details. */
+ 
  #studioApp#studioApp .hero .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{
   position:relative!important;inset:auto!important;
   width:min(100%,440px)!important;height:auto!important;max-height:none!important;
@@ -363,7 +339,6 @@ body.night-mode #studioApp .hero.biglwa-scoreboard-ready .profile-card .biglwa-p
  }
 }
 
-/* A machined rim and recessed counter windows, within the existing footprint. */
 #studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard{
  border-style:solid!important;border-color:#bd9390 #442c34 #301c24 #a87e80!important;
  box-shadow:inset 0 2px 1px #fff7,inset 3px 0 2px #ffffff1f,inset -3px -4px 3px #160912aa,0 3px 2px #1c101a88!important;
@@ -381,7 +356,6 @@ body.night-mode #studioApp .hero.biglwa-scoreboard-ready .profile-card .biglwa-p
 .locker-doors button{min-height:32px}.locker-doors strong{text-align:center}
 @media(max-width:420px){.locker-doors{grid-template-columns:repeat(2,minmax(0,1fr))}.locker-doors section{min-height:7rem}}
 
-/* Crimson cabinet with deeper rear edge, Aura LEDs and white fallback. */
 html body #studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard{
  --score-ink:var(--biglwa-score-ink,rgb(var(--aura-rgb,255,255,255)));
 }
@@ -398,8 +372,6 @@ html body #studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-sco
  color:var(--score-ink)!important;
 }
 
-/* Resolve Aura at Studio root, not a nested profile's legacy LED variables.
-   Only an explicit White mode can override the live Aura; ignore legacy hex ink. */
 #studioApp{--scoreboard-live-aura:var(--scoreboard-contrast-fallback,rgb(var(--aura-rgb,255,255,255)))}
 html body #studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard{
  --score-ink:var(--scoreboard-live-aura,#fff)!important;
