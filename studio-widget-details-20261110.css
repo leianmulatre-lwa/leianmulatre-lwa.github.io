@@ -1,9 +1,9 @@
 /* Calendar inherits the viewed member's aura, including profile preview mode. */
 #studioApp .calendar-mini-weekdays .weekend,
-#studioApp .calendar-weekdays .weekend{color:rgb(var(--aura-rgb,216,95,109))!important}
+#studioApp .calendar-weekdays .weekend{color:var(--aura-text-ink,var(--widget-ink,#171717))!important}
 #studioApp .calendar-mini-grid .weekend,
 #studioApp .calendar-days .calendar-day.weekend{background:rgba(var(--aura-rgb,216,95,109),.26)!important}
-#studioApp .calendar-day.weekend .calendar-day-num{color:rgb(var(--aura-rgb,216,95,109))!important}
+#studioApp .calendar-day.weekend .calendar-day-num{color:var(--aura-text-ink,var(--widget-ink,#171717))!important}
 /* Retire the oversized black widget control; full-player docking stays available. */
 #studioApp #stream .studio-stream-dock-button{display:none!important}
 #studioApp #camera .contact-sheet{position:relative;isolation:isolate}
