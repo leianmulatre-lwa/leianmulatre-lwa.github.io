@@ -1,6 +1,4 @@
-/* BIG LWA — source-aware cards.
-   Collective Feed defines the visual language; Archive and Boards use the same
-   paper, geometry, source shadows and compact window controls. */
+
 :root{
   --lwa-card-paper:#fff8ef;
   --lwa-card-border:#e4d4c8;
@@ -158,7 +156,7 @@
     opacity:1!important;pointer-events:auto!important;
   }
 }
-/* An import-status message is never an empty purple media card. */
+
 #feedPageList > :is(.instagram-import-status,.biglwa-instagram-import-status){
   --feed-card-rim:#d4cbc1!important;
   --feed-card-shadow:none!important;
@@ -167,8 +165,7 @@
   background:#f8f3eb!important;
 }
 
-/* 2026-10-14 archive geometry: no title strip and no dead-white footer.
-   The entire archive card clips to the same radius as Collective Feed. */
+
 #studioApp #moduleWorkspace[data-module-key="archive"] .instagram-archive-card{
   overflow:hidden!important;border-radius:15px!important;background:var(--lwa-card-paper)!important;
   padding:0!important;min-height:0!important;height:auto!important;display:block!important;
@@ -247,8 +244,7 @@
   padding:6px 8px!important;font:700 10px/1.3 system-ui!important;
 }
 
-/* Facebook uses the same single, image-first masonry card as Instagram and
-   Pinterest. Blue is only its provider rim, not a bulky full-width panel. */
+
 #feedPageList>.facebook-feed-item{
  --feed-card-rim:#1877f2!important;
  --feed-card-shadow:3px 3px 0 #1877f2,0 12px 25px -16px #5aa0ff!important;
@@ -297,8 +293,7 @@
  #feedPageList>.facebook-feed-item .facebook-card-source{opacity:1!important}
 }
 
-/* Shared carousel: no numbered tab strips or 1/5 badges. Dots stay tiny
-   and side arrows appear on pointer hover, keyboard focus, or touch. */
+
 #feedPageList .biglwa-instagram-browser-tabs,
 #feedPageList .biglwa-instagram-tabs,
 #feedPageList .biglwa-slide-count{display:none!important}
@@ -362,9 +357,9 @@
  #feedPageList .biglwa-slide-btn,
  #feedPageList .instagram-carousel-arrow{opacity:1!important;pointer-events:auto!important}
 }
-/* Facebook hover overlay stays within the photo; avoid extra white caption bars. */
 
-/* Archive carousel shares Feed navigation but keeps space for its bottom metadata. */
+
+
 #studioApp #moduleWorkspace[data-module-key="archive"] .archive-carousel-actions{
  position:absolute!important;top:50%!important;left:7px!important;right:7px!important;
  z-index:18!important;display:flex!important;justify-content:space-between!important;
@@ -402,9 +397,7 @@
  }
 }
 
-/* Archive privacy state affects the photograph, NOT its interactive overlay.
-   Previously the grayscale filter on the whole media wrapper also greyed the
-   Live switch after it was moved into that wrapper. */
+
 #studioApp #moduleWorkspace[data-module-key="archive"] .instagram-archive-card:is(.is-off,.is-archived) .instagram-archive-media{
  filter:none!important;opacity:1!important;
 }
@@ -417,9 +410,7 @@
  filter:none!important;opacity:1!important;
 }
 
-/* 2026-10-14: Stable single-photo viewport for every carousel. Prevent a
-   later generic "img {height:auto;position:static}" rule from stacking
-   inactive photos vertically, which doubled photos inside one Instagram card. */
+
 #feedPageList :is(.biglwa-pin-post,.biglwa-instagram-card,.instagram-feed-item) .biglwa-slide{
  position:relative!important;display:block!important;overflow:hidden!important;
  width:100%!important;min-height:0!important;isolation:isolate!important;
@@ -444,13 +435,12 @@
  width:100%!important;height:100%!important;max-height:none!important;
  object-fit:cover!important;margin:0!important;padding:0!important;
 }
-/* Never stack a duplicate imported photo above its own preview. */
+
 #feedPageList .biglwa-unified-media>img[data-instagram-media]{
  max-width:100%!important;overflow:hidden!important;
 }
 
-/* Collective Feed uses the same tactile lift as Boards, without changing the
-   masonry geometry, keyboard order or hit targets on each hover. */
+
 @media (hover:hover) and (pointer:fine){
  #feedPageList>:is(.biglwa-pin-post,.instagram-feed-item,.pinterest-feed-item,.facebook-feed-item){
   transform:translate3d(0,0,0) scale(1)!important;
@@ -474,7 +464,7 @@
  }
 }
 
-/* Saved imports and live provider cards share their planet colors. */
+
 #feedPageList>:is(.biglwa-facebook-card,.facebook-feed-item){
  --feed-card-rim:#1877f2!important;
  --feed-card-shadow:3px 3px 0 #1877f2,0 12px 25px -16px #5aa0ff!important;
@@ -486,7 +476,7 @@
 #feedPageList>.biglwa-facebook-card .biglwa-pin-link{display:none!important}
 
 
-/* Orbit is the single source palette: shared by live Veve and stored Archive cards. */
+
 #studioApp #moduleWorkspace[data-module-key="archive"] .instagram-archive-card.archive-src-snapchat{--feed-card-rim:#ffda00!important;--feed-card-shadow:3px 3px 0 #ffda00,6px 6px 0 -2px #ffe780!important}
 #studioApp #moduleWorkspace[data-module-key="archive"] .instagram-archive-card.archive-src-tumblr{--feed-card-rim:#1b304b!important;--feed-card-shadow:3px 3px 0 #1b304b,6px 6px 0 -2px #5a7897!important}
 #studioApp #moduleWorkspace[data-module-key="archive"] .instagram-archive-card.archive-src-x,

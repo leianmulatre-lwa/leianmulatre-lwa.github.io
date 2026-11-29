@@ -19,17 +19,12 @@
     syncLayoutToAccount();
     return next;
   }
-  // Layout is account-scoped. Browser boot may restore it, but ONLY an
-  // intentional user interaction is allowed to write back to the account.
   const LAYOUT_LOCAL_PREFIX='biglwaStudioLayoutV4:';
   const IMPORTANT_FIRST=['politc','politic','tools','calendar','map','projects','notes','diary','stream','feed','archive','boards','library','games','music','aura'];
   const layoutUid=()=>String(window.__biglwaIdentity?.uid||'guest');
   const readJson=(key,fallback=null)=>{try{return JSON.parse(localStorage.getItem(key)||'null')??fallback}catch{return fallback}};
   const scopedLayoutKey=()=>LAYOUT_LOCAL_PREFIX+layoutUid();
   const scopedLayout=()=>readJson(scopedLayoutKey(),null);
-  // The Skeleton Key light is derived from the RED-D0CKED widget state.
-  // Shortcut ordering and navigation never control that indicator.
-  // A shared browser can host multiple accounts. No unscoped profile is ever trusted.
   const ownUid=()=>String(window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid||'').trim();
   const ownProfileKey=()=>ownUid()?'biglwaOwnProfileV1:'+ownUid():'';
   const readOwnProfile=()=>ownProfileKey()?readJson(ownProfileKey(),{}):{};
@@ -58,8 +53,6 @@
     .map(x=>x.item);
   }
   function studioParents(app){
-    // Several old layouts have an unnamed masonry parent, so their order was
-    // never persisted. Give each movable region one permanent, stable key.
     const masonry=$('.masonry',app);
     if(masonry&&!masonry.id)masonry.id='biglwaStudioMasonry';
     const rail=$('.hero-widget-rail',app);
@@ -88,10 +81,7 @@
     return ra-rb||a.i-b.i;
     }).map(x=>x.el)
     : sortPreferred(elements,el=>el.dataset.widgetRoute||el.dataset.widgetId);
-    // Free-position layouts use saved slots as their visual order. Moving
-    // already-mounted widgets here restarts iframes, map previews and players.
     if(parent.classList.contains('masonry')&&elements.some(el=>el.dataset.biglwaGridPosition))continue;
-    // Preserve DOM when the saved order already matches the current order.
     if(ordered.every((el,index)=>el===elements[index]))continue;
     ordered.forEach((el,index)=>{
     const at=[...parent.children].filter(node=>node.dataset.widgetId)[index];
@@ -108,19 +98,14 @@
     const legacyOwner='biglwaLegacyLayoutOwnerV4';
     let owner='';try{owner=localStorage.getItem(legacyOwner)||''}catch{}
     let legacy={};
-    // The old unscoped key may belong to a different login on a shared device.
-    // Migrate it only to the original account (or the first known account).
     if(owner&&owner===uid){
     legacy=readJson('biglwaWidgetOrder',{});
     }
     const order=saved?.order&&typeof saved.order==='object'?saved.order:legacy;
     const signature=studioParents(app).map(parent=>parent.id+':'+[...parent.children]
     .map(x=>x.dataset.widgetId||'').filter(Boolean).sort().join('|')).join(';');
-    // Late-loaded cards may appear after initial Studio creation. Restore only
-    // when the account or membership changed, never on a timer alone.
     if(app.dataset.biglwaLayoutAppliedUid!==uid||app.dataset.biglwaLayoutMembership!==signature){
     applyStudioOrder(app,order&&Object.keys(order).length?order:null);
-    // Restore saved free-grid coordinates, if the member has placed cards.
     const slots=saved?.positions&&typeof saved.positions==='object'?saved.positions:{};
     $$('.masonry [data-widget-id]',app).forEach(el=>{
     const pos=String(slots[el.dataset.widgetId]||'');
@@ -141,22 +126,16 @@
   }
   function syncLayoutToAccount(){
     if(window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return;
-    // Call only after manual reorder, minimize/restore or shortcut modification.
     const app=$('#studioApp');
     if(!app)return;
     const now=Date.now();
     const snapshot={
     order:realDomOrder(app),
-    // Actual grid slots allow a card to occupy an empty column or new row.
     positions:Object.fromEntries($$('[data-widget-id][data-biglwa-grid-position]',app)
     .map(el=>[el.dataset.widgetId,el.dataset.biglwaGridPosition])
     .filter(([id,pos])=>id&&/^\d+:\d+$/.test(pos))),
     docked:readJson(DOCKED_WIDGET_KEY,[]),
-    // Yellow-minimized shortcuts stay in their original row; red-docked
-    // widgets retain their independent restore tiles after sign-in.
     redDocked:[...app.querySelectorAll('[data-widget-id].widget-is-minimized.widget-is-docked')].map(el=>el.dataset.widgetId).filter(Boolean),
-    // Legacy header-only remains available to lower/masonry widgets.
-    // The four upper widgets use a separately saved long/square geometry.
     collapsed:[...app.querySelectorAll('[data-widget-id].studio-header-only')]
     .filter(el=>!['music','aura','avatar','guest-check'].includes(el.dataset.widgetId))
     .map(el=>el.dataset.widgetId).filter(Boolean),
@@ -200,7 +179,6 @@
     }catch{}
     return [...new Set(fallback.map(String).filter(key=>key&&key!=='create'))].slice(0,SHORTCUT_LIMIT);
   }
-  // Installed iOS is a launch-only client for shortcuts. Browser web stays editable.
   function shortcutsReadOnly(){
     const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
     return ios&&(navigator.standalone===true||window.matchMedia?.('(display-mode: standalone)').matches===true);
@@ -614,13 +592,10 @@
   }
 
   const navigationCatalog=new Map();
-  // The masthead reads the same symbol record as shortcuts and Skeleton Key.
   window.BigLWAWidgetSymbols=Object.freeze({
     markup(key){
     const known=navigationCatalog.get(key)?.symbolHTML;if(known)return known;
     const app=$('#studioApp');if(!app)return '';
-    // Veve has a dedicated launcher. Trophies now has its own canonical
-    // widget id and red-dock route, so read real artwork when available.
     if(key==='veve')return $('.studio-veve-mark,.skeleton-veve-mark',app)?.innerHTML||'';
     const safe=String(key||'').replace(/[^a-z0-9_-]/g,'');
     const widget=$('[data-widget-route="'+safe+'"]',app)||$('#'+safe,app);
@@ -679,10 +654,6 @@
     if(label.textContent!==entry.label)label.textContent=entry.label;
     return link;
   }
-  // The original sidebar navigation is removed after boot. On slow auth or
-  // delayed Studio hydration the hero links can also be temporarily absent.
-  // Build a reliable route catalog from real widgets and known public Studio
-  // routes *before* drawing shortcut rows. Never mutate account layout here.
   const SIDEBAR_ROUTE_FALLBACKS=[
     ['studio','Studio','<img src="/assets/studio-tipi-symbol.svg?v=20261026-1" alt="" aria-hidden="true">'],
     ['politc','Politque','<img src="/assets/politc-nyame-baatanpa.svg?v=20261014-1" alt="">'],
@@ -720,7 +691,6 @@
     }
     }
   }
-  // Keep hover/focus targets connected through account and layout refreshes.
   function reconcileChildren(parent,nodes){
     const wanted=new Set(nodes);for(const child of [...parent.children])if(!wanted.has(child))child.remove();
     nodes.forEach((node,index)=>{if(parent.children[index]!==node)parent.insertBefore(node,parent.children[index]||null)});
@@ -828,7 +798,6 @@
     const heroKeys=currentHeroLinks.map((link,index)=>rememberNavigation(link,index)).filter(Boolean);
     seedSidebarNavigationCatalog(app);
     navigationCatalog.delete('rights');
-    // Veve has a permanent top-rail and centered banner shortcut; never list it again below.
     navigationCatalog.delete('veve');
     $$('.sidebar a[href="/rights"],.sidebar [data-policy-route="rights"]',app).forEach(node=>node.remove());
     refreshNavigationCatalogFromWidgets(app);
@@ -837,8 +806,6 @@
     let shortcuts=readNavigationShortcuts(initialNavigationShortcuts).filter(key=>navigationCatalog.has(key));
     let hasSavedShortcuts=Array.isArray(scopedLayout()?.navigation);try{hasSavedShortcuts=hasSavedShortcuts||localStorage.getItem(NAV_SHORTCUT_KEY)!==null}catch{}
     if(!hasSavedShortcuts){
-    // Default a useful accessibility-first dock once. Existing saved orders
-    // are always honored, including people who choose another arrangement.
     const choices=['politc','tools','calendar','map','projects','diary','notes','feed','archive'];
     shortcuts=[...choices.filter(k=>navigationCatalog.has(k)),
     ...initialNavigationShortcuts.filter(k=>navigationCatalog.has(k))].filter((k,i,a)=>a.indexOf(k)===i).slice(0,SHORTCUT_LIMIT);
@@ -876,7 +843,6 @@
     const targetIndex=targetKey===key?Math.min(Math.max(current.indexOf(key),0),without.length):(targetKey?without.indexOf(targetKey):-1);
     without.splice(targetIndex<0?without.length:targetIndex,0,key);
     }
-    // Moving a shortcut never changes whether a widget is removed from Studio.
     writeNavigationShortcuts(without);
     syncSidebarShortcutSystem();
     showShortcutStatus(app,connected?'Connected to shortcut bar.':'Shortcut removed; widget state unchanged.');
@@ -907,7 +873,6 @@
   function widgetLabel(el,id){return el.dataset.widgetLabel||$('h1,h2,.card-kicker',el)?.textContent?.trim()||id.replace(/[-_]/g,' ')}
   function widgetRoute(el,id){return el.dataset.widgetRoute||$('.arrow-btn[data-open]',el)?.dataset.open||id}
   function renameJournalNavigation(){
-    // Preserve existing data-open="diary" routes/storage, change labels only.
     document.querySelectorAll('#studioApp [data-open="diary"],#studioApp [data-sidebar-route="diary"]').forEach(control=>{
     const children=control.querySelectorAll('b,span');
     for(const el of children){
@@ -942,13 +907,11 @@
   function widgetIconMarkup(widget){
     if(!widget)return '';
     const id=widget.dataset.widgetId||widget.id||'',label=widget.dataset.widgetLabel||id.replace(/[-_]/g,' ');
-    // Do not derive a closed music widget's symbol from the word Now Playing.
     if(id==='music'||widget.classList.contains('music-card'))return '♫';
     if(id==='avatar'||widget.id==='studioAvatarCard')return '<img src="/sesa-wo-suban-medium.png" alt="" aria-hidden="true">';
     if(id==='aura'||widget.classList.contains('aura-card'))return '<img src="/Sunsum.webp" alt="" aria-hidden="true">';
     const source=$('.card-icon,.mailbox-mark,.studio-symbol-mark',widget);
     if(source){
-    // Header optical geometry belongs to its header, never to copied sidebar icons.
     const clean=(source.matches('img,svg')?source:source.querySelector('img,svg')||source).cloneNode(true);
     [clean,...clean.querySelectorAll('[data-heading-layout]')].forEach(node=>{if(node.hasAttribute('data-heading-layout')){node.removeAttribute('style');node.removeAttribute('data-heading-layout')}});
     const markup=(clean.matches('img,svg')?clean.outerHTML:clean.innerHTML).trim();
@@ -964,8 +927,6 @@
     const spacer=document.createElement('span');spacer.setAttribute('aria-hidden','true');
     const restore=document.createElement('button');restore.type='button';restore.className='sidebar-shortcut-open';restore.dataset.restoreWidget=id;restore.title='Return '+label+' to the Studio';restore.setAttribute('aria-label','Return '+label+' to the Studio');
     const mark=document.createElement('span');mark.className='sidebar-route-icon';mark.setAttribute('aria-hidden','true');mark.innerHTML=icon;
-    // The visible + must itself RESTORE the widget. Previously it was an
-    // inert <span>, which left an incorrect symbol/status affordance in Skeleton Key.
     const state=document.createElement('button');
     state.type='button';state.className='sidebar-minimized-state sidebar-widget-plus';
     state.dataset.restoreWidget=id;state.textContent='+';
@@ -998,12 +959,9 @@
     const archiveIcon=archiveWidget&&$('.card-icon,.studio-symbol-mark',archiveWidget);
     if(archiveIcon&&!archiveIcon.querySelector('.biglwa-archive-horizontal-symbol'))archiveIcon.innerHTML=archiveMarkup;
 
-    // The Studio shortcut and Skeleton Key always use the actual tipi,
-    // irrespective of a stale older icon in saved navigation markup.
     const studioMarkup='<img class="studio-symbol-image biglwa-nav-tipi" src="/assets/studio-tipi-symbol.svg?v=20261026-1" alt="" aria-hidden="true">';
     const studioEntry=navigationCatalog.get('studio');
     if(studioEntry)studioEntry.symbolHTML=studioMarkup;
-    // The hero Studio shortcut is routed as "home" but is the same destination.
     const homeEntry=navigationCatalog.get('home');
     if(homeEntry)homeEntry.symbolHTML=studioMarkup;
     $$('.hero-action-bar a[href="#home"],.hero-action-bar [data-shortcut-route="home"]',app).forEach(link=>{
@@ -1018,8 +976,6 @@
   }
   function refreshNavigationCatalogFromWidgets(app){
     if(!app)return;
-    // Politic is a first-class navigation destination even when inserted after
-    // the original Studio sidebar catalog was assembled.
     const toolsIcon=$('#tools .card-icon',app);
     if(toolsIcon&&!toolsIcon.querySelector('img[src="/assets/tools-hand-eye.svg"]'))toolsIcon.innerHTML='<img src="/assets/tools-hand-eye.svg" alt="">';
     const civic=$('#politc',app);
@@ -1032,7 +988,6 @@
     }
     applyPreferredStudioSymbols(app);
     navigationCatalog.forEach((entry,key)=>{
-    // Studio/home are the one canonical tipi, never a widget's module glyph.
     if(key==='studio'||key==='home')return;
     const widget=$('[data-widget-route="'+CSS.escape(key)+'"]',app)||$('#'+CSS.escape(key),app)||(key==='rooms'?$('#room',app):key==='room'?$('#rooms',app):null);
     const icon=widgetIconMarkup(widget);if(icon)entry.symbolHTML=icon;
@@ -1047,8 +1002,6 @@
     if(entry?.symbolHTML&&mark&&mark.innerHTML!==entry.symbolHTML)mark.innerHTML=entry.symbolHTML;
     });
   }
-  // When the widget already has a shortcut, its yellow minimize state stays
-  // in that exact row; only unmatched/RED-docked widgets use lower restore trays.
   function shortcutWidget(app,key){
     const route=String(key||'').toLowerCase();
     if(!route)return null;
@@ -1062,7 +1015,6 @@
     return $$('[data-sidebar-route-row].is-shortcut',app).find(row=>
     row.dataset.sidebarRouteRow===route||row.dataset.sidebarRouteRow===id)||null;
   }
-  // This reflects the underlying red close state, not shortcut membership.
   function refreshWidgetRemovalIndicators(app){
     if(!app)return;
     $$('[data-sidebar-route-row].is-available',app).forEach(row=>{
@@ -1087,8 +1039,6 @@
   function syncMinimizedShortcutRows(app){
     $$('[data-sidebar-route-row].is-shortcut',app).forEach(row=>{
     const widget=shortcutWidget(app,row.dataset.sidebarRouteRow);
-    // Legacy yellow tray may still show + for an in-place minimize; the red
-    // status LIGHT below remains exclusively tied to widget-is-docked.
     const minimized=!!widget?.classList.contains('widget-is-minimized');
     const action=$('[data-remove-shortcut]',row);
     row.classList.toggle('is-minimized',minimized);
@@ -1108,20 +1058,16 @@
     $$('.sidebar-widget-restore-row[data-shortcut-row]',app).forEach(row=>{
     const id=row.dataset.shortcutRow||'';
     const linked=shortcutWidget(app,id);
-    // The top four never produce Skeleton Key restore entries for yellow.
-    // Purge old yellow-only rows from earlier clients, preserving red close.
     if(['music','aura','avatar','guest-check'].includes(id)&&
     linked&&!linked.classList.contains('widget-is-docked')){
     row.remove();return;
     }
-    // Purge any outdated duplicate restore tile from an earlier session.
     if(linked&&shortcutForWidget(app,linked)&&linked.classList.contains('widget-is-minimized')&&!linked.classList.contains('widget-is-docked')){
     row.remove();return;
     }
     const target=greenSidebarWidgetIds.has(row.dataset.shortcutRow||'')?greenDock:redDock;
     if(target&&row.parentElement!==target)target.appendChild(row);
     });
-    // Distinguish yellow square (still in Studio) from red close (removed).
     $$('.sidebar-widget-restore-row[data-shortcut-row]',app).forEach(row=>{
     const widget=shortcutWidget(app,row.dataset.shortcutRow||'');
     const removed=!!widget?.classList.contains('widget-is-docked');
@@ -1130,8 +1076,6 @@
     row.title=removed?(widget?.dataset.widgetLabel||row.dataset.shortcutRow)+' · removed from Studio · + to restore':
     (widget?.dataset.widgetLabel||row.dataset.shortcutRow)+' · minimized';
     });
-    // Repair missing restore tiles for every red-closed widget, including a
-    // destination already present in the shortcut rail.
     $('[data-widget-id].widget-is-docked',app).forEach(widget=>{
       const id=widget.dataset.widgetId;
       if(!id||$('.sidebar-widget-restore-row[data-shortcut-row="'+CSS.escape(id)+'"]',app))return;
@@ -1220,9 +1164,6 @@
     const id=widget.dataset.widgetId;if(!id)return;
     const {dock:greenDock}=ensureDock(app),dock=restoreDockForWidget(app,widget,greenDock);
     if(!dock||$('.sidebar-widget-restore-row[data-shortcut-row="'+CSS.escape(id)+'"]',app))return true;
-    // Do not reconcile before the caller applies widget-is-docked.
-    // A pending RED close looked like a visible yellow widget and its
-    // restore row was incorrectly purged before the red state existed.
     dock.appendChild(shortcutButtonMarkup(widget));saveMinimized(app);return true;
     };
     const restoreWidget=(app,id,row)=>{
@@ -1252,7 +1193,7 @@
     if(target.id==='darkModeBtn'||target.dataset.theme==='dark'){event.preventDefault();event.stopImmediatePropagation();setTheme('dark');return}
     const app=getApp();if(!app||!app.contains(target))return;
     const sidebarWidget=target.closest('[data-sidebar-widget]');
-    if(sidebarWidget){event.preventDefault();event.stopImmediatePropagation();const id=sidebarWidget.dataset.sidebarWidget,widget=$('[data-widget-id="'+CSS.escape(id)+'"]',app);if(widget?.classList.contains('widget-is-minimized')){restoreWidget(app,id,$('[data-shortcut-row="'+CSS.escape(id)+'"]',app));return}openWidgetDestination(app,id,sidebarWidget.dataset.widgetRoute);return}
+    if(sidebarWidget){event.preventDefault();event.stopImmediatePropagation();const id=sidebarWidget.dataset.sidebarWidget,widget=$('[data-widget-id="'+CSS.escape(id)+'"]',app);if(widget?.classList.contains('widget-is-minimized')){restoreWidget(app,id,$('.sidebar-widget-restore-row[data-shortcut-row="'+CSS.escape(id)+'"]',app));return}openWidgetDestination(app,id,sidebarWidget.dataset.widgetRoute);return}
     const sidebarRoute=target.closest('[data-sidebar-route]');
     if(sidebarRoute&&!sidebarRoute.dataset.policyRoute){event.preventDefault();event.stopImmediatePropagation();openWidgetDestination(app,sidebarRoute.dataset.sidebarRoute,sidebarRoute.dataset.sidebarRoute);return}
     const removeShortcut=target.closest('[data-remove-shortcut]');
@@ -1306,8 +1247,6 @@
     saveMinimized(app);return;
     }
     if(control.matches('[data-minimize-widget]')){
-    // Yellow stays in an existing shortcut instead of creating a bottom tile.
-    // Red still docks independently, and non-shortcut widgets keep their tray.
     const inShortcut=shortcutForWidget(app,widget);
     const added=inShortcut?true:addRestore(app,widget);if(!added)return;
     widget.classList.remove('widget-is-expanded','widget-is-docked');
@@ -1342,8 +1281,6 @@
     const syncDock=()=>syncPrimaryWidgetDock(app);
     const selector='.profile-card,.customizable-widget,.masonry .card:not(.manifesto-card)';
     const widgets=$$(selector,app);
-    // Restore from this account's scoped snapshot, not another signed-in
-    // member's old browser-wide widget state.
     const scoped=scopedLayout();
     const minimized=Array.isArray(scoped?.docked)?scoped.docked:readWidgetShortcuts();
     const redDocked=new Set(Array.isArray(scoped?.redDocked)?scoped.redDocked:[]);
@@ -1361,7 +1298,6 @@
     const alreadyMinimized=widget.classList.contains('widget-is-minimized');
     widget.classList.add('widget-is-minimized');
     const inShortcut=shortcutForWidget(app,widget);
-    // Do not rewrite an already-red-docked widget during periodic hydration.
     if(!alreadyMinimized)widget.classList.toggle('widget-is-docked',redDocked.has(widget.dataset.widgetId)||!inShortcut);
     if(widget.classList.contains('widget-is-docked')||!inShortcut)addRestore(widget);
     }else{widget.classList.remove('widget-is-minimized','widget-is-docked')}
@@ -1434,7 +1370,6 @@
     try{localStorage.setItem('biglwaWidgetOrder',JSON.stringify(snapshot))}catch{}
     syncLayoutToAccount();
     };
-    // Handles support keyboard reordering for people who cannot drag.
     $$('[data-studio-drag-handle]',app).forEach(handle=>{
     handle.setAttribute('aria-keyshortcuts','Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown');
     handle.title='Drag to reorder, or hold Alt and press an arrow key';
@@ -1557,7 +1492,7 @@
     const id=widget.dataset.widgetId;if(!id||widget.classList.contains('profile-card'))return;
     const shouldDock=docked.includes(id);
     const isDocked=widget.classList.contains('widget-is-minimized');
-    const row=$('[data-shortcut-row="'+CSS.escape(id)+'"]',app);
+    const row=$('.sidebar-widget-restore-row[data-shortcut-row="'+CSS.escape(id)+'"]',app);
     if(shouldDock&&!isDocked){
     widget.classList.add('widget-is-minimized','widget-is-docked');
     if(!row&&greenDock){const target=restoreDockForWidget(app,widget,greenDock);if(target)target.appendChild(shortcutButtonMarkup(widget))}
@@ -1631,14 +1566,11 @@
     }
     }
     const custom=remote.customization&&typeof remote.customization==='object'?{...remote.customization}:{};
-    // A delayed account echo must not reset an open native color picker or draft.
     if($('#studioApp .profile-card.profile-is-editing')){delete custom.appearance;delete custom.wallpaper}
     if(custom.appearance&&typeof custom.appearance==='object'){try{localStorage.setItem('biglwaWidgetStyle:'+ownUid(),JSON.stringify(custom.appearance))}catch{}}
     if(custom.wallpaper&&typeof custom.wallpaper==='object'){try{localStorage.setItem('biglwaWallpaperSettings:'+ownUid(),JSON.stringify(custom.wallpaper))}catch{}}
     if(custom.layout&&typeof custom.layout==='object'){
     const remoteLayout=custom.layout,local=scopedLayout();
-    // Never allow a delayed Firebase read to jump widgets back after the
-    // owner has reordered them on this device. Newer timestamps win.
     const localTime=Number(local?.updatedAtMs)||0;
     const remoteTime=Number(remoteLayout?.updatedAtMs)||0;
     const chosen=localTime>remoteTime?local:remoteLayout;
@@ -1646,7 +1578,6 @@
     if(chosen&&typeof chosen==='object'){
     try{
     localStorage.setItem(scopedLayoutKey(),JSON.stringify(chosen));
-    // Remote account layout may change which destinations were removed.
     removedShortcutState={uid:'',keys:new Set()};
     if(Array.isArray(chosen.docked))localStorage.setItem(DOCKED_WIDGET_KEY,JSON.stringify(chosen.docked));
     if(chosen.order&&typeof chosen.order==='object')localStorage.setItem('biglwaWidgetOrder',JSON.stringify(chosen.order));
@@ -1679,9 +1610,6 @@
     let moodCard=$('#weeklyMoodCard',rail);
     if(!moodCard){moodCard=document.createElement('div');moodCard.id='weeklyMoodCard';moodCard.className='weekly-mood-card';moodCard.innerHTML='<span>this week’s #mood</span><strong class="weekly-mood-value">#keepitcute</strong>';rail.appendChild(moodCard)}
     if(!moodCard.dataset.moodStyle)renderWeeklyMood(moodCard,$('.weekly-mood-value',moodCard)?.textContent==='#keepitcute'?'':($('.weekly-mood-value',moodCard)?.textContent||''),'qwiky-note');
-    // The REAL RANK label belongs immediately LEFT of the rank title
-    // in the lower profile status row, never above the profile picture.
-    // Move the existing label node (don't duplicate it or change the metric).
     const rankRow=$('.profile-copy > .real-rank',card)||$('.real-rank',card);
     const rankLabel=$('.rank-label',rankRow)||$('.biglwa-rank-rail-label',rail)||$('.rank-label',card);
     if(rankRow&&rankLabel){
@@ -1736,8 +1664,6 @@
     const mediaIntro=$('p',mediaSection);if(mediaIntro)mediaIntro.textContent='Choose the song shown on your profile.';
     let tabs=$('#profileEditorTabs',panel);
     if(!tabs){tabs=document.createElement('div');tabs.id='profileEditorTabs';tabs.className='profile-editor-tabs';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Profile editor sections');tabs.innerHTML='<button type="button" role="tab" aria-controls="profileDetailsEditor" data-profile-editor-tab="profile">Profile</button><button type="button" role="tab" aria-controls="profileMediaEditor" data-profile-editor-tab="media">Song</button><button type="button" role="tab" aria-controls="profileWallpaperEditor" data-profile-editor-tab="wallpaper">Wallpaper</button><button type="button" role="tab" aria-controls="profileWidgetEditor" data-profile-editor-tab="widgets">Widget &amp; Aura</button>';if(panelTitle)panelTitle.insertAdjacentElement('afterend',tabs);else panel.prepend(tabs)}
-    // Profile Picture is first. Highlights are now managed from Archive.
-    // Reuse any tab from an older first paint instead of creating duplicates.
     let pictureTab=tabs.querySelector('[data-profile-editor-tab="picture"]')||tabs.querySelector('[data-profile-editor-tab="highlights"]');
     if(!pictureTab){
     pictureTab=document.createElement('button');pictureTab.type='button';
@@ -1772,7 +1698,6 @@
     }
     const editorDetails=()=>({name:$('#profileNameInput',panel).value.trim(),username:$('#profileUsernameInput',panel).value.trim().replace(/^@/,''),bio:$('#profileBioEditor',panel).value.trim(),location:$('#profileLocationInput',panel).value.trim(),website:$('#profileWebsiteInput',panel).value.trim(),mood:$('#profileMoodInput',panel).value.trim(),moodStyle:$('#profileMoodStyle',panel).value,auraText:$('#profileAuraTextInput',panel).value.trim()});
     const fillEditor=()=>{
-    // Private by default for every account and every edit session; the member can opt in to notifying others.
     const silent=$('#profileSilentUpdate',panel);if(silent)silent.checked=true;
     $('#profileNameInput',panel).value=display?display.textContent.trim():'';
     $('#profileUsernameInput',panel).value=window.__biglwaIdentity?.username||readOwnProfile()?.username||handle?.textContent.trim().replace(/^@/,'')||'';
@@ -1883,10 +1808,7 @@
     const who=window.__biglwaIdentity||{};
     const stored=readOwnProfile()||{};
     const username=String(who.username||stored.username||'').trim().replace(/^@/,'').toLowerCase();
-    // Use the entered name only; an @handle can never be a substitute.
     const candidate=[who.name,stored.name].map(v=>String(v||'').trim()).find(v=>v&&v.toLowerCase()!==username)||'';
-    // No generic "B" fallback: only the chosen display name owns the monogram.
-    // An unset name leaves the no-signal portrait without a letter until saved.
     const initial=candidate?Array.from(candidate.trim())[0].toLocaleUpperCase():'';
     const photo=String(who.avatarUrl||stored.profilePhoto?.url||stored.avatarUrl||'').trim();
     for(const el of [avatar,mini].filter(Boolean)){
@@ -1912,8 +1834,6 @@
   function syncRealProfileMetrics(){
     const app=$('#studioApp');if(!app)return false;
     const stats=$('.profile-card .stats',app);if(!stats)return false;
-    // A visitor (or a signed-in member previewing a friend) must only ever see the
-    // published aggregates of the profile being viewed, never the viewer's own.
     const previewing=document.documentElement.classList.contains('biglwa-preview-mode')||!!window.__biglwaPublicStorageView;
     const viewed=previewing?window.__biglwaViewedProfile:null;
     const uid=String(window.__biglwaIdentity?.uid||'');
@@ -1969,8 +1889,6 @@
     stats.dataset.biglwaMetricSource='real-profile-metrics';
     return true;
   }
-  // Public previews rebuild the strip through the same code path as the owner,
-  // so Likes/Reach stay present without borrowing the viewer's numbers.
   window.__biglwaSyncProfileMetrics=syncRealProfileMetrics;
   function latestStreamTitle(){
     const current=window.BigLWAStreamGuide?.lastWatchedTitle;
@@ -1986,8 +1904,6 @@
   }
 
   const unavailableStreamThumbs=new Set();
-  // A cached thumbnail must not destroy or obscure the live Studio media projection.
-  // Keep one image node and only change its src when the actual last selection changes.
   function lastStreamThumbnail(){
     const fallback='/assets/station-radio-room.webp?v=20260916-station-1';
     const uid=String(window.__biglwaIdentity?.uid||'').trim();
@@ -2019,10 +1935,7 @@
     const header=$('.card-head h2,.card-head h3',card);if(header&&header.textContent!=='Stream')header.textContent='Stream';
     const screen=$('.stream-screen',card);
     if(!screen)return;
-    // Top ON AIR badge was a second status; footer alone is authoritative.
     Array.from(screen.querySelectorAll(':scope > .on-air')).forEach(badge=>badge.remove());
-    // Keep this caption outside the preview even while Stream has an active player.
-    // A zero from the former template was hardcoded, not a true watching count.
     const oldCounts=$$(':scope > span, :scope > .stream-watching-count',screen)
     .filter(el=>/\b(?:watching|viewers?|watchers?)\b/i.test(el.textContent||''));
     let status=$('.stream-watching-status',card)||oldCounts.shift()||document.createElement('div');
@@ -2044,7 +1957,6 @@
     photo.onerror=null;
     photo.src='/assets/station-radio-room.webp?v=20260916-station-1';
     };
-    // Audience labels live in the footer above; do not overlay the player.
     });
   }
 
@@ -2075,8 +1987,6 @@
   function syncVeveLauncher(){
     const app=$('#studioApp'),bar=$('.hero-action-bar',app);
     if(!app||!bar)return;
-    // Restore discovery from the original center shortcut, which the retired
-    // sidebar-navigation renderer once re-labelled and then abandoned.
     let button=$('#mobileCreate',bar);
     if(!button){
     button=document.createElement('button');button.id='mobileCreate';button.type='button';
@@ -2094,7 +2004,6 @@
     button.title='Open veve';button.setAttribute('aria-label','Open veve discovery');
     button.dataset.shortcutRoute='veve';
     button.dataset.open='veve';
-    // A legacy "Create" tile in the same position duplicates discovery.
     const old=[...bar.children].filter(node=>node!==button&&/^(create)$/i.test(node.textContent?.trim()||'')&&
     /^(#(?:desk|create)|create)$/i.test(node.getAttribute('href')||node.dataset?.open||''));
     old.forEach(node=>node.remove());
@@ -2109,7 +2018,6 @@
     if(sub)sub.textContent='Use our booth to feel yourself or chat with other bookiniz using Big LWA.';
     if(!String(card.dataset.search||'').includes('video booth'))card.dataset.search=(card.dataset.search||'')+' booth photo booth video booth';
     }
-    // Rename only the visible caption, never routing/storage keys or icon markup.
     $$('#studioApp [data-sidebar-route="camera"] .sidebar-route-label,#studioApp [data-open="camera"] .shortcut-label').forEach(label=>{
     if(/^(photo\s*booth|photobooth|booth|bookini)$/i.test(label.textContent?.trim()||''))label.textContent='booth';
     });
@@ -2150,8 +2058,6 @@
     try{syncRoomAvailability();syncStreamWidget()}catch(error){console.warn('Room/Stream status layout retry',error)}
     },80);
     };
-    // These widgets load their card content asynchronously; restore footer
-    // placement after re-renders without inventing people/viewer numbers.
     for(const node of [$('#rooms',app)||$('#room',app),$('#stream',app)]){
     if(node)new MutationObserver(mutations=>{
     if(mutations.some(m=>m.type==='childList'&&[...m.addedNodes,...m.removedNodes].some(n=>{
@@ -2192,9 +2098,6 @@
   }
 
   function ensureResetValues(){
-    // Followers are managed by provider-backed analytics. The old initialization
-    // handler unconditionally wrote zero on every navigation and async repaint.
-    // Never reset or invent audience totals here.
     const rank=$('#studioApp .profile-card .real-rank');
     if(rank){
     const value=$('strong',rank),track=$('.rank-track i',rank),next=$('.rank-next',rank);
@@ -2248,9 +2151,6 @@
     const width=sidebar?.getBoundingClientRect?.().width||0;
     const sideValue=(width&&document.body.classList.contains('biglwa-sidebar-hidden')?0:Math.round(width))+'px';
     if(width&&app.style.getPropertyValue('--lwa-side-width')!==sideValue)app.style.setProperty('--lwa-side-width',sideValue);
-    // The fixed topbar and fixed dock must share an invariant height.
-    // getBoundingClientRect().bottom moves during elastic overscroll on
-    // Safari/Chrome; offsetHeight does not. Only resize can change this.
     const offset=Math.max(48,Math.min(window.innerHeight-80,
     Math.round(header.offsetHeight||header.getBoundingClientRect().height||64)));
     const value=offset+'px';
@@ -2261,19 +2161,15 @@
     if(app.dataset.dockAnchorBound==='1')return;
     app.dataset.dockAnchorBound='1';
     window.addEventListener('resize',sync,{passive:true});
-    // No scroll listener: the dock no longer chases scroll/bounce position.
     if(typeof ResizeObserver!=='undefined'){
     const observer=new ResizeObserver(sync);observer.observe(header);const sidebar=$('.sidebar',app);if(sidebar)observer.observe(sidebar);
     app._biglwaDockHeaderObserver=observer;
     }
   }
   function run(){
-    // Restore the essential dock before optional widgets / editors can fail.
     try{ensureStyles();synchronizeWidgetDockAnchor();ensureSidebar()}catch(error){console.warn('[BIGLWA] Early widget dock hydration',error)}
     for(const update of [ensureArcadeMachineLink,ensureProfileEditor,bindStableStudioInteractions,ensureTopLogo,ensurePolicyBrands,ensureLoginSnake,syncVeveLauncher]){try{update()}catch(error){console.warn('[BIGLWA] Studio component mount:',update.name,error)}}
     for(const update of [syncQwikyNoteWidget,syncBoothWidget,syncSmallWidgetLabels]){try{update()}catch(error){console.warn('[BIGLWA] Widget caption update',error)}}
-    // Sidebar has its own recovery boundary, so an unrelated editor or
-    // account-layout exception cannot leave its primary navigation empty.
     try{ensureSidebar()}catch(error){console.warn('[BIGLWA] Widget dock setup retry',error)}
     for(const update of [ensureControls,()=>restoreLocalStudioOrder($('#studioApp')),syncSidebarShortcutSystem]){try{update()}catch(error){console.warn('[BIGLWA] Widget hydration:',error)}}
     try{syncPrimaryWidgetDock($('#studioApp'))}catch(error){console.warn('[BIGLWA] Widget dock refresh retry',error)}
@@ -2297,8 +2193,6 @@
   setTimeout(run,1600);
   setTimeout(run,2600);
   setTimeout(run,4200);
-  // Never mutate remote/customized shortcut settings during recovery.
-  // This is a read-only DOM rehydration path on route/auth changes.
   function rescueSidebar(){
     const app=$('#studioApp');if(!app)return;
     const sidebar=$('.sidebar',app),top=$('.sidebar-top',sidebar||app);

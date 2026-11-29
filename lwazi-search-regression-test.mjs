@@ -30,7 +30,7 @@ assert.doesNotMatch(search, /\['videos','▶','Videos'\]/, 'Videos belongs to St
 assert.match(search, /\.bl-search-category-nav button\{[^}]*border-radius:0!important/, 'Categories must be text tabs instead of rounded pills');
 assert.match(search, /\.bl-search-category-nav button\.is-active/, 'The selected tab must be visibly underlined');
 assert.match(search, /--aura-rgb/, 'Tab indicator must honor the user aura');
-assert.match(search, /safeX=visible\?bounds\.right\+12/, 'Search results track the current Skeleton Key width');
+assert.match(search, /safeX=side&&!rightSide\?bounds\.right\+12:parent\.left\+12/, 'Search results track the current Skeleton Key width on either side');
 assert.doesNotMatch(search, /alignedX=searchBounds/, 'Collapsed Skeleton Key must reclaim the unused search-field gutter');
 assert.match(search, /\.bl-search-panel>\.bl-search-category-nav\{order:-3!important/, 'Search categories must sit directly under the header search bar');
 assert.match(search, /bl-search-tab-symbol/, 'Every search category uses a consistent icon slot');
