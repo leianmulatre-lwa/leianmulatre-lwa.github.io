@@ -170,7 +170,7 @@ async function writePublicMedia(username, media, ownerUid) {
 async function durableMedia(values){
  const user=await signedInUser();if(!user)throw Error('Sign in to save account media.');
  const response=await fetch(MEDIA_ENDPOINT+'/media/profile-state',{method:values?'POST':'GET',headers:{...await mediaHeaders(user),...(values?{'Content-Type':'application/json'}:{})},...(values?{body:JSON.stringify(values)}:{})});
- const data=await response.json();if(!response.ok)throw Error(data.error||'Account media could not be saved.');return data;
+ const data=await response.json();if(!response.ok)throw Error(data.error||'Account media could not be saved.');if((await signedInUser())?.uid!==user.uid)throw Error('Account changed while saving media.');return data;
 }
 async function publishToAccount(media, extra = {}) {
   const user = await signedInUser();
@@ -183,6 +183,7 @@ async function publishToAccount(media, extra = {}) {
     approvedAt: serverTimestamp(), updatedAt: serverTimestamp()
   };
   await durableMedia({wallpaperMedia:{url:media.url}});
+  const confirmed=await durableMedia();if(confirmed.wallpaperMedia?.url!==media.url)throw Error('Wallpaper upload finished but account confirmation failed. Please retry.');
   const username = localUsername();
   void setDoc(doc(db, 'users', user.uid), { wallpaper: record, updatedAt: serverTimestamp() }, { merge: true }).then(()=>username?writePublicMedia(username,media):null).catch(error=>console.warn('[BIGLWA] Legacy wallpaper mirror deferred:',error.message));
   return record;
@@ -211,7 +212,7 @@ async function loadAccountMedia() {
     const data = snap.exists() ? (snap.data() || {}).wallpaper : null;
     if (!data?.url || data.state !== 'approved') return null;
     return data;
-  } catch { return null; }
+  } catch(error) { throw error; }
 }
 
 /* Uncertain media still gets stored so a human can look at it, but it is never linked

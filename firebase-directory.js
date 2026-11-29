@@ -159,17 +159,28 @@ async function privatePreset(user,key,changes){
   if((await getFirebase()).auth.currentUser?.uid!==user.uid)throw Error('Account changed. Reopen Studio.');
   return response.json();
 }
+let lookWriteQueue=Promise.resolve();
 async function saveCustomizations(custom={}){
   if(document.documentElement.classList.contains('biglwa-preview-mode')||window.__biglwaPublicStorageView)return false;
   try{
     const {db,auth}=await getFirebase();await auth.authStateReady();const user=auth.currentUser;if(!user)return false;
     if(!custom.session && Object.keys(custom).every(key=>['layout','appearance','wallpaper'].includes(key))){
-      const prior=await privatePreset(user,'look'),next={...prior.value};
-      for(const key of Object.keys(custom))next[key]={...next[key],...custom[key]};
-      if(custom.layout?.updatedAtMs && prior.value?.layout?.updatedAtMs>custom.layout.updatedAtMs)throw Error('A newer layout was saved on another device.');
-      await privatePreset(user,'look',{revision:prior.revision,value:next});
-      void savePublicLook(next).catch(()=>{});
-      return true;
+      const patch=JSON.parse(JSON.stringify(custom));
+      const task=lookWriteQueue.catch(()=>{}).then(async()=>{
+        if((await getFirebase()).auth.currentUser?.uid!==user.uid)throw Error('Account changed. Reopen Studio.');
+        for(let attempt=0;attempt<3;attempt++){
+          const prior=await privatePreset(user,'look'),next={...prior.value};
+          for(const key of Object.keys(patch))next[key]={...next[key],...patch[key]};
+          if(patch.layout?.updatedAtMs && prior.value?.layout?.updatedAtMs>patch.layout.updatedAtMs)throw Error('A newer layout was saved on another device.');
+          try{await privatePreset(user,'look',{revision:prior.revision,value:next})}catch(error){if(attempt<2&&/preset changed on another device/i.test(error.message))continue;throw error}
+          const remote=window.__biglwaRemoteCustomization;
+          if(remote?.uid===user.uid)window.__biglwaRemoteCustomization={...remote,customization:{...remote.customization,...next}};
+          void savePublicLook(next).catch(()=>{});
+          return true;
+        }
+        throw Error('Account settings changed repeatedly. Please retry.');
+      });
+      lookWriteQueue=task;return await task;
     }
     const {doc,runTransaction,serverTimestamp}=await import("https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js");
     const ref=doc(db,'users',user.uid);

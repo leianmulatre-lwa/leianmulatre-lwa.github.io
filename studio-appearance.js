@@ -473,6 +473,7 @@
   }
 
   function restoreWallpaperSettings(){
+    if(appearanceDraft||$('#studioApp .profile-card.profile-is-editing'))return;
     let settings=readOwned(WALLPAPER_SETTINGS_KEY)
     if(settings){wallpaperZoom=validZoom(settings.zoom);const mapping={fitSelect:'fit',blurRange:'blur',overlayRange:'overlay'};Object.entries(mapping).forEach(([id,key])=>{const input=$('#'+id);if(input&&settings[key]!=null)input.value=settings[key]});setWallpaperPosition(settings.position)}
     applyWallpaperSettings(false);
@@ -541,7 +542,7 @@
   }
   async function processWallpaper(file,context,button,input){
     const safety=window.BIGLWAWallpaperSafety;
-    const cloud=window.BIGLWAWallpaperCloud;
+    const cloud=window.BIGLWAWallpaperCloud,ownerAtUpload=activeUid();
     button.disabled=true;input.disabled=true;setSafetyStatus('checking',file.type.startsWith('video/')?'Checking multiple frames from this video on your device…':'Checking this image on your device…');
     try{
       let result;
@@ -568,9 +569,12 @@
       if(!await cloud.isSignedIn()){setSafetyStatus('held','Sign in to save this wallpaper to your account. Nothing was kept on this device.','not saved');return}
       const confident=['allow','local-only'].includes(result.status)&&rating==='general';
       setSafetyStatus('checking',confident?(result.status==='local-only'?'Validated file · saving to your account…':'Clean scan · publishing automatically (no manual review)…'):'Flagged or unverifiable scan · securely holding for review…');
+      if(!ownerAtUpload||activeUid()!==ownerAtUpload)throw Error('Account changed. Choose the wallpaper again.');
       const media=await cloud.upload(file,{state:confident?'approved':'pending'});
+      if(activeUid()!==ownerAtUpload)throw Error('Account changed while uploading. Reopen Studio.');
       if(confident){
         await cloud.publish(media,{approvedBy:result.status==='local-only'?'validated-file':'auto'});
+        if(activeUid()!==ownerAtUpload)throw Error('Account changed while uploading. Reopen Studio.');
         paintWallpaper(media);
         const [state,message,badge]=wallpaperStatusCopy(media,rating);
         setSafetyStatus(state,result.status==='local-only'?'Wallpaper saved to your account.':message,badge);
@@ -645,7 +649,9 @@
       section.addEventListener('input',event=>{if(event.target.matches('#fitSelect,#positionSelect,#blurRange,#auraRange,#overlayRange'))applyWallpaperSettings(true)});
       section.addEventListener('change',event=>{if(event.target.matches('#fitSelect,#positionSelect,#blurRange,#auraRange,#overlayRange'))applyWallpaperSettings(true)});
     }
-    restoreWallpaperSettings();restoreWallpaper();
+    // Restore once per account and editor mount, never over an open draft.
+    if(!appearanceDraft&&!$('#studioApp .profile-card.profile-is-editing')&&section.dataset.wallpaperRestored!==activeUid()){restoreWallpaperSettings();section.dataset.wallpaperRestored=activeUid()}
+    restoreWallpaper();
   }
 
   function syncEditorState(){
@@ -667,6 +673,7 @@
   window.BIGLWAStudioAppearance={
     snapshot:()=>({appearance:readAppearance(),wallpaper:currentWallpaperSettings()}),
     beginEdit(){appearanceDraft={appearance:readAppearance(),wallpaper:currentWallpaperSettings()};},
+    get wallpaperBusy(){return !!$('#changeWallpaper')?.disabled},
     cancelEdit(){
       const draft=appearanceDraft;if(!draft)return;appearanceDraft=null;
       const mapping={widgetColor:'color',widgetRadius:'radius',widgetOpacity:'opacity',widgetBlur:'blur',auraColor:'aura',widgetFinish:'finish',widgetDepth:'depth',widgetShadowAngle:'shadowAngle'};
