@@ -1101,7 +1101,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
   };
   const trophyEntriesMarkup = items => items.length ? items.map((item,index)=>{
     const kind=trophyKindValue(item.kind),meta=[item.organization,formatTrophyDate(item.date)].filter(Boolean).join(' · '),url=normalizeExternalUrl(item.url);
-    return `<article class="trophy-entry kind-${kind}"><div><div class="trophy-entry-head"><span class="trophy-kind">${esc(trophyKinds[kind])}</span><h3>${esc(item.title)}</h3></div>${meta?`<p class="trophy-meta">${esc(meta)}</p>`:''}${item.result?`<p class="trophy-result">${esc(item.result)}</p>`:''}${url?`<a class="trophy-proof" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(trophyProofLabel(url))}</a>`:''}</div><div class="trophy-entry-actions"><button type="button" data-trophy-edit="${index}" aria-label="Edit ${esc(item.title)}">edit</button><button type="button" data-trophy-remove="${index}" aria-label="Remove ${esc(item.title)}">remove</button></div></article>`;
+    return `<article class="trophy-entry kind-${kind}"><div><div class="trophy-entry-head"><span class="trophy-kind">${esc(trophyKinds[kind])}</span><h3>${esc(item.title)}</h3></div>${meta?`<p class="trophy-meta">${esc(meta)}</p>`:''}${item.result?`<p class="trophy-result">${esc(item.result)}</p>`:''}${url?`<a class="trophy-proof" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(trophyProofLabel(url))}</a>`:''}</div><div class="trophy-entry-actions"><button type="button" data-trophy-sticker aria-label="Save trophy as sticker">sticker</button><button type="button" data-trophy-edit="${index}" aria-label="Edit ${esc(item.title)}">edit</button><button type="button" data-trophy-remove="${index}" aria-label="Remove ${esc(item.title)}">remove</button></div></article>`;
   }).join('') : `<div class="trophy-empty"><div><span class="trophy-empty-mark" aria-hidden="true">★</span><b>Your trophy case is ready.</b><p>Add an award, personal milestone, athletic result, or completed marathon when you have one to celebrate.</p></div></div>`;
   function syncTrophyCard(){
     const preview=$('#trophyPreview'),card=$('#trophies');if(!preview||!card)return;
@@ -4903,3 +4903,6 @@ const legacyFb=e.target.closest('[data-facebook-legacy-connect]');
   canonicalizeLegacyView();
   const initialView=routeViewFromUrl();if(initialView)setTimeout(()=>openModule(initialView,'',false),80);
 })();
+
+/* Trophy Case → personal sticker shelf (explicit member action). */
+document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-trophy-sticker]');if(!b)return;const row=b.closest('.trophy-entry');b.disabled=true;try{await import('/creative-sticker-shelf-20261129.js');await window.BigLWAStickerShelf.trophy(row.querySelector('h3').textContent,row.querySelector('.trophy-kind').textContent);b.textContent='saved'}catch(error){b.textContent='retry sticker';b.title=error.message}finally{b.disabled=false}});

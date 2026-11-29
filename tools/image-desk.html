@@ -121,7 +121,7 @@ input,select{border-radius:0!important}footer{color:#fffde8!important;font-famil
 <div class="toolbar">
 <label class="filebutton" for="openImage">↥ Add photo<input id="openImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif"></label>
 <label class="filebutton" for="openProject">▤ Open project<input id="openProject" type="file" accept=".lwa.json,application/json"></label>
-<button id="newDoc">New</button><button id="undo" disabled>↶ Undo</button><button id="redo" disabled>↷ Redo</button>
+<button id="newDoc">New</button><button id="openStickerShelf" type="button">Stickers / images</button><button id="applySlideArtwork" type="button" hidden>Apply to slide</button><button id="undo" disabled>↶ Undo</button><button id="redo" disabled>↷ Redo</button>
 <button id="saveProject">Download editable project</button><button id="saveCloudSnapshot" type="button">Save preview to BIG LWA</button><button id="exportPng">Export PNG</button><button id="exportJpg">JPEG</button>
 </div>
 <div class="stagewrap" id="dropArea" aria-label="Image editing canvas. Drop photos here to add as a new layer."><div class="stage"><canvas id="canvas" width="1280" height="720" aria-label="Artwork editing surface"></canvas></div></div>
@@ -223,6 +223,8 @@ async function addPhoto(file){
  }catch(error){status('Could not open photo: '+(error.message||'unsupported format'))}
  finally{bitmap?.close?.()}
 }
+$('#openStickerShelf').onclick=async()=>{try{await import('/creative-sticker-shelf-20261129.js');window.BigLWAStickerShelf.pick(addPhoto)}catch(e){status(e.message)}};
+if(new URLSearchParams(location.search).get('slide')==='1'&&parent!==window){$('#applySlideArtwork').hidden=false;$('#applySlideArtwork').onclick=async()=>{try{const blob=await composite('image/png');parent.postMessage({type:'BIGLWA_SLIDE_ARTWORK',blob},location.origin);status('Applied artwork to slide.')}catch(e){status(e.message)}}}
 $('#openImage').addEventListener('change',e=>{if(e.target.files?.[0])addPhoto(e.target.files[0]);e.target.value=''});
 $('#dropArea').addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()});
 $('#dropArea').addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files?.[0];if(f)addPhoto(f)});
