@@ -43,7 +43,8 @@ assert.match(iosCSS,/min-width:var\(--ios-reserved\)!important;max-width:var\(--
 assert.match(client,/biglwaIosBottomDockModeV1/);
 assert.match(client,/Always on bottom/);
 assert.match(client,/Reveal when bottom edge is touched/);
-assert.match(client,/edge\.addEventListener\('pointerdown',reveal\)/);
+assert.match(client,/const edge=button\('Show bottom dock',\(\)=>reveal\(\)\)/);
+assert.match(client,/edge\.addEventListener\('pointerdown',event=>event\.stopPropagation\(\)\)/);
 assert.match(client,/matchMedia\('\(orientation: portrait\)'\)\.addEventListener\('change',close\)/);
 assert.match(iosCSS,/--ios-reserved:0px!important/);
 assert.match(iosCSS,/inset:auto 0 0 0!important/);
@@ -66,3 +67,11 @@ assert.match(iosCSS,/biglwa-ios-shortcuts-readonly/);
 
 assert.match(read('studio-spatial-drag-20261029.js'),/return available>=468\?2:1/);
 console.log('PASS iOS restore drawer dismissal and viewport-aware widget packing');
+
+assert.match(iosCSS,/display:grid!important;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
+assert.doesNotMatch(iosCSS,/hero-widget-rail\{\s*display:grid!important;grid-template-columns:repeat\(3/);
+assert.match(client,/Left side toolbar/);
+assert.match(client,/const edge=hiddenRail\?0:r\.right/);
+assert.match(iosCSS,/bottom:var\(--ios-viewport-bottom,0px\)!important/);
+assert.match(client,/visualViewport\?\.addEventListener\('resize',viewportChanged/);
+console.log('PASS two upper tracks, left rail, aligned overlay handle, and visual viewport dock anchor');

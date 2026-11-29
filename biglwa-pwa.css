@@ -15,7 +15,7 @@ html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(#biglwaA
 html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail>#biglwaAuraAvatarPair.is-avatar-hidden>#studioAvatarCard{display:none!important}@media(max-width:620px){html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded){flex-basis:calc((100% - 8px)/2)!important}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):is([data-upper-span="2"],[data-upper-span="3"],.music-card:not(.studio-upper-square)):not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded){flex-basis:100%!important}}html.biglwa-ios.biglwa-preview-mode body #studioApp#studioApp#studioApp #home.main{margin-inline:var(--ios-left) var(--ios-right)!important;width:auto!important}html.biglwa-ios body #studioApp#studioApp#studioApp #home:not(.module-view)>.masonry:not(.biglwa-free-layout){columns:2 230px!important;column-gap:8px!important;column-fill:balance!important}html.biglwa-ios body #studioApp#studioApp#studioApp #home:not(.module-view)>.masonry:not(.biglwa-free-layout)>.card:not(.widget-is-expanded){width:100%!important;max-width:none!important;min-width:0!important;break-inside:avoid!important}html.biglwa-ios.biglwa-preview-mode body #studioApp#studioApp#studioApp #home>.masonry:not(:has(>[data-biglwa-public-visible="1"]~[data-biglwa-public-visible="1"])){column-count:1!important}html.biglwa-ios-shortcuts-readonly body #studioApp#studioApp#studioApp#studioApp aside.sidebar .biglwa-ios-dock-close{display:none!important}@media(max-width:620px) and (orientation:portrait){html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard){grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto!important}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero>.profile-card:not(.profile-is-editing){grid-column:1/-1!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero .profile-card:not(.profile-is-editing) .biglwa-profile-role-statline{display:block!important;width:100%!important;min-width:0!important}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{position:relative!important;inset:auto!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:8px 0 0!important}}
 /* 2026-11-29: actual iOS grid packing, safe-area pull tab and clean mobile rail. */
 html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail{
- display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
  grid-auto-flow:row dense!important;grid-auto-rows:auto!important;align-items:stretch!important;gap:8px!important;
 }
 html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded){
@@ -37,3 +37,66 @@ html.biglwa-ios:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode) #biglwaIo
 #biglwaIosRailPull>span{display:block;width:9px;height:22px;margin-right:15px;border:1px solid #a89a8a;border-right:0;border-radius:5px 0 0 5px;background:var(--skeleton-rail-surface,#f7ede8);box-shadow:-1px 1px 2px #0002;pointer-events:none}
 body.night-mode #biglwaIosRailPull>span{background:#30252a;border-color:#75655e}
 html.biglwa-ios body #studioApp#studioApp :is(.profile-card,.hero-widget-rail .customizable-widget){content-visibility:visible!important}
+
+/* iPhone in either orientation: two widget tracks; side rail always at left.
+   Keep the actual sidebar DOM, shortcuts and their event handlers intact. */
+html.biglwa-ios:not(.biglwa-ios-bottom-dock) #studioApp{
+ --ios-rail-inset:min(16px,var(--ios-left));--ios-reserved:calc(var(--ios-rail) + var(--ios-rail-inset));
+}
+html.biglwa-ios:not(.biglwa-ios-bottom-dock) body.biglwa-sidebar-hidden #studioApp,
+html.biglwa-ios:not(.biglwa-ios-bottom-dock).biglwa-preview-mode #studioApp{--ios-reserved:0px!important}
+html.biglwa-ios:not(.biglwa-ios-bottom-dock) body #studioApp#studioApp#studioApp aside.sidebar{
+ left:0!important;right:auto!important;padding-left:calc(3px + var(--ios-rail-inset))!important;padding-right:3px!important;
+ border-left:0!important;border-right:1px solid var(--line)!important;
+}
+html.biglwa-ios:not(.biglwa-ios-bottom-dock) body.biglwa-sidebar-hidden #studioApp#studioApp#studioApp aside.sidebar{
+ transform:translateX(-105%)!important;pointer-events:none!important;
+}
+html.biglwa-ios:not(.biglwa-ios-bottom-dock) #biglwaSidebarShowTab{left:0!important;right:auto!important;transform:none!important}
+html.biglwa-ios:not(.biglwa-ios-bottom-dock) #studioApp #sidebarCollapse>span{transform:none!important}
+html.biglwa-ios:not(.biglwa-ios-bottom-dock) body #studioApp#studioApp#studioApp #home.main{
+ margin-left:max(var(--ios-left),var(--ios-reserved))!important;margin-right:var(--ios-right)!important;
+}
+html.biglwa-ios:not(.biglwa-ios-bottom-dock) body #studioApp#studioApp#studioApp #home .widget-is-expanded{
+ left:calc(max(var(--ios-left),var(--ios-reserved)) + 8px)!important;right:calc(var(--ios-right) + 8px)!important;
+}
+html.biglwa-ios:not(.biglwa-ios-bottom-dock) body #studioApp#studioApp#studioApp #home.main.module-view #moduleWorkspace:not([hidden])::before{
+ right:auto!important;left:100%!important;width:var(--ios-right)!important;
+}
+html.biglwa-ios:not(.biglwa-ios-bottom-dock) #biglwaIosRailPull>span{
+ margin-right:0!important;margin-left:15px!important;border:1px solid #a89a8a!important;border-left:0!important;border-radius:0 5px 5px 0!important;
+ box-shadow:1px 1px 2px #0002!important;
+}
+/* Explicit physical inset properties beat inherited side-rail geometry.
+   The visual viewport bottom is updated only for viewport changes, not scroll
+   through the document. No animated transition on reveal or orientation. */
+html.biglwa-ios-bottom-dock body #studioApp#studioApp#studioApp#studioApp aside.sidebar#biglwaIosDockRail{
+ position:fixed!important;top:auto!important;left:0!important;right:0!important;bottom:var(--ios-viewport-bottom,0px)!important;
+ inset-block-start:auto!important;inset-block-end:var(--ios-viewport-bottom,0px)!important;
+ width:100%!important;min-width:0!important;max-width:none!important;
+ height:var(--ios-dock-height)!important;min-height:0!important;max-height:none!important;
+ transform:none!important;translate:none!important;transition:none!important;animation:none!important;
+ visibility:visible!important;pointer-events:auto!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html.biglwa-ios-bottom-dock.biglwa-ios-dock-managing body #studioApp#studioApp#studioApp#studioApp aside.sidebar#biglwaIosDockRail{
+ height:min(75dvh,470px)!important;
+}
+html.biglwa-ios-bottom-dock[data-biglwa-dock-mode="touch"]:not(.biglwa-ios-dock-revealed) body #studioApp#studioApp#studioApp#studioApp aside.sidebar#biglwaIosDockRail{
+ visibility:hidden!important;pointer-events:none!important;transform:translateY(105%)!important;
+}
+html.biglwa-ios-bottom-dock #biglwaIosDockEdge:not([hidden]){
+ bottom:calc(var(--ios-viewport-bottom,0px) + env(safe-area-inset-bottom,0px))!important;
+ height:38px!important;min-height:38px!important;z-index:1200!important;pointer-events:auto!important;
+}
+html.biglwa-ios-bottom-dock #biglwaIosDockEdge>span:first-child{
+ width:34px!important;height:3px!important;background:currentColor!important;opacity:.8!important;
+ box-shadow:0 0 0 1px #ffffff90;pointer-events:none!important;
+}
+html.biglwa-ios-bottom-dock:not([data-biglwa-dock-mode="touch"]) body #studioApp#studioApp#studioApp #home.main{
+ padding-bottom:calc(var(--ios-dock-height) + 10px)!important;
+}
+html.biglwa-ios-bottom-dock[data-biglwa-dock-mode="touch"] body #studioApp#studioApp#studioApp #home.main{
+ padding-bottom:calc(38px + env(safe-area-inset-bottom,0px))!important;
+}
+html.biglwa-ios body:not(:has(#studioApp.is-active)) :is(#biglwaIosDockEdge,#biglwaIosRailPull){display:none!important}
