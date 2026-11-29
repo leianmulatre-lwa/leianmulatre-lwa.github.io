@@ -1530,7 +1530,7 @@
     labels.append(tags);open.append(labels);
     const skullBtn=node('button','','wla-skull-open');skullBtn.type='button';skullBtn.dataset.wlaSkullOpen=wlaHandleId(item);
     skullBtn.title='Open '+item.title+' on Cinejoy in the Stream screen';skullBtn.setAttribute('aria-label',skullBtn.title);skullBtn.append(node('span','','wla-skull-mask'));
-    card.append(open,skullBtn);open.addEventListener('click',()=>select(item));results.append(card);
+    card.append(open,skullBtn);card.addEventListener('click',event=>{if(event.target.closest('[data-wla-skull-open]'))return;select(item)});results.append(card);
    }
    if(!visible.length)results.append(node('p','No matching titles in this filter.'));
    updateArrows();
