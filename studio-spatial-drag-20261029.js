@@ -60,11 +60,17 @@
   // When more columns fit, fill genuinely empty tracks using the deepest
   // donor stack. Keep account coordinates intact until an explicit drag.
   const visibleCount=buckets.reduce((n,items)=>n+items.length,0);
-  if(visibleCount>=count){
+  const savedColumns=buckets.flat().map(item=>slot(item.el)?.col||0);
+  const maxSaved=Math.max(0,...savedColumns);
+  // Only recover a narrower saved layout, not deliberate desktop placements.
+  if(visibleCount>=count&&maxSaved>0&&maxSaved<=count/2){
+   const target=Math.floor(visibleCount/count);
    for(let c=0;c<count;c++){
-    if(buckets[c].length)continue;
-    let donor=-1;for(let j=0;j<count;j++)if(buckets[j].length>1&&(donor<0||buckets[j].length>buckets[donor].length))donor=j;
-    if(donor>=0)buckets[c].push(buckets[donor].pop());
+    while(buckets[c].length<target){
+     let donor=-1;for(let j=0;j<count;j++)if(buckets[j].length>target&&(donor<0||buckets[j].length>buckets[donor].length))donor=j;
+     if(donor<0)break;
+     buckets[c].unshift(buckets[donor].pop());
+    }
    }
   }
   return buckets;

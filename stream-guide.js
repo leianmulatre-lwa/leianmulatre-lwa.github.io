@@ -768,6 +768,7 @@
   if(guide)guide.hidden=onDemand;
   if(onDemand){renderProgramReel();return;}
   if(state.category==='music'){
+   renderProgramReel();
    // Keep the other live sections discoverable even from the Music setup tab.
    const grid=root.querySelector('#streamGrid');
    if(grid)grid.innerHTML='<div class="stream-music-other-channels"><strong>OTHER STREAM CHANNELS</strong><p>Keep listening to campus radio or explore the original TV, Live, and Sqwidz sections.</p><div>'+categories.filter(([id])=>id!=='music').map(([id,label,channel])=>'<button type="button" data-stream-tab="'+id+'">'+channel+' · '+label+'</button>').join('')+'</div></div>';
