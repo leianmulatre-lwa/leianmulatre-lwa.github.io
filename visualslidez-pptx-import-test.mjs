@@ -49,7 +49,7 @@ assert.equal(target.querySelector('.vs-layer-text span').style.fontFamily.includ
 assert(!target.innerHTML.includes('<script'),'imported text is inert');
 const editor=readFileSync(new URL('./visualslidez.js',import.meta.url),'utf8');
 assert(editor.includes('BigLWAVisualPptx.load(file,window.JSZip)'),'VisualSlidez uses full importer');
-assert(editor.includes('BigLWAVisualPptx.restore(key())'),'Native archive restored after reload');
+assert(editor.includes('BigLWAVisualPptx.restore(nextKey)'),'Native archive restored after reload');
 assert(editor.includes('BigLWAVisualPptx?.paint(current'),'Image/font scene displayed');
 assert(editor.includes("sourcePptx=loaded.binary||null"),'Original source saved intact');
 assert(editor.includes("data-original"),'Original source download visible');

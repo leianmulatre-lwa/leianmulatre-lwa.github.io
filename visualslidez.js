@@ -6,13 +6,14 @@ const colors=['#c35665','#e69250','#ddb43e','#5a9675','#4f90bd','#966cb6'];
 const key=()=> 'biglwaVisualSlidez:v1:'+String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'guest').replace(/[^A-Za-z0-9_-]/g,'');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const make=()=>({title:'New slide',body:'',notes:''});
-let slides=[],selected=0,root=null,busy=false,sourcePptx=null,sourceMeta=null,userTouched=false;
+let slides=[],selected=0,root=null,busy=false,sourcePptx=null,sourceMeta=null,userTouched=false,mountedKey='';
 function save(){
  userTouched=true;
- if(sourcePptx||slides.some(x=>x.imported)){
+ if(sourcePptx||slides.some(x=>x.imported||x.artwork)){
    // Save original OOXML and rich scene in IndexedDB, not quota-limited localStorage.
-   window.BigLWAVisualPptx?.persist?.(key(),slides,sourcePptx,sourceMeta)?.catch?.(()=>say('Storage unavailable. Download Backup before leaving.'));
-   try{localStorage.setItem(key(),JSON.stringify({imported:true,total:slides.length}))}catch{}
+   const storageKey=key(),snapshot=JSON.parse(JSON.stringify(slides)),binary=sourcePptx,meta=sourceMeta;
+   dependency('/visualslidez-pptx-import.js?v=20261026-package-1',()=>!!window.BigLWAVisualPptx).then(()=>window.BigLWAVisualPptx.persist(storageKey,snapshot,binary,meta)).catch(()=>say('Storage unavailable. Download Backup before leaving.'));
+   try{localStorage.setItem(storageKey,JSON.stringify({imported:true,total:slides.length}))}catch{}
  }else try{localStorage.setItem(key(),JSON.stringify({slides}))}catch{say('Browser storage full. Export a backup.')}
 }
 function say(msg){const el=root?.querySelector('[data-status]');if(el)el.textContent=msg}
@@ -35,16 +36,17 @@ function draw(){
       (u.hostname==='drive.google.com'||u.hostname.endsWith('.drive.google.com')))driveHref=u.href;
  }catch{}
  
- root.innerHTML='<div class="vs-nav-row"><nav class="visualz-tabs" aria-label="Visualz workspaces"><button type="button" data-visualz-mode="visualeyez" aria-pressed="false">visual·eyez</button><button type="button" data-visualz-mode="visualslidez" class="active" aria-pressed="true">visual·slidez</button></nav><small class="vs-private-label">Private slide drafts · backup and export to move devices</small></div><header class="vs-toolbar"><div class="vs-buttons"><button data-new>+ New slide</button><button data-remove>Delete slide</button><button data-backup>Backup</button><label>Import<input type="file" data-import accept=".json,.pptx" hidden></label><button data-pptx>Export PowerPoint</button>'+controls+'<a data-drive-link target=\"_blank\" rel=\"noopener noreferrer\" href=\"'+esc(driveHref)+'\">Open Drive ↗</a></div></header>'+
+ root.innerHTML='<div class="vs-nav-row"><nav class="visualz-tabs" aria-label="Visualz workspaces"><button type="button" data-visualz-mode="visualeyez" aria-pressed="false">visual·eyez</button><button type="button" data-visualz-mode="visualslidez" class="active" aria-pressed="true">visual·slidez</button></nav><small class="vs-private-label">Private slide drafts · backup and export to move devices</small></div><header class="vs-toolbar"><div class="vs-buttons"><button data-new>+ New slide</button><button data-remove>Delete slide</button><button data-backup>Backup</button><label>Import<input type="file" data-import accept=".json,.pptx" hidden></label><button data-pptx>Export PowerPoint</button><button data-sqwibblr type="button" title="Draw, add images and personal stickers to this slide">✎ sqwibblR · draw / stickers</button><button data-save-slide type="button">Save slide PNG</button>'+(current.artwork?'<button data-reset-slide-art type="button">Restore source slide</button>':'')+''+controls+'<a data-drive-link target=\"_blank\" rel=\"noopener noreferrer\" href=\"'+esc(driveHref)+'\">Open Drive ↗</a></div></header>'+
  '<div class="vs-layout"><nav class="vs-pages" aria-label="Slides">'+slides.map((v,i)=>'<button class="'+(i===selected?'active':'')+'" data-select="'+i+'" style="--rainbow:'+colors[i%colors.length]+'"><span>Slide '+(i+1)+'</span><strong>'+esc(v.title||'Untitled')+'</strong></button>').join('')+'</nav>'+
  '<div class="vs-editor"><div class="vs-slide" style="--rainbow:'+edge+'">'+content+'</div>'+visualNote+'<div data-details-host></div><label class="vs-notes">Speaker notes<textarea data-notes maxlength="3000" rows="2">'+esc(current.notes||'')+'</textarea></label><div class="vs-bottom"><button data-prev>← Previous</button><span>'+(selected+1)+' / '+slides.length+'</span><button data-next>Next →</button></div><p data-status role="status">Private drafts in this browser. Export a backup to move devices.</p></div></div>';
   if(imported)window.BigLWAVisualPptx?.paint(current,root.querySelector('[data-imported-preview]'));
+  if(current.artwork&&/^data:image\/png;base64,/.test(current.artwork)){const stage=root.querySelector('.vs-slide');const image=document.createElement('img');image.src=current.artwork;image.alt='Slide artwork';image.style.cssText='width:100%;height:100%;object-fit:contain;display:block';stage.replaceChildren(image);}
   document.dispatchEvent(new CustomEvent('biglwa:visualz-toolbar-ready'));
 }
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),12000)}
 function dependency(url,test){if(test())return Promise.resolve();return new Promise((ok,bad)=>{const s=document.createElement('script');s.src=url;s.onload=()=>test()?ok():bad(Error('Library unavailable'));s.onerror=()=>bad(Error('Library download failed'));document.head.append(s)})}
 async function writePptx(){
- if(sourcePptx&&slides.every(x=>x.imported)){
+ if(sourcePptx&&slides.every(x=>x.imported&&!x.artwork)){
    download(new Blob([sourcePptx],{type:'application/vnd.openxmlformats-officedocument.presentationml.presentation'}),(sourceMeta?.fileName||'imported.pptx').replace(/\.pptx$/i,'')+'-preserved.pptx');
    say('Exported unchanged original PowerPoint. Notes edited here need a Backup to retain edits.');
    return;
@@ -55,7 +57,8 @@ async function writePptx(){
   const slide=pptx.addSlide(),color=colors[i%colors.length].slice(1),value=slides[i];slide.background={color:'FFFAEF'};
   slide.addShape(pptx.ShapeType.rect,{x:.28,y:.28,w:12.77,h:6.93,line:{color,width:6},fill:{color:'FFFAEF'}});
   slide.addShape(pptx.ShapeType.rect,{x:.46,y:.46,w:12.4,h:6.5,line:{color,width:1,dashType:'dash'},fill:{color:'FFFAEF',transparency:100}});
-  if(value.imported&&value.scene){
+  if(value.artwork&&/^data:image\/png;base64,/.test(value.artwork)){slide.addImage({data:value.artwork,x:0,y:0,w:13.3333,h:7.5});}
+  else if(value.imported&&value.scene){
      slide.background={color:(value.scene.background||'#ffffff').replace('#','')};
      for(const obj of value.scene.items||[]){
        const pos={x:(obj.x||0)*.13333,y:(obj.y||0)*.075,w:Math.max(.04,(obj.w||0)*.13333),h:Math.max(.04,(obj.h||0)*.075)};
@@ -86,15 +89,47 @@ async function importSlides(file){
  await dependency('/visualslidez-pptx-import.js?v=20261026-package-1',()=>!!window.BigLWAVisualPptx);
  return window.BigLWAVisualPptx.load(file,window.JSZip);
 }
+async function slideCanvas(value){
+ const c=document.createElement('canvas');c.width=1280;c.height=720;const g=c.getContext('2d');
+ const image=async(src,x,y,w,h)=>{if(!/^data:image\/(png|jpeg|webp|gif);base64,/i.test(src||''))return;const im=new Image();im.src=src;await im.decode();g.drawImage(im,x,y,w,h)};
+ const wrapped=(text,x,y,w,step,max)=>{let line='',n=0;for(const word of String(text||'').split(/\s+/)){const next=line?line+' '+word:word;if(g.measureText(next).width>w&&line){g.fillText(line,x,y+n*step,w);if(++n>=max)return;line=word}else line=next}if(line&&n<max)g.fillText(line,x,y+n*step,w)};
+ if(value.artwork){await image(value.artwork,0,0,1280,720);return c}
+ g.fillStyle=value.scene?.background||'#fffaf4';g.fillRect(0,0,1280,720);
+ if(value.imported&&value.scene){for(const obj of value.scene.items||[]){const x=(obj.x||0)*12.8,y=(obj.y||0)*7.2,w=(obj.w||0)*12.8,h=(obj.h||0)*7.2;
+  if(obj.kind==='image'){await image(obj.src,x,y,w,h);continue}
+  if(obj.fill){g.fillStyle=obj.fill;g.fillRect(x,y,w,h)}if(obj.line){g.strokeStyle=obj.line;g.strokeRect(x,y,w,h)}
+  if(obj.kind==='text'){const run=obj.paragraphs?.flatMap(p=>p.runs||[]).find(r=>r.text)||{};const size=Math.min(65,Math.max(12,(run.size||18)*1.3));g.fillStyle=run.color||'#372831';g.font=(run.bold?'bold ':'')+size+'px Georgia';wrapped(obj.text||obj.paragraphs?.map(p=>p.runs?.map(r=>r.text).join('')).join(' '),x+4,y+size,w-8,size*1.2,Math.max(1,Math.floor(h/(size*1.2))));}
+ }}else{g.strokeStyle=colors[selected%colors.length];g.lineWidth=12;g.strokeRect(14,14,1252,692);g.setLineDash([8,7]);g.lineWidth=3;g.strokeRect(32,32,1216,656);g.setLineDash([]);g.fillStyle='#362832';g.font='bold 54px Georgia';wrapped(value.title,80,110,1120,61,3);g.font='32px Georgia';wrapped(value.body,80,270,1120,43,9)}
+ return c
+}
+const png=c=>new Promise((ok,bad)=>c.toBlob(b=>b?ok(b):bad(Error('Slide export failed')),'image/png'));
+async function editSlide(){
+ const value=slides[selected],account=key(),number=selected+1;
+ const blob=await png(await slideCanvas(value));
+ if(account!==key()||slides[selected]!==value)return;
+ const dialog=document.createElement('dialog');dialog.style.cssText='width:min(1200px,96vw);height:min(820px,90vh);padding:8px;background:#d9dfcf;border:2px solid #53685b';const close=document.createElement('button');close.textContent='Close without applying';close.onclick=()=>dialog.close();
+ const frame=document.createElement('iframe');frame.title='sqwibblR slide '+number;frame.style.cssText='width:100%;height:calc(100% - 36px);border:0';frame.src='/tools/image-desk.html?slide=1&creative=20261129-1';
+ dialog.append(close,frame);document.body.append(dialog);
+ const listener=async e=>{if(e.origin!==location.origin||e.source!==frame.contentWindow||e.data?.type!=='BIGLWA_SLIDE_ARTWORK'||!(e.data.blob instanceof Blob)||account!==key()||!slides.includes(value))return;
+  if(e.data.blob.size>8*1024*1024){say('Slide artwork exceeds 8 MB. Export it from sqwibblR instead.');return}
+  const reader=new FileReader();reader.onload=()=>{if(account!==key()||!slides.includes(value))return;value.artwork=reader.result;save();dialog.close();draw();say('Slide artwork applied. Original text/PowerPoint source remains in Backup.');};reader.readAsDataURL(e.data.blob);
+ };
+ window.addEventListener('message',listener);dialog.addEventListener('close',()=>{window.removeEventListener('message',listener);dialog.remove()},{once:true});
+ frame.onload=()=>frame.contentWindow.postMessage({type:'BIGLWA_IMAGE_DESK_IMPORT',slideBase:true,file:new File([blob],'Slide '+number+'.png',{type:'image/png'})},location.origin);dialog.showModal()
+}
+async function importFile(file){
+ if(!file||busy||!confirm('Replace the current slide deck? Download a backup first if needed.'))return;
+ const account=key();busy=true;userTouched=true;try{const loaded=await importSlides(file);if(account!==key())throw Error('Account changed; import cancelled.');if(!loaded.slides?.length)throw Error('No slides found');slides=loaded.slides.map(x=>({...x,title:String(x.title||'').slice(0,300),body:String(x.body||'').slice(0,6000),notes:String(x.notes||'').slice(0,3000)}));sourcePptx=loaded.binary||null;sourceMeta=loaded.metadata||null;selected=0;save();draw();say('Presentation imported. Original PowerPoint retained when available.')}catch(e){say(e.message)}finally{busy=false}
+}
 function mount(host){
- if(!host)return;root=host;let saved;
+ if(!host)return;const nextKey=key();if(root===host&&mountedKey===nextKey&&host.dataset.bound==='1')return;root=host;mountedKey=nextKey;sourcePptx=null;sourceMeta=null;userTouched=false;let saved;
  try{saved=JSON.parse(localStorage.getItem(key())||'null')}catch{}
  slides=Array.isArray(saved?.slides)?saved.slides.slice(0,120).map(v=>({title:String(v.title||'').slice(0,300),body:String(v.body||'').slice(0,6000),notes:String(v.notes||'').slice(0,3000)})):[];
  if(!slides.length)slides=[{title:'Your opening slide',body:'Your story starts here.',notes:''}];
  selected=Math.min(selected,slides.length-1);draw();
  dependency('/visualslidez-pptx-import.js?v=20261026-package-1',()=>!!window.BigLWAVisualPptx)
-  .then(()=>window.BigLWAVisualPptx.restore(key()))
-  .then(saved=>{if(!saved?.slides?.length||userTouched||!root?.isConnected)return;
+  .then(()=>saved?.imported?window.BigLWAVisualPptx.restore(nextKey):null)
+  .then(saved=>{if(!saved?.slides?.length||userTouched||!root?.isConnected||root!==host||key()!==nextKey)return;
      slides=saved.slides.slice(0,120);sourcePptx=saved.binary||null;sourceMeta=saved.metadata||null;
      selected=0;draw();
   }).catch(()=>{});
@@ -127,15 +162,19 @@ function mount(host){
    slides.splice(selected+1,0,{title:slides[selected].title,body:slides[selected].body,notes:slides[selected].notes});
    selected++;save();draw();
   }
+  else if(b.hasAttribute('data-reset-slide-art')){if(confirm('Remove applied artwork from this slide? Export a PNG first if needed.')){delete slides[selected].artwork;save();draw()}}
+  else if(b.hasAttribute('data-sqwibblr')){busy=true;await editSlide()}
+  else if(b.hasAttribute('data-save-slide')){busy=true;download(await png(await slideCanvas(slides[selected])),'slide-'+(selected+1)+'.png');say('Slide PNG downloaded.')}
   else if(b.hasAttribute('data-pptx')){busy=true;say('Exporting .pptx…');await writePptx();say('Exported .pptx, importable by PowerPoint, Canva and Google Slides.');}
  }catch(err){say(err.message||'Action failed')}finally{busy=false}});
  host.addEventListener('change',async e=>{
  if(!e.target.matches('[data-import]')||busy)return;
  const file=e.target.files?.[0];e.target.value='';
  if(!file||!confirm('Replace the current slide deck? Download a backup first if needed.'))return;
- busy=true;
+ const account=key();userTouched=true;busy=true;
  try{
   const loaded=await importSlides(file);
+  if(account!==key())throw Error('Account changed; import cancelled.');
   if(!loaded.slides?.length)throw Error('No slides found');
   slides=loaded.slides.map(x=>({...x,title:String(x.title||'').slice(0,300),body:String(x.body||'').slice(0,6000),notes:String(x.notes||'').slice(0,3000)}));
   sourcePptx=loaded.binary||null;sourceMeta=loaded.metadata||null;selected=0;
@@ -144,7 +183,7 @@ function mount(host){
  }catch(err){say(err.message||'Import failed')}finally{busy=false}
 });
 }
-window.BigLWAVisualSlidez={mount};
+window.BigLWAVisualSlidez={mount,importFile};
 const styles=document.createElement('style');styles.textContent=[
  '#lwaVisualSlides{font:500 13px system-ui;color:#38292c}',
  '#lwaVisualSlides .vs-toolbar,#lwaVisualSlides .vs-buttons,#lwaVisualSlides .vs-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}',

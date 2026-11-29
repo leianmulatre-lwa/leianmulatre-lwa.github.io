@@ -114,14 +114,14 @@ input,select{border-radius:0!important}footer{color:#fffde8!important;font-famil
 <div class="field"><label for="textInput">Text to place</label><input id="textInput" type="text" maxlength="240" value="BIG LWA" placeholder="Type, then click the canvas"></div>
 <div class="field"><label for="fontSize">Letter size</label><input id="fontSize" type="range" min="12" max="160" value="54"><output id="fontOutput">54 px</output></div>
 <h3>Transform selected layer</h3>
-<div class="controls"><button id="rotate">↻ Rotate 90°</button><button id="flip">⇋ Flip</button><button id="opacityReset">◉ Full opacity</button><button id="clearLayer">⌫ Clear layer</button></div>
+<div class="controls"><button id="smallerLayer">− Smaller</button><button id="largerLayer">+ Larger</button><button id="rotate">↻ Rotate 90°</button><button id="flip">⇋ Flip</button><button id="opacityReset">◉ Full opacity</button><button id="clearLayer">⌫ Clear layer</button></div>
 <p class="note">Brush or erase directly. Use Move to drag the selected layer. Text places a line wherever you click.</p>
 </aside>
 <main class="surface">
 <div class="toolbar">
 <label class="filebutton" for="openImage">↥ Add photo<input id="openImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif"></label>
 <label class="filebutton" for="openProject">▤ Open project<input id="openProject" type="file" accept=".lwa.json,application/json"></label>
-<button id="newDoc">New</button><button id="undo" disabled>↶ Undo</button><button id="redo" disabled>↷ Redo</button>
+<button id="newDoc">New</button><button id="openStickerShelf" type="button">Stickers / images</button><button id="applySlideArtwork" type="button" hidden>Apply to slide</button><button id="undo" disabled>↶ Undo</button><button id="redo" disabled>↷ Redo</button>
 <button id="saveProject">Download editable project</button><button id="saveCloudSnapshot" type="button">Save preview to BIG LWA</button><button id="exportPng">Export PNG</button><button id="exportJpg">JPEG</button>
 </div>
 <div class="stagewrap" id="dropArea" aria-label="Image editing canvas. Drop photos here to add as a new layer."><div class="stage"><canvas id="canvas" width="1280" height="720" aria-label="Artwork editing surface"></canvas></div></div>
@@ -202,6 +202,8 @@ $('#layerOpacity').addEventListener('change',event=>{snapshot();layers[active].o
 $('#opacityReset').addEventListener('click',()=>{snapshot();layers[active].opacity=1;draw();listLayers()});
 $('#clearLayer').addEventListener('click',()=>{snapshot();layers[active].canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);draw()});
 $('#flip').addEventListener('click',()=>{snapshot();const l=layers[active],old=copyCanvas(l.canvas),b=l.canvas.getContext('2d');b.clearRect(0,0,canvas.width,canvas.height);b.save();b.translate(canvas.width,0);b.scale(-1,1);b.drawImage(old,0,0);b.restore();draw()});
+function resizeLayer(factor){const l=layers[active];if(!l)return;snapshot();const old=copyCanvas(l.canvas),b=l.canvas.getContext('2d');b.clearRect(0,0,canvas.width,canvas.height);b.save();b.translate(canvas.width/2,canvas.height/2);b.scale(factor,factor);b.drawImage(old,-canvas.width/2,-canvas.height/2);b.restore();draw()}
+$('#smallerLayer').onclick=()=>resizeLayer(.85);$('#largerLayer').onclick=()=>resizeLayer(1/.85);
 $('#rotate').addEventListener('click',()=>{snapshot();const l=layers[active],old=copyCanvas(l.canvas),b=l.canvas.getContext('2d');b.clearRect(0,0,canvas.width,canvas.height);b.save();b.translate(canvas.width/2,canvas.height/2);b.rotate(Math.PI/2);b.drawImage(old,-canvas.width/2,-canvas.height/2);b.restore();draw()});
 $('#undo').addEventListener('click',undoStep);$('#redo').addEventListener('click',redoStep);
 $('#newDoc').addEventListener('click',()=>{if(window.confirm('Clear this artwork and make a new canvas? Download a project first if you want to keep it.'))newDocument()});
@@ -223,6 +225,8 @@ async function addPhoto(file){
  }catch(error){status('Could not open photo: '+(error.message||'unsupported format'))}
  finally{bitmap?.close?.()}
 }
+$('#openStickerShelf').onclick=async()=>{try{await import('/creative-sticker-shelf-20261129.js');window.BigLWAStickerShelf.pick(addPhoto)}catch(e){status(e.message)}};
+if(new URLSearchParams(location.search).get('slide')==='1'&&parent!==window){$('#applySlideArtwork').hidden=false;$('#applySlideArtwork').onclick=async()=>{try{const blob=await composite('image/png');parent.postMessage({type:'BIGLWA_SLIDE_ARTWORK',blob},location.origin);status('Applied artwork to slide.')}catch(e){status(e.message)}}}
 $('#openImage').addEventListener('change',e=>{if(e.target.files?.[0])addPhoto(e.target.files[0]);e.target.value=''});
 $('#dropArea').addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()});
 $('#dropArea').addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files?.[0];if(f)addPhoto(f)});
@@ -287,7 +291,7 @@ window.addEventListener('message',event=>{
  }
  if(event.data?.type!=='BIGLWA_IMAGE_DESK_IMPORT')return;
  const incoming=event.data.file;
- if(incoming instanceof File)addPhoto(incoming);
+ if(incoming instanceof File){addPhoto(incoming).then(()=>{if(event.data.slideBase&&layers.length>1){layers.push(createLayer('Slide drawing'));active=layers.length-1;draw();listLayers();status('Slide ready · draw on a separate layer or add stickers.')}})}
 });
 })();
 </script>

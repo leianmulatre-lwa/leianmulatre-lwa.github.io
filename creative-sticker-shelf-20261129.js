@@ -1,0 +1,48 @@
+/* Shared private creative shelf. No recognition service, uploads or auto-saving. */
+(()=>{
+'use strict';
+if(window.BigLWAStickerShelf)return;
+const owner=()=>{try{return String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||window.parent.__biglwaIdentity?.uid||window.parent.BigLWAAccountStorage?.uid||'')}catch{return ''}};
+const db=()=>new Promise((ok,bad)=>{const r=indexedDB.open('biglwa-private-stickers-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('shelf');r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)});
+async function transact(uid,mode,fn){if(!uid||uid!==owner())throw Error('Sign in to use your private sticker shelf.');const d=await db();return new Promise((ok,bad)=>{const tx=d.transaction('shelf',mode),s=tx.objectStore('shelf');let result;const req=s.get(uid);req.onsuccess=()=>{try{result=fn(Array.isArray(req.result)?req.result:[],s,uid)}catch(e){tx.abort();bad(e)}};tx.oncomplete=()=>{d.close();ok(result)};tx.onerror=()=>{d.close();bad(tx.error)};tx.onabort=()=>{d.close();bad(tx.error||Error('Sticker shelf transaction stopped'))}})}
+const list=()=>transact(owner(),'readonly',rows=>rows);
+async function save(blob,name,source=''){if(!(blob instanceof Blob)||blob.type!=='image/png'||blob.size>2*1024*1024)throw Error('Sticker must be a PNG under 2 MB.');const uid=owner();return transact(uid,'readwrite',(rows,s,k)=>{if(rows.length>=80||rows.reduce((sum,r)=>sum+r.blob.size,0)+blob.size>24*1024*1024)throw Error('Sticker shelf full. Remove unused stickers first.');const item={id:crypto.randomUUID(),name:String(name||'Sticker').slice(0,100),source:String(source||'').slice(0,500),blob};s.put([item,...rows],k);return item})}
+const remove=id=>transact(owner(),'readwrite',(rows,s,k)=>s.put(rows.filter(x=>x.id!==id),k));
+const make=(tag,txt)=>{const n=document.createElement(tag);if(txt)n.textContent=txt;return n};
+function dialog(title){const d=make('dialog');d.style.cssText='width:min(580px,92vw);max-height:85vh;overflow:auto;border:1px solid #a58d83;border-radius:10px;background:#fff8ee;color:#38292c;padding:16px;z-index:2147483000';const h=make('h3',title),close=make('button','Close');close.type='button';close.onclick=()=>d.close();d.append(h,close);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();return d}
+const toPng=c=>new Promise((ok,bad)=>c.toBlob(b=>b?ok(b):bad(Error('Unable to export image')),'image/png'));
+async function canvasFrom(file){const img=await createImageBitmap(file);try{const scale=Math.min(1,768/Math.max(img.width,img.height)),c=make('canvas');c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c}finally{img.close()}}
+async function pick(onPick){const uid=owner(),d=dialog('personal stickers');const msg=make('p','Private to your account on this device. Import images or choose a saved crop.');d.append(msg);const input=make('input');input.type='file';input.accept='image/png,image/jpeg,image/webp,image/gif,image/avif';d.append(input);const gallery=make('div');gallery.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin-top:12px';d.append(gallery);const urls=[];d.addEventListener('close',()=>urls.forEach(URL.revokeObjectURL),{once:true});
+ async function refresh(){gallery.replaceChildren();try{for(const item of await list()){if(!d.isConnected||uid!==owner())return;const cell=make('div'),use=make('button'),im=make('img');const url=URL.createObjectURL(item.blob);urls.push(url);im.src=url;im.alt=item.name;im.style.cssText='width:80px;height:80px;object-fit:contain';use.append(im,make('span',item.name));use.onclick=()=>{if(uid!==owner()){msg.textContent='Account changed.';return}onPick(new File([item.blob],item.name+'.png',{type:'image/png'}));d.close()};const del=make('button','Remove');del.onclick=async()=>{try{await remove(item.id);await refresh()}catch(e){msg.textContent=e.message}};cell.append(use,del);gallery.append(cell)}}catch(e){msg.textContent=e.message}}
+ input.onchange=async()=>{const file=input.files?.[0];if(!file)return;try{if(uid!==owner())throw Error('Account changed');if(file.size>20*1024*1024)throw Error('Choose an image under 20 MB.');await save(await toPng(await canvasFrom(file)),file.name);await refresh()}catch(e){msg.textContent=e.message}input.value=''};await refresh();
+}
+function bounds(c){const p=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data;let x=c.width,y=c.height,r=-1,b=-1,transparent=0;for(let j=0;j<c.height;j++)for(let i=0;i<c.width;i++){const a=p[(j*c.width+i)*4+3];if(a<32){transparent++;continue}x=Math.min(x,i);y=Math.min(y,j);r=Math.max(r,i);b=Math.max(b,j)}return transparent>c.width*c.height*.04&&r>=x&&b>=y?{x,y,w:r-x+1,h:b-y+1}:null}
+// Conservative subject crop for images with an almost uniform border. This is
+// not semantic segmentation; only use it when the device's face detector has
+// returned zero faces. Without a detector, only existing alpha is considered.
+function solidBorderBounds(c){
+ const w=c.width,h=c.height,p=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data;
+ const idx=(x,y)=>(y*w+x)*4,ref=[p[0],p[1],p[2]],distance=i=>Math.max(Math.abs(p[i]-ref[0]),Math.abs(p[i+1]-ref[1]),Math.abs(p[i+2]-ref[2]));
+ let border=0,matches=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(x>1&&x<w-2&&y>1&&y<h-2)continue;border++;if(distance(idx(x,y))<22)matches++}if(matches/border<.97)return null;
+ let x0=w,y0=h,x1=-1,y1=-1,count=0;for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){if(distance(idx(x,y))<42)continue;count++;x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}
+ if(count<w*h*.035||x1<x0||y1<y0||(x1-x0+1)*(y1-y0+1)>w*h*.8)return null;
+ const x=Math.max(0,x0-4),y=Math.max(0,y0-4);return {x,y,w:Math.min(w,x1+5)-x,h:Math.min(h,y1+5)-y}
+}
+async function cropImage(img,{source='',suggest=false,host=null}={}){
+ const uid=owner();if(!uid)return;const initialSrc=img.src;
+ let c;try{const url=new URL(initialSrc,location.href);if(!['https:','blob:','data:'].includes(url.protocol)&&url.origin!==location.origin)return;const response=await fetch(url.href,{credentials:url.origin===location.origin?'same-origin':'omit',referrerPolicy:'no-referrer'});if(!response.ok)throw Error('Image unavailable');const blob=await response.blob();if(blob.size>20*1024*1024)throw Error('Image too large');c=await canvasFrom(blob)}catch(e){if(!suggest){const d=dialog('make a sticker');d.append(make('p','This source does not allow local image access. Download an authorized copy and import it into your shelf.'))}return}
+ if(uid!==owner()||host&&!host.isConnected)return;
+ let faces=null;if(typeof window.FaceDetector==='function'){try{faces=(await new FaceDetector({fastMode:true}).detect(c)).length}catch{}}
+ const found=faces>0?null:bounds(c)||(faces===0?solidBorderBounds(c):null);
+ if(suggest){if(!found||!host?.isConnected||img.src!==initialSrc||uid!==owner())return;const hint=make('button','Sticker crop available ↗');hint.type='button';hint.dataset.stickerSuggestion='1';hint.onclick=()=>cropImage(img,{source});host.querySelector('[data-sticker-suggestion]')?.remove();host.append(hint);return}
+ const d=dialog('make a sticker'),msg=make('p',found?'Suggested object crop. Adjust before saving.':'Drag a rectangle over the image. No face recognition or background removal is performed.');d.append(msg);
+ const preview=make('canvas');preview.width=c.width;preview.height=c.height;preview.style.cssText='display:block;max-width:100%;max-height:55vh;object-fit:contain;touch-action:none;cursor:crosshair';d.append(preview);
+ let rect=found||{x:0,y:0,w:c.width,h:c.height},start=null;
+ function paint(){const g=preview.getContext('2d');g.clearRect(0,0,c.width,c.height);g.drawImage(c,0,0);g.strokeStyle='#e84b68';g.lineWidth=Math.max(2,c.width/200);g.strokeRect(rect.x,rect.y,rect.w,rect.h)}
+ const point=e=>{const r=preview.getBoundingClientRect();return {x:Math.max(0,Math.min(c.width,Math.round((e.clientX-r.left)*c.width/r.width))),y:Math.max(0,Math.min(c.height,Math.round((e.clientY-r.top)*c.height/r.height)))}};
+ preview.onpointerdown=e=>{start=point(e);preview.setPointerCapture(e.pointerId)};preview.onpointermove=e=>{if(!start)return;const p=point(e);rect={x:Math.min(p.x,start.x),y:Math.min(p.y,start.y),w:Math.max(1,Math.abs(p.x-start.x)),h:Math.max(1,Math.abs(p.y-start.y))};paint()};preview.onpointerup=preview.onpointercancel=()=>{start=null};paint();
+ const name=make('input');name.placeholder='Sticker name';name.maxLength=100;const button=make('button','Save private sticker');d.append(name,button);button.onclick=async()=>{try{if(uid!==owner())throw Error('Account changed');const out=make('canvas');out.width=rect.w;out.height=rect.h;out.getContext('2d').drawImage(c,rect.x,rect.y,rect.w,rect.h,0,0,rect.w,rect.h);await save(await toPng(out),name.value||'Image crop',source);d.close()}catch(e){msg.textContent=e.message}};
+}
+async function trophy(title,kind){const c=make('canvas');c.width=480;c.height=240;const g=c.getContext('2d');g.fillStyle='#7e293c';g.fillRect(8,8,464,224);g.strokeStyle='#e5be73';g.lineWidth=5;g.strokeRect(18,18,444,204);g.textAlign='center';g.fillStyle='#ffe5a4';g.font='60px Georgia';g.fillText('★',240,89);g.font='bold 25px Georgia';g.fillText(String(title).slice(0,35),240,145,420);g.font='16px system-ui';g.fillText(String(kind).slice(0,44),240,185,410);return save(await toPng(c),title,'BIG LWA trophy case')}
+window.BigLWAStickerShelf={pick,cropImage,trophy,save,list};
+})();

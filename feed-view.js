@@ -1637,6 +1637,9 @@ function openLightbox(post, index) {
     count.hidden = !many;
     const view = box.querySelector(".biglwa-lightbox-view");
     view.href = url;
+    const meta=box.querySelector('.biglwa-lightbox-meta');meta.querySelector('[data-sticker-suggestion]')?.remove();
+    if(!meta.querySelector('[data-make-sticker]')){const button=document.createElement('button');button.type='button';button.dataset.makeSticker='1';button.textContent='Make sticker';button.onclick=()=>import('/creative-sticker-shelf-20261129.js').then(()=>window.BigLWAStickerShelf.cropImage(img,{source:view.href}));meta.append(button);}
+    import('/creative-sticker-shelf-20261129.js').then(()=>{if(box.isConnected&&img.src===url)return window.BigLWAStickerShelf.cropImage(img,{source:url,suggest:true,host:meta})}).catch(()=>{});
   };
 
   box.addEventListener("click", (event) => {
