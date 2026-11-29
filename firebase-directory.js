@@ -159,13 +159,13 @@ async function privatePreset(user,key,changes){
   if((await getFirebase()).auth.currentUser?.uid!==user.uid)throw Error('Account changed. Reopen Studio.');
   return response.json();
 }
-let lookWriteQueue=Promise.resolve();
+let lookWriteQueue=Promise.resolve(),lookEpoch=0;const confirmedLooks=new Map();
 async function saveCustomizations(custom={}){
   if(document.documentElement.classList.contains('biglwa-preview-mode')||window.__biglwaPublicStorageView)return false;
   try{
     const {db,auth}=await getFirebase();await auth.authStateReady();const user=auth.currentUser;if(!user)return false;
     if(!custom.session && Object.keys(custom).every(key=>['layout','appearance','wallpaper'].includes(key))){
-      const patch=JSON.parse(JSON.stringify(custom));
+      const patch=JSON.parse(JSON.stringify(custom));lookEpoch++;
       const task=lookWriteQueue.catch(()=>{}).then(async()=>{
         if((await getFirebase()).auth.currentUser?.uid!==user.uid)throw Error('Account changed. Reopen Studio.');
         for(let attempt=0;attempt<3;attempt++){
@@ -173,8 +173,9 @@ async function saveCustomizations(custom={}){
           for(const key of Object.keys(patch))next[key]={...next[key],...patch[key]};
           if(patch.layout?.updatedAtMs && prior.value?.layout?.updatedAtMs>patch.layout.updatedAtMs)throw Error('A newer layout was saved on another device.');
           try{await privatePreset(user,'look',{revision:prior.revision,value:next})}catch(error){if(attempt<2&&/preset changed on another device/i.test(error.message))continue;throw error}
+          lookEpoch++;confirmedLooks.set(user.uid,next);
           const remote=window.__biglwaRemoteCustomization;
-          if(remote?.uid===user.uid)window.__biglwaRemoteCustomization={...remote,customization:{...remote.customization,...next}};
+          window.__biglwaRemoteCustomization={...(remote?.uid===user.uid?remote:{}),uid:user.uid,customization:{...(remote?.uid===user.uid?remote.customization:{}),...next}};
           void savePublicLook(next).catch(()=>{});
           return true;
         }
@@ -461,6 +462,7 @@ async function downloadAccountToDevice(){
     if(!auth.currentUser){window.__biglwaAccountHydrated=false;window.__biglwaRemoteCustomization=null;return false;}
     const owner=auth.currentUser.uid;
     const user=auth.currentUser;
+    await lookWriteQueue.catch(()=>{});const epoch=lookEpoch;
     const [legacy,backup]=await Promise.allSettled([loadProfile(),privatePreset(user,'look')]);
     let remote=legacy.value;
     if(backup.value?.value){
@@ -469,6 +471,9 @@ async function downloadAccountToDevice(){
       remote={...remote,uid:owner,customization};
     }
     if(auth.currentUser?.uid!==owner)return false;
+    const confirmed=confirmedLooks.get(owner);
+    if(confirmed&&(epoch!==lookEpoch||backup.status==='rejected'))remote={...remote,uid:owner,customization:{...remote?.customization,...confirmed}};
+    if(epoch!==lookEpoch&&!confirmed)return false;
     if(remote&&typeof remote==="object"&&remote.uid===owner){
       window.__biglwaRemoteCustomization=remote;
       window.dispatchEvent(new CustomEvent("biglwa:customization-remote",{detail:remote}));
