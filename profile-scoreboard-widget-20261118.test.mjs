@@ -199,3 +199,19 @@ test('scoreboard clock is also a presetted timer and stopwatch',()=>{
 });
 
 test('scoreboard controls persist size, remove and restore without deleting metrics',()=>{const controller=read('profile-scoreboard-compact-20261118.js'),css=read('studio-profile-banner-balance-20261120.css'),directory=read('firebase-directory.js');assert.match(controller,/openAnalytics\?\.\('followers'\)/);assert.match(controller,/saveCustomizations\(\{appearance:\{scoreboardView:next\}\}\)/);assert.match(controller,/skeletonScoreboardView/);assert.match(css,/data-scoreboard-view="hidden"/);assert.match(css,/data-scoreboard-view="compact"/);assert.match(directory,/scoreboardView:/);});
+
+test('digital console quick countdown runs from wall time without deleting saved presets',()=>{
+ const source=read('profile-scoreboard-compact-20261118.js');
+ const a=source.indexOf(' const CLOCK_MODES='),b=source.indexOf(' function renderClock()',a);
+ const c=source.indexOf(' const QUICK='),d=source.indexOf(' function renderConsole()',c);
+ const helpers=source.slice(a,b)+source.slice(c,d);
+ let now=100000;const scope={Date:{now:()=>now}};
+ vm.runInNewContext(helpers+';this.api={quickTimer,timerRemaining,countdownText,clockPrefs:()=>clockPrefs};',scope);
+ const count=scope.api.clockPrefs().presets.length;
+ scope.api.quickTimer(15);assert.equal(scope.api.timerRemaining(),15000);now+=5000;assert.equal(scope.api.countdownText(scope.api.timerRemaining()),'00:10');
+ now+=11000;assert.equal(scope.api.timerRemaining(),0);
+ scope.api.quickTimer(30);assert.equal(scope.api.timerRemaining(),30000);
+ assert.equal(scope.api.clockPrefs().presets.length,count);
+ assert.match(read('studio-profile-banner-balance-20261120.css'),/\[data-clock-display\] b[\s\S]*?font-family:"BIGLWA Alarm Clock"/);
+ assert.match(source,/data-world-zone/);
+});
