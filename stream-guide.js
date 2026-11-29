@@ -697,7 +697,7 @@
   }
   if(category==='lwa-tv'){
    const videos=tvSources().filter(item=>item.category==='lwa-tv'&&(item.section||'entertainment')===(section||state.tvSection))
-    .filter(item=>playableFeature(item)&&eligibleSource(item)).map(item=>({
+    .filter(item=>!lowPriority(item)&&playableFeature(item)&&eligibleSource(item)).map(item=>({
      kind:'feature',id:item.id,title:item.title,subtitle:item.publishedAt?item.creator+' · '+new Date(item.publishedAt).toLocaleDateString():item.subtitle||item.creator,tags:item.tags,
      status:item.provider==='archive-video'?'CARTOONS · WATCH':'▶ WATCH VIDEO'
     }));
@@ -1152,7 +1152,7 @@
  for(const item of data?.items||[]){
  const valid=item.provider==='youtube'&&/^[\w-]{11}$/.test(item.videoId||'')||item.provider==='twitch'&&/^[a-z0-9_]{2,25}$/i.test(item.twitchChannel||'');if(!valid)continue;
  const url=item.provider==='youtube'?'https://www.youtube.com/watch?v='+item.videoId:'https://www.twitch.tv/'+item.twitchChannel;
- const source={...item,url,category:'lwa-tv',searchResult:true,checkedAt:data.checkedAt,source:item.provider.toUpperCase()+' · '+(item.live?'Live when checked':'Recording'),id:'search:'+item.provider+':'+(item.videoId||item.twitchChannel)};
+ const source={...item,url,category:'lwa-tv',searchResult:true,checkedAt:data.checkedAt,source:item.provider.toUpperCase()+' · '+(item.live?'Live when checked':'Video on demand'),id:'search:'+item.provider+':'+(item.videoId||item.twitchChannel)};
  const row=document.createElement('div');row.className='stream-search-result';
  add((item.live?'LIVE · ':'VIDEO · ')+item.title+' · '+item.creator,()=>{if(item.provider==='twitch'&&Date.now()-source.checkedAt>=60000){form.requestSubmit();return}state.followGuide=false;showSource(source)});
  row.append(results.lastElementChild);const flag=document.createElement('button');flag.type='button';flag.textContent='Flag suspected AI';flag.onclick=async()=>{if(!confirm('Flag this video for human review?'))return;flag.disabled=true;try{await authRequest('content-report',{id:source.id,source:source.provider,url:source.url,reason:'suspected-ai'});flag.textContent='Flagged for review'}catch{flag.textContent='Retry flag';flag.disabled=false}};row.append(flag);results.append(row);
@@ -1172,7 +1172,7 @@
  else if(String(item.source).toLowerCase()==='snapchat'){let u;try{u=new URL(url)}catch{continue}if(u.protocol==='https:'&&['www.snapchat.com','snapchat.com','story.snapchat.com'].includes(u.hostname))add('Your synced Snapchat · '+(item.caption||item.title||'Spotlight').slice(0,90),()=>window.open(u.href,'_blank','noopener,noreferrer'))}
  }
  }catch{}}
- if(!data?.items?.length){const note=document.createElement('p');note.textContent='No provider results returned. Open the original search or tune a video link here.';results.append(note)}
+ if(!results.children.length){const note=document.createElement('p');note.textContent='No provider results returned. Open the original search or tune a video link here.';results.append(note)}
  const link=(label,url)=>{const el=document.createElement('a');el.href=url;el.target='_blank';el.rel='noopener noreferrer';el.textContent=label;results.append(el)};
  link('Search YouTube ↗','https://www.youtube.com/results?search_query='+encodeURIComponent(query));link('Search Twitch ↗','https://www.twitch.tv/search?term='+encodeURIComponent(query));
  if(window.__biglwaTikTokOrbit?.state?.connected||window.__biglwaTikTok?.state?.connected)link('Search TikTok ↗','https://www.tiktok.com/search?q='+encodeURIComponent(query));
