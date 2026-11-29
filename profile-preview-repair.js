@@ -5,7 +5,7 @@ let authPromise,mediaOwner='',audience={},syncing=false,mediaSnapshot=null,publi
 const $=(s,r=document)=>r?.querySelector(s);
 const visitor=()=>document.documentElement.classList.contains('biglwa-preview-mode');
 async function auth(){if(!authPromise)authPromise=Promise.all([import('https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js')]).then(([a,f])=>f.getAuth(a.getApps()[0])).catch(e=>{authPromise=null;throw e});const a=await authPromise;await a.authStateReady();return a.currentUser}
-async function request(values){const member=await auth();if(!member)throw Error('Sign in to save profile visibility.');const response=await fetch(BASE,{method:values?'POST':'GET',headers:{Authorization:'Bearer '+await member.getIdToken(),...(values?{'Content-Type':'application/json'}:{})},...(values?{body:JSON.stringify(values)}:{})});const data=await response.json();if(!response.ok)throw Error(data.error||'Profile could not be saved.');if((await auth())?.uid!==member.uid)throw Error('Account changed. Try again.');return data}
+async function request(values){const member=await auth();if(!member)throw Error('Sign in to save profile visibility.');const response=await fetch(BASE,{method:values?'POST':'GET',cache:'no-store',headers:{Authorization:'Bearer '+await member.getIdToken(),...(values?{'Content-Type':'application/json'}:{})},...(values?{body:JSON.stringify(values)}:{})});const data=await response.json();if(!response.ok)throw Error(data.error||'Profile could not be saved.');if((await auth())?.uid!==member.uid)throw Error('Account changed. Try again.');return data}
 function moveHeader(){const top=$('#studioApp .topbar'),search=$('.search-wrap',top),weather=$('#studioWeather',top),actions=$('.top-actions',top),loading=$('#lwaProfileLoading',top);if(!top||!search)return;if(loading&&loading.parentElement!==top){search.after(loading)}if(weather&&actions&&weather.nextElementSibling!==actions)actions.before(weather);if(!top.querySelector('#studioBugButton')){
  const bug=document.createElement('button');bug.id='studioBugButton';bug.type='button';
  bug.title='Report a bug';bug.setAttribute('aria-label','Report a bug');bug.setAttribute('aria-haspopup','dialog');
@@ -18,7 +18,7 @@ async function restoreMedia(){if(syncing||visitor())return;syncing=true;try{cons
  // Repair a previously selected, cloud-backed photo without picking a random upload.
  const selected=window.__biglwaIdentity?.avatarUrl||(/url\(["']?([^"')]+)["']?\)/.exec(getComputedStyle($('#studioApp .profile-avatar')||document.body).backgroundImage)?.[1]||'');
  if(!Object.hasOwn(saved,'profilePhotoUrl')&&selected.includes('/media/profile-photo/'+me.uid+'/')){const recovered=await request({profilePhotoUrl:selected});photo=recovered.profilePhotoUrl}
- if(!visitor()&&(await auth())?.uid===me.uid){mediaSnapshot={uid:me.uid,photo,position:saved.profilePhotoPosition,wallpaper:saved.wallpaperMedia};if(photo)photoPaint(photo,saved.profilePhotoPosition);if(saved.wallpaperMedia?.url)window.BIGLWAStudioAppearance?.apply?.({media:saved.wallpaperMedia});paintLocks()}
+ if(!visitor()&&(await auth())?.uid===me.uid){mediaSnapshot={uid:me.uid,photo,position:saved.profilePhotoPosition,wallpaper:saved.wallpaperMedia};if(photo)photoPaint(photo,saved.profilePhotoPosition);paintLocks()}
 }catch(error){console.warn('[BIGLWA] Account media repair:',error.message)}finally{syncing=false}}
 async function resolveGrant(owner,profile){
  loadingGrant=owner;
@@ -140,7 +140,7 @@ async function openLocker(dialog){
      const current=window.BigLWAStudioLayout?.snapshot()||(await directory.loadProfile())?.customization?.layout;
      if(current?.navigation)layout.navigation=current.navigation;
     }
-    await checkOwner();await request(preset.media);await checkOwner();
+    await checkOwner();await request(preset.media);await checkOwner();await window.BIGLWAStudioAppearance?.refreshMedia?.();
     if(!await directory.saveCustomizations({appearance:preset.appearance,wallpaper:preset.wallpaper,layout}))throw Error('The settings could not be applied. Try this locker again.');
     location.reload();
    });
@@ -164,7 +164,7 @@ function restoreMountedMedia(){
    el.style.backgroundImage='url("'+String(mediaSnapshot.photo).replaceAll('"','')+'")';el.style.backgroundSize='cover';el.style.backgroundPosition=(mediaSnapshot.position?.x??50)+'% '+(mediaSnapshot.position?.y??50)+'%';el.classList.add('has-photo');el.classList.remove('lwa-default-tv-avatar');el.textContent='';
   }
   const page=$('#studioApp #pageWallpaper');
-  if(page&&page!==lastWallpaperNode){lastWallpaperNode=page;if(!page.classList.contains('custom-image')&&!page.classList.contains('biglwa-video-wallpaper'))restoreMedia()}
+  if(page&&page!==lastWallpaperNode){lastWallpaperNode=page;if(!page.classList.contains('custom-image')&&!page.classList.contains('biglwa-video-wallpaper'))window.BIGLWAStudioAppearance?.refreshMedia?.()}
  });
 }
 const mediaMountSelector='#studioApp,.profile-card,.profile-avatar,.mini-avatar,#pageWallpaper';
