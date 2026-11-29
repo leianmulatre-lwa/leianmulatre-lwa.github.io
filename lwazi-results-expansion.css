@@ -28,7 +28,7 @@
   max-width:min(82%,1040px)!important;
 }
 #bl-studio-search-results .bl-lwazi-turn[data-role="assistant"][data-latest="true"]{
-  color:rgb(var(--aura-rgb,151,62,84))!important;
+  color:var(--aura-page-ink,var(--widget-ink,#292321))!important;
   background:rgba(var(--aura-rgb,184,91,107),.065)!important;
   border-color:rgba(var(--aura-rgb,151,62,84),.34)!important;
   font-weight:550!important;
