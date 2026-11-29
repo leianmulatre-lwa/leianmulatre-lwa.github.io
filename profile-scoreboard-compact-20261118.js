@@ -237,7 +237,7 @@
  function slotGeometry(app){
   const hero=$('.hero',app),rail=$('#heroWidgetRail',app),card=$('.profile-card:not(.profile-is-editing)',hero||app);
   const board=card&&$('.biglwa-profile-scoreboard',card);
-  if(!hero||!rail||!board||app.dataset.scoreboardView==='hidden'||preview()||window.innerWidth<901||rail.clientWidth<860)return {hero,board,peers:[]};
+  if(!hero||!rail||!board||app.classList.contains('profile-editor-wallpaper')||app.dataset.scoreboardView==='hidden'||preview()||window.innerWidth<901||rail.clientWidth<860)return {hero,board,peers:[]};
   const peers=Object.entries(peerSelectors).flatMap(([id,selector])=>{
    const node=$(selector,rail);
    if(!node||node.hidden||node.matches('.widget-is-minimized,.widget-is-docked,.widget-is-expanded,.avatar-is-expanded,:popover-open')||getComputedStyle(node).visibility==='hidden')return [];
@@ -275,12 +275,12 @@
   if(select){
    const options=[['','Top right'],...eligible.map(p=>[p.id,peerLabels[p.id]]),...(swap&&!target?[[swap,peerLabels[swap]+' (waiting for matching size)']]:[])];
    const signature=JSON.stringify(options);
-   if(select.dataset.options!==signature){select.replaceChildren(...options.map(([value,label])=>new Option(label,value)));select.dataset.options=signature}
+   if(select.dataset.options!==signature){select.options.length=0;for(const [value,label] of options)select.add(new Option(label,value));select.dataset.options=signature}
    select.value=swap;select.disabled=swapSaving||(!eligible.length&&!swap);
   }
   const header=board&&$('.biglwa-scoreboard-header',board);
   if(header)header.draggable=!!eligible.length&&!preview()&&!swapSaving;
-  if(swapDrag)for(const p of eligible)p.node.dataset.scoreboardDropReady='1';
+  if(swapDrag){document.querySelectorAll('[data-scoreboard-drop-ready]').forEach(node=>delete node.dataset.scoreboardDropReady);for(const p of eligible)p.node.dataset.scoreboardDropReady='1'}
  }
  async function setSwap(value){
   const next=swapKey(value),owner=uid();
