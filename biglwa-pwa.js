@@ -15,12 +15,12 @@
  const setStatus=value=>{status.textContent=value;};
  const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b;};
  const dockKey='biglwaIosBottomDockModeV1';
- const readDockMode=()=>{try{return localStorage.getItem(dockKey)==='touch'?'touch':'always'}catch{return 'always'}};
+ const readDockMode=()=>{try{const value=localStorage.getItem(dockKey);return ['always','touch','side'].includes(value)?value:'side'}catch{return 'side'}};
  function dockPreference(){
   const wrap=document.createElement('label');wrap.className='biglwa-ios-dock-preference';
   const title=document.createElement('strong');title.textContent='Skeleton Key · bottom dock';
   const select=document.createElement('select');select.setAttribute('aria-label','Bottom dock visibility');
-  for(const [value,label] of [['always','Always on bottom'],['touch','Reveal when bottom edge is touched']]){
+  for(const [value,label] of [['side','Right side toolbar'],['always','Always on bottom'],['touch','Reveal when bottom edge is touched']]){
    const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option);
   }
   select.value=readDockMode();
@@ -32,22 +32,26 @@
  function mountBottomDock(){
   if(!ios()||!document.getElementById('studioApp')||document.documentElement.classList.contains('biglwa-preview-mode')||window.__biglwaPublicStorageView)return;
   const root=document.documentElement;
-  if(root.classList.contains('biglwa-ios-bottom-dock'))return;
-  root.classList.add('biglwa-ios-bottom-dock');
+  if(root.dataset.biglwaIosDockMounted==='1')return;
+  root.dataset.biglwaIosDockMounted='1';
   const appOnly=standalone();root.classList.toggle('biglwa-ios-shortcuts-readonly',appOnly);
   const edge=button('Show bottom dock',()=>reveal());edge.id='biglwaIosDockEdge';edge.setAttribute('aria-controls','biglwaIosDockRail');edge.setAttribute('aria-expanded','false');
   edge.innerHTML='<span aria-hidden="true"></span><span class="biglwa-dock-sr">Show bottom dock</span>';
   document.body.append(edge);
-  let open=false,managing=false;
+  const pull=button('Expand or collapse Skeleton Key toolbar',()=>{if(document.body.classList.contains('biglwa-sidebar-hidden'))document.getElementById('biglwaSidebarShowTab')?.click();else document.getElementById('sidebarCollapse')?.click()});pull.id='biglwaIosRailPull';pull.setAttribute('aria-label','Expand or collapse Skeleton Key toolbar');pull.innerHTML='<span aria-hidden="true"></span>';pull.hidden=true;document.body.append(pull);
+  let open=false,managing=false,pullFrame=0;
   const rail=()=>document.querySelector('#studioApp aside.sidebar');
   const touchMode=()=>readDockMode()==='touch';
+  function positionPull(){if(pullFrame)return;pullFrame=requestAnimationFrame(()=>{pullFrame=0;const dock=rail(),toggle=document.getElementById('sidebarCollapse');const side=readDockMode()==='side'&&!managing&&!root.classList.contains('biglwa-preview-mode')&&!window.__biglwaPublicStorageView&&dock?.getClientRects().length;pull.hidden=!side;if(!side)return;const r=dock.getBoundingClientRect(),t=toggle?.getBoundingClientRect();const viewport=window.visualViewport;const w=viewport?.width||innerWidth;pull.style.left=Math.max(0,Math.min(w-32,r.left-10))+'px';pull.style.top=Math.max(62,Math.min((viewport?.height||innerHeight)-40,t?.height?t.top+t.height/2-19:r.top+95))+'px';pull.setAttribute('aria-expanded',String(!document.body.classList.contains('sidebar-collapsed')&&!document.body.classList.contains('biglwa-sidebar-hidden')));})}
   function sync(){
-   root.dataset.biglwaDockMode=readDockMode();
+   const mode=readDockMode();const bottom=mode!=='side'||managing;
+   root.classList.toggle('biglwa-ios-bottom-dock',bottom);
+   root.dataset.biglwaDockMode=mode;
    root.classList.toggle('biglwa-ios-dock-revealed',open||managing);
    root.classList.toggle('biglwa-ios-dock-managing',managing);
    const hidden=touchMode()&&!open&&!managing;
    edge.hidden=!hidden;edge.setAttribute('aria-expanded',String(!hidden));
-   const dock=rail();if(dock){dock.id='biglwaIosDockRail';dock.inert=hidden;dock.setAttribute('aria-hidden',String(hidden))}
+   const dock=rail();if(dock){dock.id='biglwaIosDockRail';dock.inert=hidden;dock.setAttribute('aria-hidden',String(hidden))}positionPull();
   }
   function reveal(){open=true;sync()}
   function close(){open=false;managing=false;sync()}
@@ -68,14 +72,16 @@
     }else panel.append(button('Manage shortcuts & closed widgets',manage));
     hub.querySelector('.skeleton-quick-actions')?.after(panel);
    }
-   if(dock&&dock.id!=='biglwaIosDockRail')sync();
+   if(dock&&dock.id!=='biglwaIosDockRail')sync();else positionPull();
   }
   wire();sync();
   const app=document.getElementById('studioApp');
   new MutationObserver(wire).observe(app,{childList:true,subtree:true});
+  new MutationObserver(positionPull).observe(document.body,{attributes:true,attributeFilter:['class']});
+  window.addEventListener('resize',positionPull);window.visualViewport?.addEventListener('resize',positionPull);
   edge.addEventListener('pointerdown',reveal);
   document.addEventListener('pointerdown',event=>{
-   if(event.target.closest?.('#biglwaIosDockEdge,#biglwaIosDockRail'))return;
+   if(event.target.closest?.('#biglwaIosDockEdge,#biglwaIosDockRail,#biglwaIosRailPull'))return;
    if(managing&&appOnly){close();return}
    if(touchMode()&&!managing&&open)close();
   },true);
