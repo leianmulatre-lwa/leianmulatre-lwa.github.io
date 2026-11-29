@@ -124,3 +124,15 @@ body.night-mode #studioApp #archive .archive-photo-preview.biglwa-archive-defaul
 }
 #studioApp #map .studio-map-preview-retry:focus-visible{outline:2px solid #2a7187;outline-offset:2px}
 #studioApp #map .studio-map-preview-slot[data-map-preview-owner="module-pages"]>.biglwa-map-error-fallback{display:none!important}
+
+/* 2026-11-28: the map card preview carries the same stitched film-role trim
+   as the full map desk. Only decorative edges change; open controls stay put. */
+#studioApp #map.studio-map-card{border-radius:4px;box-shadow:4px 5px 0 #cbb99c}
+#studioApp #map .card-head h2{font:400 22px/1.2 "CS Bergamot Stitched",Georgia,serif}
+#studioApp #map .studio-map-preview-slot{border:1px dashed #a06d7a!important;border-radius:4px!important}
+#studioApp #map .studio-map-preview-slot::before,#studioApp #map .studio-map-preview-slot::after{
+ content:"";position:absolute;left:0;right:0;height:8px;z-index:3;pointer-events:none;
+ background:repeating-linear-gradient(90deg,#7b3546 0 9px,transparent 9px 18px);opacity:.45
+}
+#studioApp #map .studio-map-preview-slot::before{top:0}
+#studioApp #map .studio-map-preview-slot::after{bottom:0}

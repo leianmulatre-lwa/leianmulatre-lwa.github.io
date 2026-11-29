@@ -501,6 +501,7 @@
    '<div class="stream-guide-foot"><span><i class="stream-guide-key"></i> selected channel</span><span><i class="stream-guide-key scheduled"></i> future approved program</span><span><i class="stream-guide-key source"></i> daily curator picks</span><span><i class="stream-guide-key open"></i> Twitch · confirmed live</span><button type="button" id="streamJumpNow">jump to this hour ↗</button></div></section>',
    '<section class="stream-body" id="stream-category-content" role="tabpanel" aria-labelledby="stream-tab-podcast">',
    '<div class="stream-section-detail" id="streamSectionDetail"></div></section>',
+   '<section class="stream-program-reel" id="streamProgramReel" aria-label="Stream programming reel"><div class="stream-reel-head"><span class="stream-eyebrow">PROGRAMMING REEL / ALL SECTIONS</span><h2>more of the rotation</h2><p>Different Stream sections on one film strip. TV and live programming live here too, so you can move between channels without leaving the Stream page.</p></div><div class="stream-reel-strip" id="streamProgramReelStrip"></div></section>',
    '<section class="stream-future" aria-label="Future programming features"><span>COMING LATER · COMMUNITY PROGRAMMING</span><strong>creator time-slot requests</strong><p>Time-slot requests, premieres and scheduled submissions will arrive in a future Stream release. Explore the curated rotation for now.</p></section>',
    '<p class="stream-disclaimer">Station links lead to their respective operators; listing does not imply affiliation, permission to rebroadcast, or an official programming partnership. No affiliation or live-broadcast status is implied by the creator directory.</p>'
   ].join('');
@@ -1229,24 +1230,43 @@
   {kind:'movie',title:'His Girl Friday',year:'1940',description:'A newspaper editor tries to persuade his former reporter to stay.',tubi:'https://tubitv.com/movies/100008716/his-girl-friday'},
   {kind:'movie',title:'Night of the Living Dead',year:'1968',description:'Survivors take shelter as the dead return.',tubi:'https://tubitv.com/movies/675222/night-of-the-living-dead'}
  ];
- const wlaFmhyGuide='https://fmhy.net/video';
- // FMHY is a directory, not a playback license. Only reviewed, legal leads are
- // surfaced; WLA never embeds, scripts or proxies a third-party page.
- const wlaFmhySources=[
-  {kind:'film',title:'Sintel',year:'2010',fmhy:wlaFmhyGuide,fmhySource:'Blender Foundation · Internet Archive'},
-  {kind:'film',title:'Elephants Dream',year:'2006',fmhy:wlaFmhyGuide,fmhySource:'Blender Foundation · Internet Archive'},
-  {kind:'film',title:'Tears of Steel',year:'2012',fmhy:wlaFmhyGuide,fmhySource:'Blender Foundation · Internet Archive'},
-  {kind:'film',title:'The General',year:'1926',fmhy:wlaFmhyGuide,fmhySource:'Internet Archive · public-domain edition'},
-  {kind:'movie',title:'His Girl Friday',year:'1940',fmhy:wlaFmhyGuide,fmhySource:'Tubi · free with ads'},
-  {kind:'movie',title:'Night of the Living Dead',year:'1968',fmhy:wlaFmhyGuide,fmhySource:'Tubi · free with ads'}
- ];
- const wlaKey=item=>String(item.title||'').trim().toLowerCase()+'|'+String(item.year||'')+'|'+(item.kind==='series'?'series':'movie');
+ // FMHY is only the last stop in a catalog-search fallback chain, never a
+ // playback source or a label on ordinary title results. WLA does not embed,
+ // script or proxy any of these external sites.
+ const wlaFmhyDirectory='https://fmhy.net/video';
+ // Exact Cinejoy title records discovered from its public catalog. Every other
+ // title still gets a title-specific search handoff, but known films open at
+ // the matching title page instead of stopping at a search results page.
+ const wlaCinejoyMatches={
+  'squid game':'https://cinejoy.pk/series/93405-squid-game-2021',
+  'breaking bad':'https://cinejoy.pk/series/1396-breaking-bad-2008',
+  'stranger things':'https://cinejoy.pk/series/66732-stranger-things-2016',
+  'the office':'https://cinejoy.pk/series/2316-the-office-2005',
+  'the last of us':'https://cinejoy.pk/series/100088-the-last-of-us-2023',
+  'wednesday':'https://cinejoy.pk/series/119051-wednesday-2022',
+  'the mandalorian':'https://cinejoy.pk/series/82856-the-mandalorian-2019',
+  'the general':'https://cinejoy.pk/movie/961-the-general-1926',
+  'his girl friday':'https://cinejoy.pk/movie/3085-his-girl-friday-1940',
+  'night of the living dead':'https://cinejoy.pk/movie/10331-night-of-the-living-dead-1968',
+  'sintel':'https://cinejoy.pk/movie/45745-sintel-2010',
+  'elephants dream':'https://cinejoy.pk/movie/9761-elephants-dream-2006',
+  'tears of steel':'https://cinejoy.pk/movie/133701-tears-of-steel-2012',
+  'the matrix':'https://cinejoy.pk/movie/603-the-matrix-1999',
+  'inception':'https://cinejoy.pk/movie/27205-inception-2010',
+  'interstellar':'https://cinejoy.pk/movie/157336-interstellar-2014',
+  'the dark knight':'https://cinejoy.pk/movie/155-the-dark-knight-2008',
+  'parasite':'https://cinejoy.pk/movie/496243-parasite-2019',
+  'everything everywhere all at once':'https://cinejoy.pk/movie/545611-everything-everywhere-all-at-once-2022',
+  'barbie':'https://cinejoy.pk/movie/346698-barbie-2023'
+ };
+ const wlaNormalizedTitle=value=>String(value||'').trim().toLowerCase().replace(/\s+/g,' ');
+ const wlaCinejoyMatch=item=>wlaCinejoyMatches[wlaNormalizedTitle(item?.title)]||''; const wlaKey=item=>String(item.title||'').trim().toLowerCase()+'|'+String(item.year||'')+'|'+(item.kind==='series'?'series':'movie');
  const wlaLibraryItem=item=>({
   id:'wla:'+(/^tt\d+$/.test(item.imdb||'')?item.imdb:wlaKey(item)),
   kind:'movie',title:item.title,year:item.year||'',
-  description:item.description||(item.fmhySource?item.fmhySource:''),
-  url:item.source||(item.imdb?'https://www.imdb.com/title/'+item.imdb+'/':wlaFmhyGuide),
-  source:item.fmhy?'WLA · FMHY reviewed':'WLA · CINEMA',
+  description:item.description||'',
+  url:item.source||(item.imdb?'https://www.imdb.com/title/'+item.imdb+'/':wlaFmhyDirectory),
+  source:'WLA · CINEMA',
   imdb:/^tt\d+$/.test(item.imdb||'')?item.imdb:''
  });
  function wlaMerge(...groups){
@@ -1263,7 +1283,7 @@
   return [...map.values()];
  }
  let wlaDaily={day:'',rows:[],promise:null};
- function wlaSeries(s){return {kind:'series',id:s.id,title:s.name,year:String(s.premiered||'').slice(0,4),description:wlaText(s.summary),image:wlaHttps(s.image?.medium),source:s.url,official:s.officialSite,imdb:s.externals?.imdb||''}}
+ function wlaSeries(s){return {kind:'series',id:s.id,title:s.name,year:String(s.premiered||'').slice(0,4),description:wlaText(s.summary),image:wlaHttps(s.image?.medium),source:s.url,official:s.officialSite,imdb:s.externals?.imdb||'',imdbRating:Number(s.rating?.average)||0}}
  function wlaDailyTitles(){
   const day=new Date().toISOString().slice(0,10);
   if(wlaDaily.day===day&&(wlaDaily.promise||wlaDaily.rows.length))return wlaDaily.promise||Promise.resolve(wlaDaily.rows);
@@ -1277,8 +1297,24 @@
  }
  const wlaHttps=value=>{try{const u=new URL(value);return u.protocol==='https:'?u.href:''}catch{return ''}};
  const wlaPosterFallback=item=>/^tt\d+$/.test(item.imdb||'')?'https://images.metahub.space/poster/medium/'+item.imdb+'/img':'';
- const wlaCatalogLookup=item=>'https://cinejoy.pk/search?q='+encodeURIComponent(String(item.title||'').trim()).replace(/%20/g,'+');
- const wlaText=value=>String(value||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+ // Title-specific handoff chain. A matched Cinejoy film opens directly at its
+ // catalog record; unmatched titles and typed searches use Cinejoy's exact
+ // /search?q= URL. 7Movies and the FMHY video directory stay in reserve as the
+ // reported-failure fallbacks. BIG LWA never embeds, verifies or hosts them.
+ const wlaCatalogChain=(query,direct)=>[
+  {label:'Cinejoy',url:direct||'https://cinejoy.pk/search?q='+query,direct:!!direct},
+  {label:'7Movies',url:'https://7movies.ws/?search='+query},
+  {label:'FMHY video directory',url:wlaFmhyDirectory}
+ ];
+ const wlaQuerySources=value=>{
+  const title=String(value||'').trim();if(!title)return [];
+  return wlaCatalogChain(encodeURIComponent(title).replace(/%20/g,'+'),'');
+ };
+ const wlaSearchSources=item=>{
+  const title=String(item?.title||'').trim();if(!title)return [];
+  return wlaCatalogChain(encodeURIComponent(title).replace(/%20/g,'+'),wlaCinejoyMatch(item));
+ };
+ const wlaCatalogLookup=item=>wlaSearchSources(item)[0]?.url||''; const wlaText=value=>String(value||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
  async function wlaJSON(url,signal){
   const response=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer'});
   if(!response.ok)throw Error('Catalog unavailable');
@@ -1332,15 +1368,104 @@
     wlaJSON('https://api.tvmaze.com/search/shows?q='+encodeURIComponent(clean),ctrl.signal),
     wlaMovieSearch(clean,ctrl.signal)
    ]);
-   const local=wlaMerge(wlaOpenFilms,wlaTubiTitles,wlaFmhySources).filter(item=>item.title.toLowerCase().includes(clean.toLowerCase()));
+   const local=wlaMerge(wlaOpenFilms,wlaTubiTitles).filter(item=>item.title.toLowerCase().includes(clean.toLowerCase()));
    const shows=tv.status==='fulfilled'&&Array.isArray(tv.value)?tv.value.slice(0,24).filter(x=>x.show?.name).map(({show:s})=>wlaSeries(s)):[];
    const films=movies.status==='fulfilled'&&Array.isArray(movies.value)?movies.value:[];
    const rows=await wlaRatings(wlaMerge(local,shows,films),ctrl.signal);
    return {rows,missing:[tv.status==='rejected'?'Series':null,movies.status==='rejected'?'Movies':null].filter(Boolean)};
   }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
  }
- const wlaSearchHandles=new Map();
- let wlaNextHandle=0,wlaPending=null;
+ const WLA_STANDBY='<div class="stream-screen wla-cinema-standby"><span class="stream-monitor-kicker">CH 02 / WLA</span><div class="wla-cinema-emblem wla-skull-mask" aria-hidden="true"></div><strong>wla</strong><small>cinema · on demand</small><span class="stream-screen-bottom">BIG LWA · ORIGINAL VIEWING SOURCES</span></div>';
+ const wlaSearchHandles=new Map(),wlaHandleIds=new WeakMap();
+ let wlaNextHandle=0,wlaPending=null,wlaEmulatorItem=null;
+ const wlaHandleId=item=>{
+  let id=wlaHandleIds.get(item);
+  if(id&&wlaSearchHandles.get(id)===item)return id;
+  id='wla-'+(++wlaNextHandle);wlaHandleIds.set(item,id);wlaSearchHandles.set(id,item);
+  if(wlaSearchHandles.size>180)wlaSearchHandles.delete(wlaSearchHandles.keys().next().value);
+  return id;
+ };
+ const wlaFrameBlockedHosts=['cinejoy.pk','7movies.ws','fmhy.net','tubitv.com','youtube.com','youtube-nocookie.com','archive.org'];
+ const wlaFrameBlocked=url=>{
+  try{
+   const host=new URL(url).hostname.replace(/^www\./,'').toLowerCase();
+   return wlaFrameBlockedHosts.some(blocked=>host===blocked||host.endsWith('.'+blocked));
+  }catch{return true}
+ };
+ function wlaEl(tag,text,cls){const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el}
+ function wlaAnchor(label,url,cls){
+  const safe=wlaHttps(url);if(!safe)return null;
+  const anchor=wlaEl('a',label,cls);anchor.href=safe;anchor.target='_blank';anchor.rel='noopener noreferrer';return anchor;
+ }
+ const WLA_ACCESS_NOTE=[
+  "Accessibility is important, not only to participate in society, but to better know yourself and the worlds you inhabit. Knowledge is power, and storytelling is one of the ways we come into that power.",
+  "Hollywood and the broader film industry have long been complicit in systems of exploitation, from the abuse and exploitation of young people to the misrepresentation of Indigenous peoples, queer communities, and, especially, the extraction and commodification of Black bodies, labor, and culture.",
+  "America's roots in cinema are far too intertwined with anti-Blackness to adequately unpack here. What we watch, whose stories are told, who profits from them, and who gets to tell them are inherently political questions.",
+  "But you also deserve to experience art. To watch the movies you want to watch, laugh with your friends, cry over fictional characters, and discover pieces of yourself through the stories of others. That's part of living.",
+  "Watch critically, especially when consuming stories about marginalized communities told through the dominant white gaze. Question the narrative, not just the narrator. And whenever possible, directly support the artists and communities whose stories make your world a little bigger.",
+  "Access should not be a privilege. Neither should the joy of experiencing art.",
+  "With love, BIG LWA. 🤎"
+ ];
+ function wlaAccessNote(){
+  const note=wlaEl('aside','','wla-access-note');note.setAttribute('role','note');note.setAttribute('aria-label','The politics of access');
+  const head=wlaEl('div','','wla-access-note-head');head.append(wlaEl('strong','☠ the politics of access.'));
+  const close=wlaEl('button','×','wla-access-note-close');close.type='button';close.setAttribute('aria-label','Hide access note');close.addEventListener('click',()=>note.remove());
+  head.append(close);
+  const copy=wlaEl('div','','wla-access-note-copy');for(const paragraph of WLA_ACCESS_NOTE)copy.append(wlaEl('p',paragraph));
+  note.append(head,copy);return note;
+ }
+ function restoreWlaStandby(){
+  wlaEmulatorItem=null;
+  const monitor=root?.querySelector('#streamMonitor');if(monitor)targetMedia(monitor);
+  ensureMediaPortal().innerHTML=WLA_STANDBY;
+ }
+ // The left screen becomes a small browser cabinet, using the Games widget's
+ // honest pattern: try the original page, and show a source/launcher card when
+ // the provider forbids framing. BIG LWA never proxies or rehosts a film.
+ function openWlaExternal(item,forcedUrl){
+  const sources=wlaSearchSources(item);
+  const primary=forcedUrl||sources[0]?.url||'';if(!primary)return false;
+  wlaEmulatorItem={...item};setPlaying(false);
+  const monitor=root?.querySelector('#streamMonitor');if(monitor)targetMedia(monitor);
+  let host=primary;try{host=new URL(primary).hostname.replace(/^www\./,'')}catch{}
+  const surface=ensureMediaPortal(),screen=wlaEl('div','','stream-screen wla-page-emulator');
+  const chrome=wlaEl('div','','wla-page-chrome');
+  const dots=wlaEl('span','','wla-page-dots');dots.setAttribute('aria-hidden','true');dots.innerHTML='<i></i><i></i><i></i>';
+  const back=wlaEl('button','← cinema','wla-page-back');back.type='button';back.dataset.wlaPageBack='';back.setAttribute('aria-label','Back to WLA cinema');
+  const address=wlaEl('span','','wla-page-address');address.textContent=host+(primary.startsWith('http')?new URL(primary).pathname:'');
+  chrome.append(dots,address,back);
+  const original=wlaAnchor('Open ↗',primary,'wla-page-action');if(original)chrome.append(original);
+  const stage=wlaEl('div','','wla-page-stage');
+  if(!wlaFrameBlocked(primary)){
+   const frame=document.createElement('iframe');frame.src=primary;frame.className='wla-page-frame';
+   frame.title=item.title+' · '+host;frame.loading='eager';frame.referrerPolicy='strict-origin-when-cross-origin';
+   frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups');
+   stage.append(frame);
+  }else{
+   const card=wlaEl('div','','wla-page-card'),art=wlaEl('div','','wla-page-art');
+   const poster=item.image||item.imageFallback||wlaPosterFallback(item);
+   if(poster){
+    const img=wlaEl('img');img.src=poster;img.alt=item.title+' poster';img.loading='eager';img.referrerPolicy='no-referrer';
+    img.addEventListener('error',()=>img.replaceWith(wlaEl('span',item.title.slice(0,36),'wla-page-art-placeholder')),{once:true});
+    art.append(img);
+   }else art.append(wlaEl('span',item.title.slice(0,36),'wla-page-art-placeholder'));
+   const copy=wlaEl('div','','wla-page-card-copy');
+   copy.append(wlaEl('span',(item.kind==='series'?'Series':'Film')+' · '+host,'wla-page-provider'),wlaEl('h3',item.title));
+   if(item.imdbRating)copy.append(wlaEl('span','★ '+Number(item.imdbRating).toFixed(1)+' / 10','wla-page-rating'));
+   copy.append(wlaEl('p',item.description||'This provider keeps playback on its own site. WLA opens the matched title here and keeps the original link in one place.'));
+   const actions=wlaEl('div','','wla-page-actions');
+   const primaryLink=wlaAnchor('Open on '+host+' ↗',primary,'wla-page-primary');if(primaryLink)actions.append(primaryLink);
+   for(const source of sources.slice(1)){const alt=wlaAnchor(source.label+' ↗',source.url,'wla-page-alternate');if(alt)actions.append(alt)}
+   copy.append(actions,wlaEl('small','The provider blocks in-page frames. Availability and playback stay with its own site; WLA does not proxy or host this film.'));
+   card.append(art,copy);stage.append(card);
+  }
+  stage.append(wlaAccessNote());
+  const footer=wlaEl('div','','wla-page-footer');
+  footer.append(wlaEl('small',item.title+' · external catalog, availability unverified'));
+  for(const source of sources.slice(1)){const link=wlaAnchor(source.label+' ↗',source.url,'wla-page-link');if(link)footer.append(link)}
+  screen.append(chrome,stage,footer);surface.replaceChildren(screen);return true;
+ }
+ function openWlaExternalById(id){const item=wlaSearchHandles.get(id);return item?openWlaExternal(item):false}
  async function wlaGlobalSearch(query){
   const clean=String(query||'').trim().replace(/^(?:where (?:can|to) (?:i )?watch|watch|stream|find (?:the )?(?:movie|show|series))\s+/i,'').replace(/\s+(?:movie|tv show|tv series|full movie|streaming)\s*\??$/i,'').replace(/\?$/,'').trim();
   if(clean.length<2||clean.length>120)return [];
@@ -1348,9 +1473,8 @@
   const norm=v=>String(v||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   const needle=norm(clean);if(!needle)return [];
   return found.rows.filter(item=>{const title=norm(item.title);return title===needle||(' '+title+' ').includes(' '+needle+' ')||(' '+needle+' ').includes(' '+title+' ')&&title.length>=4}).slice(0,12).map(item=>{
-   const id='wla-'+(++wlaNextHandle);wlaSearchHandles.set(id,item);
-   if(wlaSearchHandles.size>180)wlaSearchHandles.delete(wlaSearchHandles.keys().next().value);
-   return {id,title:item.title,year:item.year,kind:item.kind,image:item.image,imageFallback:item.imageFallback||wlaPosterFallback(item),catalogLookup:wlaCatalogLookup(item),description:item.description,playable:!!item.video,tubi:!!item.tubi,fmhy:!!item.fmhy,imdb:item.imdb||'',imdbRating:item.imdbRating||0};
+   const id=wlaHandleId(item);
+   return {id,title:item.title,year:item.year,kind:item.kind,image:item.image,imageFallback:item.imageFallback||wlaPosterFallback(item),catalogLookup:wlaCatalogLookup(item),catalogSources:wlaSearchSources(item),description:item.description,playable:!!item.video,tubi:!!item.tubi,imdb:item.imdb||'',imdbRating:item.imdbRating||0};
   });
  }
  function openWlaSearchResult(id){
@@ -1361,45 +1485,52 @@
  }
  function mountWla(copy,detail){
   state.followGuide=false;
-  if(state.selected||!mediaPortal?.querySelector('.wla-cinema-standby,.wla-film-player')){
+  if(state.selected||!mediaPortal?.querySelector('.wla-cinema-standby,.wla-film-player,.wla-page-emulator')){
    setPlaying(false);state.selected=null;
-   ensureMediaPortal().innerHTML='<div class="stream-screen wla-cinema-standby"><span class="stream-monitor-kicker">CH 02 / WLA</span><div class="wla-cinema-emblem wla-skull-mask" aria-hidden="true"></div><strong>wla</strong><small>cinema · on demand</small><span class="stream-screen-bottom">BIG LWA · ORIGINAL VIEWING SOURCES</span></div>';
+   ensureMediaPortal().innerHTML=WLA_STANDBY;
   }
   copy.querySelector('h2').textContent='wla';
   copy.querySelector('.stream-eyebrow').textContent='CH 02 / THE CINEMA';
   copy.querySelector('p').textContent='Find a title, choose a season or episode, and watch when an authorized source is available.';
   const picker=copy.querySelector('#streamDiscoveryPicker');
-  picker.innerHTML='<form class="wla-title-search"><label for="wlaTitleQuery">Find a movie or series</label><div><input id="wlaTitleQuery" name="q" type="search" maxlength="180" required placeholder="Title, movie or show…"><button type="submit">Find</button></div></form><nav class="wla-browse" aria-label="Filter catalog"><button type="button" data-wla-filter="all" aria-pressed="true">All</button><button type="button" data-wla-filter="movie" aria-pressed="false">Movies</button><button type="button" data-wla-filter="series" aria-pressed="false">Series</button><button type="button" data-wla-filter="film" aria-pressed="false">Watch here</button><button type="button" data-wla-filter="tubi" aria-pressed="false">Free on Tubi</button><button type="button" data-wla-filter="fmhy" aria-pressed="false">FMHY shelf</button><button type="button" data-wla-home>Browse today</button></nav>';
-  picker.insertAdjacentHTML('beforeend','<div class="wla-fmhy-browser" hidden><div class="wla-fmhy-chrome"><span class="wla-fmhy-dot" aria-hidden="true"></span><span>fmhy.net / video</span><span class="wla-fmhy-tab">reviewed guide · no embed</span></div><p>Reviewed, legal free-title leads from the FMHY guide. WLA shows the catalog here; each source keeps its own player and terms.</p></div><p class="wla-status" role="status" aria-live="polite"></p><div class="wla-carousel"><button type="button" class="wla-arrow" data-wla-step="-1" aria-label="Previous titles">‹</button><div class="wla-results" tabindex="0" aria-label="Movie and series titles"></div><button type="button" class="wla-arrow" data-wla-step="1" aria-label="Next titles">›</button></div><div class="wla-selection" hidden></div>');
-  detail.innerHTML='<details class="wla-catalog-credits"><summary>Catalog sources</summary><small class="wla-attribution">Series data: <a href="https://www.tvmaze.com/api" target="_blank" rel="noopener noreferrer">TVmaze</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. Movie metadata: <a href="https://www.wikidata.org/" target="_blank" rel="noopener noreferrer">Wikidata (CC0)</a>. Daily TV listings are refreshed from TVmaze’s US schedule; they do not imply streaming availability. Tubi links are reviewed listings, subject to provider availability; no sponsorship is implied. Ratings come from <a href="https://imdb.com/" target="_blank" rel="noopener noreferrer">IMDb</a> through Cinemeta. Cinejoy links open its own catalog; WLA does not extract, proxy or host third-party streams. FMHY leads are reviewed legal sources only.</small></details>';
-  const form=picker.querySelector('form'),input=form.querySelector('input'),status=picker.querySelector('.wla-status'),results=picker.querySelector('.wla-results'),selection=picker.querySelector('.wla-selection');
-  const arrows=[...picker.querySelectorAll('[data-wla-step]')];
+  picker.innerHTML='<form class="wla-title-search"><label for="wlaTitleQuery">Find a movie or series</label><div><input id="wlaTitleQuery" name="q" type="search" maxlength="180" required placeholder="Title, movie or show…"><button type="submit">Find</button></div></form><nav class="wla-browse" aria-label="Filter catalog"><button type="button" data-wla-filter="all" aria-pressed="true">All</button><button type="button" data-wla-filter="movie" aria-pressed="false">Movies</button><button type="button" data-wla-filter="series" aria-pressed="false">Series</button><button type="button" data-wla-filter="film" aria-pressed="false">Watch here</button><button type="button" data-wla-filter="tubi" aria-pressed="false">Free on Tubi</button><button type="button" data-wla-home>Browse today</button></nav>';
+  picker.insertAdjacentHTML('beforeend','<p class="wla-status" role="status" aria-live="polite"></p><div class="wla-catalog-fallback" data-wla-catalog-fallback hidden></div><div class="wla-carousel"><button type="button" class="wla-arrow" data-wla-step="-1" aria-label="Previous titles">‹</button><div class="wla-results" tabindex="0" aria-label="Movie and series titles"></div><button type="button" class="wla-arrow" data-wla-step="1" aria-label="Next titles">›</button></div><div class="wla-selection" hidden></div>');
+  detail.innerHTML='<details class="wla-catalog-credits"><summary>Catalog sources</summary><small class="wla-attribution">Series data: <a href="https://www.tvmaze.com/api" target="_blank" rel="noopener noreferrer">TVmaze</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. Movie metadata: <a href="https://www.wikidata.org/" target="_blank" rel="noopener noreferrer">Wikidata (CC0)</a>. Daily TV listings are refreshed from TVmaze’s US schedule; they do not imply streaming availability. Tubi links are reviewed listings, subject to provider availability; no sponsorship is implied. Ratings come from <a href="https://imdb.com/" target="_blank" rel="noopener noreferrer">IMDb</a> through Cinemeta. Cinejoy links open its own catalog; WLA does not extract, proxy or host third-party streams. Title lookups hand off to Cinejoy first, then 7Movies and the <a href="https://fmhy.net/video" target="_blank" rel="noopener noreferrer">FMHY video directory</a>.</small></details>';
+  const form=picker.querySelector('form'),input=form.querySelector('input'),status=picker.querySelector('.wla-status'),results=picker.querySelector('.wla-results'),selection=picker.querySelector('.wla-selection'),catalogBox=picker.querySelector('[data-wla-catalog-fallback]');  const arrows=[...picker.querySelectorAll('[data-wla-step]')];
   const updateArrows=()=>{const max=Math.max(0,results.scrollWidth-results.clientWidth);arrows[0].disabled=results.scrollLeft<2;arrows[1].disabled=results.scrollLeft>=max-2};
   arrows.forEach(btn=>btn.addEventListener('click',()=>{results.scrollBy({left:Number(btn.dataset.wlaStep)*Math.max(90,results.clientWidth-90),behavior:'smooth'});}));
   results.addEventListener('scroll',updateArrows,{passive:true});
   if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>{if(!picker.isConnected)observer.disconnect();else updateArrows()});observer.observe(results)}
-  const shelf=wlaMerge(wlaOpenFilms,wlaTubiTitles,wlaFmhySources);let rows=shelf.slice(),filter='all',searchVersion=0,pickVersion=0,controller=null;
+  const shelf=wlaMerge(wlaOpenFilms,wlaTubiTitles);let rows=shelf.slice(),filter='all',searchVersion=0,pickVersion=0,controller=null;
   const alive=()=>copy.contains(results)&&state.category==='lwa-tv'&&state.tvSection==='wla';
   function node(tag,text,cls){const el=document.createElement(tag);if(text)el.textContent=text;if(cls)el.className=cls;return el}
-  function link(label,url){const safe=wlaHttps(url);if(!safe)return null;const a=node('a',label);a.href=safe;a.target='_blank';a.rel='noopener noreferrer';return a}
+  function link(label,url,cls){const safe=wlaHttps(url);if(!safe)return null;const a=node('a',label);a.href=safe;a.target='_blank';a.rel='noopener noreferrer';if(cls)a.className=cls;return a}
+  function renderCatalogFallback(query){
+   const sources=wlaQuerySources(query);
+   catalogBox.hidden=!sources.length;catalogBox.replaceChildren();
+   if(!sources.length)return;
+   catalogBox.append(node('small','Title search:'));
+   for(const source of sources)catalogBox.append(link(source.label+' ↗',source.url,'wla-catalog-link'));
+  }
   function renderRows(){
    if(!alive())return;
    results.replaceChildren();results.scrollLeft=0;selection.hidden=true;pickVersion++;
-   const fmhyBrowser=picker.querySelector('.wla-fmhy-browser');if(fmhyBrowser)fmhyBrowser.hidden=filter!=='fmhy';
-   const visible=rows.filter(item=>filter==='all'||(filter==='tubi'?!!item.tubi:filter==='fmhy'?!!item.fmhy:filter===item.kind||(filter==='movie'&&item.kind==='film')));
+   const visible=rows.filter(item=>filter==='all'||(filter==='tubi'?!!item.tubi:filter===item.kind||(filter==='movie'&&item.kind==='film')));
    for(const item of visible){
-    const card=node('button','','wla-result');card.type='button';
+    const card=node('div','','wla-result'),open=node('button','','wla-result-open');open.type='button';
     const placeholder=()=>node('span',item.title.slice(0,70),'wla-poster-placeholder');
-    if(item.image||wlaPosterFallback(item)){const image=node('img');image.alt=item.title+' poster';image.loading='lazy';image.referrerPolicy='no-referrer';image.addEventListener('error',()=>{const fallback=item.imageFallback||wlaPosterFallback(item);if(fallback&&image.src!==fallback&&!image.dataset.fallbackTried){image.dataset.fallbackTried='1';image.src=fallback}else image.replaceWith(placeholder())});image.src=item.image||wlaPosterFallback(item);card.append(image)}
-    else card.append(placeholder());
+    if(item.image||wlaPosterFallback(item)){const image=node('img');image.alt=item.title+' poster';image.loading='lazy';image.referrerPolicy='no-referrer';image.addEventListener('error',()=>{const fallback=item.imageFallback||wlaPosterFallback(item);if(fallback&&image.src!==fallback&&!image.dataset.fallbackTried){image.dataset.fallbackTried='1';image.src=fallback}else image.replaceWith(placeholder())});image.src=item.image||wlaPosterFallback(item);open.append(image)}
+    else open.append(placeholder());
     const labels=node('span','','wla-result-label');labels.append(node('strong',item.title),node('small',[item.year,item.kind==='series'?'Series':item.kind==='film'?'Full film · watch here':'Movie'].filter(Boolean).join(' · ')));
     const tags=node('span','','wla-source-tags');
     if(item.video){const tag=node('span','','wla-source-tag wla-source-own');const skull=node('span','','wla-skull-mask');skull.setAttribute('aria-hidden','true');tag.append(skull,node('span','WLA · free here'));tags.append(tag)}
     if(item.tubi)tags.append(node('span','Tubi · free with ads ↗','wla-source-tag wla-source-tubi'));
-    if(item.fmhy)tags.append(node('span','FMHY · reviewed legal lead','wla-source-tag wla-source-fmhy'));
     if(item.imdbRating)tags.append(node('span','IMDb ★ '+Number(item.imdbRating).toFixed(1),'wla-source-tag wla-source-imdb'));
-    if(!item.video&&!item.tubi&&!item.fmhy)tags.append(node('span',item.daily?'Today’s TV · info only':'Title info only','wla-source-tag wla-source-info'));
-    labels.append(tags);card.append(labels);card.addEventListener('click',()=>select(item));results.append(card);
+    if(!item.video&&!item.tubi)tags.append(node('span',item.daily?'Today’s TV · info only':'Title info only','wla-source-tag wla-source-info'));
+    labels.append(tags);open.append(labels);
+    const skullBtn=node('button','','wla-skull-open');skullBtn.type='button';skullBtn.dataset.wlaSkullOpen=wlaHandleId(item);
+    skullBtn.title='Open '+item.title+' on Cinejoy in the Stream screen';skullBtn.setAttribute('aria-label',skullBtn.title);skullBtn.append(node('span','','wla-skull-mask'));
+    card.append(open,skullBtn);card.addEventListener('click',event=>{if(event.target.closest('[data-wla-skull-open]'))return;select(item)});results.append(card);
    }
    if(!visible.length)results.append(node('p','No matching titles in this filter.'));
    updateArrows();
@@ -1425,9 +1556,10 @@
    const source=link(item.kind==='series'?'TVmaze title information':item.kind==='film'?'Original film and rights information':(item.sourceLabel||'Movie information'),item.source);if(source)selection.append(source);
    const official=link('Official show website',item.official);if(official)selection.append(official);
    if(/^tt\d+$/.test(item.imdb||'')){const imdb=link('IMDb title page ↗','https://www.imdb.com/title/'+item.imdb+'/');if(imdb)selection.append(imdb)}
-   const externalCatalog=link('☠',wlaCatalogLookup(item));if(externalCatalog){externalCatalog.className='wla-cinejoy-link wla-catalog-icon';externalCatalog.setAttribute('aria-label','External catalog search for '+item.title);externalCatalog.title='External catalog search · availability unverified';selection.append(externalCatalog);const guide=link('Source directory ↗',wlaFmhyGuide);if(guide){guide.className='wla-fmhy-link';guide.title='If the external search is unavailable, review the directory manually';selection.append(guide)}}
-   if(item.fmhy){const guide=link('FMHY reviewed guide ↗',item.fmhy);if(guide){guide.className='wla-fmhy-link';selection.append(guide,node('small',item.fmhySource||'Reviewed legal lead from the FMHY guide.'))}}
-   const libraryItem=wlaLibraryItem(item),catalog=window.__biglwaLibraryCatalog;
+   const externalCatalog=node('button','','wla-cinejoy-link wla-catalog-icon wla-skull-open');externalCatalog.type='button';externalCatalog.dataset.wlaSkullOpen=wlaHandleId(item);
+   externalCatalog.setAttribute('aria-label','Open '+item.title+' on Cinejoy in the Stream screen');externalCatalog.title=externalCatalog.getAttribute('aria-label');externalCatalog.append(node('span','','wla-skull-mask'));selection.append(externalCatalog);
+   const catalogSources=item.catalogSources||wlaSearchSources(item);
+   if(catalogSources.length){const chain=node('div','','wla-catalog-fallback');chain.append(node('small','If WLA has no authorized stream, search this title elsewhere:'));for(const source of catalogSources)chain.append(link(source.label+' ↗',source.url,'wla-catalog-link'));selection.append(chain)}   const libraryItem=wlaLibraryItem(item),catalog=window.__biglwaLibraryCatalog;
    const save=node('button',catalog?.hasTitle?.(libraryItem)?'Saved to Library':'Save to Library','wla-save-library');save.type='button';save.setAttribute('aria-pressed',String(!!catalog?.hasTitle?.(libraryItem)));
    save.addEventListener('click',async()=>{
     if(save.disabled)return;save.disabled=true;
@@ -1462,14 +1594,14 @@
   form.addEventListener('submit',async event=>{
    event.preventDefault();const query=input.value.trim();if(!query)return;
    controller?.abort();controller=new AbortController();const version=++searchVersion;pickVersion++;selection.hidden=true;
-   status.textContent='Searching titles…';results.replaceChildren();
+   status.textContent='Searching titles…';results.replaceChildren();renderCatalogFallback(query);
    const found=await wlaSearchTitles(query,controller.signal);
    if(!alive()||version!==searchVersion)return;
    rows=found.rows;status.textContent=rows.length+' title matches'+(found.missing.length?' · '+found.missing.join(' and ')+' catalog temporarily unavailable.':'');
    renderRows();
   });
   function browseToday(){
-   controller?.abort();const version=++searchVersion;input.value='';rows=shelf.slice();filter='all';
+   controller?.abort();const version=++searchVersion;input.value='';rows=shelf.slice();filter='all';catalogBox.hidden=true;catalogBox.replaceChildren();
    picker.querySelectorAll('[data-wla-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wlaFilter==='all')));
    status.textContent='Free films and provider listings · loading today’s TV titles…';renderRows();
    wlaDailyTitles().then(daily=>{
@@ -1483,6 +1615,28 @@
    status.textContent='Opened from L’wazi search';renderRows();select(rows[0]);
    // Keep the title carousel and details beside the player.
   }else browseToday();
+ }
+ // The lower film strip exposes every section, including TV and Live, instead
+ // of only the row belonging to the currently selected channel.
+ const REEL_SECTIONS=[
+  ['podcast:podcast','lwa radio','CH 01','campus dial · podcasts'],
+  ['lwa-tv:entertainment','lwa tv','CH 02','entertainment · ready to watch'],
+  ['lwa-tv:news','lwa news','CH 02','news · commentary'],
+  ['lwa-tv:wla','wla cinema','CH 02','skull catalog · title handoff'],
+  ['live','live','CH 03','youtube + twitch · creator channels'],
+  ['sqwibz','sqwidz','CH 04','short thoughts · clips'],
+  ['podcast:music','music desk','CH 05','tunes · playlists']
+ ];
+ function renderProgramReel(){
+  const host=root?.querySelector('#streamProgramReelStrip');if(!host)return;
+  host.innerHTML=REEL_SECTIONS.map(([id,label,channel,note],index)=>{
+   const [category,section]=id.split(':');
+   const active=state.category===category&&(!section||(category==='lwa-tv'?state.tvSection===section:state.radioSection===section));
+   return '<button type="button" class="stream-reel-card'+(active?' is-active':'')+'" data-reel-open="'+id+'" aria-pressed="'+active+'">'+
+    '<span class="stream-reel-perf" aria-hidden="true"></span><span class="stream-reel-no">REEL '+String(index+1).padStart(2,'0')+'</span>'+
+    '<span class="stream-reel-channel">'+channel+'</span><strong>'+label+'</strong><small>'+note+'</small>'+
+    '<span class="stream-reel-role">'+(active?'TUNED IN':'OPEN SECTION')+' ↗</span></button>';
+  }).join('');
  }
  function renderCategory(){
   if(!root)return;
@@ -1504,7 +1658,7 @@
    '<div id="streamDiscoveryPicker" class="stream-discovery-picker" aria-label="Daily Discovery playable choices"></div>';
   if(state.category==='podcast'&&state.radioSection==='podcast'){copy.querySelector('h2').textContent='podcasts';copy.querySelector('p').textContent='Conversations, stories and episodes from their original creators.';copy.querySelector('.stream-eyebrow').textContent='LWA RADIO / PODCASTS';}
   if(state.category==='lwa-tv'){const modes=document.createElement('nav');modes.className='stream-radio-modes stream-tv-modes';modes.setAttribute('aria-label','TV programming');modes.innerHTML=['entertainment','news','wla'].map(id=>'<button type="button" data-tv-section="'+id+'" aria-pressed="'+(state.tvSection===id)+'">'+(id==='wla'?'<span class="wla-skull-mask" aria-hidden="true"></span><span>WLA</span>':id==='news'?'News':'Entertainment')+'</button>').join('');copy.prepend(modes);if(state.tvSection==='news')copy.querySelector('h2').textContent='lwa news';}
-  if(state.category==='lwa-tv'&&state.tvSection==='wla'){mountWla(copy,detail);return;}
+  if(state.category==='lwa-tv'&&state.tvSection==='wla'){mountWla(copy,detail);renderProgramReel();return;}
   mountStreamSearch(copy);
   if(state.category==='sqwibz')sqRight(sqCurrent(),null);
   if(state.category==='music'){
@@ -1536,6 +1690,7 @@
   // Always populate the NEW channel-copy node after renderCategory recreates it;
   // otherwise switching tabs discards the previous Daily Discovery cards.
   renderFeaturedSlots();
+  renderProgramReel();
  }
  function renderRadioExtras(){
   const host=root?.querySelector('#streamRadioExtras');if(!host)return;
@@ -1675,6 +1830,8 @@
   if(button.matches('[data-stream-return]')){undockStream(true);return;}
   if(button.matches('[data-stream-dock]')){dockStream();return;}
   if(button.matches('[data-stream-no-signal]')){showNoSignal();return;}
+  if(button.matches('[data-wla-page-back]')){restoreWlaStandby();return;}
+  if(button.matches('[data-wla-skull-open]')){openWlaExternalById(button.dataset.wlaSkullOpen);return;}
   if(button.matches('[data-stream-chat-toggle]')){
     const selected=state.selected;
     const host=mediaPortal?.querySelector('.stream-chat-host');
@@ -1710,6 +1867,17 @@
   if(button.matches('[data-radio-play]')){saveLastPlayed(state.selected);const audio=mediaPortal?.querySelector('#streamRadioAudio');if(!audio)return;if(audio.paused)playRadio(audio,button);else{audio.pause();button.textContent='▶ Play';const status=mediaPortal.querySelector('#streamRadioStatus');if(status)status.textContent='Paused';}return;}
   if(button.matches('[data-stream-episode]')){state.followGuide=false;saveLastPlayed(state.selected);changeArchiveEpisode(Number(button.dataset.streamEpisode));return;}
   if(button.matches('[data-follow-radio]')){state.category='podcast';state.radioSection='music';tuneCurrent();const audio=mediaPortal?.querySelector('#streamRadioAudio');if(audio)playRadio(audio,mediaPortal.querySelector('[data-radio-play]'));state.followGuide=true;return;}
+  if(button.matches('[data-reel-open]')){
+   const [category,section]=String(button.dataset.reelOpen||'').split(':');
+   if(!categories.some(([id])=>id===category))return;
+   state.category=category;
+   if(category==='lwa-tv'&&section)state.tvSection=section;
+   if(category==='podcast'&&section)state.radioSection=section;
+   state.selected=null;state.followGuide=false;
+   paintCategories();renderGrid();renderCategory();tuneCurrent();
+   const monitor=root.querySelector('#streamMonitor');if(monitor)monitor.scrollIntoView({behavior:'smooth',block:'center'});
+   return;
+  }
   if(button.matches('[data-tv-section]')){state.tvSection=button.dataset.tvSection;state.selected=null;renderGrid();renderCategory();tuneCurrent();return;}
   if(button.matches('[data-radio-section]')){state.category='podcast';state.radioSection=button.dataset.radioSection;state.selected=null;paintCategories();renderGrid();renderCategory();tuneCurrent();return;}
   if(button.matches('[data-stream-tab]')){
@@ -1725,8 +1893,7 @@
   if(button.matches('[data-stream-twitch]')){state.followGuide=false;selectTwitch(button.dataset.streamTwitch);return}
   if(button.matches('[data-stream-program]')){state.followGuide=false;selectProgram(button.dataset.streamProgram);return}
  }
- window.BigLWAStreamGuide={mount,searchWla:wlaGlobalSearch,openWlaSearchResult,async openFeature(id){await loadCatalog();const source=[...tvSources(),...featured,...youtubeLive].find(item=>item.id===id);if(!source||!root||!eligibleSource(source))return false;state.category=source.category;state.tvSection=source.section||'entertainment';if(state.category==='podcast')state.radioSection='podcast';paintCategories();renderGrid();renderCategory();state.followGuide=false;selectFeature(id);return true;},parkInStudio,dock:dockStream,undock:undockStream,showNoSignal,prefillRequest,get broadcastStatus(){return verifiedLive(state.selected)?'LIVE NOW':playing?'PLAYING':state.selected?'READY':'STANDBY'},get lastWatchedTitle(){return state.selected?.title||''},get stations(){return stations.map(s=>({name:s[0],school:s[1],state:s[2],url:s[3]}))},get featured(){return [...recentVideos(),...featured].map(f=>({...f}))},get ballroom(){return ballroomChannels.map(item=>({...item}))},get guideSlots(){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour))}))},get twitch(){return twitchChannels.map(x=>({...x}))},get playlist(){return programmedCategories().map(([category])=>({category,slots:dailyPlaylist(category).map(x=>({...x}))}))},getDailyGuide(day,offset=0){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour,day,offset))}))}};
-})();
+ window.BigLWAStreamGuide={mount,searchWla:wlaGlobalSearch,openWlaSearchResult,openWlaExternal:openWlaExternalById,async openFeature(id){await loadCatalog();const source=[...tvSources(),...featured,...youtubeLive].find(item=>item.id===id);if(!source||!root||!eligibleSource(source))return false;state.category=source.category;state.tvSection=source.section||'entertainment';if(state.category==='podcast')state.radioSection='podcast';paintCategories();renderGrid();renderCategory();state.followGuide=false;selectFeature(id);return true;},parkInStudio,dock:dockStream,undock:undockStream,showNoSignal,prefillRequest,get broadcastStatus(){return verifiedLive(state.selected)?'LIVE NOW':playing?'PLAYING':state.selected?'READY':'STANDBY'},get lastWatchedTitle(){return state.selected?.title||''},get stations(){return stations.map(s=>({name:s[0],school:s[1],state:s[2],url:s[3]}))},get featured(){return [...recentVideos(),...featured].map(f=>({...f}))},get ballroom(){return ballroomChannels.map(item=>({...item}))},get guideSlots(){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour))}))},get twitch(){return twitchChannels.map(x=>({...x}))},get playlist(){return programmedCategories().map(([category])=>({category,slots:dailyPlaylist(category).map(x=>({...x}))}))},getDailyGuide(day,offset=0){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour,day,offset))}))}};})();
 
 /* The approved illustration is reserved for the movable Dock.
    Do not re-skin, resize or replace the Studio preview. The real player

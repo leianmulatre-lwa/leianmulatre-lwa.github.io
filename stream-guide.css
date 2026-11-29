@@ -1044,7 +1044,10 @@ body.dark-mode #studioApp .biglwa-stream .stream-music-other-channels>p{
 .biglwa-stream .wla-browse button{border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;padding:7px 11px;font:650 12px system-ui}
 .biglwa-stream .wla-browse button[aria-pressed="true"]{background:#713144;color:#fff4e8;border-color:#713144}
 .biglwa-stream .wla-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,138px),1fr));gap:9px;max-height:440px;overflow:auto;padding:2px}
-.biglwa-stream .wla-result{display:flex;flex-direction:column;gap:6px;text-align:left;min-width:0;border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;padding:8px}
+.biglwa-stream .wla-result{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:5px;text-align:left;min-width:0;border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;padding:8px}
+.biglwa-stream .wla-result-open{display:grid;gap:6px;min-width:0;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.biglwa-stream .wla-skull-open{display:grid;place-items:center;align-self:end;width:28px;min-height:28px;padding:3px;border:1px solid currentColor;border-radius:5px;background:transparent;color:inherit;cursor:pointer}
+.biglwa-stream .wla-skull-open:hover,.biglwa-stream .wla-skull-open:focus-visible{background:#713144;color:#fff4e8;outline:2px solid currentColor;outline-offset:1px}
 .biglwa-stream .wla-result img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:4px}
 .biglwa-stream .wla-poster-placeholder{width:100%;height:auto;aspect-ratio:2/3;opacity:.45}
 .biglwa-stream .wla-result-label{display:grid;gap:4px;overflow-wrap:anywhere}
@@ -1065,10 +1068,51 @@ body.dark-mode #studioApp .biglwa-stream .stream-music-other-channels>p{
 .biglwa-stream .wla-source-info{opacity:.8}
 .biglwa-stream .wla-poster-placeholder{display:grid;place-items:center;border:1px solid currentColor;border-radius:4px;background:transparent;font:400 32px Georgia;opacity:.4}
 .biglwa-stream .wla-tubi-watch{display:inline-block;width:fit-content;padding:8px 10px;border:1px solid #7964a7;border-radius:5px;background:#f3eefc;color:#412b79!important}
-.biglwa-stream .wla-fmhy-browser{margin:2px 0;padding:8px;border:1px dashed #8e7c6a;border-radius:6px}
-.biglwa-stream .wla-fmhy-browser[hidden]{display:none!important}
-.biglwa-stream .wla-source-fmhy{background:#1c1719;color:#f3e7da}
+.biglwa-stream .wla-catalog-fallback{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:1px 0}
+.biglwa-stream .wla-catalog-fallback[hidden]{display:none!important}
+.biglwa-stream .wla-catalog-link{display:inline-flex;align-items:center;padding:3px 6px;border:1px solid currentColor;border-radius:4px;font:600 10px/1.3 system-ui;text-decoration:none}
 .biglwa-stream .wla-source-imdb{background:#f5c518;color:#191512}
+
+/* WLA title skulls open a browser-style page cabinet on the Stream screen.
+   Providers that forbid framing get an honest launcher card, never a blank frame. */
+.biglwa-stream .wla-page-emulator{display:flex!important;flex-direction:column;background:#14100f!important;color:#f3e7da!important;overflow:hidden}
+.biglwa-stream .wla-page-chrome{display:flex;align-items:center;gap:7px;flex:0 0 auto;padding:6px 9px;background:#2a211f;border-bottom:1px solid #5b463f}
+.biglwa-stream .wla-page-dots{display:inline-flex;gap:4px;flex:none}
+.biglwa-stream .wla-page-dots i{width:7px;height:7px;border-radius:50%;background:#8b625a}
+.biglwa-stream .wla-page-dots i:first-child{background:#c46b5c}
+.biglwa-stream .wla-page-dots i:nth-child(2){background:#d6a35e}
+.biglwa-stream .wla-page-dots i:last-child{background:#7d9f75}
+.biglwa-stream .wla-page-address{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 10px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;opacity:.82}
+.biglwa-stream .wla-page-back,.biglwa-stream .wla-page-action{border:1px solid #8b7066;border-radius:4px;background:#3a2c28;color:#f6e9db;padding:4px 7px;font:650 10px/1.2 system-ui;cursor:pointer;text-decoration:none;white-space:nowrap}
+.biglwa-stream .wla-page-stage{position:relative;flex:1 1 auto;min-height:0;display:grid;place-items:center;padding:10px;overflow:auto}
+.biglwa-stream .wla-page-frame{width:100%;height:100%;min-height:220px;border:0;background:#fff}
+.biglwa-stream .wla-page-card{display:grid;grid-template-columns:minmax(72px,112px) minmax(0,1fr);gap:11px;width:100%;max-width:560px;padding:11px;border:1px solid #6a5149;border-radius:8px;background:#1d1716;box-shadow:0 10px 24px #0006}
+.biglwa-stream .wla-page-art{min-width:0}
+.biglwa-stream .wla-page-art img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:5px;background:#0b0909}
+.biglwa-stream .wla-page-art-placeholder{display:grid;place-items:center;width:100%;aspect-ratio:2/3;padding:8px;border:1px dashed #6a5149;border-radius:5px;text-align:center;overflow-wrap:anywhere;font:600 11px/1.3 system-ui;opacity:.7}
+.biglwa-stream .wla-page-card-copy{display:grid;gap:6px;align-content:center;min-width:0}
+.biglwa-stream .wla-page-provider{font:700 10px/1.2 system-ui;text-transform:uppercase;letter-spacing:.08em;color:#d7b8a4}
+.biglwa-stream .wla-page-card-copy h3{margin:0;font:400 clamp(18px,3vw,28px)/1.1 "CS Bergamot Stitched",Georgia,serif}
+.biglwa-stream .wla-page-rating{color:#f5c518;font:700 11px/1.2 system-ui}
+.biglwa-stream .wla-page-card-copy p{margin:0;font:400 12px/1.4 system-ui;opacity:.86}
+.biglwa-stream .wla-page-actions,.biglwa-stream .wla-page-footer{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.biglwa-stream .wla-page-actions :is(a,button),.biglwa-stream .wla-page-link{border:1px solid #8b7066;border-radius:4px;padding:4px 6px;color:#f6e9db;font:650 10px/1.2 system-ui;text-decoration:none}
+.biglwa-stream .wla-page-actions .wla-page-primary{background:#713144;border-color:#713144}
+.biglwa-stream .wla-page-footer{justify-content:center;flex:0 0 auto;padding:5px 8px;border-top:1px solid #5b463f;background:#211917}
+.biglwa-stream .wla-page-footer small{font:500 10px/1.2 system-ui;opacity:.75}
+/* Skull handoff keeps the access note beside the film, stitched like a role card. */
+.biglwa-stream .wla-access-note{position:absolute;right:10px;bottom:10px;z-index:4;width:min(340px,calc(100% - 20px));max-height:54%;overflow:auto;border:1px solid #a38172;border-radius:4px;background:#1c1413f2;box-shadow:0 8px 18px #0009}
+.biglwa-stream .wla-access-note-head{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;background:#3a2527;border-bottom:1px solid #6a5149}
+.biglwa-stream .wla-access-note-head strong{font:400 15px/1.2 "CS Bergamot Stitched",Georgia,serif;color:#f4dccb}
+.biglwa-stream .wla-access-note-close{flex:none;border:1px solid #8b7066;border-radius:3px;background:#472f2d;color:#f6e9db;cursor:pointer;font:700 13px/1 system-ui;padding:3px 6px}
+.biglwa-stream .wla-access-note-copy{display:grid;gap:7px;padding:8px 10px}
+.biglwa-stream .wla-access-note-copy p{margin:0;font:400 10.5px/1.45 system-ui;opacity:.9}
+.biglwa-stream .wla-access-note-copy p:last-child{color:#f4c7aa;font-weight:650}
+@media(max-width:520px){
+ .biglwa-stream .wla-page-card{grid-template-columns:64px minmax(0,1fr);gap:8px;padding:8px}
+ .biglwa-stream .wla-page-card-copy p{font-size:10px}
+ .biglwa-stream .wla-page-address{font-size:9px}
+}
 
 /* WLA's catalog lives in the right-hand panel, directly below its filters. */
 .biglwa-stream .stream-channel-copy:has(.wla-carousel){justify-content:flex-start;min-width:0;overflow:visible}
@@ -1079,7 +1123,8 @@ body.dark-mode #studioApp .biglwa-stream .stream-music-other-channels>p{
 .biglwa-stream .wla-carousel{display:grid;grid-template-columns:20px minmax(0,1fr) 20px;align-items:center;gap:3px;min-width:0;width:100%}
 .biglwa-stream .wla-carousel .wla-results{display:flex;flex-flow:row nowrap;align-items:stretch;overflow-x:auto;overflow-y:hidden;max-height:none;min-width:0;gap:6px;padding:3px 1px 5px;scroll-snap-type:x proximity;scrollbar-width:none;overscroll-behavior-x:contain}
 .biglwa-stream .wla-carousel .wla-results::-webkit-scrollbar{display:none}
-.biglwa-stream .wla-carousel .wla-result{flex:0 0 clamp(76px,17%,108px);width:clamp(76px,17%,108px);min-width:0;max-width:none;scroll-snap-align:start;padding:4px;gap:4px;overflow:hidden}
+.biglwa-stream .wla-carousel .wla-result{flex:0 0 clamp(92px,20%,128px);width:clamp(92px,20%,128px);grid-template-columns:minmax(0,1fr) 24px;min-width:0;max-width:none;scroll-snap-align:start;padding:4px;gap:4px;overflow:hidden}
+.biglwa-stream .wla-carousel .wla-skull-open{width:24px;min-height:24px;padding:2px}
 .biglwa-stream .wla-carousel .wla-result img,.biglwa-stream .wla-carousel .wla-poster-placeholder{width:100%;height:auto;aspect-ratio:2/3;max-height:120px;object-fit:cover}
 .biglwa-stream .wla-carousel .wla-result-label{font:600 10px/1.2 system-ui;gap:3px}
 .biglwa-stream .wla-carousel .wla-result-label>strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -1092,6 +1137,38 @@ body.dark-mode #studioApp .biglwa-stream .stream-music-other-channels>p{
 .biglwa-stream .wla-selection p{font-size:12px;line-height:1.35;margin:0}
 .biglwa-stream .wla-close-details{justify-self:end;font-size:10px}
 .biglwa-stream .wla-catalog-credits{font-size:11px;opacity:.8}
+
+/* 2026-11-28: a film-strip shelf below the player shows every Stream section,
+   not only the row belonging to the selected channel. Stitched edges and
+   blocky reel cards keep the machine/film-role language of the rest of Stream. */
+.biglwa-stream .stream-program-reel{position:relative;margin:24px 0;padding:17px 18px 18px;border:2px solid #7d6551;border-radius:6px;background:#e9dcc4;box-shadow:4px 5px 0 #cbb99c}
+.biglwa-stream .stream-program-reel::before,.biglwa-stream .stream-program-reel::after{content:"";position:absolute;left:0;right:0;height:7px;pointer-events:none;background:repeating-linear-gradient(90deg,#8a6a55 0 10px,transparent 10px 20px);opacity:.5}
+.biglwa-stream .stream-program-reel::before{top:0}
+.biglwa-stream .stream-program-reel::after{bottom:0}
+.biglwa-stream .stream-reel-head{padding:0 2px}
+.biglwa-stream .stream-reel-head .stream-eyebrow{font:800 9px/1.2 ui-monospace,monospace;letter-spacing:.08em;color:#967a6b}
+.biglwa-stream .stream-reel-head h2{margin:4px 0 5px;font:400 26px/1.05 "CS Bergamot Stitched",Georgia,serif;color:#5e4338}
+.biglwa-stream .stream-reel-head p{margin:0;max-width:780px;font:500 11px/1.5 Georgia,serif;color:#8a6f61}
+.biglwa-stream .stream-reel-strip{display:flex;gap:10px;margin:0;padding:14px 2px 6px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;overscroll-behavior-x:contain}
+.biglwa-stream .stream-reel-card{position:relative;flex:0 0 clamp(180px,23%,240px);display:flex;flex-direction:column;gap:5px;min-height:150px;padding:13px 12px 12px 19px;text-align:left;border:1px solid #9d826c;border-radius:4px;background:#f7ecd8;color:#33241d;box-shadow:3px 3px 0 #ceb99c;cursor:pointer;scroll-snap-align:start}
+.biglwa-stream .stream-reel-card:hover,.biglwa-stream .stream-reel-card:focus-visible{background:#fff4e1;outline:2px solid #a44436;outline-offset:1px}
+.biglwa-stream .stream-reel-card.is-active{background:#e8c9ae;border-color:#8e3b31;box-shadow:3px 3px 0 #8e3b31}
+.biglwa-stream .stream-reel-perf{position:absolute;top:8px;bottom:8px;left:5px;width:4px;background:repeating-linear-gradient(180deg,#8e6a55 0 5px,transparent 5px 11px);opacity:.6}
+.biglwa-stream .stream-reel-no{font:800 9px/1 ui-monospace,monospace;letter-spacing:.12em;color:#a44436}
+.biglwa-stream .stream-reel-channel{font:700 9px/1.2 ui-monospace,monospace;color:#8a6f61}
+.biglwa-stream .stream-reel-card strong{font:400 21px/1.05 "CS Bergamot Stitched",Georgia,serif}
+.biglwa-stream .stream-reel-card small{font:500 10.5px/1.4 Georgia,serif;color:#6d5548}
+.biglwa-stream .stream-reel-role{margin-top:auto;font:800 9px/1 ui-monospace,monospace;letter-spacing:.04em;color:#8e3b31}
+/* Keep the channel/segment headlines lowkey; the film reel is the loud shelf. */
+.biglwa-stream .stream-section-head .stream-eyebrow{font-size:9px;color:#967a6b;letter-spacing:.06em}
+.biglwa-stream .stream-section-head h3{font-size:clamp(21px,2.5vw,29px);color:#6b5044}
+.biglwa-stream .stream-section-head p{font-size:12px;color:#8a7164}
+.biglwa-stream .stream-channel-copy .stream-eyebrow{font-size:9px;color:#8d6c60;letter-spacing:.06em}
+.biglwa-stream .stream-channel-copy>p{font-size:12px;color:#806556}
+@media(max-width:620px){
+ .biglwa-stream .stream-reel-card{flex-basis:min(74vw,210px)}
+ .biglwa-stream .stream-reel-head h2{font-size:22px}
+}
 
 /* 2026-11-27: full TV controls live in the existing source/title strip.
    The fallback stays inside the monitor if no source label is present. */
