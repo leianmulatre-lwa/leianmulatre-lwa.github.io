@@ -93,6 +93,29 @@ const {chromium}=require('playwright');
   assert.equal(await board.locator('[data-profile-stat="followers"] b').innerText(),'123');
   assert.deepEqual(await page.evaluate(()=>window.savedScoreboard.map(x=>x.appearance.scoreboardView)),['compact','full','hidden','full']);
   console.log('PASS scoreboard aligned controls, real button actions, account writes, restore, unchanged counts');
+  // Equal-width slot swap: preserve the live board and peer DOM identities.
+  await page.locator('.hero').evaluate(hero=>{
+   const rail=document.createElement('div');rail.id='heroWidgetRail';rail.className='hero-widget-rail';
+   rail.style.cssText='grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:14px;width:100%;height:206px';
+   for(const [key,span] of [['music-card',2],['aura-card',1],['studioAvatarCard',1],['guest-check-card',1]]){
+    const n=document.createElement('div');if(key==='studioAvatarCard')n.id=key;else n.className=key;n.dataset.upperSpan=span;n.style.cssText='height:206px;min-width:0';rail.append(n);
+   }
+   hero.append(rail);window.originalBoard=hero.querySelector('.biglwa-profile-scoreboard');window.originalPeer=rail.querySelector('.music-card');
+   window.dispatchEvent(new Event('biglwa:studio-upper-state'));
+  });
+  await page.waitForFunction(()=>Array.from(document.querySelector('#skeletonScoreboardSwap').options).some(o=>o.value==='music'));
+  const home=await board.boundingBox(),peer=await page.locator('#heroWidgetRail .music-card').boundingBox();
+  await page.locator('#skeletonScoreboardSwap').selectOption('music');
+  await page.waitForFunction(()=>document.querySelector('.biglwa-profile-scoreboard').hasAttribute('data-scoreboard-swapped'));
+  const moved=await board.boundingBox(),raised=await page.locator('#heroWidgetRail .music-card').boundingBox();
+  assert(Math.abs(moved.x-peer.x)<=2&&Math.abs(moved.y-peer.y)<=2&&Math.abs(moved.height-peer.height)<=2,JSON.stringify({home,peer,moved,raised}));
+  assert(Math.abs(raised.x-home.x)<=2&&Math.abs(raised.y-home.y)<=2,JSON.stringify({home,raised}));
+  assert(await page.evaluate(()=>window.originalBoard===document.querySelector('.biglwa-profile-scoreboard')&&window.originalPeer===document.querySelector('#heroWidgetRail .music-card')));
+  await page.waitForFunction(()=>window.savedScoreboard.some(x=>x.appearance?.scoreboardSwap==='music'));
+  await page.locator('#skeletonScoreboardSwap').selectOption('');
+  await page.waitForFunction(()=>!document.querySelector('.biglwa-profile-scoreboard').hasAttribute('data-scoreboard-swapped'));
+  assert.equal(await board.locator('[data-profile-stat="followers"] b').innerText(),'123');
+  console.log('PASS scoreboard swaps matching rail slot and restores original live widgets');
   // Real repository image bytes, including the cached animation remount.
   await page.route('https://biglwa.test/**',async route=>{const path=new URL(route.request().url()).pathname.slice(1);if(path==='loading-fixture')return route.fulfill({contentType:'text/html',body:'<main id="studioApp"><div class="module-shell lwa-curtain-loading" style="height:420px;position:relative"><div class="lwa-curtain lwa-pixel-curtain" data-lwa-curtain="module" style="display:flex;flex-direction:column;position:absolute;inset:0"></div></div></main>'});if(['assets/loading-globe-rotating-slow-20261129.gif','assets/loading-globe-matched-still-20261129.gif','assets/loading-blocks-pixel-20261029.png','assets/loading-globe-pixel-20261029.png'].includes(path))return route.fulfill({path,contentType:path.endsWith('.gif')?'image/gif':'image/png'});return route.abort()});
   await page.goto('https://biglwa.test/loading-fixture');
