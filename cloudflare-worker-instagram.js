@@ -950,20 +950,20 @@ async function streamSearch(request,env){
  if(streamSearchInFlight.size>=8)streamFail('Search is busy. Try again shortly.',429);
  const task=(async()=>{
  const items=[],providers={youtube:'not configured',twitch:'not configured'};
- const official=/sponge\s*bob/i.test(q)?['spongebob squarepants','nickelodeon']:/boondocks|adult swim/i.test(q)?['adult swim']:/cartoon network/i.test(q)?['cartoon network']:/pok[eé]mon/i.test(q)?['pokémon','pokemon']:null;
+ const official=/sponge\s*bob/i.test(q)?'UCx27Pkk8plpiosF14qXq-VA':/boondocks|adult swim/i.test(q)?'UCgPClNr5VSYC3syrDUIlzLw':/cartoon network/i.test(q)?'UCMsgXPD3wzzt8RxHJmXH7hQ':/pok[eé]mon/i.test(q)?'UCFctpiB_Hnlk3ejWfHqSm6Q':null;
  const disclosedAI=/\b(?:ai[- ]generated|ai[- ]art|ai[- ]music|made with (?:suno|udio|midjourney))\b/i;
  await Promise.allSettled([
  (async()=>{if(!env.YOUTUBE_API_KEY)return;providers.youtube='unavailable';
- const search=async live=>{const params=new URLSearchParams({part:'snippet',type:'video',videoEmbeddable:'true',safeSearch:'moderate',maxResults:'12',q:q+(official?' official':''),key:env.YOUTUBE_API_KEY,...(live?{eventType:'live'}:{})});
+ const search=async (live,channel)=>{const params=new URLSearchParams({part:'snippet',type:'video',videoEmbeddable:'true',safeSearch:'moderate',maxResults:'12',q,key:env.YOUTUBE_API_KEY,...(channel?{channelId:channel}:{}),...(live?{eventType:'live'}:{})});
  const r=await fetch('https://www.googleapis.com/youtube/v3/search?'+params,{signal:AbortSignal.timeout(5000)});if(!r.ok)return [];providers.youtube='available';return (await r.json()).items||[]};
- const rows=await search(true);if(rows.length<4)rows.push(...await search(false));
+ const rows=await search(true,official);if(rows.length<4)rows.push(...await search(false));
  const ids=[...new Set(rows.map(x=>x.id?.videoId).filter(x=>/^[\w-]{11}$/.test(x||'')))];if(!ids.length)return;
  const params=new URLSearchParams({part:'snippet,status,liveStreamingDetails',id:ids.join(','),key:env.YOUTUBE_API_KEY});
  const res=await fetch('https://www.googleapis.com/youtube/v3/videos?'+params,{signal:AbortSignal.timeout(4500)});if(!res.ok)return;
  for(const x of (await res.json()).items||[]){const n=x.snippet||{},l=x.liveStreamingDetails||{};if(x.status?.embeddable!==true||x.status?.privacyStatus!=='public'||x.status?.containsSyntheticMedia===true||disclosedAI.test(n.title+' '+n.description))continue;
  const live=n.liveBroadcastContent==='live'&&!!l.actualStartTime&&!l.actualEndTime;
  if(n.liveBroadcastContent==='upcoming')continue;
- const preferred=!!official?.some(v=>String(n.channelTitle).toLowerCase()===v);
+ const preferred=!!official&&n.channelId===official;
  items.push({provider:'youtube',videoId:x.id,title:n.title,creator:n.channelTitle,live,preferred,thumbnail:n.thumbnails?.medium?.url||'',url:'https://www.youtube.com/watch?v='+x.id});
  }
  })(),
