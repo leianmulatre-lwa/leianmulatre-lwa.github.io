@@ -1146,7 +1146,9 @@
  const [remote]=await Promise.allSettled([authRequest('search?q='+encodeURIComponent(query),null,'GET'),loadCatalog()]);
  if(!form.isConnected||serial!==request)return;results.replaceChildren();
  const add=(label,handler)=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=handler;results.append(button)};
- const data=remote.status==='fulfilled'?remote.value:null;
+ let data=remote.status==='fulfilled'?remote.value:null;
+ if(!data?.items?.some(x=>x.provider==='youtube')&&window.__biglwaGoogleOrbit?.hasActiveToken?.()){try{const videos=await window.__biglwaGoogleOrbit.searchVideos(query);data={items:[...videos,...(data?.items||[])],checkedAt:Date.now()}}catch{}}
+ if(!form.isConnected||serial!==request)return;
  for(const item of data?.items||[]){
  const valid=item.provider==='youtube'&&/^[\w-]{11}$/.test(item.videoId||'')||item.provider==='twitch'&&/^[a-z0-9_]{2,25}$/i.test(item.twitchChannel||'');if(!valid)continue;
  const url=item.provider==='youtube'?'https://www.youtube.com/watch?v='+item.videoId:'https://www.twitch.tv/'+item.twitchChannel;
@@ -1161,7 +1163,7 @@
  if(!data?.items?.length){const note=document.createElement('p');note.textContent='No provider results returned. Open the original search or tune a video link here.';results.append(note)}
  const link=(label,url)=>{const el=document.createElement('a');el.href=url;el.target='_blank';el.rel='noopener noreferrer';el.textContent=label;results.append(el)};
  link('Search YouTube ↗','https://www.youtube.com/results?search_query='+encodeURIComponent(query));link('Search Twitch ↗','https://www.twitch.tv/search?term='+encodeURIComponent(query));
- if(window.__biglwaTikTokOrbit?.state?.connected)link('Search TikTok ↗','https://www.tiktok.com/search?q='+encodeURIComponent(query));
+ if(window.__biglwaTikTokOrbit?.state?.connected||window.__biglwaTikTok?.state?.connected)link('Search TikTok ↗','https://www.tiktok.com/search?q='+encodeURIComponent(query));
  });
  }
  const wlaOpenFilms=[
