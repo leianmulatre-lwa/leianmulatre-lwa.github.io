@@ -135,3 +135,14 @@ body.night-mode #studioApp .biglwa-radio-filters label{color:#f5e0d0}
  #studioApp .biglwa-radio-world-area .biglwa-radio-filters button{grid-column:auto}
  #studioApp .biglwa-radio-switch button{font-size:11px}
 }
+
+#studioApp .biglwa-radio-discovery{margin:12px 0;font-size:12px}
+#studioApp .biglwa-radio-discovery-head{padding:9px 12px}
+#studioApp .biglwa-radio-discovery-head h3{font-size:clamp(18px,2vw,25px)}
+#studioApp .biglwa-radio-discovery :is(.biglwa-radio-state-area,.biglwa-radio-world-area){padding:9px}
+#studioApp #stream .stream-section-head{background:var(--widget-bg,#ede0ce);color:var(--widget-ink,#302720);border:1px solid var(--widget-border,#b5a18b);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+#studioApp #stream .stream-section-head :is(h3,p,.stream-eyebrow,label){color:inherit}
+#studioApp #stream .stream-section-head h3{font-size:clamp(17px,2vw,23px)}
+#studioApp .profile-representing{font:18px/1.35 system-ui;display:flex;flex-wrap:wrap;max-width:100%;overflow-wrap:anywhere;margin:3px 0}
+#studioApp .profile-representing[hidden]{display:none!important}
+#studioApp .stream-source-placeholder{display:grid;place-items:center;background:#29151b;color:#ffe4d1;aspect-ratio:16/9}
