@@ -26,8 +26,8 @@ test('title search hands off to Cinejoy, then 7Movies and FMHY video directory',
 
 test('the skull page cabinet carries the politics of access note',()=>{
  const js=read('stream-guide.js'),css=read('stream-guide.css');
- assert.match(js,/function wlaAccessNote\(\)/);assert.match(js,/stage\.append\(wlaAccessNote\(\)\)/);
- assert.match(js,/☠ the politics of access\./);assert.match(js,/Hide access note/);
+ assert.match(js,/function wlaAccessNote\(\)/);assert.match(js,/showWlaAccess\(\)/);assert.match(js,/note\.showModal\(\)/);
+ assert.match(js,/☠ the politics of access\./);assert.match(js,/Close access note/);
  for(const line of [
   "Accessibility is important, not only to participate in society, but to better know yourself and the worlds you inhabit. Knowledge is power, and storytelling is one of the ways we come into that power.",
   "Hollywood and the broader film industry have long been complicit in systems of exploitation, from the abuse and exploitation of young people to the misrepresentation of Indigenous peoples, queer communities, and, especially, the extraction and commodification of Black bodies, labor, and culture.",
@@ -37,7 +37,7 @@ test('the skull page cabinet carries the politics of access note',()=>{
   "Access should not be a privilege. Neither should the joy of experiencing art.",
   "With love, BIG LWA. 🤎"
  ])assert.ok(js.includes(line),line);
- assert.match(css,/\.biglwa-stream \.wla-access-note\{position:absolute/);assert.match(css,/CS Bergamot Stitched/);
+ assert.match(css,/\.biglwa-stream \.wla-access-note\{position:fixed/);assert.match(css,/CS Bergamot Stitched/);
 });
 
 test('IMDb ratings use public metadata and never add third-party streams',()=>{
@@ -65,3 +65,5 @@ test('WLA titles can be saved to the private Library like Veve books',()=>{
  assert.match(wla,/Added .+ to your private Library shelf/);
  assert.match(wla,/wla-save-library/);
 });
+
+test('single corner skull and modal access note',()=>{const js=read('stream-guide.js'),wla=wlaSection();assert.equal((wla.match(/dataset\.wlaSkullOpen=/g)||[]).length,1);assert.match(js,/if\(item.video&&!forcedUrl\)/);assert.match(js,/wlaEl\('dialog'/);});
