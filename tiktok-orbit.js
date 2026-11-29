@@ -6,18 +6,11 @@
   const KEY = 'biglwaTikTokSession';
   const PENDING_KEY = 'biglwaTikTokPendingHandoffV2';
   const START_UID = 'biglwaTikTokStartingUid';
-  // Capture OAuth response before module-pages rewrites the Studio URL.
   let CALLBACK_HANDOFF=(()=>{try{return new URL(location.href).searchParams.get('tiktok_handoff')||''}catch{return''}})();
   const CALLBACK_ERROR=(()=>{try{return new URL(location.href).searchParams.get('tiktok_error')||''}catch{return''}})();
-  // module-pages.js reads this before it canonicalizes the Studio URL. The
-  // handoff params are consumed here, so the router needs a durable same-task
-  // signal that ?view=orbit is a real OAuth return, not a stale tab.
   const markCallbackReturn=()=>{
     try{sessionStorage.setItem('biglwa:orbit-callback-return',String(Date.now()))}catch{}
   };
-  // module-pages.js evaluates before this file's DOMContentLoaded handler. Mark
-  // the return now so the router keeps Orbit open even if a future script order
-  // moves the callback parameters before its own snapshot.
   if(CALLBACK_HANDOFF||CALLBACK_ERROR)markCallbackReturn();
   let connected = false, profile = {}, videos = [], authUid = '', restoreBusy = false;
   let lastError='',videoPermissionPending=false,videoLoadError='',lastCollectiveSync='',videoAppScopePending=false;
@@ -51,8 +44,6 @@
     const text=String(message||'').trim().slice(0,340);
     if(!text||!authUid)return;
     const detail={title,source:'TikTok',detail:text,notified:false};
-    // Logs are scoped to the currently authenticated BIG LWA member.
-    // This event never creates a public Feed post or a follower notification.
     if(window.BIGLWAActivity?.record)window.BIGLWAActivity.record(detail);
     else window.dispatchEvent(new CustomEvent('biglwa:studio-update',{detail}));
   }
@@ -82,8 +73,6 @@
     return body;
   }
   async function recoverAccountSession(firebaseToken) {
-    // Recover the currently signed-in member's session from the Worker, not
-    // another browser's cached TikTok login or an unverified public URL.
     const response=await fetch(API+'/tiktok/session/account',{
       headers:{Authorization:'Bearer '+firebaseToken},cache:'no-store'
     });
@@ -95,14 +84,9 @@
     }
     return '';
   }
-  // TikTok's official oEmbed supplies public post metadata independently of
-  // OAuth video.list. This is a user-initiated private import, never a scraper
-  // or a claim that the post belongs to the connected account.
   async function publicVideo(url) {
     const token=await firebaseIdToken();
     if(!token||!authUid)throw Error('Sign in to BIG LWA to save a TikTok video.');
-    // A manually pasted, strict TikTok URL is enough for a private draft:
-    // the post and playback stay with TikTok. Never fetch CDN video bytes.
     let parsed,match;
     try{parsed=new URL(String(url||''))}catch{throw Error('Paste the full public TikTok post link.')}
     match=parsed.pathname.match(/^\/@([A-Za-z0-9._-]{1,80})\/video\/(\d{10,30})\/?$/);
@@ -118,8 +102,6 @@
       });
     }catch{return fallback}
     if(!response.ok){
-      // A private link can still be kept as an unverified private bookmark,
-      // but an explicit auth failure should never be masked by a fallback.
       if(response.status===401)throw Error('Sign in to BIG LWA before importing TikTok.');
       if(response.status===422)throw Error('TikTok rejected that video URL. Check the post and try again.');
       return fallback;
@@ -127,8 +109,6 @@
     const data=await response.json().catch(()=>({}));
     return data?.id&&data?.share_url?data:fallback;
   }
-  // Keep both TikTok import tools collapsed unless someone actively chooses them.
-  // No independent modal, tall panel or extra onboarding banner on MyFeed.
   function ensureTikTokImportStyles(){
     if(document.getElementById('biglwa-tiktok-import-compact'))return;
     const style=document.createElement('style');
@@ -143,13 +123,10 @@
     ].join('');
     document.head.append(style);
   }
-  // Orbit cards show connection state only. The single optional importer lives in MyFeed.
   function renderTikTokLinkImporter(){
     document.querySelectorAll('#moduleWorkspace[data-module-key="orbit"] [data-tiktok-public-import]').forEach(node=>node.remove());
   }
 
-  // myfeed already has one platform-neutral link composer. Retire legacy
-  // TikTok-only import/analytics boxes without interrupting Orbit auto-sync.
   function renderTikTokFeedImporter(){
     document.querySelectorAll('#moduleWorkspace[data-module-key="feed"] [data-tiktok-public-import]')
       .forEach(node=>node.remove());
@@ -189,8 +166,6 @@
     host.append(note);
   }
 
-  // Verification reads the actual signed-in member's Firestore collections.
-  // It never reports a successful migration from a public lookup alone.
   document.addEventListener('click',event=>{
     const button=event.target?.closest?.('[data-tiktok-verify-migration]');
     if(!button||button.disabled)return;
@@ -233,9 +208,6 @@
       if(slot===2&&health.secondaryAccounts!==true)throw Error('Second account support is not active on the server yet. Your primary account is unchanged.');
       const expected='https://api.biglwa.com/tiktok/callback';
       if(health.callback!==expected)throw Error('TikTok callback mismatch: '+(health.callback||'unknown')+'. Check the Login Kit Web redirect URI.');
-      // A configured client key is not proof TikTok has approved the app.
-      // An authorization-page "check client key" error may mean Login Kit
-      // is not enabled for Web or its app is still in review.
       const bytes = crypto.getRandomValues(new Uint8Array(32));
       const verifier = Array.from(bytes, b => b.toString(16).padStart(2,'0')).join('');
       sessionStorage.setItem('tt_verifier', verifier);
@@ -275,10 +247,6 @@
     }));
   }
 
-  // TikTok public-page fallback: only use records whose author exactly matches
-  // the active linked profile. Never request Tik.ninja internal endpoints.
-  // OAuth-reported username allows publishing; user-entered links import
-  // privately for review because login alone doesn't identify a public handle.
   let lastPublicLookup='',publicLookupAt=0;
   async function syncPublicTikTokPosts(force=false){
     const owner=authUid;
@@ -354,8 +322,6 @@
       catch(error){
         const invalid=error?.status===401||/session expired|revoked|reconnect|invalid token/i.test(String(error?.message||''));
         if(!invalid)throw error;
-        // A stale browser token must not permanently mask a valid account-bound
-        // session. Clear it, recover once, and never loop on the same invalid ID.
         const expired=getSession();
         save('');
         const recovered=await recoverAccountSession(token);
@@ -365,9 +331,6 @@
       }
       if(!profile?.open_id)throw new Error('TikTok profile authorization could not be verified.');
       lastError='';
-      // TikTok's authorized @username is the strongest profile identity we have.
-      // Preserve a member's manual link when the provider does not supply one;
-      // never infer ownership from display_name or an external stats page.
       const authorizedHandle=String(profile.username||'').replace(/^@/,'').trim();
       if(/^[A-Za-z0-9._]{2,40}$/.test(authorizedHandle)){
         const canonical='https://www.tiktok.com/@'+authorizedHandle;
@@ -391,12 +354,8 @@
         videoPermissionPending=Boolean(result.videoPermissionPending);
         videoLoadError='';
         if(videoPermissionPending){
-          // Diagnose the product's permission separately from the user's OAuth
-          // grant. Do not claim that reconnecting can supply unapproved scopes.
           try{const health=await api('health');videoAppScopePending=health.basicProfileOnly===true}
           catch{videoAppScopePending=false}
-          // TikTok's Display API is not the only public-facing display surface.
-          // Attempt exact-handle public discovery; never guess absent data.
           try{await syncPublicTikTokPosts(force)}
           catch(error){videoLoadError=String(error?.message||'Public video discovery unavailable.');}
         }else await syncTikTokDrafts();
@@ -422,10 +381,6 @@
     renderTikTokLinkImporter();
     renderTikTokFeedImporter();
     document.querySelectorAll('[data-orbit-app="tiktok"]').forEach(el => { el.classList.toggle('orbit-connected',connected); el.setAttribute('aria-label',connected?'Refresh TikTok':'Connect TikTok'); });
-    // Orbit renders its own Connect / Reconnect / Link controls. Do not inject
-    // a second Connect/Disconnect group or a full-width status label into the
-    // compact card's action rail; those extra nodes clipped neighboring buttons.
-    // Keep sync diagnostics available on the card and in account-scoped Logs.
     document.querySelectorAll('.module-orbit-row[data-orbit-row="tiktok"]').forEach(row=>{
       const detail=!connected?(lastError||'Connect TikTok to sync your profile.'):
         ([videoAppScopePending?'TikTok app currently uses basic-profile access; video.list requires provider approval.':videoPermissionPending?'TikTok video.list is not authorized for this connection.':'',videoLoadError,lastCollectiveSync].filter(Boolean).join(' · ')||
@@ -438,8 +393,6 @@
         if(connected){badge.textContent='Connected';badge.classList.add('is-on');}
         else if(lastError){badge.textContent='Reconnect';badge.classList.remove('is-on');}
       }
-      // Orbit cards are intentionally 140px with a 48px preview: a new child
-      // would be clipped and hide the error. Reuse the existing preview/status.
       if(!connected&&lastError){
         const preview=row.querySelector('.orbit-not-connected');
         if(preview)preview.textContent=lastError;
@@ -466,8 +419,6 @@
     if(list.dataset.tiktokMediaSignature===signature&&(!connected||videoPermissionPending||!videos.length||list.querySelector('.tiktok-feed-item')))return;
     list.dataset.tiktokMediaSignature=signature;
     list.querySelectorAll('.tiktok-feed-item').forEach(el=>el.remove());
-    // Permission diagnostics belong to Orbit, not a banner above every feed.
-    // The public-URL importer works independently of video.list approval.
     if(!connected||videoPermissionPending||!videos.length)return;
     const cards=videos.map(v=>{
       let href='',cover='';
@@ -524,15 +475,11 @@
         const result=await api('session',{handoff:pending.handoff,verifier,firebaseIdToken:token});
         if(!result.session||!result.persisted)throw new Error('TikTok authorized but could not link to this Big LWA account.');
         if(result.slot!==2)save(result.session);
-        // Redeeming the one-use handoff already wrote the account binding.
-        // A second cross-edge KV read can still return the previous binding.
         sessionStorage.removeItem(PENDING_KEY);
         sessionStorage.removeItem('tt_verifier');
         sessionStorage.removeItem(START_UID);
       }catch(e){
         notice(e.message);
-        // Keep a recoverable login handoff while signing back in. Expired or
-        // lost verifiers cannot succeed and should not retry on every page load.
         if(/expired|verification was lost|same browser tab/i.test(String(e?.message||''))){
           sessionStorage.removeItem(PENDING_KEY);
           sessionStorage.removeItem('tt_verifier');
@@ -611,9 +558,6 @@
         const handle=profileFromLink(input?.value||'');
         if(handle){
           if(!connected)throw Error('Profile link detected. Connect TikTok in Orbit first.');
-          // A connected member may attach their public creator URL without requiring
-          // TikTok's optional profile/video scopes. When TikTok supplies the actual
-          // @username, reject a mismatch; display_name is NOT the account handle.
           if(profile.username&&String(profile.username).replace(/^@/,'').toLowerCase()!==handle.toLowerCase())
             throw Error('Could not verify: username does not match your connected TikTok username.');
           const links=window.BigLWAOrbitAccountLinks;
@@ -681,13 +625,8 @@
     else if(e.target.closest('[data-orbit-app="tiktok"],[data-tt-connect]')) { e.preventDefault(); e.stopImmediatePropagation(); connected?restore():connect(); }
     else if(e.target.closest('[data-open="orbit"],[data-open="feed"]')) setTimeout(render,100);
   },true);
-  // Orbit is mounted after this script on some routes. Recreate the optional
-  // importer after page mounts without leaving duplicate controls.
   document.addEventListener('biglwa:module-open',()=>setTimeout(()=>{render();renderTikTokLinkImporter();renderTikTokFeedImporter();renderFeedList();},70));
   document.addEventListener('biglwa:new-orbit-status',()=>setTimeout(()=>{renderTikTokLinkImporter();renderTikTokFeedImporter();},70));
-  // A signed-out Studio can load this module before Firebase resolves. Retry
-  // account-bound recovery once the REAL session is verified, especially if
-  // Login Kit redirected through the login screen and left a pending handoff.
   let postLoginRestoreQueued=false;
   const recoverAfterLogin=()=>{
     if(postLoginRestoreQueued)return;

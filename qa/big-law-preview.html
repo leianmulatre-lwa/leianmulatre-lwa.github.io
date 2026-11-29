@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>BIG LWA | big law · skeleton key preview</title>
+<style>
+:root{font-family:ui-sans-serif,system-ui,sans-serif;color-scheme:dark;--bg:#201b1c;--panel:#4a393f;--ink:#fff3e8;--muted:#d5bcb9;--aura:#d95e71;--gold:#efba5e;--paper:#f4eee2;--paper-ink:#382e2a;--line:#f1ced056}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 78% 13%,#563b43 0%,transparent 49%),repeating-linear-gradient(90deg,#0000 0 69px,#f7d9d30b 70px 71px),var(--bg);color:var(--ink)}
+button,select{font:inherit}button{cursor:pointer}button:focus-visible,select:focus-visible{outline:3px solid #fff3c8;outline-offset:3px}
+main{max-width:1180px;margin:auto;padding:46px clamp(14px,5vw,52px) 90px}
+.top{display:flex;align-items:start;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.kicker{color:var(--aura);font:800 11px/1.3 ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase}
+h1,h2,h3{font-family:Georgia,'Times New Roman',serif;margin:0}h1{font-size:clamp(34px,6vw,64px);font-weight:500;letter-spacing:-.05em}h1 span{color:var(--aura);font-style:italic}p{line-height:1.55;color:var(--muted);max-width:790px}
+.switch{border:1px solid #f7ece34d;border-radius:9px;background:#fff4e116;color:var(--ink);padding:10px 13px}
+.legend{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:25px 0 18px}.legend .kicker{margin-right:4px}
+.legend button{border:1px solid #fff9;background:#ffffff20;color:var(--ink);padding:8px 12px;border-radius:8px}
+.legend button[aria-pressed="true"]{background:var(--aura);border-color:var(--aura);color:#171014}
+.studio{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:start}
+.sidebar{border:1px solid var(--line);border-radius:13px;background:rgba(113,82,90,.28);padding:11px}
+.sidebar-title{font:800 10px/1.2 ui-monospace,monospace;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin:0 0 10px}
+.launcher{width:100%;display:flex;align-items:center;gap:9px;border:1px solid #f7ece35e;border-radius:9px;background:#fff4e11c;color:var(--ink);padding:9px 10px;text-align:left}
+.launcher img{width:20px;height:20px;object-fit:contain;filter:drop-shadow(0 1px 2px #0006)}
+.launcher b{font:600 13px/1.2 Georgia,serif}
+.hub{border:2px solid #33282e;border-radius:15px;background:var(--paper);color:var(--paper-ink);box-shadow:7px 8px 0 #160c1170;overflow:hidden}
+.hub-head{background:#c1a8ab;padding:12px 15px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:2px solid #67474e}
+.hub-head strong{font:600 23px Georgia,serif}.traffic{display:flex;gap:7px}.traffic i{width:11px;height:11px;border-radius:50%;border:1px solid #4b3834}.traffic i:nth-child(1){background:#57a66d}.traffic i:nth-child(2){background:#f0c452}.traffic i:nth-child(3){background:#e75d64}
+.hub-body{padding:15px 17px 18px;display:grid;gap:9px}
+details{border:1px solid #d9b9c6;border-radius:9px;background:#fffdf8;padding:0 12px}
+summary{cursor:pointer;min-height:31px;display:flex;align-items:center;font:800 11px/1.3 system-ui;text-transform:uppercase;letter-spacing:.07em;color:#513542}
+details[open] summary{border-bottom:1px dashed #d9b9c6}
+details p{font:450 11px/1.45 Georgia,serif;color:#6f5461;margin:10px 0}
+details:not(.record)[open] .placeholder{padding:4px 0 12px;font:500 11px/1.4 Georgia,serif;color:#80667c}
+.record[open] summary{color:#7b2d47}
+.record-head{display:flex;gap:11px;align-items:center;padding:11px 0 9px;border-bottom:1px dashed #d9b9c6}
+.avatar{width:44px;height:44px;border-radius:50%;flex:none;background:linear-gradient(140deg,#f5a7ad,#7b2d47);display:grid;place-items:center;color:#fff3e8;font:600 17px Georgia,serif;box-shadow:inset 0 0 0 2px #fff8}
+.record-head div{min-width:0}.record-head b{display:block;font:600 17px/1.15 Georgia,serif}.record-head small{font:650 10px/1.3 ui-monospace,monospace;color:#8b6574}
+.rows{display:grid;gap:5px;margin:11px 0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 148px;gap:10px;align-items:center;padding:7px 9px;border:1px solid #ead6d9;border-radius:7px;background:#fffaf5}
+.row label{font:650 11px/1.2 system-ui}.row small{display:block;font:450 10px/1.3 Georgia,serif;color:#927673;margin-top:2px}
+select{width:100%;border:1px solid #a9818d;border-radius:6px;background:#fff;color:#4a3344;padding:6px 8px;font:650 11px/1.2 system-ui}
+.images{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:7px 0 11px}
+.photon{position:relative;overflow:hidden;aspect-ratio:1.18;border-radius:7px;border:1px solid #caaeb1;display:grid;place-items:end start;padding:6px;font:800 9px/1.1 ui-monospace,monospace;color:#fff;text-shadow:0 1px 3px #0009}
+.p1{background:linear-gradient(150deg,#6d243d,#d95e71 55%,#efba5e)}.p2{background:linear-gradient(150deg,#27384a,#4f7f8a 55%,#b9d7c9)}.p3{background:linear-gradient(150deg,#4b3324,#9a6c45 55%,#e8c79a)}
+.chip{position:absolute;top:5px;right:5px;border:1px solid #fff9;border-radius:999px;padding:3px 6px;background:#2b2025c9;color:#fff3e8;font:750 8px/1 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.04em;text-shadow:none}
+.chip[data-permission="members"]{background:#5c3a5ac9}.chip[data-permission="private"]{background:#7b2d47e6}
+.status{font:700 10px/1.3 ui-monospace,monospace;color:#7b2d47;margin:4px 0 9px;min-height:14px}
+.actions{display:flex;gap:7px;flex-wrap:wrap;padding-bottom:4px}
+.actions button{border:1px solid #9a7080;border-radius:7px;background:#fffaf5;color:#4a3344;padding:8px 11px;font:750 11px/1.2 system-ui}
+.actions button.primary{background:#7b2d47;border-color:#7b2d47;color:#fff3e8}
+.actions button.ghost{background:transparent}
+.hint{display:flex;gap:8px;align-items:center;font:650 11px/1.2 system-ui;color:#513542;padding:2px 2px 0}
+.hint input{accent-color:#88415c;width:15px;height:15px}
+.panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px;margin-top:28px}
+.panel{border:1px solid var(--line);border-radius:15px;background:rgba(113,82,90,.33);padding:15px 16px}
+.panel h2{font-size:21px;margin-bottom:9px}.panel p{margin:0 0 12px;font-size:12px}
+.searchcard{border:1px solid #caaeb1;border-radius:10px;background:#fffdf8;color:#382e2a;padding:12px;display:flex;gap:11px;align-items:center}
+.searchcard .avatar{width:38px;height:38px;font-size:14px}.searchcard b{font:600 15px/1.2 Georgia,serif}.searchcard small{display:block;font:650 9px/1.3 ui-monospace,monospace;color:#8b6574;margin-top:3px}
+.searchcard .law{display:inline-block;margin-top:5px;padding:2px 6px;border-radius:4px;background:#7b2d47;color:#fff3e8;font:800 9px/1.2 ui-monospace,monospace;letter-spacing:.08em}
+.code{white-space:pre-wrap;word-break:break-word;border-radius:8px;background:#2b2025;color:#f4d7cf;padding:11px;font:500 10px/1.5 ui-monospace,monospace;overflow:auto}
+.note{font-size:11px;margin-top:22px}
+.theme-day{--bg:#ddd0c6;--panel:#ead4c6;--ink:#2d1e21;--muted:#674e52}
+.theme-day .launcher,.theme-day .legend button{background:#fff9f4c9;border-color:#966c73;color:var(--ink)}
+.theme-day .legend button[aria-pressed=true]{background:var(--aura);color:#fff}
+.theme-day .sidebar{background:rgba(255,241,228,.65)}
+@media(max-width:840px){.studio{grid-template-columns:1fr}.sidebar{display:flex;align-items:center;gap:10px}.sidebar-title{margin:0}.launcher{max-width:240px}.panels{grid-template-columns:1fr}}
+@media(max-width:560px){.row{grid-template-columns:1fr}.images{grid-template-columns:repeat(3,1fr)}.actions button{width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div><span class="kicker">BIG LWA · design studio · concept only</span>
+    <h1>your record, <span>your law.</span></h1>
+    <p>Skeleton Key stays exactly where it is. Inside it, a “Public record · big law” section lets a member choose what may leave the account, then push once. This page is a visual prototype: dummy data, no sign-in, no account reads or writes.</p></div>
+    <button type="button" class="switch" id="themeToggle" aria-pressed="false">☼ Light / night preview</button></div>
+
+  <div class="legend" role="group" aria-label="Preview state"><span class="kicker">Push state</span>
+    <button type="button" data-state="empty" aria-pressed="false">not pushed</button>
+    <button type="button" data-state="draft" aria-pressed="true">draft changes</button>
+    <button type="button" data-state="pushed" aria-pressed="false">pushed</button></div>
+
+  <section class="studio" aria-label="Studio with Skeleton Key in its current position">
+    <aside class="sidebar"><p class="sidebar-title">Studio sidebar</p>
+      <button type="button" class="launcher" aria-label="Open Skeleton Key"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 48'%3E%3Cpath fill='%23d95e71' d='M16 2 27 9v13c0 9-5 15-11 20C10 37 5 31 5 22V9z'/%3E%3Ccircle cx='16' cy='19' r='5' fill='%23fff3e8'/%3E%3C/svg%3E" alt=""><b>Skeleton Key</b></button></aside>
+
+    <article class="hub" aria-label="Skeleton Key panel">
+      <div class="hub-head"><strong>Skeleton Key</strong><span class="traffic" aria-hidden="true"><i></i><i></i><i></i></span></div>
+      <div class="hub-body">
+        <details><summary>Account analytics · monthly</summary><div class="placeholder">Existing section, unchanged.</div></details>
+        <details><summary>Body shadow key</summary><div class="placeholder">Existing section, unchanged.</div></details>
+        <details><summary>Platform shadow key</summary><div class="placeholder">Existing section, unchanged.</div></details>
+        <details><summary>Symbol &amp; visibility key</summary><div class="placeholder">Existing widget locks stay separate from publish permissions.</div></details>
+        <details><summary>LWA &amp; Order</summary><div class="placeholder">Existing legal links, unchanged.</div></details>
+
+        <details class="record" open><summary>Public record · big law</summary>
+          <p>Choose what BIG LWA may show when someone looks up your name. Nothing is public until you push. “Public” on a field is not the same as a widget lock.</p>
+          <div class="record-head"><span class="avatar" aria-hidden="true">L</span><div><b>Leian Mulatre</b><small>@leian · 3 chosen images</small></div></div>
+          <div class="rows">
+            <div class="row"><label for="p-name">Display name<small>Card heading and ProfilePage name</small></label><select id="p-name" data-field><option value="public">Public</option><option value="members" selected>Members</option><option value="private">Private</option></select></div>
+            <div class="row"><label for="p-bio">Bio<small>Search snippet and profile description</small></label><select id="p-bio" data-field><option value="public" selected>Public</option><option value="members">Members</option><option value="private">Private</option></select></div>
+            <div class="row"><label for="p-location">Location<small>City header on public profile</small></label><select id="p-location" data-field><option value="public">Public</option><option value="members">Members</option><option value="private" selected>Private</option></select></div>
+            <div class="row"><label for="p-photo">Profile photo<small>Public avatar in people search</small></label><select id="p-photo" data-field><option value="public" selected>Public</option><option value="members">Members</option><option value="private">Private</option></select></div>
+            <div class="row"><label for="p-images">Chosen images<small>Images tab and ImageObject metadata</small></label><select id="p-images" data-field><option value="public" selected>Public</option><option value="members">Members</option><option value="private">Private</option></select></div>
+          </div>
+          <div class="images" aria-label="Chosen images with per-image permissions">
+            <span class="photon p1">roof 01<button type="button" class="chip" data-image="public" data-permission="public" aria-label="roof 01 permission: public">public</button></span>
+            <span class="photon p2">studio 02<button type="button" class="chip" data-image="members" data-permission="members" aria-label="studio 02 permission: members">members</button></span>
+            <span class="photon p3">stitch 03<button type="button" class="chip" data-image="private" data-permission="private" aria-label="stitch 03 permission: private">private</button></span></div>
+          <p class="status" id="pushStatus" role="status">Draft changes · not pushed yet</p>
+          <div class="actions">
+            <button type="button" id="previewBtn">Preview public card</button>
+            <button type="button" class="primary" id="pushBtn">Push my record</button>
+            <button type="button" class="ghost" id="unpublishBtn">Unpublish</button></div>
+        </details>
+
+        <label class="hint"><input type="checkbox" id="hideHints" checked> Hide hover hints and previews</label>
+      </div>
+    </article>
+  </section>
+
+  <section class="panels" aria-label="Public result previews">
+    <article class="panel"><h2>How search sees it</h2><p>Same pushed record in Lwazi people search and a crawlable profile page.</p>
+      <div class="searchcard"><span class="avatar" aria-hidden="true">L</span><div><b>Leian Mulatre · @leian</b><small>Creator, creative director, founder of BIG LWA.</small><span class="law">big law</span></div></div>
+    </article>
+    <article class="panel"><h2>Metadata pun</h2><p>Search copy reads as a standing/record without legal-service claims.</p>
+      <div class="code">"alternateName": ["BIG LWA", "big law"]
+"name": "lwa"          ← home-screen title
+"@type": "ProfilePage" / "Person"</div>
+    </article>
+  </section>
+
+  <p class="note">Exploration only: buttons change local preview text and do not read, write, publish, contact a server, or touch account data. Proposed behavior is documented in <code>docs/design/2026-11-29-big-law-skeleton-key.md</code>.</p>
+</main>
+<script>
+(()=>{'use strict';
+ const $=id=>document.getElementById(id),status=$('pushStatus');
+ const states={empty:'Not pushed yet',draft:'Draft changes · not pushed yet',pushed:'Pushed just now · preview only'};
+ function setState(next){
+  document.querySelectorAll('[data-state]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.state===next)));
+  status.textContent=states[next]||states.draft;
+ }
+ document.querySelectorAll('[data-state]').forEach(el=>el.addEventListener('click',()=>setState(el.dataset.state)));
+ document.querySelectorAll('[data-field]').forEach(el=>el.addEventListener('change',()=>setState('draft')));
+  const permissions=['public','members','private'];
+  document.querySelectorAll('[data-image]').forEach(chip=>chip.addEventListener('click',()=>{
+   const next=permissions[(permissions.indexOf(chip.dataset.permission)+1)%permissions.length];
+   chip.dataset.permission=next;chip.dataset.image=next;chip.textContent=next;
+   chip.setAttribute('aria-label',chip.getAttribute('aria-label').replace(/:.*/,': '+next));
+   setState('draft');
+  }));
+ $('pushBtn').addEventListener('click',()=>setState('pushed'));
+ $('unpublishBtn').addEventListener('click',()=>setState('empty'));
+ $('previewBtn').addEventListener('click',()=>{document.querySelector('.panels').scrollIntoView({behavior:'smooth',block:'start'})});
+ $('themeToggle').addEventListener('click',event=>{
+  const light=document.body.classList.toggle('theme-day');
+  event.currentTarget.setAttribute('aria-pressed',String(light));
+ });
+ document.querySelectorAll('details').forEach(section=>section.addEventListener('toggle',()=>{
+  if(section.open)document.querySelectorAll('details').forEach(other=>{if(other!==section)other.open=false});
+ }));
+})();
+</script>
+</body></html>
