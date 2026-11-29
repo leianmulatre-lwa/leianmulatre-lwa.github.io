@@ -57,3 +57,8 @@ body.map-focused .metro-direction-key{font:500 10px/1.45 system-ui,sans-serif;co
 .map-3d-canvas{position:absolute;inset:0;z-index:700;background:#e9e2d7}
 .map-3d-notice{position:absolute;bottom:28px;left:12px;z-index:801;background:#fffaf2;padding:8px;max-width:290px;border-radius:8px;font-size:12px}
 @media(max-width:850px){body.map-focused main{display:flex!important;flex-direction:column!important}body.map-focused .map-stage{height:48dvh!important;min-height:300px}body.map-focused main>aside{max-height:none!important;width:auto!important}body.map-focused .map-action-tabs{grid-template-columns:repeat(4,1fr)!important}}
+
+body.map-focused #mapNavArrow{font:700 clamp(44px,9vw,78px)/1 system-ui;color:#713144;display:block;text-align:center}
+body.map-focused .map-live-transit-detail section{display:grid;gap:6px;margin:8px 0}
+body.map-focused .map-live-transit-detail section button{background:#f7ebd8;color:#30201b;text-align:left;border:1px solid #96745c;padding:8px;border-radius:3px}
+body.map-focused #mapTransitOptions details{padding:8px;border:1px dashed #96745c;margin-top:7px;background:#f7ebd8;color:#30201b}
