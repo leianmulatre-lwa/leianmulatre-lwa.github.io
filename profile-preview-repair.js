@@ -151,7 +151,7 @@ async function openLocker(dialog){
 }
 document.addEventListener('click',event=>{if(event.target.closest?.('#editProfileBtn,#profileEditorTabs'))queueMicrotask(mountLocker)});
 function run(){mountLocker();moveHeader();profileGeometry();paintLocks();if(visitor())previewFaces(publicProfile||window.__biglwaViewedProfile)}
-let mediaQueued=false;
+let mediaQueued=false,lastWallpaperNode=null;
 function restoreMountedMedia(){
  if(mediaQueued)return;mediaQueued=true;
  requestAnimationFrame(()=>{
@@ -164,7 +164,7 @@ function restoreMountedMedia(){
    el.style.backgroundImage='url("'+String(mediaSnapshot.photo).replaceAll('"','')+'")';el.style.backgroundSize='cover';el.style.backgroundPosition=(mediaSnapshot.position?.x??50)+'% '+(mediaSnapshot.position?.y??50)+'%';el.classList.add('has-photo');el.classList.remove('lwa-default-tv-avatar');el.textContent='';
   }
   const page=$('#studioApp #pageWallpaper');
-  if(page&&mediaSnapshot.wallpaper?.url&&!page.classList.contains('custom-image')&&!page.classList.contains('biglwa-video-wallpaper'))window.BIGLWAStudioAppearance?.apply?.({media:mediaSnapshot.wallpaper});
+  if(page&&page!==lastWallpaperNode){lastWallpaperNode=page;if(!page.classList.contains('custom-image')&&!page.classList.contains('biglwa-video-wallpaper'))restoreMedia()}
  });
 }
 const mediaMountSelector='#studioApp,.profile-card,.profile-avatar,.mini-avatar,#pageWallpaper';

@@ -5,7 +5,7 @@ test('WLA on-demand shelf does not schedule or auto-tune TV',()=>{
  assert.match(js,/wla-skull-mask/);assert.match(read('stream-guide.css'),/assets\/wla-skull-mask\.png/);
  assert.match(js,/\['entertainment','news','wla'\]/);
  assert.match(js,/state\.category==='lwa-tv'&&state\.tvSection==='wla'\)\)return/);
- assert.match(js,/if\(onDemand\)return/);
+ assert.match(js,/if\(onDemand\)\{renderProgramReel\(\);return;\}/);
  assert.match(js,/mountWla\(copy,detail\);renderProgramReel\(\);return/);
  const wla=js.slice(js.indexOf('function mountWla('),js.indexOf('function renderCategory('));
  assert.doesNotMatch(wla,/<iframe|<script|streaming[ -]?server|magnet:\?|torrent/i);
