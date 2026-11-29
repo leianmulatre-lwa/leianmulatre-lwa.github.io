@@ -82,6 +82,16 @@
     });
   }
 
+  async function searchVideos(q){
+    q=String(q||'').trim().slice(0,120);if(!q||!hasActiveToken())return [];
+    const official=/sponge\s*bob/i.test(q)?['spongebob squarepants','nickelodeon']:/boondocks|adult swim/i.test(q)?['adult swim']:/cartoon network/i.test(q)?['cartoon network']:/pok[eé]mon/i.test(q)?['pokémon','pokemon']:null;
+    const query=live=>new URLSearchParams({part:'snippet',type:'video',maxResults:'12',safeSearch:'moderate',videoEmbeddable:'true',q:q+(official?' official':''),...(live?{eventType:'live'}:{})});
+    const live=await googleApi('https://www.googleapis.com/youtube/v3/search?'+query(true));
+    const rows=live.items||[];if(rows.length<4)rows.push(...((await googleApi('https://www.googleapis.com/youtube/v3/search?'+query(false))).items||[]));
+    const ids=[...new Set(rows.map(x=>x.id?.videoId).filter(x=>/^[\w-]{11}$/.test(x||'')))];if(!ids.length)return [];
+    const result=await googleApi('https://www.googleapis.com/youtube/v3/videos?'+new URLSearchParams({part:'snippet,status,liveStreamingDetails',id:ids.join(',')}));
+    return (result.items||[]).filter(x=>x.status?.embeddable===true&&x.status?.privacyStatus==='public'&&x.status?.containsSyntheticMedia!==true&&x.snippet?.liveBroadcastContent!=='upcoming'&&!/\b(?:ai[- ]generated|ai[- ]art|ai[- ]music)\b/i.test(x.snippet?.title+' '+x.snippet?.description)).map(x=>({provider:'youtube',videoId:x.id,title:x.snippet.title,creator:x.snippet.channelTitle,live:x.snippet.liveBroadcastContent==='live'&&!!x.liveStreamingDetails?.actualStartTime&&!x.liveStreamingDetails?.actualEndTime,preferred:!!official?.includes(String(x.snippet.channelTitle).toLowerCase())})).sort((a,b)=>Number(b.preferred&&b.live)-Number(a.preferred&&a.live)||Number(b.live)-Number(a.live)||Number(b.preferred)-Number(a.preferred));
+  }
   function loadData() {
     var now = encodeURIComponent(new Date().toISOString());
     return Promise.allSettled([
@@ -293,7 +303,7 @@
     if(state.uid&&state.uid!==currentUid())expireGoogleSession('Google is disconnected from the previous BIG LWA account.');
   });
   window.__biglwaGoogleOrbit = { connect: connect, disconnect: disconnect, state: state,
-    hasActiveToken:hasActiveToken, render: render, calendarEvents: calendarEvents };
+    hasActiveToken:hasActiveToken,searchVideos:searchVideos, render: render, calendarEvents: calendarEvents };
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', render, { once: true }); }
   else { render(); }
 }());
