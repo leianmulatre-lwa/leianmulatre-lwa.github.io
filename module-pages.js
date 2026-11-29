@@ -4564,7 +4564,8 @@ say('That connection is still loading. Try again in a moment.');return;}
     if(!logo||document.documentElement.classList.contains('biglwa-preview-mode'))return;
     event.preventDefault();event.stopImmediatePropagation();
     if(activeModuleKey)closeModule();
-    // Already on Studio home: stay here. This intentionally does not open Orbit or Veve.
+    else window.BigLWAStudioMark?.refreshHome?.();
+    // A home click refreshes the existing view; never open Orbit or Veve.
   },true);
   function closeModule(push=true){if(activeModuleKey==='stream')window.BigLWAStreamGuide?.parkInStudio?.();if(activeModuleKey==='orbit')window.BigLWAOrbitSpace?.detachPage?.();stopCamera();if(disposeMap){disposeMap();disposeMap=null}activeModuleKey='';delete workspace.dataset.moduleKey;main.classList.remove('module-view');workspace.hidden=true;body.innerHTML='';routeName.textContent='Module';document.dispatchEvent(new CustomEvent('biglwa:module-close'));if(push){try{history.pushState({},'', '/studio')}catch{}}}
   moduleBack.addEventListener('click',()=>closeModule());

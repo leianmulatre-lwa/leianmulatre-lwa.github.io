@@ -555,13 +555,14 @@
     toggle.setAttribute('aria-expanded',collapsed?'false':'true');
     toggle.setAttribute('aria-label',collapsed?'Expand side navigation':'Collapse side navigation');
     toggle.setAttribute('title',collapsed?'Expand side navigation':'Collapse side navigation');
-    toggle.innerHTML=collapsed?'<span aria-hidden="true">›</span><b>More</b>':'<span aria-hidden="true">‹</span><b>Hide</b>';
+    const label=collapsed?'More':'Hide';if(toggle.querySelector('b')?.textContent!==label)toggle.innerHTML=collapsed?'<span aria-hidden="true">›</span><b>More</b>':'<span aria-hidden="true">‹</span><b>Hide</b>';
     try{localStorage.setItem('biglwaSidebarCollapsed',collapsed?'1':'0')}catch{}
     };
-    const fresh=toggle.cloneNode(true);
-    toggle.replaceWith(fresh);
-    toggle=fresh;
-    toggle.addEventListener('click',()=>setCollapsed(!document.body.classList.contains('sidebar-collapsed')));
+    if(toggle.dataset.lwaCollapseBound!=='1'){
+      const fresh=toggle.cloneNode(true);toggle.replaceWith(fresh);toggle=fresh;
+      toggle.dataset.lwaCollapseBound='1';
+      toggle.addEventListener('click',()=>setCollapsed(!document.body.classList.contains('sidebar-collapsed')));
+    }
     try{setCollapsed(localStorage.getItem('biglwaSidebarCollapsed')==='1')}catch{setCollapsed(false)}
 
     const legacyNavigation=$$(':scope > nav a,:scope > nav button',top);
@@ -1075,6 +1076,13 @@
     row.title=removed?(widget?.dataset.widgetLabel||row.dataset.shortcutRow)+' · removed from Studio · + to restore':
     (widget?.dataset.widgetLabel||row.dataset.shortcutRow)+' · minimized';
     });
+    $('[data-widget-id].widget-is-docked',app).forEach(widget=>{
+      const id=widget.dataset.widgetId;
+      if(!id||$('.sidebar-widget-restore-row[data-shortcut-row="'+CSS.escape(id)+'"]',app))return;
+      if(id==='avatar'&&$('[data-avatar-restore]',app))return;
+      const target=restoreDockForWidget(app,widget,greenDock);
+      if(target){const row=shortcutButtonMarkup(widget);row.classList.add('is-red-docked');row.dataset.widgetRemoved='true';target.append(row);}
+    });
     refreshMinimizedWidgetIcons(app);
     syncMinimizedShortcutRows(app);
     primary.hidden=!$('[data-shortcut-row],.sidebar-upper-compact-row',greenDock);
@@ -1155,7 +1163,7 @@
     const addRestore=(app,widget)=>{
     const id=widget.dataset.widgetId;if(!id)return;
     const {dock:greenDock}=ensureDock(app),dock=restoreDockForWidget(app,widget,greenDock);
-    if(!dock||$('[data-shortcut-row="'+CSS.escape(id)+'"]',app))return true;
+    if(!dock||$('.sidebar-widget-restore-row[data-shortcut-row="'+CSS.escape(id)+'"]',app))return true;
     dock.appendChild(shortcutButtonMarkup(widget));saveMinimized(app);return true;
     };
     const restoreWidget=(app,id,row)=>{
@@ -1185,7 +1193,7 @@
     if(target.id==='darkModeBtn'||target.dataset.theme==='dark'){event.preventDefault();event.stopImmediatePropagation();setTheme('dark');return}
     const app=getApp();if(!app||!app.contains(target))return;
     const sidebarWidget=target.closest('[data-sidebar-widget]');
-    if(sidebarWidget){event.preventDefault();event.stopImmediatePropagation();const id=sidebarWidget.dataset.sidebarWidget,widget=$('[data-widget-id="'+CSS.escape(id)+'"]',app);if(widget?.classList.contains('widget-is-minimized')){restoreWidget(app,id,$('[data-shortcut-row="'+CSS.escape(id)+'"]',app));return}openWidgetDestination(app,id,sidebarWidget.dataset.widgetRoute);return}
+    if(sidebarWidget){event.preventDefault();event.stopImmediatePropagation();const id=sidebarWidget.dataset.sidebarWidget,widget=$('[data-widget-id="'+CSS.escape(id)+'"]',app);if(widget?.classList.contains('widget-is-minimized')){restoreWidget(app,id,$('.sidebar-widget-restore-row[data-shortcut-row="'+CSS.escape(id)+'"]',app));return}openWidgetDestination(app,id,sidebarWidget.dataset.widgetRoute);return}
     const sidebarRoute=target.closest('[data-sidebar-route]');
     if(sidebarRoute&&!sidebarRoute.dataset.policyRoute){event.preventDefault();event.stopImmediatePropagation();openWidgetDestination(app,sidebarRoute.dataset.sidebarRoute,sidebarRoute.dataset.sidebarRoute);return}
     const removeShortcut=target.closest('[data-remove-shortcut]');
@@ -1279,7 +1287,7 @@
     const collapsed=new Set(Array.isArray(scoped?.collapsed)?scoped.collapsed.map(String):[]);
     const saveMinimized=()=>writeWidgetShortcuts($$(selector,app).filter(widget=>widget.classList.contains('widget-is-minimized')).map(widget=>widget.dataset.widgetId).filter(Boolean));
     const addRestore=widget=>{
-    const id=widget.dataset.widgetId,targetDock=restoreDockForWidget(app,widget,dock);if(!id||!targetDock||$('[data-shortcut-row="'+CSS.escape(id)+'"]',app))return true;
+    const id=widget.dataset.widgetId,targetDock=restoreDockForWidget(app,widget,dock);if(!id||!targetDock||$('.sidebar-widget-restore-row[data-shortcut-row="'+CSS.escape(id)+'"]',app))return true;
     if(shortcutForWidget(app,widget)&&!widget.classList.contains('widget-is-docked'))return true;
     targetDock.appendChild(shortcutButtonMarkup(widget));syncDock();return true;
     };
@@ -1482,7 +1490,7 @@
     const id=widget.dataset.widgetId;if(!id||widget.classList.contains('profile-card'))return;
     const shouldDock=docked.includes(id);
     const isDocked=widget.classList.contains('widget-is-minimized');
-    const row=$('[data-shortcut-row="'+CSS.escape(id)+'"]',app);
+    const row=$('.sidebar-widget-restore-row[data-shortcut-row="'+CSS.escape(id)+'"]',app);
     if(shouldDock&&!isDocked){
     widget.classList.add('widget-is-minimized','widget-is-docked');
     if(!row&&greenDock){const target=restoreDockForWidget(app,widget,greenDock);if(target)target.appendChild(shortcutButtonMarkup(widget))}
@@ -2137,6 +2145,10 @@
     const app=$('#studioApp'),header=$('.topbar',app);
     if(!app||!header)return;
     const sync=()=>{
+    const sidebar=$('.sidebar',app);
+    const width=sidebar?.getBoundingClientRect?.().width||0;
+    const sideValue=(width&&document.body.classList.contains('biglwa-sidebar-hidden')?0:Math.round(width))+'px';
+    if(width&&app.style.getPropertyValue('--lwa-side-width')!==sideValue)app.style.setProperty('--lwa-side-width',sideValue);
     const offset=Math.max(48,Math.min(window.innerHeight-80,
     Math.round(header.offsetHeight||header.getBoundingClientRect().height||64)));
     const value=offset+'px';
@@ -2148,7 +2160,7 @@
     app.dataset.dockAnchorBound='1';
     window.addEventListener('resize',sync,{passive:true});
     if(typeof ResizeObserver!=='undefined'){
-    const observer=new ResizeObserver(sync);observer.observe(header);
+    const observer=new ResizeObserver(sync);observer.observe(header);const sidebar=$('.sidebar',app);if(sidebar)observer.observe(sidebar);
     app._biglwaDockHeaderObserver=observer;
     }
   }
