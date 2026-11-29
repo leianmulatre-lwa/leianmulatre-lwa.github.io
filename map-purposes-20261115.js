@@ -52,7 +52,7 @@
    button.setAttribute('aria-pressed',String(key===next));
   }
   panel.replaceChildren();
-  panel.hidden=next!=='music'&&next!=='connections'&&next!=='culture';
+  panel.hidden=next!=='music'&&next!=='culture';
   if(next==='routes'){jump('plan');}
   else if(next==='places'){
    jump('nearby');
@@ -69,26 +69,10 @@
   }
   else if(next==='music'){
    const h=el('h3','','Sound & place');panel.append(h);
-   panel.append(el('p','','Find college radio by state and world stations by country and language in LWA Stream. Spotify playlists will be available only after account authorization is installed.'));
+   panel.append(el('p','','Find college radio by state and world stations by country and language in LWA Stream.'));
    const group=el('div','map-purpose-actions');
-   group.append(link('Open LWA Radio ↗','/studio/stream'),link('Manage Spotify in Orbit ↗','/studio/orbit'));
+   group.append(link('Open LWA Radio ↗','/studio/stream'));
    panel.append(group);
-  }else if(next==='connections'){
-   panel.append(el('h3','','Provider connections'));
-   const group=el('div','map-purpose-connections');
-   for(const entry of [
-    {name:'Uber · Rides',status:'OAuth setup required',detail:'Ride booking handoff works; approved API access and a server callback are not yet available.',link:'https://m.uber.com/'},
-    {name:'Lyft · Rides',status:'API setup required',detail:'Open Lyft for real quotes. Account-linked fare API is not connected.',link:'https://www.lyft.com/rider'},
-    {name:'Spotify · Music',status:'OAuth setup required',detail:'Public links work; private playlist syncing needs the Spotify OAuth callback.',link:'https://open.spotify.com/'}
-   ]){
-    const item=el('article','map-purpose-connection');
-    item.append(el('strong','',entry.name),el('span','map-purpose-status',entry.status),el('p','',entry.detail));
-    const buttons=el('div','map-purpose-actions');
-    buttons.append(link('Set up in Orbit ↗','/studio/orbit'),link('Open provider ↗',entry.link));
-    item.append(buttons);group.append(item);
-   }
-   panel.append(group);
-   panel.append(el('p','map-purpose-disclaimer','A public app ID or saved profile link does not mean a connected OAuth session. No estimated fares or saved music data are requested here.'));
   }
   return true;
  }
