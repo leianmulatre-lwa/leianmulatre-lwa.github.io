@@ -77,7 +77,7 @@ return source.cloneNode(true);
 }
 return null;
 }
-function renderTourTitle(root,step){
+ function renderTourTitle(root,step){
 root.replaceChildren();
 if(step.visual!=='colored-dots-title'){
 root.textContent=step.title;
@@ -103,7 +103,7 @@ letter.textContent=item.text;
 root.append(letter);
 }
 }
-function renderSymbolKey(root){
+ function renderSymbolKey(root){
 root.replaceChildren();
 for(const entry of symbolKey){
 const row=document.createElement('li');row.className='tour-symbol-item';row.setAttribute('data-widget-audience-key',entry.key);
