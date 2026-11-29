@@ -23,8 +23,6 @@
   ['KWVA 88.1','University of Oregon','Oregon','https://kwva.uoregon.edu/'],
   ['KPSU','Portland State','Oregon','https://kpsu.org/']
  ];
- // Direct HTTPS station audio. Station websites are not interchangeable
- // with stream endpoints; these URLs point to actual stream hosts or audio proxies.
  const audioStreams={
   0:'https://live.uclaradio.com/listen/ucla_radio/radio.mp3',
   1:'https://stream.kalx.berkeley.edu:8443/kalx-128.mp3',
@@ -96,17 +94,12 @@
  }
  const categories=[['podcast','lwa radio','CH 01'],['lwa-tv','lwa tv','CH 02'],['live','live','CH 03'],['sqwibz','sqwidz','CH 04'],['music','music','CH 05']];
  const programmedCategories=()=>categories.filter(([id])=>id!=='music');
- // These are integration destinations, not connected OAuth sessions.
- // Keep playlist scopes and credentials server-side when providers approve them.
  const musicSources=[
   {id:'spotify',label:'Spotify',about:'Saved tracks and playlists',scope:'Playlist read / library access'},
   {id:'apple',label:'Apple Music',about:'Library and playlist sync',scope:'MusicKit user authorization'},
   {id:'soundcloud',label:'SoundCloud',about:'Artist sounds and saved links',scope:'Authorized user access'},
   {id:'youtube',label:'YouTube Music',about:'Playlist discovery and linking',scope:'Google/YouTube permissions to verify'}
  ];
- // Each destination is an actual publisher/creator channel or a specifically
- // identified release. We do NOT invent YouTube video IDs or live statuses.
- // The same five existing Internet Archive video files used by the login page.
  const bettyBoopEpisodes=[
   ["A Song a Day (1936)","https://archive.org/download/BettyBoopCartoons/Betty_Boop_A_Song_a_Day_1936_512kb.mp4"],
   ["Is My Palm Read (1932)","https://archive.org/download/BettyBoopCartoons/Betty_Boop_Is_My_Palm_Read_1932_512kb.mp4"],
@@ -143,8 +136,6 @@
   {id:'lofi-girl-tv',category:'lwa-tv',title:'Lofi Girl · study radio',creator:'Lofi Girl',subtitle:'Lofi hip-hop beats to study and unwind',videoId:'X4VbdwhkE10',url:'https://www.youtube.com/watch?v=X4VbdwhkE10',source:'Official Lofi Girl video',provider:'youtube'},
   {id:'betty-boop-classics',category:'lwa-tv',title:'Betty Boop · Classic Cartoons',creator:'Fleischer Studios · Internet Archive',subtitle:'Five animated shorts · choose an episode in the player',source:'Vintage cartoon collection',url:'https://archive.org/details/BettyBoopCartoons',provider:'archive-video',episodes:bettyBoopEpisodes}
  ];
- // Ballroom/CCTV = curated ballroom video archive, not real surveillance feeds.
- // Original channels keep attribution, playback control and embed restrictions.
  const ballroomChannels=[
   {id:'ballroom-throwbacks',category:'lwa-tv',title:'Ballroom Throwbacks Television',creator:'BRTB TV',subtitle:'Balls, performance, runway and archival footage',url:'https://www.youtube.com/@BALLROOMTHROWBACKS/videos',source:'Ballroom video archive',provider:'youtube'},
   {id:'open-to-all',category:'lwa-tv',title:'Open To All Entertainment',creator:'Open To All Entertainment',subtitle:'Ballroom event videos and community performances',url:'https://www.youtube.com/@opentoallent/videos',source:'Ballroom video channel',provider:'youtube'},
@@ -153,9 +144,6 @@
   {id:'philly-prodigy',category:'lwa-tv',title:'Philly Prodigy',creator:'Philly Prodigy',subtitle:'Ballroom clips and community footage',url:'https://www.youtube.com/@phillyprodigy09/videos',source:'Ballroom video archive',provider:'youtube'},
   {id:'ballroom-in-focus',category:'lwa-tv',title:'Ballroom in Focus',creator:'Google Arts & Culture · Destination Tomorrow',subtitle:'Photography, oral history and archival storytelling',url:'https://artsandculture.google.com/project/ballroom',source:'Ballroom cultural archive',provider:'archive'}
  ];
- // These are destination channels, not assertions that the streamer is live.
- // Live YouTube programming is embedded, not opened in another tab. The labels are
- // intentionally "live-style" rather than guaranteed live: upstream broadcasts change.
  const youtubeLive=[
   {id:'lofi-girl-live',category:'live',title:'Lofi Girl · synthwave radio',creator:'Lofi Girl',subtitle:'Synthwave beats · original Lofi Girl stream',videoId:'MVPTGNGiI-4',url:'https://www.youtube.com/watch?v=MVPTGNGiI-4',source:'YouTube continuous music',provider:'youtube'},
   {id:'asmr-rain',category:'live',title:'Rain & thunder ASMR',creator:'Danny Louis',subtitle:'24/7-style rain and thunder ambience',videoId:'kBNaBktShA4',url:'https://www.youtube.com/watch?v=kBNaBktShA4',source:'ASMR · YouTube',provider:'youtube'},
@@ -177,7 +165,6 @@
   if(!res.ok)throw Error(json.error||'The Stream service is unavailable.');
   return json;
  };
- // Only a fresh positive provider response qualifies a broadcast for promotion.
  const liveSnapshot=new Map();let liveRefresh=null,liveTimer=null;
  const liveKey=item=>item?.provider==='twitch'?'twitch:'+item.twitchChannel:item?.videoId?'youtube:'+item.videoId:'';
  const requiresLive=item=>Boolean(item&&(item.provider==='twitch'||item.chatEligible||item.category==='live'&&!['frequencies-528','frequencies-528-cosmic'].includes(item.id)));
@@ -256,8 +243,6 @@
   return true;
  }
  function ensureMediaPortal(){
-  // Only one media surface exists. It is a child of the visible player frame,
-  // NEVER a fixed, page-level overlay that can float over Studio's search bar.
   if(mediaPortal){
    mediaPortal.querySelector('#streamDiscoveryPicker')?.remove();
    if(!mediaPortal.isConnected&&(mediaTarget?.isConnected||document.body)){
@@ -275,7 +260,6 @@
    if(state.selected)saveLastPlayed(state.selected);
   },true);
   mediaPortal.addEventListener('playing',()=>setPlaying(true),true);
-  // TikTok's PLAYING notification is exposed as a play event.
   mediaPortal.addEventListener('play',event=>{
    if(event.target.matches?.('tiktok-video'))setPlaying(true);
   },true);
@@ -287,7 +271,6 @@
  }
  let fullPlayerControls=null;
  function syncFullPlayerControls(){
-  // Keep the same controls on the full-sized TV, never in the dock or thumbnail.
   if(typeof root==='undefined'||!root?.isConnected||!fullPlayerControls)return;
   const monitor=root.querySelector('#streamMonitor');if(!monitor)return;
   const label=mediaPortal?.parentElement===monitor?mediaPortal.querySelector('.stream-screen > .stream-player-label'):null;
@@ -298,8 +281,6 @@
   }
  }
  function targetMedia(target){
-  // Keep the *same live iframe/video element* when switching widgets.
-  // The explicit docking choice takes priority until the user returns.
   mediaTarget=(docked&&dockTarget?.isConnected?dockTarget:target)||null;
   if(!mediaTarget?.isConnected)return;
   const portal=ensureMediaPortal();
@@ -312,8 +293,6 @@
    studioTarget=null;
   }
   portal.classList.toggle('is-studio-preview',studioTarget===mediaTarget);
-  // Position is anchored to the card's own layout. No scroll listeners,
-  // transforms, ResizeObserver or animation frames are required.
   portal.style.position='absolute';
   portal.style.inset='0';
   portal.style.width='100%';
@@ -325,13 +304,10 @@
   syncFullPlayerControls();
  }
  function scheduleMediaPosition(){
-  // Called by existing playback code; it must not re-measure or chase scrolling.
   if(mediaPortal&&mediaTarget?.isConnected&&mediaPortal.parentElement!==mediaTarget)
    mediaTarget.appendChild(mediaPortal);
   syncFullPlayerControls();
  }
- // The floating mini-TV holds the actual player DOM node. We never clone
- // an iframe, restart its src or collect a user's viewing history.
  function dockHost(){
   if(dockShell?.isConnected)return dockShell;
   dockShell=document.createElement('section');dockShell.id='biglwaStreamDock';
@@ -377,7 +353,6 @@
  function dockStream(){
   if(!mediaPortal?.firstElementChild){return false}
   const host=dockHost();host.hidden=false;docked=true;state.followGuide=false;
-  // Prevent the browser from immediately restarting playback.
   targetMedia(dockTarget);scheduleMediaPosition();
   host.querySelector('strong').textContent='BIG LWA · '+String(state.selected?.title||'ON AIR').slice(0,42);
   return true;
@@ -405,7 +380,6 @@
   if(!screen)return false;
   studioTarget=screen;
   screen.classList.add('stream-preview-active');
-  // The Studio thumbnail now has one Dock Stream control at its bottom edge.
   mediaPortal.querySelector('.stream-preview-return')?.remove();
   state.followGuide=false;
   targetMedia(screen);
@@ -413,10 +387,6 @@
   document.dispatchEvent(new CustomEvent('biglwa:stream-updated',{detail:{title:state.selected?.title||'Stream'}}));
   return true;
  }
-
-
- // Keep the visible dock action attached to the Studio thumbnail, whether
- // playback is inside Stream, the thumbnail, or already in its mini-window.
  function installStudioDockControl(){
   const preview=studioScreen();
   if(!preview)return;
@@ -476,13 +446,10 @@
  };
  function mount(host){
   if(!host)return;
-  // Opening Stream returns the existing player to its full-sized home.
   if(docked){docked=false;if(dockShell)dockShell.hidden=true}
   root=host;root.classList.add('biglwa-stream');
   if(typeof requestAnimationFrame==='function')requestAnimationFrame(syncYouTubeOrbitButton);
   else syncYouTubeOrbitButton();
-  // Reopening Stream must not strand members in the Music setup-only view.
-  // Radio stays the welcome channel; other tabs can be selected again.
   if(state.category==='music')state.category='podcast';
   state.day=localDay();
   root.innerHTML=[
@@ -521,8 +488,6 @@
   root.querySelector('#streamDiscoveryMood').addEventListener('change',event=>{
     const next=String(event.target.value||'all');
     if(!['all','gaming','culture','calm','cartoons','surprise'].includes(next))return;
-    // Only an explicit setting within the current session; do not track a
-    // viewer's activity or silently rewrite their profile/Orbit data.
     state.discoveryMood=next;state.shuffleOffset=0;discoveryCursor=Object.create(null);
     renderGrid();renderFeaturedSlots();
   });
@@ -558,7 +523,6 @@
   if(node)scroller.scrollTo({left:Math.max(0,node.offsetLeft-180),behavior:'smooth'});
  }
  function paintCategories(){
-  // Music is an integration workbench, not a fabricated 24-hour broadcast.
   root.dataset.streamCategory=state.category;
   const grid=root.querySelector('.stream-guide');
   if(grid)grid.hidden=false;
@@ -576,7 +540,6 @@
   if(select&&!select.dataset.edited)select.value=state.category;
   syncSqwidzStage();
  }
- // Sqwidz is watched one post at a time on the ORIGINAL Stream screen.
  let sqPosts=[],sqIndex=0,sqLoading=false,sqDetailId=0;
  const sqCurrent=()=>sqPosts[sqIndex]||null;
  const sqEscape=x=>escapeHTML(String(x??''));
@@ -688,8 +651,6 @@
   }
  }
  if(typeof window.addEventListener==='function')window.addEventListener('biglwa:social-ready',()=>{if(state.category==='sqwibz')sqLoad()});
- // Deterministic daily shuffle: same date shows the same ordering after refresh.
- // The Shuffle Again control changes only the user's current view.
  function dailySeed(day,category,offset=0){
   const seedText=String(day)+'|'+String(category)+'|'+String(offset);
   let n=2166136261;
@@ -711,8 +672,6 @@
    item.videoId&&/^[A-Za-z0-9_-]{11}$/.test(item.videoId)));
  }
  function discoveryPreference(items,category){
-  // Playable, manually curated sources only. Never claim this is a harvested
-  // YouTube watch history or a real-time verified stream status.
   if(category==='podcast')return items;
   if(state.discoveryMood==='all'){const interests=window.BigLWAVeve?.interests?.()||[];if(!interests.length)return items;const score=window.BigLWADiscoveryCatalog?.score;if(!score)return items;return items.slice().sort((a,b)=>score(b,interests.join(' '))-score(a,interests.join(' ')));}
   if(state.discoveryMood==='surprise')return items.filter((_,index)=>index%3===0);
@@ -725,20 +684,16 @@
   const pattern=matches[state.discoveryMood];
   if(!pattern)return items;
   const filtered=items.filter(item=>pattern.test([item.id,item.title,item.subtitle].join(' ')));
-  // No empty lineups or broken player promises when one category is sparse.
   return filtered.length?filtered:items;
  }
  function dailyPlaylist(category,day=state.day,offset=state.shuffleOffset,section){
   if(category==='podcast'){
    if((section||state.radioSection)==='podcast')return shuffled(featured.filter(item=>item.category==='podcast'&&/podcast/i.test(item.source||'')&&playableFeature(item)).map(item=>({kind:'feature',id:item.id,title:item.title,subtitle:item.subtitle,status:'▶ PLAY EPISODE'})),day,category,offset);
-   // Only direct HTTPS audio streams are treated as LWA Radio channels.
    const radio=stations.flatMap((station,index)=>audioStreams[index]&&/^https:\/\//.test(audioStreams[index])
     ?[{kind:'station',index,title:station[0],subtitle:station[1],status:'▶ PLAY IN BIG LWA'}]:[]);
    return shuffled(radio,day,category,offset);
   }
   if(category==='lwa-tv'){
-   // Channel directory URLs are NOT playable TV programs. Exclude them until an
-   // actual video ID or directly playable archive file is available.
    const videos=tvSources().filter(item=>item.category==='lwa-tv'&&(item.section||'entertainment')===(section||state.tvSection))
     .filter(item=>playableFeature(item)&&eligibleSource(item)).map(item=>({
      kind:'feature',id:item.id,title:item.title,subtitle:item.publishedAt?item.creator+' · '+new Date(item.publishedAt).toLocaleDateString():item.subtitle||item.creator,tags:item.tags,
@@ -769,7 +724,6 @@
   if(onDemand){renderProgramReel();return;}
   if(state.category==='music'){
    renderProgramReel();
-   // Keep the other live sections discoverable even from the Music setup tab.
    const grid=root.querySelector('#streamGrid');
    if(grid)grid.innerHTML='<div class="stream-music-other-channels"><strong>OTHER STREAM CHANNELS</strong><p>Keep listening to campus radio or explore the original TV, Live, and Sqwidz sections.</p><div>'+categories.filter(([id])=>id!=='music').map(([id,label,channel])=>'<button type="button" data-stream-tab="'+id+'">'+channel+' · '+label+'</button>').join('')+'</div></div>';
    const stamp=root.querySelector('#streamGuideClock');if(stamp)stamp.textContent='STREAM / ALL CHANNELS';
@@ -815,8 +769,6 @@
   grid.setAttribute('aria-label',niceDate(state.day)+' daily shuffled guide, '+count+' approved programs, plus original-host channels and mixtapes');
   renderProgramReel();
  }
- // Compact Daily Discovery floats in the upper-left of the live monitor.
- // Browsing a thumbnail never interrupts the current media; Play tunes it.
  function discoveryItems(category=state.category){
   return dailyPlaylist(category).filter(item=>item.kind==='station'||item.kind==='feature'||item.kind==='twitch');
  }
@@ -835,7 +787,6 @@
  function renderFeaturedSlots(){
   if(!root)return;
   if(state.category==='lwa-tv'&&state.tvSection==='wla')return;
-  // The program is on the LEFT. Discovery lives only in the RIGHT channel box.
   const panel=root.querySelector('#streamDiscoveryPicker');
   if(!panel)return;
   const queue=discoveryItems();
@@ -878,9 +829,6 @@
   else if(pick.kind==='twitch')selectTwitch(pick.id);
  }
  function showNoSignal(){
-  // The embedded provider may deliberately refuse playback; the browser does
-  // not always fire iframe error. Let members explicitly report a blank screen.
-  // Do not imply the creator is live or publish any failed media data.
   if(!state.selected)return false;
   setPlaying(false);
   const portal=ensureMediaPortal();
@@ -894,8 +842,6 @@
   syncFullPlayerControls();
   return true;
  }
-  // A unified optional player surface. Its provider embed remains hosted on the
-  // original platform; no TikTok data scraping or Spotify auth scope is implied.
   function mediaTag(provider,src,title,extra=''){
     const tag={youtube:'youtube-video',tiktok:'tiktok-video',spotify:'spotify-audio'}[provider];
     if(!tag||!window.customElements?.get?.(tag))return '';
@@ -991,7 +937,6 @@
   if(source.provider==='twitch'&&/^[a-z0-9_]{2,25}$/i.test(source.twitchChannel||'')){
    const parent=encodeURIComponent(window.location.hostname);
    const channel=encodeURIComponent(source.twitchChannel);
-   // Twitch official embed requires the exact parent domain. No proxying or rehosting.
    const player='https://player.twitch.tv/?channel='+channel+'&parent='+parent+'&autoplay=false&muted=true';
    surface.innerHTML='<div class="stream-screen is-program is-twitch-player"><div class="stream-player-label">'+caption+original+'</div>'+
     '<div id="streamTwitchPlayer" class="stream-twitch-player"><iframe title="'+title+' on Twitch" src="'+escapeHTML(player)+'" allow="autoplay; fullscreen; encrypted-media" allowfullscreen loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>'+
@@ -1047,9 +992,6 @@
     (url?'<a class="stream-monitor-open" href="'+escapeHTML(url)+'" target="_blank" rel="noopener noreferrer">'+cta+'</a>':'')+
     '</div><span class="stream-screen-bottom">ORIGINAL PUBLISHER · NO MIRRORED CONTENT</span></div>';
   }
-  // Use uploaded broadcast bars when the browser reports player failure.
-  // Cross-origin players may silently block embedding; users can also use
-  // the explicit "No signal?" control in the main Stream guide.
   surface.querySelectorAll('iframe,video').forEach(media=>{
     media.addEventListener('error',()=>{if(surface.contains(media))showNoSignal()},{once:true});
   });
@@ -1216,29 +1158,18 @@
    if(category){const button=document.createElement('button');button.type='button';button.textContent='Open '+category;button.onclick=()=>{state.category=['radio','podcast'].includes(category)?'podcast':['news','entertainment'].includes(category)?'lwa-tv':'live';state.radioSection=category==='podcast'?'podcast':'music';state.tvSection=category==='news'?'news':'entertainment';paintCategories();renderGrid();renderCategory();tuneCurrent()};results.append(button)}
   });
  }
- // WLA is an on-demand discovery shelf, not a rebroadcast or third-party mirror.
- // Providers own their playback sessions; no external scripts or iframes are loaded.
- // Metadata is independent of playback authorization. No third-party player scripts.
  const wlaOpenFilms=[
   {kind:'film',title:'Sintel',year:'2010',description:'A young woman searches for a lost dragon.',source:'https://durian.blender.org/about/',credit:'© Blender Foundation | www.sintel.org · CC BY 3.0',license:'https://creativecommons.org/licenses/by/3.0/',video:'https://archive.org/download/Sintel/sintel-2048-surround.mp4'},
   {kind:'film',title:'Elephants Dream',year:'2006',description:'Two characters explore a surreal mechanical world.',source:'https://orange.blender.org/press/',credit:'© 2006 Blender Foundation / Netherlands Media Art Institute / www.elephantsdream.org · CC BY 2.5',license:'https://creativecommons.org/licenses/by/2.5/',video:'https://archive.org/download/ElephantsDream/ed_1024.mp4'},
   {kind:'film',title:'Tears of Steel',year:'2012',description:'Science-fiction adventure combining live action and visual effects.',source:'https://mango.blender.org/about/',credit:'© Blender Foundation / www.tearsofsteel.org · CC BY 3.0 · original credits retained',license:'https://creativecommons.org/licenses/by/3.0/',video:'https://archive.org/download/Tears-of-Steel/tears_of_steel_720p.mp4'},
   {kind:'film',title:'The General',year:'1926',description:'A silent comedy adventure starring Buster Keaton.',source:'https://archive.org/details/TheGeneral',credit:'The General (1926) · Internet Archive public-domain edition; rights may vary by country.',license:'https://creativecommons.org/publicdomain/mark/1.0/',video:'https://archive.org/download/TheGeneral/The_General_512kb.mp4',usPublicDomain:true}
  ];
- // Reviewed title links, not a sponsorship agreement or a playback license.
- // Provider availability can change; the provider owns its ad-supported session.
  const wlaTubiTitles=[
   {kind:'movie',title:'The General',year:'1926',tubi:'https://tubitv.com/movies/100011480/the-general'},
   {kind:'movie',title:'His Girl Friday',year:'1940',description:'A newspaper editor tries to persuade his former reporter to stay.',tubi:'https://tubitv.com/movies/100008716/his-girl-friday'},
   {kind:'movie',title:'Night of the Living Dead',year:'1968',description:'Survivors take shelter as the dead return.',tubi:'https://tubitv.com/movies/675222/night-of-the-living-dead'}
  ];
- // FMHY is only the last stop in a catalog-search fallback chain, never a
- // playback source or a label on ordinary title results. WLA does not embed,
- // script or proxy any of these external sites.
  const wlaFmhyDirectory='https://fmhy.net/video';
- // Exact Cinejoy title records discovered from its public catalog. Every other
- // title still gets a title-specific search handoff, but known films open at
- // the matching title page instead of stopping at a search results page.
  const wlaCinejoyMatches={
   'squid game':'https://cinejoy.pk/series/93405-squid-game-2021',
   'breaking bad':'https://cinejoy.pk/series/1396-breaking-bad-2008',
@@ -1277,7 +1208,6 @@
    if(!item?.title)continue;
    const key=wlaKey(item),old=map.get(key);
    if(!old){map.set(key,{...item});continue}
-   // Only the explicit, reviewed shelf may confer playback or provider labels.
    const merged={...old};for(const [k,v] of Object.entries(item))if(v&&!merged[k])merged[k]=v;
    if(item.video){Object.assign(merged,item);merged.tubi=merged.tubi||old.tubi}
    map.set(key,merged);
@@ -1299,10 +1229,6 @@
  }
  const wlaHttps=value=>{try{const u=new URL(value);return u.protocol==='https:'?u.href:''}catch{return ''}};
  const wlaPosterFallback=item=>/^tt\d+$/.test(item.imdb||'')?'https://images.metahub.space/poster/medium/'+item.imdb+'/img':'';
- // Title-specific handoff chain. A matched Cinejoy film opens directly at its
- // catalog record; unmatched titles and typed searches use Cinejoy's exact
- // /search?q= URL. 7Movies and the FMHY video directory stay in reserve as the
- // reported-failure fallbacks. BIG LWA never embeds, verifies or hosts them.
  const wlaCatalogChain=(query,direct)=>[
   {label:'Cinejoy',url:direct||'https://cinejoy.pk/search?q='+query,direct:!!direct},
   {label:'7Movies',url:'https://7movies.ws/?search='+query},
@@ -1322,8 +1248,6 @@
   if(!response.ok)throw Error('Catalog unavailable');
   return response.json();
  }
- // Cinemeta is a public, key-free metadata addon keyed by IMDb id. WLA uses it
- // only for display metadata; it never adds streams, trackers or player scripts.
  async function wlaRatings(rows,signal){
   const ids=rows.filter(item=>/^tt\d+$/.test(item.imdb||'')).sort((a,b)=>Number(!!a.image)-Number(!!b.image)).slice(0,24);
   await Promise.allSettled(ids.map(async item=>{
@@ -1339,7 +1263,6 @@
   return rows;
  }
  async function wlaMovieSearch(query,signal){
-  // Public-domain structured metadata only, not a streaming source.
   const base='https://www.wikidata.org/w/api.php?format=json&origin=*';
   const found=await wlaJSON(base+'&action=wbsearchentities&language=en&type=item&limit=25&search='+encodeURIComponent(query),signal);
   if(!Array.isArray(found.search))throw Error('Movie catalog unavailable');
@@ -1421,9 +1344,6 @@
   const monitor=root?.querySelector('#streamMonitor');if(monitor)targetMedia(monitor);
   ensureMediaPortal().innerHTML=WLA_STANDBY;
  }
- // The left screen becomes a small browser cabinet, using the Games widget's
- // honest pattern: try the original page, and show a source/launcher card when
- // the provider forbids framing. BIG LWA never proxies or rehosts a film.
  function openWlaExternal(item,forcedUrl){
   const sources=wlaSearchSources(item);
   const primary=forcedUrl||sources[0]?.url||'';if(!primary)return false;
@@ -1615,11 +1535,8 @@
   if(wlaPending){
    const item=wlaPending;wlaPending=null;input.value=item.title;rows=wlaMerge([item],shelf.filter(x=>wlaKey(x)===wlaKey(item)));
    status.textContent='Opened from L’wazi search';renderRows();select(rows[0]);
-   // Keep the title carousel and details beside the player.
   }else browseToday();
  }
- // The lower film strip exposes every section, including TV and Live, instead
- // of only the row belonging to the currently selected channel.
  const REEL_SECTIONS=[
   ['podcast:podcast','lwa radio','CH 01','campus dial · podcasts'],
   ['lwa-tv:entertainment','lwa tv','CH 02','entertainment · ready to watch'],
@@ -1694,13 +1611,10 @@
   }else if(state.category==='lwa-tv'){
    detail.innerHTML='<div class="stream-section-head"><div><span class="stream-eyebrow">LWA TV / READY TO WATCH</span><h3>pick a video, stay here</h3><p>Use the thumbnail and arrows above to browse playable clips and cartoons. Channel-page links without a playable video are not shown as TV programs. Ballroom / CCTV remains within LWA TV.</p></div></div><p class="stream-directory-note">Original publishers control their own embedding permissions; this does not imply a Big LWA partnership.</p>';
   }else if(state.category==='sqwibz'){
-   // Sqwidz is mounted in the existing monitor, never in a redundant body section.
    detail.replaceChildren();
   }else{
    detail.innerHTML='<div class="stream-section-head"><div><span class="stream-eyebrow">LIVE / YOUTUBE + TWITCH</span><h3>relax, listen & watch</h3><p>Lofi Girl, rain ASMR, frequency-based music and Twitch broadcasts can play inside the monitor. Recordings are labeled separately. Offline and unverified broadcasts are excluded.</p></div></div><p class="stream-directory-note">Original players retain publisher attribution and their own embed restrictions.</p>';
   }
-  // Always populate the NEW channel-copy node after renderCategory recreates it;
-  // otherwise switching tabs discards the previous Daily Discovery cards.
   renderFeaturedSlots();
   renderProgramReel();
  }
@@ -1719,8 +1633,6 @@
  function renderStations(query){
   const panel=root?.querySelector('#streamStations');if(!panel)return;
   const needle=String(query||'').toLowerCase().trim();
-  // Keep ALL original campus stations findable. If no usable HTTPS audio
-  // endpoint has been identified, explain that honestly instead of deleting it.
   const selected=stations.map((station,index)=>({station,index}))
    .filter(({station})=>station.join(' ').toLowerCase().includes(needle))
    .sort((a,b)=>a.index-b.index);
@@ -1795,7 +1707,6 @@
   scheduleMediaPosition();
   if(!options.silent)monitor.scrollIntoView({behavior:'smooth',block:'center'});
  }
- // Requests remain a future feature; the old routing hook is intentionally inert.
  function prefillRequest(_url){return false}
  async function onSubmit(event){
   event.preventDefault();
@@ -1834,8 +1745,6 @@
   }catch(error){status.textContent=error.message||'Could not save the decision.'}
  }
  function onClick(event){
-  // When the persistent player sits inside Stream, clicks bubble to the page
-  // listener too. Handle Play/Pause only once or it will immediately pause.
   if(event.currentTarget===root&&mediaPortal?.contains(event.target))return;
   const button=event.target.closest('button');
   if(!button||!(root?.contains(button)||mediaPortal?.contains(button)))return;
@@ -1864,7 +1773,6 @@
     return;
   }
   if(button.matches('[data-stream-open-tunes]')){
-   // Show the existing account-owned Tunes dialog; no new storage or fake login.
    const tunes=document.querySelector('#profileMusicOpen');
    if(tunes)tunes.click();
    else window.location.assign('/studio');
