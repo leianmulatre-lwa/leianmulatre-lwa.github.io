@@ -1,206 +1,206 @@
 
 #studioApp .hero.biglwa-scoreboard-ready .profile-card .biglwa-profile-role-statline>.biglwa-profile-scoreboard{
- --score-ink:var(--biglwa-score-ink,rgb(var(--aura-rgb,255,255,255)));
- position:relative!important;display:block!important;box-sizing:border-box!important;
- width:min(100%,440px)!important;min-width:0!important;max-width:100%!important;
- height:auto!important;margin:0!important;padding:9px 11px 11px!important;
- background:linear-gradient(155deg,#551b2e,#370e20 70%,#240b18)!important;
- border:2px solid #9c3b50!important;border-radius:11px!important;
- box-shadow:inset 0 0 0 2px #1e0713b3,0 3px 9px #21091124!important;
- isolation:isolate!important;color:var(--score-ink)!important;
+--score-ink:var(--biglwa-score-ink,rgb(var(--aura-rgb,255,255,255)));
+position:relative!important;display:block!important;box-sizing:border-box!important;
+width:min(100%,440px)!important;min-width:0!important;max-width:100%!important;
+height:auto!important;margin:0!important;padding:9px 11px 11px!important;
+background:linear-gradient(155deg,#551b2e,#370e20 70%,#240b18)!important;
+border:2px solid #9c3b50!important;border-radius:11px!important;
+box-shadow:inset 0 0 0 2px #1e0713b3,0 3px 9px #21091124!important;
+isolation:isolate!important;color:var(--score-ink)!important;
 }
 #studioApp .hero.biglwa-scoreboard-ready .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header{
- min-height:22px!important;margin:0!important;padding:0 42px 8px!important;
- font:750 10px/1.2 Inter,system-ui,sans-serif!important;
- letter-spacing:.1em!important;color:var(--score-ink)!important;
- text-align:center!important;text-shadow:none!important;
+min-height:22px!important;margin:0!important;padding:0 42px 8px!important;
+font:750 10px/1.2 Inter,system-ui,sans-serif!important;
+letter-spacing:.1em!important;color:var(--score-ink)!important;
+text-align:center!important;text-shadow:none!important;
 }
 #studioApp .hero.biglwa-scoreboard-ready .profile-card .biglwa-scoreboard-header::before{
- background:var(--score-ink)!important;box-shadow:0 0 6px var(--score-ink)!important;
+background:var(--score-ink)!important;box-shadow:0 0 6px var(--score-ink)!important;
 }
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.stats.stats{
- display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
- grid-template-rows:repeat(2,minmax(63px,auto))!important;
- grid-template-areas:"followers connections reach" "following lwa likes"!important;
- align-items:center!important;justify-items:center!important;
- width:100%!important;max-width:none!important;gap:6px 6px!important;
- margin:0!important;padding:0!important;background:transparent!important;
+display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+grid-template-rows:repeat(2,minmax(63px,auto))!important;
+grid-template-areas:"followers connections reach" "following lwa likes"!important;
+align-items:center!important;justify-items:center!important;
+width:100%!important;max-width:none!important;gap:6px 6px!important;
+margin:0!important;padding:0!important;background:transparent!important;
 }
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.stats.stats>[data-profile-stat]{
- display:flex!important;flex-direction:column!important;align-items:center!important;
- justify-content:flex-start!important;gap:5px!important;
- width:100%!important;height:auto!important;min-height:58px!important;
- min-width:0!important;margin:0!important;padding:3px 0!important;
- border:0!important;border-radius:0!important;
- box-shadow:none!important;background:transparent!important;
- font:650 clamp(9px,.82vw,12px)/1.2 Inter,system-ui,sans-serif!important;
- letter-spacing:.01em!important;text-transform:uppercase!important;
- white-space:nowrap!important;text-align:center!important;
- color:var(--score-ink)!important;
- text-shadow:none!important;opacity:1!important;overflow:visible!important;
+display:flex!important;flex-direction:column!important;align-items:center!important;
+justify-content:flex-start!important;gap:5px!important;
+width:100%!important;height:auto!important;min-height:58px!important;
+min-width:0!important;margin:0!important;padding:3px 0!important;
+border:0!important;border-radius:0!important;
+box-shadow:none!important;background:transparent!important;
+font:650 clamp(9px,.82vw,12px)/1.2 Inter,system-ui,sans-serif!important;
+letter-spacing:.01em!important;text-transform:uppercase!important;
+white-space:nowrap!important;text-align:center!important;
+color:var(--score-ink)!important;
+text-shadow:none!important;opacity:1!important;overflow:visible!important;
 }
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.stats.stats>[data-profile-stat="connections"]{
- grid-area:connections!important;min-height:58px!important;
- border:0!important;box-shadow:none!important;background:transparent!important;
+grid-area:connections!important;min-height:58px!important;
+border:0!important;box-shadow:none!important;background:transparent!important;
 }
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.stats.stats [data-profile-stat] b{
- order:2!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
- box-sizing:border-box!important;width:max-content!important;min-width:2.2ch!important;max-width:100%!important;
- min-height:34px!important;margin:0!important;padding:3px 8px 4px!important;
- border:1px solid #84515c!important;border-radius:3px!important;
- background:linear-gradient(#0d0e12,#010206)!important;
- box-shadow:inset 0 0 0 1px #020205,inset 0 1px rgba(255,255,255,.08)!important;
- font-family:"BIGLWA Alarm Clock","Alarm Clock","AlarmClock",monospace!important;
- font-weight:700!important;font-size:clamp(16px,1.6vw,25px)!important;
- line-height:1.05!important;letter-spacing:0!important;
- font-variant-numeric:tabular-nums lining-nums!important;white-space:nowrap!important;
- color:var(--score-ink)!important;
- text-shadow:0 0 5px color-mix(in srgb,var(--score-ink) 55%,transparent)!important;
+order:2!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+box-sizing:border-box!important;width:max-content!important;min-width:2.2ch!important;max-width:100%!important;
+min-height:34px!important;margin:0!important;padding:3px 8px 4px!important;
+border:1px solid #84515c!important;border-radius:3px!important;
+background:linear-gradient(#0d0e12,#010206)!important;
+box-shadow:inset 0 0 0 1px #020205,inset 0 1px rgba(255,255,255,.08)!important;
+font-family:"BIGLWA Alarm Clock","Alarm Clock","AlarmClock",monospace!important;
+font-weight:700!important;font-size:clamp(16px,1.6vw,25px)!important;
+line-height:1.05!important;letter-spacing:0!important;
+font-variant-numeric:tabular-nums lining-nums!important;white-space:nowrap!important;
+color:var(--score-ink)!important;
+text-shadow:0 0 5px color-mix(in srgb,var(--score-ink) 55%,transparent)!important;
 }
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.stats.stats [data-profile-stat="connections"] b{
- font-size:clamp(16px,1.6vw,25px)!important;
+font-size:clamp(16px,1.6vw,25px)!important;
 }
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.stats.stats::after{
- content:"LWA";grid-area:lwa;place-self:center;
- display:grid;place-items:center;min-width:54px;max-width:100%;
- height:29px;padding:0 11px;border-radius:3px;
- border:1px solid color-mix(in srgb,var(--score-ink) 55%,#8e6569);
- background:#14070e66;color:var(--score-ink);
- font:italic 800 18px/1 Georgia,serif;letter-spacing:.05em;
+content:"LWA";grid-area:lwa;place-self:center;
+display:grid;place-items:center;min-width:54px;max-width:100%;
+height:29px;padding:0 11px;border-radius:3px;
+border:1px solid color-mix(in srgb,var(--score-ink) 55%,#8e6569);
+background:#14070e66;color:var(--score-ink);
+font:italic 800 18px/1 Georgia,serif;letter-spacing:.05em;
 }
 #studioApp .hero.biglwa-scoreboard-ready .profile-card .biglwa-profile-role-statline>.biglwa-profile-scoreboard[data-scoreboard-plate="clear"]{
- background:rgba(74,13,31,.06)!important;border-color:rgba(156,59,80,.44)!important;
- box-shadow:inset 0 0 0 1px #72203922!important;
+background:rgba(74,13,31,.06)!important;border-color:rgba(156,59,80,.44)!important;
+box-shadow:inset 0 0 0 1px #72203922!important;
 }
 body.night-mode #studioApp .hero.biglwa-scoreboard-ready .profile-card .biglwa-profile-role-statline>.biglwa-profile-scoreboard{
- background:linear-gradient(155deg,#501a2e,#260714)!important;border-color:#9c3b50!important;
+background:linear-gradient(155deg,#501a2e,#260714)!important;border-color:#9c3b50!important;
 }
 body.night-mode #studioApp .hero.biglwa-scoreboard-ready .profile-card .biglwa-profile-role-statline>.biglwa-profile-scoreboard[data-scoreboard-plate="clear"]{
- background:rgba(74,13,31,.06)!important;border-color:rgba(156,59,80,.44)!important;
+background:rgba(74,13,31,.06)!important;border-color:rgba(156,59,80,.44)!important;
 }
 #studioApp .biglwa-skeleton-hub .skeleton-scoreboard-prefs{
- display:grid;gap:7px;padding:9px;margin:9px 0 0;
- border:1px solid #91596a;border-radius:8px;background:#fffaf1d9;
- color:#35202a;font:600 11px/1.3 system-ui,sans-serif;
+display:grid;gap:7px;padding:9px;margin:9px 0 0;
+border:1px solid #91596a;border-radius:8px;background:#fffaf1d9;
+color:#35202a;font:600 11px/1.3 system-ui,sans-serif;
 }
 #studioApp .biglwa-skeleton-hub .skeleton-scoreboard-prefs strong{font:750 11px/1.2 system-ui;color:#391824}
 #studioApp .biglwa-skeleton-hub .skeleton-scoreboard-prefs label{
- display:flex;align-items:center;justify-content:space-between;gap:9px;color:#35202a;
+display:flex;align-items:center;justify-content:space-between;gap:9px;color:#35202a;
 }
 #studioApp .biglwa-skeleton-hub .skeleton-scoreboard-prefs select{
- width:110px;padding:4px;border:1px solid #91596a;border-radius:5px;background:#fff;color:#35202a;
+width:110px;padding:4px;border:1px solid #91596a;border-radius:5px;background:#fff;color:#35202a;
 }
 #studioApp .biglwa-skeleton-hub .skeleton-scoreboard-status{
- margin:0;color:#684e57;font:500 10px/1.3 system-ui;
+margin:0;color:#684e57;font:500 10px/1.3 system-ui;
 }
 #studioApp .biglwa-skeleton-hub .skeleton-scoreboard-prefs :is(input,button,select):focus-visible{
- outline:2px solid #7d314b;outline-offset:2px;
+outline:2px solid #7d314b;outline-offset:2px;
 }
 
 @media(min-width:901px){
- #studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready:has(>.profile-card:not(.profile-is-editing)){
-  display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr))!important;
-  grid-template-rows:auto auto!important;column-gap:16px!important;row-gap:14px!important;
- }
- #studioApp#studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready>.profile-card:not(.profile-is-editing){
-  position:relative!important;grid-column:1/span 8!important;grid-row:1!important;
-  inset:auto!important;width:100%!important;min-width:0!important;max-width:none!important;
-  height:auto!important;min-height:300px!important;max-height:none!important;overflow:visible!important;
- }
- #studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready .profile-card:not(.profile-is-editing) .profile-copy{
-  position:static!important;padding:16px 12px 12px 0!important;
- }
- #studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready .profile-card:not(.profile-is-editing) .biglwa-profile-role-statline{
-  position:static!important;display:block!important;min-width:0!important;margin:7px 0!important;
- }
- #studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready .profile-card:not(.profile-is-editing) .biglwa-profile-bio-roles{
-  width:100%!important;max-width:100%!important;
- }
- #studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{
-  position:absolute!important;top:0!important;left:calc(100% + 16px)!important;
-  width:calc(50% - 16px)!important;max-width:none!important;min-width:0!important;
-  height:100%!important;display:flex!important;flex-direction:column!important;
-  justify-content:center!important;z-index:5!important;
- }
- #studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready>.hero-widget-rail{
-  grid-column:1/-1!important;grid-row:2!important;width:100%!important;min-width:0!important;
- }
+#studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready:has(>.profile-card:not(.profile-is-editing)){
+display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr))!important;
+grid-template-rows:auto auto!important;column-gap:16px!important;row-gap:14px!important;
+}
+#studioApp#studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready>.profile-card:not(.profile-is-editing){
+position:relative!important;grid-column:1/span 8!important;grid-row:1!important;
+inset:auto!important;width:100%!important;min-width:0!important;max-width:none!important;
+height:auto!important;min-height:300px!important;max-height:none!important;overflow:visible!important;
+}
+#studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready .profile-card:not(.profile-is-editing) .profile-copy{
+position:static!important;padding:16px 12px 12px 0!important;
+}
+#studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready .profile-card:not(.profile-is-editing) .biglwa-profile-role-statline{
+position:static!important;display:block!important;min-width:0!important;margin:7px 0!important;
+}
+#studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready .profile-card:not(.profile-is-editing) .biglwa-profile-bio-roles{
+width:100%!important;max-width:100%!important;
+}
+#studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{
+position:absolute!important;top:0!important;left:calc(100% + 16px)!important;
+width:calc(50% - 16px)!important;max-width:none!important;min-width:0!important;
+height:100%!important;display:flex!important;flex-direction:column!important;
+justify-content:center!important;z-index:5!important;
+}
+#studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready>.hero-widget-rail{
+grid-column:1/-1!important;grid-row:2!important;width:100%!important;min-width:0!important;
+}
 }
 @media(max-width:900px){
- #studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready{
-  grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;
- }
- #studioApp#studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready>.profile-card:not(.profile-is-editing){
-  grid-column:1!important;grid-row:1!important;width:100%!important;
-  height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;
- }
- #studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready .profile-card:not(.profile-is-editing) .biglwa-profile-role-statline{
-  grid-template-columns:minmax(0,1fr)!important;row-gap:12px!important;
- }
- #studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{
-  position:relative!important;inset:auto!important;width:min(100%,440px)!important;
-  height:auto!important;margin:8px 0!important;
- }
- #studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready>.hero-widget-rail{
-  grid-column:1!important;grid-row:2!important;width:100%!important;
- }
+#studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready{
+grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;
+}
+#studioApp#studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready>.profile-card:not(.profile-is-editing){
+grid-column:1!important;grid-row:1!important;width:100%!important;
+height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;
+}
+#studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready .profile-card:not(.profile-is-editing) .biglwa-profile-role-statline{
+grid-template-columns:minmax(0,1fr)!important;row-gap:12px!important;
+}
+#studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{
+position:relative!important;inset:auto!important;width:min(100%,440px)!important;
+height:auto!important;margin:8px 0!important;
+}
+#studioApp:not(.profile-editor-wallpaper) .hero.biglwa-scoreboard-ready>.hero-widget-rail{
+grid-column:1!important;grid-row:2!important;width:100%!important;
+}
 }
 @media(max-width:560px){
- #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.stats.stats{gap:3px!important;grid-template-rows:repeat(2,minmax(58px,auto))!important}
- #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.stats.stats>[data-profile-stat]{font-size:clamp(8px,2vw,10px)!important;min-height:54px!important}
- #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.stats.stats [data-profile-stat] b{
-  font-size:clamp(14px,3.7vw,20px)!important;padding:3px 4px!important;min-height:30px!important;
- }
+#studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.stats.stats{gap:3px!important;grid-template-rows:repeat(2,minmax(58px,auto))!important}
+#studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.stats.stats>[data-profile-stat]{font-size:clamp(8px,2vw,10px)!important;min-height:54px!important}
+#studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.stats.stats [data-profile-stat] b{
+font-size:clamp(14px,3.7vw,20px)!important;padding:3px 4px!important;min-height:30px!important;
+}
 }
 
 @media(min-width:901px){
- #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard){
-  display:grid!important;
-  grid-template-columns:minmax(0,2fr) minmax(0,1fr)!important;
-  grid-template-rows:auto auto!important;
-  column-gap:16px!important;row-gap:14px!important;
-  align-items:start!important;
- }
- #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)>.profile-card:not(.profile-is-editing){
-  position:relative!important;inset:auto!important;
-  grid-column:1!important;grid-row:1!important;
-  width:100%!important;min-width:0!important;max-width:none!important;
-  height:246px!important;min-height:246px!important;max-height:246px!important;
-  margin:0!important;overflow:visible!important;z-index:4!important;
- }
- #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)>.profile-card:not(.profile-is-editing) .profile-copy{
-  position:static!important;min-width:0!important;overflow:visible!important;
-  padding:18px 12px 12px 0!important;
- }
- #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard) .profile-card:not(.profile-is-editing) .biglwa-profile-role-statline{
-  position:static!important;display:block!important;
-  grid-template-columns:minmax(0,1fr)!important;min-width:0!important;
-  margin:7px 0!important;
- }
- #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard) .profile-card:not(.profile-is-editing) .biglwa-profile-bio-roles{
-  width:100%!important;min-width:0!important;max-width:100%!important;
- }
- #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard) .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{
-  position:absolute!important;inset:0 auto auto calc(100% + 16px)!important;
-  width:calc(50% - 16px)!important;min-width:0!important;max-width:none!important;
-  height:100%!important;min-height:0!important;
-  display:flex!important;flex-direction:column!important;justify-content:center!important;
-  margin:0!important;z-index:5!important;visibility:visible!important;opacity:1!important;
- }
- #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)>.hero-widget-rail{
-  grid-column:1/-1!important;grid-row:2!important;min-width:0!important;
-  width:100%!important;margin:0!important;
- }
- /* Never place the scoreboard over the member's profile banner. */
+#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard){
+display:grid!important;
+grid-template-columns:minmax(0,2fr) minmax(0,1fr)!important;
+grid-template-rows:auto auto!important;
+column-gap:16px!important;row-gap:14px!important;
+align-items:start!important;
+}
+#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)>.profile-card:not(.profile-is-editing){
+position:relative!important;inset:auto!important;
+grid-column:1!important;grid-row:1!important;
+width:100%!important;min-width:0!important;max-width:none!important;
+height:246px!important;min-height:246px!important;max-height:246px!important;
+margin:0!important;overflow:visible!important;z-index:4!important;
+}
+#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)>.profile-card:not(.profile-is-editing) .profile-copy{
+position:static!important;min-width:0!important;overflow:visible!important;
+padding:18px 12px 12px 0!important;
+}
+#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard) .profile-card:not(.profile-is-editing) .biglwa-profile-role-statline{
+position:static!important;display:block!important;
+grid-template-columns:minmax(0,1fr)!important;min-width:0!important;
+margin:7px 0!important;
+}
+#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard) .profile-card:not(.profile-is-editing) .biglwa-profile-bio-roles{
+width:100%!important;min-width:0!important;max-width:100%!important;
+}
+#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard) .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{
+position:absolute!important;inset:0 auto auto calc(100% + 16px)!important;
+width:calc(50% - 16px)!important;min-width:0!important;max-width:none!important;
+height:100%!important;min-height:0!important;
+display:flex!important;flex-direction:column!important;justify-content:center!important;
+margin:0!important;z-index:5!important;visibility:visible!important;opacity:1!important;
+}
+#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)>.hero-widget-rail{
+grid-column:1/-1!important;grid-row:2!important;min-width:0!important;
+width:100%!important;margin:0!important;
+}
+/* Never place the scoreboard over the member's profile banner. */
 }
 /* Narrow screens never use off-card positioning; stack underneath the bio. */
 @media(max-width:900px){
- #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{
-  position:relative!important;inset:auto!important;
-  width:min(100%,440px)!important;max-width:100%!important;
-  height:auto!important;min-height:0!important;
-  visibility:visible!important;opacity:1!important;
- }
+#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{
+position:relative!important;inset:auto!important;
+width:min(100%,440px)!important;max-width:100%!important;
+height:auto!important;min-height:0!important;
+visibility:visible!important;opacity:1!important;
+}
 }
 
 /* Studio hero balance · 2026-11-19 · profile / scoreboard / upper row */
@@ -208,77 +208,77 @@ body.night-mode #studioApp .hero.biglwa-scoreboard-ready .profile-card .biglwa-p
 #studioApp .profile-card #weeklyMoodCard{display:none!important}
 
 #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>.hero-widget-rail.hero-widget-rail{
- --studio-upper-card-height:246px!important;
+--studio-upper-card-height:246px!important;
 }
 
 #studioApp#studioApp .hero:has(>.hero-widget-rail)>.mobile-dock.hero-action-bar{
- position:relative!important;
- grid-column:1/-1!important;grid-row:3!important;
- width:min(100%,1020px)!important;max-width:100%!important;
- margin:8px auto 0!important;justify-self:center!important;
- left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
- box-sizing:border-box!important;
+position:relative!important;
+grid-column:1/-1!important;grid-row:3!important;
+width:min(100%,1020px)!important;max-width:100%!important;
+margin:8px auto 0!important;justify-self:center!important;
+left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+box-sizing:border-box!important;
 }
 @media(max-width:700px){
- #studioApp#studioApp .hero:has(>.hero-widget-rail)>.mobile-dock.hero-action-bar{
-  width:100%!important;overflow-x:auto!important;overscroll-behavior-x:contain!important;
- }
- #studioApp#studioApp .hero:has(>.hero-widget-rail)>.mobile-dock.hero-action-bar{
-  grid-template-columns:repeat(var(--studio-action-count,9),minmax(64px,1fr))!important;
- }
+#studioApp#studioApp .hero:has(>.hero-widget-rail)>.mobile-dock.hero-action-bar{
+width:100%!important;overflow-x:auto!important;overscroll-behavior-x:contain!important;
+}
+#studioApp#studioApp .hero:has(>.hero-widget-rail)>.mobile-dock.hero-action-bar{
+grid-template-columns:repeat(var(--studio-action-count,9),minmax(64px,1fr))!important;
+}
 }
 
 @media(min-width:901px){
- #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)>.profile-card:not(.profile-is-editing){
-  height:246px!important;min-height:246px!important;max-height:246px!important;
- }
- #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard) .profile-card:not(.profile-is-editing) .profile-copy{
-  padding:12px 12px 48px 0!important;
- }
- #studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard) .profile-card:not(.profile-is-editing) .profile-identity-rail{
-  justify-content:center!important;gap:8px!important;
- }
- #studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard) .profile-card:not(.profile-is-editing) .biglwa-profile-role-statline{
-  margin:4px 0!important;
- }
- #studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard) .profile-card:not(.profile-is-editing) .biglwa-profile-bio-roles{
-  gap:5px!important;
- }
- #studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard) .profile-card:not(.profile-is-editing) .biglwa-stories-ribbon{
-  margin:6px 0 4px!important;
- }
- #studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard) .profile-card:not(.profile-is-editing) .real-rank{
-  bottom:10px!important;
- }
+#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)>.profile-card:not(.profile-is-editing){
+height:246px!important;min-height:246px!important;max-height:246px!important;
+}
+#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard) .profile-card:not(.profile-is-editing) .profile-copy{
+padding:12px 12px 48px 0!important;
+}
+#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard) .profile-card:not(.profile-is-editing) .profile-identity-rail{
+justify-content:center!important;gap:8px!important;
+}
+#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard) .profile-card:not(.profile-is-editing) .biglwa-profile-role-statline{
+margin:4px 0!important;
+}
+#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard) .profile-card:not(.profile-is-editing) .biglwa-profile-bio-roles{
+gap:5px!important;
+}
+#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard) .profile-card:not(.profile-is-editing) .biglwa-stories-ribbon{
+margin:6px 0 4px!important;
+}
+#studioApp#studioApp:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard) .profile-card:not(.profile-is-editing) .real-rank{
+bottom:10px!important;
+}
 }
 
 /* Preserve responsive stacking and enough room for variable-length profiles. */
 @media(min-width:901px) and (max-width:1200px){
- #studioApp#studioApp:not(.profile-editor-wallpaper) .hero>.profile-card:not(.profile-is-editing){
-  min-height:246px!important;
- }
+#studioApp#studioApp:not(.profile-editor-wallpaper) .hero>.profile-card:not(.profile-is-editing){
+min-height:246px!important;
+}
 }
 #studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header{
- min-height:19px!important;padding:0 43px 5px!important;
+min-height:19px!important;padding:0 43px 5px!important;
 }
 #studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header::after{
- right:38px!important;top:6px!important;
+right:38px!important;top:6px!important;
 }
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.stats.stats{
- grid-template-rows:repeat(2,minmax(52px,auto))!important;
- row-gap:5px!important;
+grid-template-rows:repeat(2,minmax(52px,auto))!important;
+row-gap:5px!important;
 }
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.stats.stats>[data-profile-stat]{
- min-height:50px!important;gap:3px!important;
+min-height:50px!important;gap:3px!important;
 }
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.stats.stats [data-profile-stat] b{
- min-height:31px!important;padding:2px 6px 3px!important;
+min-height:31px!important;padding:2px 6px 3px!important;
 }
 
 #studioApp#studioApp#studioApp .profile-card .biglwa-profile-scoreboard>.stats.stats::after{
- font-family:"CS Bergamot Stitched",Georgia,"Times New Roman",serif!important;
- font-style:normal!important;font-size:17px!important;font-weight:400!important;
- letter-spacing:.025em!important;
+font-family:"CS Bergamot Stitched",Georgia,"Times New Roman",serif!important;
+font-style:normal!important;font-size:17px!important;font-weight:400!important;
+letter-spacing:.025em!important;
 }
 
 #studioApp #studioAvatarCard .avatar-window-controls{flex-direction:row!important}
@@ -288,69 +288,69 @@ body.night-mode #studioApp .hero.biglwa-scoreboard-ready .profile-card .biglwa-p
 
 /* Scoreboard must be a distinct right-hand tile, never an overlay. */
 @media(min-width:901px){
- #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
- .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard){
-  display:grid!important;
-  grid-template-columns:minmax(0,2fr) minmax(0,1fr)!important;
-  grid-template-rows:246px 246px auto!important;
-  column-gap:16px!important;row-gap:14px!important;
-  align-items:start!important;
-  overflow:visible!important;
- }
- #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
- .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)>.profile-card:not(.profile-is-editing){
-  grid-column:1!important;grid-row:1!important;
-  position:relative!important;inset:auto!important;
-  height:246px!important;min-height:246px!important;max-height:246px!important;
-  width:100%!important;max-width:100%!important;min-width:0!important;
-  overflow:visible!important;
- }
- #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
- .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)
- .profile-card:not(.profile-is-editing) :is(.profile-copy,.biglwa-profile-role-statline){
-  position:static!important;overflow:visible!important;
- }
- #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
- .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)
- .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{
-  box-sizing:border-box!important;
-  position:absolute!important;top:0!important;right:auto!important;bottom:auto!important;
-  left:calc(100% + 16px)!important;
-  width:50%!important;max-width:none!important;min-width:0!important;
-  height:246px!important;min-height:246px!important;max-height:246px!important;
-  margin:0!important;
-  display:flex!important;flex-direction:column!important;justify-content:center!important;
-  z-index:5!important;visibility:visible!important;opacity:1!important;
- }
- #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
- .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)>.hero-widget-rail{
-  grid-column:1/-1!important;grid-row:2!important;
-  width:100%!important;align-self:start!important;
- }
- #studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
- .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)>.hero-action-bar{
-  grid-column:1/-1!important;grid-row:3!important;
-  align-self:start!important;justify-self:center!important;
-  position:relative!important;inset:auto!important;
- }
+#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
+.hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard){
+display:grid!important;
+grid-template-columns:minmax(0,2fr) minmax(0,1fr)!important;
+grid-template-rows:246px 246px auto!important;
+column-gap:16px!important;row-gap:14px!important;
+align-items:start!important;
+overflow:visible!important;
+}
+#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
+.hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)>.profile-card:not(.profile-is-editing){
+grid-column:1!important;grid-row:1!important;
+position:relative!important;inset:auto!important;
+height:246px!important;min-height:246px!important;max-height:246px!important;
+width:100%!important;max-width:100%!important;min-width:0!important;
+overflow:visible!important;
+}
+#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
+.hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)
+.profile-card:not(.profile-is-editing) :is(.profile-copy,.biglwa-profile-role-statline){
+position:static!important;overflow:visible!important;
+}
+#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
+.hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)
+.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{
+box-sizing:border-box!important;
+position:absolute!important;top:0!important;right:auto!important;bottom:auto!important;
+left:calc(100% + 16px)!important;
+width:50%!important;max-width:none!important;min-width:0!important;
+height:246px!important;min-height:246px!important;max-height:246px!important;
+margin:0!important;
+display:flex!important;flex-direction:column!important;justify-content:center!important;
+z-index:5!important;visibility:visible!important;opacity:1!important;
+}
+#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
+.hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)>.hero-widget-rail{
+grid-column:1/-1!important;grid-row:2!important;
+width:100%!important;align-self:start!important;
+}
+#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)
+.hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)>.hero-action-bar{
+grid-column:1/-1!important;grid-row:3!important;
+align-self:start!important;justify-self:center!important;
+position:relative!important;inset:auto!important;
+}
 }
 @media(max-width:900px){
- 
- #studioApp#studioApp .hero .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{
-  position:relative!important;inset:auto!important;
-  width:min(100%,440px)!important;height:auto!important;max-height:none!important;
-  margin:8px 0!important;
- }
+
+#studioApp#studioApp .hero .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{
+position:relative!important;inset:auto!important;
+width:min(100%,440px)!important;height:auto!important;max-height:none!important;
+margin:8px 0!important;
+}
 }
 
 /* A machined rim and recessed counter windows, within the existing footprint. */
 #studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard{
- border-style:solid!important;border-color:#bd9390 #442c34 #301c24 #a87e80!important;
- box-shadow:inset 0 2px 1px #fff7,inset 3px 0 2px #ffffff1f,inset -3px -4px 3px #160912aa,0 3px 2px #1c101a88!important;
+border-style:solid!important;border-color:#bd9390 #442c34 #301c24 #a87e80!important;
+box-shadow:inset 0 2px 1px #fff7,inset 3px 0 2px #ffffff1f,inset -3px -4px 3px #160912aa,0 3px 2px #1c101a88!important;
 }
 #studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard>.stats.stats [data-profile-stat] b{
- border-color:#260e19 #98616c #b47884 #351621!important;
- box-shadow:inset 0 3px 4px #000,0 1px 0 #ffcec44d!important;
+border-color:#260e19 #98616c #b47884 #351621!important;
+box-shadow:inset 0 3px 4px #000,0 1px 0 #ffcec44d!important;
 }
 .profile-locker-dialog{width:min(34rem,90vw);box-sizing:border-box;border:2px solid #563742;border-radius:8px;background:#f4e8dd;color:#332329;padding:18px;font:14px system-ui}
 .profile-locker-dialog::backdrop{background:#170b12a8}
@@ -363,35 +363,35 @@ body.night-mode #studioApp .hero.biglwa-scoreboard-ready .profile-card .biglwa-p
 
 /* Crimson cabinet with deeper rear edge, Aura LEDs and white fallback. */
 html body #studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard{
- --score-ink:var(--biglwa-score-ink,rgb(var(--aura-rgb,255,255,255)));
+--score-ink:var(--biglwa-score-ink,rgb(var(--aura-rgb,255,255,255)));
 }
 html body #studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard:not([data-scoreboard-plate="clear"]){
- background:linear-gradient(145deg,#70262b 0%,#59151c 26%,#471017 68%,#31090e 100%)!important;
- border-color:#a85c60 #450c13 #2e070c #80383e!important;
- box-shadow:inset 0 2px 2px #b9786860,inset 4px 0 5px #a8554533,inset -5px -6px 7px #290006a8,2px 2px 0 #481017,4px 4px 0 #35090f,6px 6px 0 #220509,7px 9px 8px #18000666!important;
+background:linear-gradient(145deg,#70262b 0%,#59151c 26%,#471017 68%,#31090e 100%)!important;
+border-color:#a85c60 #450c13 #2e070c #80383e!important;
+box-shadow:inset 0 2px 2px #b9786860,inset 4px 0 5px #a8554533,inset -5px -6px 7px #290006a8,2px 2px 0 #481017,4px 4px 0 #35090f,6px 6px 0 #220509,7px 9px 8px #18000666!important;
 }
 html body #studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard>.stats.stats [data-profile-stat] b{
- color:var(--score-ink)!important;border-color:#30040a #b83b42 #d25959 #490811!important;
- box-shadow:inset 0 4px 7px #000,0 1px 0 #ffc2a966!important;
+color:var(--score-ink)!important;border-color:#30040a #b83b42 #d25959 #490811!important;
+box-shadow:inset 0 4px 7px #000,0 1px 0 #ffc2a966!important;
 }
 html body #studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard :is(.biglwa-scoreboard-header,.biglwa-score-clock,.stats.stats>[data-profile-stat]){
- color:var(--score-ink)!important;
+color:var(--score-ink)!important;
 }
 
 #studioApp{--scoreboard-live-aura:var(--scoreboard-contrast-fallback,rgb(var(--aura-rgb,255,255,255)))}
 html body #studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard{
- --score-ink:var(--scoreboard-live-aura,#fff)!important;
+--score-ink:var(--scoreboard-live-aura,#fff)!important;
 }
 html body #studioApp#studioApp#studioApp[data-scoreboard-ink-mode="white"] .hero .profile-card .biglwa-profile-scoreboard{
- --score-ink:#fff!important;
+--score-ink:#fff!important;
 }
 html body #studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard,
 html body #studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard :is(.biglwa-scoreboard-header,.stats.stats,[data-profile-stat],[data-profile-stat] b,.biglwa-score-clock,.biglwa-score-clock *),
 html body #studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header::before{
- color:var(--score-ink)!important;
- -webkit-text-fill-color:var(--score-ink)!important;
- text-shadow:none!important;
+color:var(--score-ink)!important;
+-webkit-text-fill-color:var(--score-ink)!important;
+text-shadow:none!important;
 }
 html body #studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard :is([data-profile-stat] b,.biglwa-score-clock-face){
- text-shadow:0 0 5px color-mix(in srgb,var(--score-ink) 36%,transparent)!important;
+text-shadow:0 0 5px color-mix(in srgb,var(--score-ink) 36%,transparent)!important;
 }
