@@ -246,7 +246,7 @@
   });
   return {hero,board,rail,peers};
  }
- function matchingSlot(boardRect,peerRect){return boardRect.width>=160&&Math.abs(boardRect.width-peerRect.width)<=4&&peerRect.height>=190&&boardRect.height>=190;}
+ function matchingSlot(boardRect,peerRect){return boardRect.width>=200&&Math.abs(boardRect.width-peerRect.width)<=4&&peerRect.height>=190&&boardRect.height>=190;}
  function arrangeSlots(){
   clearSlotSwap();
   const app=$('#studioApp');if(!app)return;
@@ -257,7 +257,7 @@
   if(peers.length&&rail){
    const gap=parseFloat(getComputedStyle(rail).columnGap)||14;
    const unit=(peers[0].rect.width-gap*(peers[0].units-1))/peers[0].units;
-   const width=Math.max(160,Math.min(hero.clientWidth*.48,unit*units+gap*(units-1)));
+   const width=Math.max(200,Math.min(hero.clientWidth*.48,unit*units+gap*(units-1)));
    const value=Math.round(width*100)/100+'px';
    if(hero.style.getPropertyValue('--scoreboard-slot-width')!==value)hero.style.setProperty('--scoreboard-slot-width',value);
   }else hero.style.removeProperty('--scoreboard-slot-width');
