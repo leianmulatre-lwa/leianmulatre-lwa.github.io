@@ -13,7 +13,7 @@ function save(){
    // Save original OOXML and rich scene in IndexedDB, not quota-limited localStorage.
    const storageKey=key(),snapshot=JSON.parse(JSON.stringify(slides)),binary=sourcePptx,meta=sourceMeta;
    dependency('/visualslidez-pptx-import.js?v=20261026-package-1',()=>!!window.BigLWAVisualPptx).then(()=>window.BigLWAVisualPptx.persist(storageKey,snapshot,binary,meta)).catch(()=>say('Storage unavailable. Download Backup before leaving.'));
-   try{localStorage.setItem(key(),JSON.stringify({imported:true,total:slides.length}))}catch{}
+   try{localStorage.setItem(storageKey,JSON.stringify({imported:true,total:slides.length}))}catch{}
  }else try{localStorage.setItem(key(),JSON.stringify({slides}))}catch{say('Browser storage full. Export a backup.')}
 }
 function say(msg){const el=root?.querySelector('[data-status]');if(el)el.textContent=msg}
@@ -36,7 +36,7 @@ function draw(){
       (u.hostname==='drive.google.com'||u.hostname.endsWith('.drive.google.com')))driveHref=u.href;
  }catch{}
  
- root.innerHTML='<div class="vs-nav-row"><nav class="visualz-tabs" aria-label="Visualz workspaces"><button type="button" data-visualz-mode="visualeyez" aria-pressed="false">visual·eyez</button><button type="button" data-visualz-mode="visualslidez" class="active" aria-pressed="true">visual·slidez</button></nav><small class="vs-private-label">Private slide drafts · backup and export to move devices</small></div><header class="vs-toolbar"><div class="vs-buttons"><button data-new>+ New slide</button><button data-remove>Delete slide</button><button data-backup>Backup</button><label>Import<input type="file" data-import accept=".json,.pptx" hidden></label><button data-pptx>Export PowerPoint</button><button data-sqwibblr type="button">✎ sqwibblR</button><button data-save-slide type="button">Save slide PNG</button>'+(current.artwork?'<button data-reset-slide-art type="button">Restore source slide</button>':'')+''+controls+'<a data-drive-link target=\"_blank\" rel=\"noopener noreferrer\" href=\"'+esc(driveHref)+'\">Open Drive ↗</a></div></header>'+
+ root.innerHTML='<div class="vs-nav-row"><nav class="visualz-tabs" aria-label="Visualz workspaces"><button type="button" data-visualz-mode="visualeyez" aria-pressed="false">visual·eyez</button><button type="button" data-visualz-mode="visualslidez" class="active" aria-pressed="true">visual·slidez</button></nav><small class="vs-private-label">Private slide drafts · backup and export to move devices</small></div><header class="vs-toolbar"><div class="vs-buttons"><button data-new>+ New slide</button><button data-remove>Delete slide</button><button data-backup>Backup</button><label>Import<input type="file" data-import accept=".json,.pptx" hidden></label><button data-pptx>Export PowerPoint</button><button data-sqwibblr type="button" title="Draw, add images and personal stickers to this slide">✎ sqwibblR · draw / stickers</button><button data-save-slide type="button">Save slide PNG</button>'+(current.artwork?'<button data-reset-slide-art type="button">Restore source slide</button>':'')+''+controls+'<a data-drive-link target=\"_blank\" rel=\"noopener noreferrer\" href=\"'+esc(driveHref)+'\">Open Drive ↗</a></div></header>'+
  '<div class="vs-layout"><nav class="vs-pages" aria-label="Slides">'+slides.map((v,i)=>'<button class="'+(i===selected?'active':'')+'" data-select="'+i+'" style="--rainbow:'+colors[i%colors.length]+'"><span>Slide '+(i+1)+'</span><strong>'+esc(v.title||'Untitled')+'</strong></button>').join('')+'</nav>'+
  '<div class="vs-editor"><div class="vs-slide" style="--rainbow:'+edge+'">'+content+'</div>'+visualNote+'<div data-details-host></div><label class="vs-notes">Speaker notes<textarea data-notes maxlength="3000" rows="2">'+esc(current.notes||'')+'</textarea></label><div class="vs-bottom"><button data-prev>← Previous</button><span>'+(selected+1)+' / '+slides.length+'</span><button data-next>Next →</button></div><p data-status role="status">Private drafts in this browser. Export a backup to move devices.</p></div></div>';
   if(imported)window.BigLWAVisualPptx?.paint(current,root.querySelector('[data-imported-preview]'));
@@ -128,7 +128,7 @@ function mount(host){
  if(!slides.length)slides=[{title:'Your opening slide',body:'Your story starts here.',notes:''}];
  selected=Math.min(selected,slides.length-1);draw();
  dependency('/visualslidez-pptx-import.js?v=20261026-package-1',()=>!!window.BigLWAVisualPptx)
-  .then(()=>window.BigLWAVisualPptx.restore(key()))
+  .then(()=>saved?.imported?window.BigLWAVisualPptx.restore(nextKey):null)
   .then(saved=>{if(!saved?.slides?.length||userTouched||!root?.isConnected||root!==host||key()!==nextKey)return;
      slides=saved.slides.slice(0,120);sourcePptx=saved.binary||null;sourceMeta=saved.metadata||null;
      selected=0;draw();

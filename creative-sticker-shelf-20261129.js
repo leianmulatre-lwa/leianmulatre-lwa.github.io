@@ -17,14 +17,25 @@ async function pick(onPick){const uid=owner(),d=dialog('personal stickers');cons
  input.onchange=async()=>{const file=input.files?.[0];if(!file)return;try{if(uid!==owner())throw Error('Account changed');if(file.size>20*1024*1024)throw Error('Choose an image under 20 MB.');await save(await toPng(await canvasFrom(file)),file.name);await refresh()}catch(e){msg.textContent=e.message}input.value=''};await refresh();
 }
 function bounds(c){const p=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data;let x=c.width,y=c.height,r=-1,b=-1,transparent=0;for(let j=0;j<c.height;j++)for(let i=0;i<c.width;i++){const a=p[(j*c.width+i)*4+3];if(a<32){transparent++;continue}x=Math.min(x,i);y=Math.min(y,j);r=Math.max(r,i);b=Math.max(b,j)}return transparent>c.width*c.height*.04&&r>=x&&b>=y?{x,y,w:r-x+1,h:b-y+1}:null}
+// Conservative subject crop for images with an almost uniform border. This is
+// not semantic segmentation; only use it when the device's face detector has
+// returned zero faces. Without a detector, only existing alpha is considered.
+function solidBorderBounds(c){
+ const w=c.width,h=c.height,p=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data;
+ const idx=(x,y)=>(y*w+x)*4,ref=[p[0],p[1],p[2]],distance=i=>Math.max(Math.abs(p[i]-ref[0]),Math.abs(p[i+1]-ref[1]),Math.abs(p[i+2]-ref[2]));
+ let border=0,matches=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(x>1&&x<w-2&&y>1&&y<h-2)continue;border++;if(distance(idx(x,y))<22)matches++}if(matches/border<.97)return null;
+ let x0=w,y0=h,x1=-1,y1=-1,count=0;for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){if(distance(idx(x,y))<42)continue;count++;x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}
+ if(count<w*h*.035||x1<x0||y1<y0||(x1-x0+1)*(y1-y0+1)>w*h*.8)return null;
+ const x=Math.max(0,x0-4),y=Math.max(0,y0-4);return {x,y,w:Math.min(w,x1+5)-x,h:Math.min(h,y1+5)-y}
+}
 async function cropImage(img,{source='',suggest=false,host=null}={}){
- const uid=owner();if(!uid)return;
- let c;try{const url=new URL(img.currentSrc||img.src,location.href);if(!['https:','blob:','data:'].includes(url.protocol)&&url.origin!==location.origin)return;const response=await fetch(url.href,{credentials:url.origin===location.origin?'same-origin':'omit',referrerPolicy:'no-referrer'});if(!response.ok)throw Error('Image unavailable');const blob=await response.blob();if(blob.size>20*1024*1024)throw Error('Image too large');c=await canvasFrom(blob)}catch(e){if(!suggest){const d=dialog('make a sticker');d.append(make('p','This source does not allow local image access. Download an authorized copy and import it into your shelf.'))}return}
+ const uid=owner();if(!uid)return;const initialSrc=img.src;
+ let c;try{const url=new URL(initialSrc,location.href);if(!['https:','blob:','data:'].includes(url.protocol)&&url.origin!==location.origin)return;const response=await fetch(url.href,{credentials:url.origin===location.origin?'same-origin':'omit',referrerPolicy:'no-referrer'});if(!response.ok)throw Error('Image unavailable');const blob=await response.blob();if(blob.size>20*1024*1024)throw Error('Image too large');c=await canvasFrom(blob)}catch(e){if(!suggest){const d=dialog('make a sticker');d.append(make('p','This source does not allow local image access. Download an authorized copy and import it into your shelf.'))}return}
  if(uid!==owner()||host&&!host.isConnected)return;
  let faces=null;if(typeof window.FaceDetector==='function'){try{faces=(await new FaceDetector({fastMode:true}).detect(c)).length}catch{}}
- const found=faces>0?null:bounds(c);
- if(suggest){if(!found||!host?.isConnected)return;const hint=make('button','Sticker crop available ↗');hint.type='button';hint.dataset.stickerSuggestion='1';hint.onclick=()=>cropImage(img,{source});host.querySelector('[data-sticker-suggestion]')?.remove();host.append(hint);return}
- const d=dialog('make a sticker'),msg=make('p',found?'Suggested crop from the transparent outline. Adjust before saving.':'Drag a rectangle over the image. No face recognition or background removal is performed.');d.append(msg);
+ const found=faces>0?null:bounds(c)||(faces===0?solidBorderBounds(c):null);
+ if(suggest){if(!found||!host?.isConnected||img.src!==initialSrc||uid!==owner())return;const hint=make('button','Sticker crop available ↗');hint.type='button';hint.dataset.stickerSuggestion='1';hint.onclick=()=>cropImage(img,{source});host.querySelector('[data-sticker-suggestion]')?.remove();host.append(hint);return}
+ const d=dialog('make a sticker'),msg=make('p',found?'Suggested object crop. Adjust before saving.':'Drag a rectangle over the image. No face recognition or background removal is performed.');d.append(msg);
  const preview=make('canvas');preview.width=c.width;preview.height=c.height;preview.style.cssText='display:block;max-width:100%;max-height:55vh;object-fit:contain;touch-action:none;cursor:crosshair';d.append(preview);
  let rect=found||{x:0,y:0,w:c.width,h:c.height},start=null;
  function paint(){const g=preview.getContext('2d');g.clearRect(0,0,c.width,c.height);g.drawImage(c,0,0);g.strokeStyle='#e84b68';g.lineWidth=Math.max(2,c.width/200);g.strokeRect(rect.x,rect.y,rect.w,rect.h)}
