@@ -347,6 +347,7 @@
   function photoMarkup(post,section){
     const url=picture(post),direct=video(post),embed=videoEmbed(post),src=String(post.source||'BIG LWA').toLowerCase();
     if(!url&&!direct&&!embed)return '';
+    if(post.aiGenerated===true||/\b(?:ai[- ]generated|ai[- ]art|made with midjourney)\b/i.test(String(post.caption||post.title||'')))return '';
     const label=src==='deviantart'?'DeviantArt':src==='pinterest'?'Pinterest':src==='instagram'?'Instagram':src==='tiktok'?'TikTok':src==='facebook'?'Facebook':src==='youtube'?'YouTube':'Big LWA';
     const caption=String(post.caption||post.title||'').slice(0,240),link=safeUrl(post.sourceUrl||post.permalink);
     const clip=Boolean(direct||embed),single=(Array.isArray(post.mediaItems)?post.mediaItems.length<=1:true);
@@ -377,7 +378,7 @@
         (src==='pinterest'&&link?'<a class="veve-source-credit" href="'+e(link)+'" target="_blank" rel="noopener noreferrer">Original Pinterest Pin ↗</a>':'')+
         (src==='pinterest'&&post.pinterestOriginVerified===true?'<small class="veve-pin-provenance">'+(sourceKind==='board'?'Board Pin':'Original Pin')+'</small>':'')+
         '</div>':'')+
-      '</article>';
+      '<button type="button" class="veve-ai-report" data-veve-report-ai="'+e(post.id)+'">Flag suspected AI</button></article>';
   }
   function sqwibMarkup(p,reshared=false){
     if(p.id.startsWith('sz_'))return '<article class="veve-tile veve-note" data-veve-sqwib="'+e(p.id)+'"><div class="veve-note-head"><span>Sqwidz · @'+e(p.username)+'</span></div>'+window.BigLWASocial.mediaMarkup(p)+'<p>'+e(p.text.slice(0,900))+'</p><button type="button" data-veve-open-sqwidz="'+e(p.id)+'">Open Sqwib · reply, float, fish ↗</button></article>';
@@ -716,6 +717,14 @@
         const p=state.items.find(item=>String(item.id)===String(b.dataset.veveSaveBoard));
         if(p){try{await openBoardSaver(p)}catch(error){say(error.message||'Could not open Boards.')}}
         return;
+      }
+      if(b.hasAttribute('data-veve-report-ai')){
+        const p=findPhoto(b.dataset.veveReportAi);if(!p||b.disabled)return;
+        if(!confirm('Flag this as suspected AI-generated content for human review?'))return;
+        b.disabled=true;try{const f=await fb(),user=f.auth.currentUser;if(!user)throw Error('Sign in to flag content.');
+          const response=await fetch('https://biglwa-instagram-api.leianmulatre-284.workers.dev/stream/content-report',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await user.getIdToken()},body:JSON.stringify({id:String(p.id),source:String(p.source||'veve'),url:safeUrl(p.sourceUrl||p.permalink),reason:'suspected-ai'})});
+          if(!response.ok)throw Error('Report could not be saved. Try again.');b.textContent='Flagged for review';say('Report received for review.');
+        }catch(error){b.disabled=false;say(error.message)}return;
       }
       if(b.hasAttribute('data-veve-view')){
         const p=findPhoto(b.dataset.veveView);
