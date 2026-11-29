@@ -114,7 +114,7 @@ input,select{border-radius:0!important}footer{color:#fffde8!important;font-famil
 <div class="field"><label for="textInput">Text to place</label><input id="textInput" type="text" maxlength="240" value="BIG LWA" placeholder="Type, then click the canvas"></div>
 <div class="field"><label for="fontSize">Letter size</label><input id="fontSize" type="range" min="12" max="160" value="54"><output id="fontOutput">54 px</output></div>
 <h3>Transform selected layer</h3>
-<div class="controls"><button id="rotate">↻ Rotate 90°</button><button id="flip">⇋ Flip</button><button id="opacityReset">◉ Full opacity</button><button id="clearLayer">⌫ Clear layer</button></div>
+<div class="controls"><button id="smallerLayer">− Smaller</button><button id="largerLayer">+ Larger</button><button id="rotate">↻ Rotate 90°</button><button id="flip">⇋ Flip</button><button id="opacityReset">◉ Full opacity</button><button id="clearLayer">⌫ Clear layer</button></div>
 <p class="note">Brush or erase directly. Use Move to drag the selected layer. Text places a line wherever you click.</p>
 </aside>
 <main class="surface">
@@ -202,6 +202,8 @@ $('#layerOpacity').addEventListener('change',event=>{snapshot();layers[active].o
 $('#opacityReset').addEventListener('click',()=>{snapshot();layers[active].opacity=1;draw();listLayers()});
 $('#clearLayer').addEventListener('click',()=>{snapshot();layers[active].canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);draw()});
 $('#flip').addEventListener('click',()=>{snapshot();const l=layers[active],old=copyCanvas(l.canvas),b=l.canvas.getContext('2d');b.clearRect(0,0,canvas.width,canvas.height);b.save();b.translate(canvas.width,0);b.scale(-1,1);b.drawImage(old,0,0);b.restore();draw()});
+function resizeLayer(factor){const l=layers[active];if(!l)return;snapshot();const old=copyCanvas(l.canvas),b=l.canvas.getContext('2d');b.clearRect(0,0,canvas.width,canvas.height);b.save();b.translate(canvas.width/2,canvas.height/2);b.scale(factor,factor);b.drawImage(old,-canvas.width/2,-canvas.height/2);b.restore();draw()}
+$('#smallerLayer').onclick=()=>resizeLayer(.85);$('#largerLayer').onclick=()=>resizeLayer(1/.85);
 $('#rotate').addEventListener('click',()=>{snapshot();const l=layers[active],old=copyCanvas(l.canvas),b=l.canvas.getContext('2d');b.clearRect(0,0,canvas.width,canvas.height);b.save();b.translate(canvas.width/2,canvas.height/2);b.rotate(Math.PI/2);b.drawImage(old,-canvas.width/2,-canvas.height/2);b.restore();draw()});
 $('#undo').addEventListener('click',undoStep);$('#redo').addEventListener('click',redoStep);
 $('#newDoc').addEventListener('click',()=>{if(window.confirm('Clear this artwork and make a new canvas? Download a project first if you want to keep it.'))newDocument()});
@@ -289,7 +291,7 @@ window.addEventListener('message',event=>{
  }
  if(event.data?.type!=='BIGLWA_IMAGE_DESK_IMPORT')return;
  const incoming=event.data.file;
- if(incoming instanceof File)addPhoto(incoming);
+ if(incoming instanceof File){addPhoto(incoming).then(()=>{if(event.data.slideBase&&layers.length>1){layers.push(createLayer('Slide drawing'));active=layers.length-1;draw();listLayers();status('Slide ready · draw on a separate layer or add stickers.')}})}
 });
 })();
 </script>

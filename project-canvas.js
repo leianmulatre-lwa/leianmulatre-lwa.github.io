@@ -91,23 +91,34 @@ function mount(){
  body.innerHTML='<section id="lwaProjects"></section>';
  render();
 }
+async function readMilanoteZip(file){
+ if(!window.JSZip)await new Promise((ok,bad)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';script.onload=ok;script.onerror=()=>bad(Error('ZIP reader could not load'));document.head.append(script)});
+ const zip=await window.JSZip.loadAsync(await file.arrayBuffer()),entries=Object.values(zip.files).filter(e=>!e.dir&&!/(^|\/)(__MACOSX|\.)/.test(e.name)&&/\.(png|jpe?g|webp|gif)$/i.test(e.name));
+ if(!entries.length)throw Error('No supported images in this Milanote ZIP. Import a separate Markdown or PNG export for notes and layout.');
+ if(entries.length>20)throw Error('This ZIP contains more than 20 images. Split the ZIP or import the images in batches.');
+ let total=0;const files=[];
+ for(const entry of entries){const chunks=[];let size=0;await new Promise((ok,bad)=>{const stream=entry.internalStream('uint8array');stream.on('data',chunk=>{size+=chunk.length;total+=chunk.length;if(size>8*1024*1024||total>40*1024*1024){stream.pause();bad(Error('ZIP exceeds the expanded image limits. Extract and import smaller images.'));return}chunks.push(chunk)}).on('error',bad).on('end',ok).resume()});
+  const name=entry.name.split('/').pop(),ext=name.split('.').pop().toLowerCase(),type='image/'+(ext==='jpg'?'jpeg':ext);files.push(new File(chunks,name,{type}));
+ }return files
+}
 async function importMilanote(file){
  const account=uid();
  if(file.size>25*1024*1024)throw Error('Import limit is 25 MB.');
- if(/\.pptx$/i.test(file.name)){canvasMode='visualslidez';render();await import('/visualslidez.js?v=20261129-creative-1');if(uid()!==account)return;await window.BigLWAVisualSlidez.importFile(file);return}
- const next={id:id(),title:file.name.replace(/\.[^.]+$/,'').slice(0,120)||'Milanote import',items:[]};
+ if(/\.pptx$/i.test(file.name)){canvasMode='visualslidez';render();await import('/visualslidez.js?v=20261029-readable-thumbs-1&creative=20261129-1');if(uid()!==account||canvasMode!=='visualslidez')return;const host=$('#lwaVisualSlides');if(!host)return;window.BigLWAVisualSlidez.mount(host);await window.BigLWAVisualSlidez.importFile(file);return}
+ const next={id:id(),title:file.name.replace(/\.[^.]+$/,'').slice(0,120)||'Milanote import',items:[]};let images=[];
  if(/\.(md|txt)$/i.test(file.name)){
   const content=await file.text();const blocks=content.split(/\n\s*\n|(?=^#{1,6}\s)/m).map(x=>x.trim()).filter(Boolean).flatMap(x=>x.match(/[\s\S]{1,4000}/g)||[]).slice(0,80);
+  if(blocks.length>25)throw Error('This export contains more than 25 note blocks. Split into smaller boards to keep all cards on the canvas.');
   next.items=blocks.map((text,i)=>({id:id(),type:'note',text,url:'',x:35+(i%5)*345,y:65+Math.floor(i/5)*220}));
   if(!next.items.length)throw Error('No text found in export.');
  }else if(/\.png$/i.test(file.name)){
   if(file.size>8*1024*1024)throw Error('PNG board reference limit is 8 MB.');
  }else if(/\.zip$/i.test(file.name)){
-  throw Error('Extract Milanote’s asset ZIP first, then drop its images onto the board. Native card positions are not in this export.');
+  images=await readMilanoteZip(file);
  }else throw Error('Choose a Milanote Markdown, text, PNG export or PowerPoint deck.');
  if(uid()!==account)throw Error('Account changed; import cancelled.');
  boards.push(next);current=next.id;save();render();
- if(/\.png$/i.test(file.name)){try{await uploadProjectImage(new File([file],file.name,{type:'image/png'}));setStatus('Imported board as a visual reference. Original Milanote positions are preserved in the picture, not editable cards.')}catch(e){setStatus('Board created; image upload failed: '+e.message)}}else setStatus('Imported '+next.items.length+' editable notes in a new project. Original card positions are not included in text exports.');
+ if(/\.png$/i.test(file.name)){try{await uploadProjectImage(new File([file],file.name,{type:'image/png'}),next);setStatus('Imported board as a visual reference. Original Milanote positions are preserved in the picture, not editable cards.')}catch(e){setStatus('Board created; image upload failed: '+e.message)}}else if(images.length){let count=0;for(const image of images){if(uid()!==account||!boards.includes(next))break;try{await uploadProjectImage(image,next);count++}catch(error){setStatus('Imported '+count+' of '+images.length+' images: '+error.message);return}}setStatus('Imported '+count+' of '+images.length+' asset images. ZIP exports do not contain the original layout.')}else setStatus('Imported '+next.items.length+' editable notes in a new project. Original card positions are not included in text exports.');
 }
 function add(type){
  if(!board())return;
@@ -148,8 +159,8 @@ function getProjectImageToken(){
   return auth.currentUser.getIdToken();
  });
 }
-async function uploadProjectImage(file){
- if(projectUploadBusy)return;
+async function uploadProjectImage(file,target=board()){
+ if(projectUploadBusy)throw Error('Another image import is active.');const account=uid();
  if(!file||!/^image\/(jpeg|png|webp|gif)$/.test(file.type))throw Error('Choose a JPG, PNG, WebP, or GIF image.');
  if(file.size>8*1024*1024)throw Error('Images must be 8 MB or smaller.');
  projectUploadBusy=true;pickerStatus('Saving image in your BIGLWA media bucket…');
@@ -162,7 +173,8 @@ async function uploadProjectImage(file){
   });
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.url)throw Error(data.error||'Upload could not be completed.');
-  appendImage(data.url,file.name.replace(/\.[^.]+$/,''));
+  if(uid()!==account||!boards.includes(target))throw Error('Project changed before upload completed.');
+  if(!/^https:\/\//i.test(data.url))throw Error('Invalid media URL.');const n=target.items.length;target.items.push({id:id(),type:'image',text:file.name.replace(/\.[^.]+$/,''),url:data.url,x:35+(n%5)*345,y:65+Math.floor(n/5)*270});save();if(board()===target&&canvasMode==='visualeyez')render();
  }finally{projectUploadBusy=false}
 }
 async function loadOrbitImagePicker(){
