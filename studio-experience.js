@@ -699,6 +699,26 @@
     shell.append(tuner,face,deck);face.append(leftSpeaker,display,rightSpeaker);display.append(nowPlaying,row,timeScale);deck.append(rewind,play,forward,eject);
     art.id='studioAlbumArt';art.innerHTML='<span aria-hidden="true">♪</span><img alt="Album cover" hidden>';
     copy.classList.add('music-copy');const title=$('strong',copy),artist=$('span',copy);if(title)title.id='studioMusicTitle';if(artist)artist.id='studioMusicArtist';
+    const portrait=document.createElement('img');portrait.className='stereo-artist-art';portrait.alt='';portrait.hidden=true;portrait.referrerPolicy='no-referrer';display.prepend(portrait);
+    let lastArtist='',portraitRequest=0,portraitTimer;
+    const refreshPortrait=()=>{
+      const name=artist?.textContent.trim()||'';
+      if(name===lastArtist)return;
+      if(!window.BigLWAArtistPortrait)return;
+      lastArtist=name;const request=++portraitRequest;portrait.hidden=true;portrait.removeAttribute('src');
+      clearTimeout(portraitTimer);
+      portraitTimer=setTimeout(async()=>{
+        const url=await window.BigLWAArtistPortrait(name);
+        if(request!==portraitRequest||!url||!card.isConnected)return;
+        portrait.onload=()=>{if(request===portraitRequest)portrait.hidden=false};
+        portrait.onerror=()=>{if(request===portraitRequest)portrait.hidden=true};
+        portrait.src=url;
+      },300);
+    };
+    if(artist&&typeof MutationObserver!=='undefined'){
+      new MutationObserver(refreshPortrait).observe(artist,{childList:true,characterData:true,subtree:true});
+      refreshPortrait();window.addEventListener('load',refreshPortrait,{once:true});
+    }
     const audio=document.createElement('audio');audio.id='studioAudio';audio.preload='metadata';card.appendChild(audio);
     const actions=document.createElement('div');actions.className='music-file-actions';actions.innerHTML='<button type="button" id="chooseStudioTrack">Track file</button><button type="button" id="chooseStudioCover">Cover</button><button type="button" id="editStudioMusicMeta">Details</button><input id="studioTrackInput" type="file" accept="audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/wav,audio/webm,audio/flac,.mp3,.m4a,.aac,.ogg,.wav,.webm,.flac" hidden><input id="studioCoverInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>';
     const editor=document.createElement('div');editor.className='music-meta-editor';editor.id='studioMusicMetaEditor';editor.innerHTML='<label>Title<input id="studioTrackTitle" maxlength="100"></label><label>Artist<input id="studioTrackArtist" maxlength="100"></label><button type="button" id="saveStudioMusicMeta">Save details</button>';
