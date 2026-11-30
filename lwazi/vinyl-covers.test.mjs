@@ -69,3 +69,12 @@ test('all entrypoints render the same actual vinyl style rather than generic Vev
     assert(html.indexOf('lwazi-search-ui.css?v=')<html.indexOf('lwazi-music-discovery.css?v='),path+' places sleeve CSS after common Veve CSS');
   }
 });
+
+test('song sleeve and caption reach lower edge without altering vinyl motion',()=>{
+ const chrome=read('lwazi-navigation-map-weather.css');
+ assert.match(chrome,/inset:11% auto 0 3%!important/);
+ assert.match(chrome,/height:89%!important;max-height:none!important/);
+ assert.match(chrome,/left:3%!important;bottom:0!important/);
+ assert.match(chrome,/transform:translateX\(8%\) rotate\(12deg\)!important/);
+ assert.match(styles,/transform:translateX\(-2%\) rotate\(-\.4deg\)!important/);
+});

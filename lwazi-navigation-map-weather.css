@@ -195,3 +195,18 @@ body.night-mode #bl-studio-search-results .bl-lwazi-map-promo{
 @media(max-width:650px){
  #bl-studio-search-results .bl-lwazi-map-stage.bl-lwazi-route-active{height:330px!important}
 }
+
+/* Flush the sleeve and its caption to the lower edge of the song tile.
+   Preserve the original horizontal width, record reveal, hover transforms,
+   transition timings and reduced-motion behavior. */
+#studioApp #bl-studio-search-results #bl-section-songs .bl-search-card.bl-search-song.bl-search-veve-card .bl-search-card-media{
+ inset:11% auto 0 3%!important;
+ width:78%!important;max-width:78%!important;
+ height:89%!important;max-height:none!important;
+ aspect-ratio:auto!important;object-fit:cover!important;
+ border-radius:3px 3px 0 0!important;
+}
+#studioApp #bl-studio-search-results #bl-section-songs .bl-search-card.bl-search-song.bl-search-veve-card .bl-search-card-body{
+ left:3%!important;bottom:0!important;
+ width:78%!important;max-width:78%!important;
+}
