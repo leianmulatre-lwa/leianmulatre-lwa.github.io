@@ -279,23 +279,22 @@
   const active=widgets.filter(entry=>entry[1]&&!removed(entry));
   const canDock=!preview()&&!app.classList.contains('profile-editor-wallpaper')&&!card.classList.contains('profile-is-editing')&&
    app.dataset.scoreboardView!=='hidden'&&!document.documentElement.classList.contains('biglwa-ios')&&
-   (window.innerWidth||0)>=901&&rail.getBoundingClientRect().width>=860&&widgets.some(removed)&&active.length>0;
+   (window.innerWidth||0)>=901&&rail.getBoundingClientRect().width>=960&&active.length===2;
   let slot=rail.querySelector(':scope > .lwa-score-vacancy-slot');
   if(!canDock){
    hero.classList.remove('lwa-score-in-upper-rail');
    if(slot)slot.remove();
    rail.style.removeProperty('--lwa-score-vacancy-tracks');
+   delete rail.dataset.lwaScorePairSpan;
    return;
   }
-  const weight=el=>Math.max(1,Math.min(3,Number(el?.dataset.upperSpan)|| (el?.classList.contains('music-card')?2:1)));
-  const visible=active.map(entry=>entry[1]);
+  // Count visible widgets, not their DOM wrappers. Two visible faces and the
+  // scoreboard share exactly three equal tracks, regardless of saved spans.
   const pair=rail.querySelector('#biglwaAuraAvatarPair');
-  const groups=[...rail.children].flatMap(el=>{
-   if(el===pair){const n=visible.filter(w=>el.contains(w)).reduce((sum,w)=>sum+weight(w),0);return n?[n]:[];}
-   return visible.includes(el)?[weight(el)]:[];
-  });
-  if(!groups.length)return;
-  const tracks=groups.map(n=>'minmax(0,'+n+'fr)').concat('minmax(310px,2fr)').join(' ');
+  const pairCount=active.filter(([,el])=>pair?.contains(el)).length;
+  const span=String(pairCount===2?2:1);
+  if(rail.dataset.lwaScorePairSpan!==span)rail.dataset.lwaScorePairSpan=span;
+  const tracks='repeat(3,minmax(0,1fr))';
   if(rail.style.getPropertyValue('--lwa-score-vacancy-tracks')!==tracks)rail.style.setProperty('--lwa-score-vacancy-tracks',tracks);
   if(!slot){
    slot=document.createElement('div');slot.className='lwa-score-vacancy-slot';slot.setAttribute('aria-hidden','true');rail.append(slot);
