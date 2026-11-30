@@ -759,7 +759,18 @@
   clearMedia(){clearWallpaperDisplay()}
   };
 
-  function run(){ensureStyles();ensureWidgetConnection();ensureWallpaperEditor();removeWallpaperAuraControl();bindEditorState();scheduleWallpaperFade()}
+  // Decorative planes only. Reuse the original wallpaper's computed
+  // image/fit/position, without fetching or saving another media asset.
+  function ensureWallpaperRoom(){
+    const page=$('#studioApp #pageWallpaper');if(!page||page.querySelector(':scope > .lwa-wallpaper-room'))return;
+    const room=document.createElement('div');room.className='lwa-wallpaper-room';room.setAttribute('aria-hidden','true');
+    for(const name of ['return','floor']){
+      const plane=document.createElement('div');plane.className='lwa-wallpaper-'+name;
+      const texture=document.createElement('div');texture.className='lwa-wallpaper-plane-texture';plane.append(texture);room.append(plane);
+    }
+    page.append(room);
+  }
+  function run(){ensureStyles();ensureWallpaperRoom();ensureWidgetConnection();ensureWallpaperEditor();removeWallpaperAuraControl();bindEditorState();scheduleWallpaperFade()}
   if(document.body){let night=document.body.classList.contains('night-mode');new MutationObserver(()=>{const next=document.body.classList.contains('night-mode');if(next!==night){night=next;applyAppearance(false)}}).observe(document.body,{attributes:true,attributeFilter:['class']})}
   window.addEventListener('scroll',scheduleWallpaperFade,{passive:true});window.addEventListener('resize',scheduleWallpaperFade);document.addEventListener('biglwa:module-open',scheduleWallpaperFade);document.addEventListener('biglwa:module-close',scheduleWallpaperFade);
   if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(scheduleWallpaperFade);observer.observe(document.documentElement);if(document.body)observer.observe(document.body)}

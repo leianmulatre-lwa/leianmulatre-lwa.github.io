@@ -7,3 +7,19 @@ test('Booth and Stream participate in blur and depth controls',()=>{
  assert(!blur.includes('#camera'),'Booth is not excluded from blur');
  assert.match(blur,/:not\(\.music-card\)/,'The bespoke music player stays excluded');
 });
+
+test('desktop wallpaper return wall shares the live crop and is decorative only',()=>{
+ const css=read('studio-alignment-20261020.css'),start=css.indexOf('/* Desktop Studio set:');
+ assert(start>=0);const room=css.slice(start);
+ assert.match(code,/function ensureWallpaperRoom\(\)/);
+ assert.match(code,/room\.setAttribute\('aria-hidden','true'\)/);
+ assert.match(room,/@media\(min-width:1100px\) and \(pointer:fine\)/);
+ assert.match(room,/:not\(\.module-view\)/);
+ assert.match(room,/:not\(\.biglwa-video-wallpaper\)/);
+ assert.match(room,/background-image:inherit;background-size:inherit;background-position:inherit;background-repeat:inherit/);
+ assert.match(room,/transform-origin:var\(--lwa-wall-return\) center;transform:scaleX\(1\.16\)/);
+ assert.match(room,/clip-path:polygon\(0 100%,var\(--lwa-wall-return\) calc\(100% - var\(--lwa-wall-foot\)\),var\(--lwa-wall-return\) 100%\)/);
+ assert.match(room,/pointer-events:none/);
+ assert.match(room,/padding-left:var\(--lwa-wall-content-inset\)!important/);
+ assert.doesNotMatch(room,/grid-template|z-index:[2-9]/);
+});
