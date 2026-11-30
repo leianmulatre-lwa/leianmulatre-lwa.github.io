@@ -1597,7 +1597,13 @@ async function mediaLinkPreview(request, env) {
   if (!response) mediaFail('The linked page redirected too many times.', 502);
   if (!response.ok) mediaFail('The linked page could not be previewed.', 502);
   const contentType = String(response.headers.get('content-type') || '').toLowerCase();
-  if (!contentType.includes('text/html')) return json({ url: target.toString(), title: '', imageUrl: '', siteName: target.hostname }, 200, request, env);
+  if (!contentType.includes('text/html')) {
+    const part = target.pathname.split('/').filter(Boolean).pop() || '';
+    let name = part;
+    try { name = decodeURIComponent(part); } catch {}
+    name = name.replace(/\.[a-z0-9]{2,5}$/i, '').slice(0, 240);
+    return json({ url: target.toString(), title: name, imageUrl: '', siteName: target.hostname, description: '', author: '', provider: '', contentType }, 200, request, env);
+  }
   const html = (await response.text()).slice(0, 1000000);
   const meta = (name) => {
     const safe = name.replace(/[.*+?^$\${}()|[\]\\]/g, '\\$&');
@@ -1608,8 +1614,22 @@ async function mediaLinkPreview(request, env) {
   };
   const decode = (value) => value.replace(/&amp;/g, '&').replace(/&quot;/g, '\\"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
   const image = decode(meta('og:image') || meta('twitter:image'));
-  const title = decode(meta('og:title') || meta('twitter:title')) || target.hostname;
-  return json({ url: target.toString(), title: title.slice(0, 240), imageUrl: image.slice(0, 2000), siteName: target.hostname }, 200, request, env);
+  const site = decode(meta('og:site_name')) || target.hostname;
+  const description = decode(meta('og:description') || meta('twitter:description') || meta('description'));
+  const title = decode(meta('og:title') || meta('twitter:title')) || decode(html.match(/<title[^>]*>([^<]+)/i)?.[1] || '') || target.hostname;
+  let author = '', provider = site, thumbnail = '';
+  if (/^(?:app\.)?milanote\.com$/i.test(target.hostname)) {
+    try {
+      const oe = await fetch('https://app.milanote.com/media-service/api/oembed?' + new URLSearchParams({ url: target.toString(), format: 'json' }), { headers: { 'User-Agent': 'BIGLWA-Link-Preview/1.0' }, signal: AbortSignal.timeout(4000) });
+      if (oe.ok) {
+        const data = await oe.json();
+        author = String(data.author_name || '').slice(0, 120);
+        provider = String(data.provider_name || site).slice(0, 120);
+        thumbnail = String(data.thumbnail_url || '').slice(0, 2000);
+      }
+    } catch {}
+  }
+  return json({ url: target.toString(), title: title.slice(0, 240), imageUrl: (image || thumbnail).slice(0, 2000), siteName: site.slice(0, 120), description: description.slice(0, 240), author, provider, contentType }, 200, request, env);
 }
 // Profile music lives in the same R2 bucket as account media, but NEVER in
 // Pinterest/Instagram session storage. Songs are private until their owner
