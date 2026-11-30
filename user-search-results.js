@@ -138,7 +138,7 @@
     }
     function publicSqwibCard(p,u){var username=String(u.username||'').replace(/^@/,'');return '<article class="bl-search-card bl-sqwib-card"><div class="bl-search-card-body"><span class="bl-search-kicker">Public Sqwidz · @'+esc(username)+'</span><p>'+esc(String(p.text||'').slice(0,420))+'</p><a class="bl-search-go" href="'+esc(u.url||('/'+encodeURIComponent(username)))+'">View public profile &#8594;</a></div></article>'}
     async function publicUserPosts(users){if(!users.length||!window.BigLWASqwibs||typeof window.BigLWASqwibs.publicSqwibs!=='function')return [];var visible=users.filter(function(u){return !/private/i.test(String(u.accountVisibility||u.visibility||u.privacy||''))});if(!visible.length)return [];var posts=await window.BigLWASqwibs.publicSqwibs(90);var cards=[];posts.forEach(function(p){if(p.visibility!=='public'||!p.text)return;var u=visible.find(function(u){return (u.uid&&p.uid&&String(u.uid)===String(p.uid))||(p.username&&String(p.username).toLowerCase()===String(u.username||'').toLowerCase())});if(u&&cards.length<8)cards.push(publicSqwibCard(p,u))});return cards}
-    function wikiCard(w,image,type){return '<article class="bl-search-card bl-media-card">'+(image?'<img class="bl-search-card-media" src="'+esc(image)+'" alt="'+esc(w.title)+'" loading="lazy">':'<div class="bl-search-card-media bl-media-placeholder">'+esc(type==='movie'?'Cinema':'Research')+'</div>')+'<div class="bl-search-card-body"><span class="bl-search-kicker">'+esc(type==='movie'?'Film, history & culture':'Public figure, politics & history')+'</span><h3>'+esc(w.title)+'</h3><p>'+esc(plainSnippet(w.snippet))+'</p>'+'<a class="bl-search-go" href="https://en.wikipedia.org/wiki/'+encodeURIComponent(String(w.title||'').replace(/\s+/g,'_'))+'" target="_blank" rel="noopener noreferrer">Open free article &#8594;</a>'+internalButton(type==='movie'?'Open in Archive':'Explore in Lwazi','archive')+'</div></article>'}
+    function wikiCard(w,image,type){return '<article class="bl-search-card bl-media-card">'+(image?'<img class="bl-search-card-media" src="'+esc(image)+'" alt="'+esc(w.title)+'" loading="lazy">':'<div class="bl-search-card-media bl-media-placeholder">'+esc(type==='movie'?'Cinema':'Research')+'</div>')+'<div class="bl-search-card-body"><span class="bl-search-kicker">'+esc(type==='movie'?'Film, history & culture':type==='politics'?'Politics & public life':'Research & culture')+'</span><h3>'+esc(w.title)+'</h3><p>'+esc(plainSnippet(w.snippet))+'</p>'+'<a class="bl-search-go" href="https://en.wikipedia.org/wiki/'+encodeURIComponent(String(w.title||'').replace(/\s+/g,'_'))+'" target="_blank" rel="noopener noreferrer">Open free article &#8594;</a>'+internalButton(type==='movie'?'Open in Archive':'Explore in Lwazi','archive')+'</div></article>'}
     function simpleCard(type,title,meta,body,image,route){return '<article class="bl-search-card bl-media-card">'+(image?'<img class="bl-search-card-media" src="'+esc(image)+'" alt="'+esc(title)+'" loading="lazy">':'<div class="bl-search-card-media bl-media-placeholder">'+esc(type)+'</div>')+'<div class="bl-search-card-body"><span class="bl-search-kicker">'+esc(type)+'</span><h3>'+esc(title)+'</h3>'+ (meta?'<p class="bl-search-muted">'+esc(meta)+'</p>':'')+(body?'<p>'+esc(body.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim())+'</p>':'')+internalButton('Open in '+route.replace(/^./,function(c){return c.toUpperCase()}),route)+'</div></article>'}
     function lwaziSiteCard(title,description,url){
       return '<article class="bl-search-card bl-source-card bl-lwazi-site-card"><div class="bl-search-card-body"><span class="bl-search-kicker">BIG LWA · LWA & Order</span><h3>'+esc(title)+'</h3><p>'+esc(description)+'</p><a class="bl-search-go bl-search-primary-action" href="'+esc(url)+'">Read more &#8599;</a></div></article>';
@@ -201,7 +201,7 @@
     window.addEventListener('resize',fitSearchPanel);
     window.addEventListener('biglwa:desktop-toolbar-side',()=>requestAnimationFrame(fitSearchPanel));
     new MutationObserver(fitSearchPanel).observe(document.body,{attributes:true,attributeFilter:['class']});
-    function section(title,cards,category){if(!cards||!cards.length)return '';var ui=window.__biglwaLwaziSearchUi;var markup=cards.map(function(card,i){return ui&&ui.decorateCard?ui.decorateCard(card,i,title):card});var sid=sectionId(title);return '<section class="bl-search-section" data-bl-category="'+esc(category||'research')+'" id="'+sid+'"><div class="bl-reel-heading"><h2><span class="bl-search-section-icon" aria-hidden="true">'+sectionSymbol(title)+'</span>'+esc(title)+'</h2><div class="bl-reel-arrows" hidden><button type="button" data-bl-reel-step="-1" aria-label="Previous '+esc(title)+'" aria-controls="'+sid+'-reel" disabled>‹</button><button type="button" data-bl-reel-step="1" aria-label="More '+esc(title)+'" aria-controls="'+sid+'-reel">›</button></div></div><div class="bl-search-grid bl-search-reel" id="'+sid+'-reel" role="region" aria-label="'+esc(title)+' results" tabindex="0"'+(cards.length===1?' data-bl-single="true"':'')+'>'+markup.join('')+'</div></section>'}
+    function section(title,cards,category){if(!cards||!cards.length)return '';var ui=window.__biglwaLwaziSearchUi;var markup=cards.map(function(card,i){return ui&&ui.decorateCard?ui.decorateCard(card,i,title):card});var sid=sectionId(title);var compact=/^(Games|Stream videos|Veve video vibes|Cinema & video|WLA · Movies & series|Politics & public life)$/.test(title);return '<section class="bl-search-section'+(compact?' bl-compact-reel':'')+'" data-bl-category="'+esc(category||'research')+'" id="'+sid+'"><div class="bl-reel-heading"><h2><span class="bl-search-section-icon" aria-hidden="true">'+sectionSymbol(title)+'</span>'+esc(title)+'</h2><div class="bl-reel-arrows" hidden><button type="button" data-bl-reel-step="-1" aria-label="Previous '+esc(title)+'" aria-controls="'+sid+'-reel" disabled>‹</button><button type="button" data-bl-reel-step="1" aria-label="More '+esc(title)+'" aria-controls="'+sid+'-reel">›</button></div></div><div class="bl-search-grid bl-search-reel" id="'+sid+'-reel" role="region" aria-label="'+esc(title)+' results" tabindex="0"'+(cards.length===1?' data-bl-single="true"':'')+'>'+markup.join('')+'</div></section>'}
     function lwaziInline(raw){
       var source=String(raw||''),out='',from=0;
       var tokens=/\*\*([^*\n]+)\*\*|__([^_\n]+)__|(?<!\*)\*([^*\n]+)\*(?!\*)|(?<!_)_([^_\n]+)_(?!_)|`([^`\n]+)`|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g;
@@ -321,6 +321,7 @@
       if(context)return context.answer;
       var social=conversationIntent(q);
       if(social)return social.reply;
+      var resource=window.BigLWADiscoveryExtras?.resourceAnswer?.(q);if(resource)return resource;
       if(/^(?:what is\s+)?2\s*\+\s*2\s*\??$/i.test(String(q||'').trim()))return '4';
       return null;
     }
@@ -558,7 +559,7 @@
       var bookPromise=(isSocialGreeting?Promise.resolve([]):searchBooks(clean)).then(function(items){return items.map(bookCard)}).catch(function(){return []});
       var wikiDataPromise=(isSocialGreeting?Promise.resolve([]):searchWikipedia(clean)).catch(function(){return []});
        var wikiDetailsPromise=wikiDataPromise.then(function(items){return wikipediaImages(items).then(function(images){return {items:items,images:images}})}).catch(function(){return {items:[],images:{}}});
-       var wikiPromise=wikiDetailsPromise.then(function(data){return data.items.map(function(w){return wikiCard(w,data.images[w.title],/film|movie|cinema|director/i.test(clean+' '+w.title)?'movie':'research')})}).catch(function(){return []});
+       var wikiPromise=wikiDetailsPromise.then(function(data){return data.items.map(function(w){var facts=w.title+' '+plainSnippet(w.snippet);var type=/\b(film|movie|cinema|television series|film director)\b/i.test(facts)?'movie':/\b(politician|political|electoral|government|president|court|parliament|legislature|senator)\b/i.test(facts)?'politics':'research';return {type:type,html:wikiCard(w,data.images[w.title],type)}})}).catch(function(){return []});
        if(aiActive){wikiDetailsPromise.then(function(data){if(panel!==current||!current.isConnected)return;renderLwaziPhotoPreview(photoPreview,clean,data.items,data.images)})}
       var libraryPromise=isSocialGreeting?Promise.resolve([]):sourceLibraryPromise.then(function(library){return sourceLibraryMatches(library,clean)}).catch(function(){return []});
        var needsResearchSources=lwaziMode!=='off'&&wantsResearchSources(clean);
@@ -585,7 +586,7 @@
 
       function renderDiscovery(parts){
         if(panel!==current||!current.isConnected)return;
-         var wikiCards=parts[2],politics=wikiCards.filter(function(x){return /politic|electoral|vote|government|president|law|court|parliament/i.test(x)}),films=wikiCards.filter(function(x){return /cinema|film|movie|video|episode|director/i.test(x)}),general=wikiCards.filter(function(x){return !politics.includes(x)&&!films.includes(x)});
+         var wikiCards=parts[2],politics=wikiCards.filter(x=>x.type==='politics').map(x=>x.html),films=wikiCards.filter(x=>x.type==='movie').map(x=>x.html),general=wikiCards.filter(x=>x.type==='research').map(x=>x.html);
          var firstParty=conversation&&isSocialGreeting?section('About BIG LWA',[
            lwaziSiteCard('About BIG LWA','Meet the project, the people, and the ideas behind this Studio.','/about/'),
            lwaziSiteCard('Privacy at BIG LWA','What privacy and agency mean here.','/privacy/')
@@ -607,6 +608,7 @@
           html+=section('Games',extras.gameCards?.(clean,activeCategory==='games')||[],'games');
           if(activeCategory==='places')html+=section('Places & Maps',extras.placeCards(),'places maps');
         }
+        const resourceCards=window.BigLWADiscoveryExtras?.resourceCards?.(clean)||[];if(resourceCards.length)html=section('L’wazi · free resources',resourceCards,'all research books tools widgets')+html;
         html+=section('Community-centered research sources',parts[3].map(sourceLibraryCard),'research herstory politics');
         var resultArea=current.querySelector('.bl-search-discovery');
         if(!resultArea){

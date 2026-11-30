@@ -1263,7 +1263,7 @@ if(!valid.length){const hint=document.createElement('small');hint.className='str
 id:'wla:'+(/^tt\d+$/.test(item.imdb||'')?item.imdb:wlaKey(item)),
 kind:'movie',title:item.title,year:item.year||'',
 description:item.description||'',
-url:item.source||(item.imdb?'https://www.imdb.com/title/'+item.imdb+'/':wlaFmhyDirectory),
+url:item.source||(item.imdb?'https://www.imdb.com/title/'+item.imdb+'/':'https://www.wikidata.org/'),
 source:'WLA · CINEMA',
 imdb:/^tt\d+$/.test(item.imdb||'')?item.imdb:''
  });
@@ -1297,7 +1297,7 @@ return entry.promise;
  const wlaCatalogChain=(query,direct)=>[
 {label:'Cinejoy',url:direct||'https://cinejoy.pk/search?q='+query,direct:!!direct},
 {label:'7Movies',url:'https://7movies.ws/?search='+query},
-{label:'FMHY video directory',url:wlaFmhyDirectory}
+{label:'External source',url:wlaFmhyDirectory}
  ];
  const wlaQuerySources=value=>{
 const title=String(value||'').trim();if(!title)return [];
@@ -1485,7 +1485,7 @@ copy.querySelector('p').textContent='Find a title, choose a season or episode, a
 const picker=copy.querySelector('#streamDiscoveryPicker');
 picker.innerHTML='<form class="wla-title-search"><label for="wlaTitleQuery">Find a movie or series</label><div><input id="wlaTitleQuery" name="q" type="search" maxlength="180" required placeholder="Title, movie or show…"><button type="submit">Find</button></div></form><nav class="wla-browse" aria-label="Filter catalog"><button type="button" data-wla-filter="all" aria-pressed="true">All</button><button type="button" data-wla-filter="movie" aria-pressed="false">Movies</button><button type="button" data-wla-filter="series" aria-pressed="false">Series</button><button type="button" data-wla-filter="film" aria-pressed="false">Watch here</button><button type="button" data-wla-filter="tubi" aria-pressed="false">Free on Tubi</button><button type="button" data-wla-home>Browse today</button></nav>';
 picker.insertAdjacentHTML('beforeend','<p class="wla-status" role="status" aria-live="polite"></p><div class="wla-catalog-fallback" data-wla-catalog-fallback hidden></div><div class="wla-carousel"><button type="button" class="wla-arrow" data-wla-step="-1" aria-label="Previous titles">‹</button><div class="wla-results" tabindex="0" aria-label="Movie and series titles"></div><button type="button" class="wla-arrow" data-wla-step="1" aria-label="Next titles">›</button></div><div class="wla-selection" hidden></div>');
-detail.innerHTML='<details class="wla-catalog-credits"><summary>Catalog sources</summary><small class="wla-attribution">Series data: <a href="https://www.tvmaze.com/api" target="_blank" rel="noopener noreferrer">TVmaze</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. Movie metadata: <a href="https://www.wikidata.org/" target="_blank" rel="noopener noreferrer">Wikidata (CC0)</a>. Daily TV listings are refreshed from TVmaze’s US schedule; they do not imply streaming availability. Tubi links are reviewed listings, subject to provider availability; no sponsorship is implied. Ratings come from <a href="https://imdb.com/" target="_blank" rel="noopener noreferrer">IMDb</a> through Cinemeta. Cinejoy links open its own catalog; WLA does not extract, proxy or host third-party streams. Title lookups hand off to Cinejoy first, then 7Movies and the <a href="https://fmhy.net/video" target="_blank" rel="noopener noreferrer">FMHY video directory</a>.</small></details>';
+detail.innerHTML='<details class="wla-catalog-credits"><summary>Catalog sources</summary><small class="wla-attribution">Series data: <a href="https://www.tvmaze.com/api" target="_blank" rel="noopener noreferrer">TVmaze</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. Movie metadata: <a href="https://www.wikidata.org/" target="_blank" rel="noopener noreferrer">Wikidata (CC0)</a>. Daily TV listings are refreshed from TVmaze’s US schedule; they do not imply streaming availability. Tubi links are reviewed listings, subject to provider availability; no sponsorship is implied. Ratings come from <a href="https://imdb.com/" target="_blank" rel="noopener noreferrer">IMDb</a> through Cinemeta. Cinejoy links open its own catalog; WLA does not extract, proxy or host third-party streams. Title lookups hand off to Cinejoy first, then 7Movies and other external catalog sources.</small></details>';
 const form=picker.querySelector('form'),input=form.querySelector('input'),status=picker.querySelector('.wla-status'),results=picker.querySelector('.wla-results'),selection=picker.querySelector('.wla-selection'),catalogBox=picker.querySelector('[data-wla-catalog-fallback]');  const arrows=[...picker.querySelectorAll('[data-wla-step]')];
 const updateArrows=()=>{const max=Math.max(0,results.scrollWidth-results.clientWidth);arrows[0].disabled=results.scrollLeft<2;arrows[1].disabled=results.scrollLeft>=max-2};
 arrows.forEach(btn=>btn.addEventListener('click',()=>{results.scrollBy({left:Number(btn.dataset.wlaStep)*Math.max(90,results.clientWidth-90),behavior:'smooth'});}));
