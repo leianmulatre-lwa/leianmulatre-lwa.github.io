@@ -413,3 +413,18 @@ await check('visual search preserves exact Hz, source thumbnail and creator dive
  assert.match(stream,/stream-search-card/);assert.match(stream,/showSource\(\{\.\.\.item,category:state.category/);
  assert.match(style,/\.stream-search-art img/);
 });
+
+await check('search results never navigate away; public ballroom video references have playable IDs',async()=>{
+ const a=stream.indexOf(' function playableSearchSource'),b=stream.indexOf(' function mountStreamSearch',a);
+ const playable=vm.runInNewContext(stream.slice(a,b)+';playableSearchSource',{audioStreams:{0:'https://example.com/audio.mp3'}});
+ assert.equal(playable({provider:'youtube',url:'https://www.youtube.com/@BALLROOMTHROWBACKS/videos'}),false);
+ assert.equal(playable({provider:'youtube',videoId:'9jJpM03lo3M'}),true);
+ assert.equal(playable({index:0}),true);assert.equal(playable({index:1}),false);
+ assert.equal(playable({provider:'twitch',twitchChannel:'creator',live:false}),false);
+ const start=stream.indexOf('const ballroomVideos=['),end=stream.indexOf('const youtubeLive=[',start);
+ const videos=vm.runInNewContext(stream.slice(start,end)+';ballroomVideos');
+ assert.equal(videos.length,3);assert(videos.every(playable));
+ const search=stream.slice(b,stream.indexOf(' const wlaOpenFilms=',b));
+ assert(!search.includes('window.open('));assert.match(search,/items.filter\(playableSearchSource\)/);
+ assert.match(stream,/source.searchResult\?'':mediaTag\('youtube'/);
+});
