@@ -15,6 +15,8 @@
  const columns=()=>{
   if(document.documentElement.classList.contains('biglwa-ios')){
    const parent=findParent(),available=parent?.clientWidth||parent?.getBoundingClientRect().width||0;
+   // Match the CSS 3 x 208px + 2 x 8px threshold; use actual rail-adjusted width.
+   if(available>=640&&typeof window.matchMedia==='function'&&window.matchMedia('(orientation:landscape)').matches)return 3;
    return available>=468?2:1;
   }
   const narrow=query=>typeof window.matchMedia==='function'&&window.matchMedia(query).matches;
@@ -67,7 +69,8 @@
   const savedColumns=buckets.flat().map(item=>slot(item.el)?.col||0);
   const maxSaved=Math.max(0,...savedColumns);
   // Only recover a narrower saved layout, not deliberate desktop placements.
-  if(visibleCount>=count&&maxSaved>0&&maxSaved<=count/2){
+  const iosThree=count===3&&document.documentElement.classList.contains('biglwa-ios');
+  if(visibleCount>=count&&maxSaved>0&&(maxSaved<=count/2||(iosThree&&maxSaved<=2))){
    const target=Math.floor(visibleCount/count);
    for(let c=0;c<count;c++){
     while(buckets[c].length<target){

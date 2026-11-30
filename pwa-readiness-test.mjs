@@ -76,3 +76,27 @@ assert.doesNotMatch(client,/pull=button\('Expand or collapse Skeleton Key toolba
 assert.match(iosCSS,/bottom:var\(--ios-viewport-bottom,0px\)!important/);
 assert.match(client,/visualViewport\?\.addEventListener\('resize',viewportChanged/);
 console.log('PASS two upper tracks, left rail, aligned overlay handle, and visual viewport dock anchor');
+
+// Landscape packs a third lower column using available width, not viewport
+// width. Portrait and the established desktop counts stay unchanged.
+const packing=read('studio-spatial-drag-20261029.js');
+const columnSource=packing.slice(packing.indexOf('const columns=()=>'),packing.indexOf('const isCard='));
+const columnCount=(available,landscape,ios=true,viewport=1100)=>vm.runInNewContext(columnSource+'\ncolumns()',{
+ document:{documentElement:{classList:{contains:()=>ios}}},
+ findParent:()=>({clientWidth:available}),
+ window:{matchMedia:q=>({matches:q==='(orientation:landscape)'?landscape:q==='(max-width:620px)'?viewport<=620:q==='(max-width:980px)'?viewport<=980:false})}
+});
+for(const [width,expected] of [[400,1],[468,2],[639,2],[640,3],[740,3]])assert.equal(columnCount(width,true),expected);
+assert.equal(columnCount(740,false),2);
+assert.equal(columnCount(840,true,false,844),2);
+assert.equal(columnCount(1200,true,false,1400),4);
+assert.match(iosCSS,/columns:3 208px!important/);
+assert.match(iosCSS,/@container studio-upper \(min-width:640px\)/);
+assert.match(iosCSS,/grid-template-columns:var\(--studio-upper-tracks/);
+assert.match(packing,/iosThree&&maxSaved<=2/);
+for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
+ const shell=read(path);
+ assert.match(shell,/biglwa-pwa\.css\?[^"']*mobilepacking=20261129-1/);
+ assert.match(shell,/studio-spatial-drag-20261029\.js\?[^"']*mobilepacking=20261129-1/);
+}
+console.log('PASS landscape compact upper track, 3-column actual-width packing, portrait/desktop fallback and cache versions');
