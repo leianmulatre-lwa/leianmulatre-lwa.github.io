@@ -40,6 +40,22 @@ const {chromium}=require('playwright');
    else{assert(r.left.right<=r.display.x+1&&r.display.right<=r.right.x+1,JSON.stringify(r));assert(r.left.h>=r.display.h,JSON.stringify(r))}
    console.log('PASS stereo '+width+'px '+(square?'square':'long')+', same player and no clipping');
   }
+  // The dial opens a real directory. Ambiguous frequencies must not silently
+  // select a different station; a unique match invokes the same radio route.
+  await page.evaluate(()=>{window.BigLWAStreamGuide={radioStations:[{index:0,name:'KALX 90.7',school:'Berkeley',state:'California',frequency:90.7,ready:true},{index:1,name:'WUVT 90.7',school:'Virginia Tech',state:'Virginia',frequency:90.7,ready:true},{index:2,name:'UCLA Radio',school:'UCLA',state:'California',frequency:null,ready:true}],async refreshRadioStations(){return this.radioStations},async openRadioStation(i){window.__fmTuned=i;return {ok:true}}}});
+  await page.locator('.stereo-tuner').click();
+  await page.locator('#stereoFmQuery').fill('90.7');
+  assert.equal(await page.locator('.stereo-fm-station').count(),2);
+  await page.locator('#stereoFmQuery').press('Enter');
+  assert.equal(await page.evaluate(()=>window.__fmTuned),undefined);
+  await page.locator('.stereo-fm-station').filter({hasText:'WUVT'}).click();
+  assert.equal(await page.evaluate(()=>window.__fmTuned),1);
+  await page.locator('.stereo-tuner').click();
+  await page.locator('#stereoFmQuery').fill('UCLA');
+  await page.locator('#stereoFmQuery').press('Enter');
+  assert.equal(await page.evaluate(()=>window.__fmTuned),2);
+  assert.equal(await page.locator('.stereo-fm-dialog').evaluate(e=>e.open),false);
+  console.log('PASS FM directory search, duplicate-frequency choice, unique tune and dialog closure');
   // Exercise each independent close state and restoration at every size.
   for(const square of [true,false]){
    await page.evaluate(square=>{const card=document.querySelector('.music-card');for(const name of ['studio-upper-square','studio-header-only','studio-music-square'])card.classList.toggle(name,square)},square);

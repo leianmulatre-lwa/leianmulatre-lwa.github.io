@@ -72,7 +72,7 @@
   if(!document.getElementById('studioUpperRailSizeContract')){
    const link=document.createElement('link');
    link.id='studioUpperRailSizeContract';link.rel='stylesheet';
-   link.href='/studio-upper-rail-size-contract-20261103.css?v=20261115-tunes-time-eq-v1&timeline=20261115-bottom-v1&wave=20261116-studio-tour&discovery=20261117-2&boombox=20261124-3&boardrail=20261125-1&hardware=20261128-1&raisedkeys=20261130-1&reference=20261130-2&crown=20261130-3&stereoface=20261130-7';
+   link.href='/studio-upper-rail-size-contract-20261103.css?v=20261115-tunes-time-eq-v1&timeline=20261115-bottom-v1&wave=20261116-studio-tour&discovery=20261117-2&boombox=20261124-3&boardrail=20261125-1&hardware=20261128-1&raisedkeys=20261130-1&reference=20261130-2&crown=20261130-3&stereoface=20261130-8';
    document.head.append(link);
   }
  }

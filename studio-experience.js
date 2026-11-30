@@ -773,7 +773,7 @@
         query.addEventListener('input',render);
         form.addEventListener('submit',event=>{event.preventDefault();if(!query.value.trim()){message.textContent='Enter a frequency or select a station.';return}if(matches.length===1)void tune(matches[0]);else message.textContent=matches.length?'Multiple matches — choose a station below.':'No matching station. Try a name or frequency.'});
         fmDialog.querySelector('[data-fm-close]').onclick=()=>fmDialog.close();
-        fmDialog.addEventListener('close',()=>{tuner.focus()});
+        fmDialog.addEventListener('close',()=>{tuner.focus({preventScroll:true})});
         fmDialog.refreshStations=async()=>{
           const guide=window.BigLWAStreamGuide;rows=guide?.radioStations||[];render();
           if(!guide){message.textContent='Radio directory is still loading. Reopen the tuner to try again.';return}
