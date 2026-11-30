@@ -629,7 +629,7 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-
  height:calc(var(--studio-upper-card-height,206px) - var(--stereo-top-clearance))!important;
  min-height:calc(var(--studio-upper-card-height,206px) - var(--stereo-top-clearance))!important;
  max-height:calc(var(--studio-upper-card-height,206px) - var(--stereo-top-clearance))!important;
- padding:21px 9px 8px!important;overflow:hidden!important;
+ padding:21px 9px 8px!important;overflow:visible!important;contain:inline-size!important;
  /* One molded outer silhouette: shallow top corners, continuous side bevel.
     The highlights follow the same border curve rather than a separate bar. */
  border:1px solid #171a1b!important;
@@ -640,7 +640,7 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized):not(.widget-is-expanded):not(:popover-open)::before,html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized):not(.widget-is-expanded):not(:popover-open)::after{border-radius:inherit!important;clip-path:inset(0 round 8px 8px 14px 14px)!important;pointer-events:none!important}
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>.widget-window-controls{
  --stereo-key-size:18px;--stereo-key-gap:4px;
- position:absolute!important;top:2px!important;right:12px!important;left:auto!important;bottom:auto!important;
+ position:absolute!important;top:calc(var(--stereo-key-size) / -2 - 1px)!important;right:12px!important;left:auto!important;bottom:auto!important;
  display:flex!important;justify-content:flex-end!important;align-items:center!important;gap:var(--stereo-key-gap)!important;
  padding:0!important;margin:0!important;width:auto!important;height:var(--stereo-key-size)!important;
  overflow:visible!important;z-index:65!important;border:0!important;background:transparent!important;box-shadow:none!important;pointer-events:none!important;
@@ -655,6 +655,9 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized) .stereo-center .stereo-time-scale{margin-top:auto!important;position:relative;z-index:2}
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized).studio-upper-square{--stereo-speaker-width:18%;--stereo-dial-height:16px;--stereo-deck-height:42px}
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized).studio-upper-square .stereo-center .stereo-control-deck{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(0,1fr))!important}
+/* Expanded/popover cabinets retain their internal controls, while normal cards
+   expose the top half of the real hardware keys in the reserved clearance. */
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:is(.widget-is-expanded,:popover-open)>.widget-window-controls{top:2px!important}
 /* Molded rocker caps: the curved top, rounded corners and dark front skirt
    are painted separately on the existing interactive button element. */
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>.widget-window-controls>.window-light{
