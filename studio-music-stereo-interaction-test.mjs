@@ -78,3 +78,10 @@ assert(css.includes('card-kicker.studio-collapse-keep'),'Now Playing is not behi
 assert(css.includes('widget-window-controls.widget-window-controls'),'Three dots have independent stacking');
 dom.window.close();
 console.log('PASS actual music rewind/forward/eject, full/square layout selectors and intact player DOM');
+
+const meterSource=readFileSync(new URL('./studio-experience.js',import.meta.url),'utf8');
+assert(meterSource.includes('musicAnalyser.smoothingTimeConstant=.48'));
+assert(meterSource.includes('peak+79+Math.min(4,i*.45)'));
+assert(meterSource.includes('target>waveLevels[i] ? 105 : 260'));
+assert(meterSource.includes('timestamp-lastWaveTime<30'),'Retain bounded visualizer update rate');
+for(const peak of [-75,-60,-45,-30]){const before=.025+.925*Math.max(0,Math.min(1,(peak+72)/58))**1.35;const after=.025+.925*Math.max(0,Math.min(1,(peak+79)/64))**1.15;assert(after>before,'Quiet and moderate bands must be more visible')}
