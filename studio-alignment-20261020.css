@@ -534,27 +534,23 @@ body.sidebar-collapsed #studioApp .widget-is-expanded{max-width:calc(100vw - 94p
  }
  #studioApp #biglwaSkeletonHub .lwa-desktop-toolbar-preference select{max-width:100%;min-width:80px;padding:4px 6px;border:1px solid currentColor;border-radius:4px;background:var(--widget-bg,#faf7f1);color:var(--widget-ink,#171717)}
 }
-/* Desktop Studio set: true perspective on the wallpaper's return plane.
+/* Mobile Studio set: true perspective on the wallpaper's return plane.
    The front surface and return share one full-size image coordinate system.
    The hinge is fixed at the seam, so the image meets it without a jump. */
 #pageWallpaper>.lwa-wallpaper-room{display:none!important}
-@media(min-width:1100px) and (pointer:fine){
- html:not(.biglwa-ios):not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #home.main:not(.module-view):has(>#pageWallpaper:not(.biglwa-video-wallpaper)){
-  --lwa-wall-return:clamp(38px,3.5vw,66px);
-  --lwa-wall-foot:clamp(26px,4vh,48px);
-  --lwa-wall-content-inset:calc(var(--lwa-wall-return) + 9px);
-  --lwa-wall-outer:100%;--lwa-wall-seam:calc(100% - var(--lwa-wall-return));
-  --lwa-wall-angle:-36deg;--lwa-wall-shade-direction:to right;
-  --lwa-wall-plain-inset:14px;
- }
- html:not(.biglwa-ios):not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp[data-lwa-toolbar-side="left"] #home.main:not(.module-view){
+@media(max-width:900px), (pointer:coarse){
+ html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #home.main:not(.module-view):has(>#pageWallpaper:not(.biglwa-video-wallpaper)){
+  --lwa-wall-return:clamp(14px,4vw,28px);
+  --lwa-wall-foot:clamp(14px,3vh,28px);
+  --lwa-wall-content-inset:calc(var(--lwa-wall-return) + 4px);
   --lwa-wall-outer:0%;--lwa-wall-seam:var(--lwa-wall-return);
   --lwa-wall-angle:36deg;--lwa-wall-shade-direction:to left;
+  --lwa-wall-plain-inset:6px;
  }
- html:not(.biglwa-ios):not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #home.main:not(.module-view)>#pageWallpaper:not(.biglwa-video-wallpaper){
+ html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #home.main:not(.module-view)>#pageWallpaper:not(.biglwa-video-wallpaper){
   transform:none!important;overflow:hidden!important;
  }
- html:not(.biglwa-ios):not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #home.main:not(.module-view)>#pageWallpaper:not(.biglwa-video-wallpaper)>.lwa-wallpaper-room{
+ html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #home.main:not(.module-view)>#pageWallpaper:not(.biglwa-video-wallpaper)>.lwa-wallpaper-room{
   display:block!important;position:absolute;inset:0;z-index:1;pointer-events:none;
   background-image:inherit;background-size:inherit;background-position:inherit;background-repeat:inherit;
   clip-path:polygon(var(--lwa-wall-outer) 0,var(--lwa-wall-seam) 0,var(--lwa-wall-seam) 100%,var(--lwa-wall-outer) 100%);
@@ -595,16 +591,10 @@ body.sidebar-collapsed #studioApp .widget-is-expanded{max-width:calc(100vw - 94p
  }
  /* Only reserve space on the side containing the wall. Both widget rows
     and the banner share the same insets, without changing grid tracks. */
- html:not(.biglwa-ios):not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp #home.main:not(.module-view):has(>#pageWallpaper:not(.biglwa-video-wallpaper))>:is(.hero,.masonry){
-  padding-left:var(--lwa-wall-plain-inset)!important;padding-right:var(--lwa-wall-content-inset)!important;
- }
- html:not(.biglwa-ios):not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp[data-lwa-toolbar-side="left"] #home.main:not(.module-view):has(>#pageWallpaper:not(.biglwa-video-wallpaper))>:is(.hero,.masonry){
+ html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp #home.main:not(.module-view):has(>#pageWallpaper:not(.biglwa-video-wallpaper))>:is(.hero,.masonry){
   padding-left:var(--lwa-wall-content-inset)!important;padding-right:var(--lwa-wall-plain-inset)!important;
  }
- html:not(.biglwa-ios):not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp #home.main:not(.module-view):has(>#pageWallpaper:not(.biglwa-video-wallpaper))>.site-policy-footer{
-  margin-left:var(--lwa-wall-plain-inset)!important;margin-right:var(--lwa-wall-content-inset)!important;
- }
- html:not(.biglwa-ios):not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp[data-lwa-toolbar-side="left"] #home.main:not(.module-view):has(>#pageWallpaper:not(.biglwa-video-wallpaper))>.site-policy-footer{
+ html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp #home.main:not(.module-view):has(>#pageWallpaper:not(.biglwa-video-wallpaper))>.site-policy-footer{
   margin-left:var(--lwa-wall-content-inset)!important;margin-right:var(--lwa-wall-plain-inset)!important;
  }
 }
