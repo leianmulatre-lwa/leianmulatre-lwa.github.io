@@ -626,6 +626,23 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-vie
  }
 }
 
+/* Full-height scoreboard: use its existing empty lower space, not a taller cabinet.
+   The compact and vacancy layouts retain their current tighter spacing. */
+@media(min-width:901px){
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp:not([data-scoreboard-view="compact"]):not([data-scoreboard-view="hidden"]) .hero:not(.lwa-score-in-upper-rail) .profile-card .biglwa-profile-scoreboard>.biglwa-score-clock{
+  gap:4px!important;margin:3px 0 13px!important;
+ }
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp:not([data-scoreboard-view="compact"]):not([data-scoreboard-view="hidden"]) .hero:not(.lwa-score-in-upper-rail) .profile-card .biglwa-profile-scoreboard>.stats.stats{
+  flex:1 1 auto!important;min-height:0!important;
+  grid-template-rows:minmax(52px,auto) minmax(48px,1fr)!important;
+  row-gap:10px!important;align-content:stretch!important;
+  padding-bottom:7px!important;box-sizing:border-box!important;
+ }
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp:not([data-scoreboard-view="compact"]):not([data-scoreboard-view="hidden"]) .hero:not(.lwa-score-in-upper-rail) .profile-card .biglwa-profile-scoreboard>.stats.stats>:is([data-profile-stat="following"],[data-profile-stat="likes"]){
+  align-self:center!important;
+ }
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp:not([data-scoreboard-view="compact"]):not([data-scoreboard-view="hidden"]) .hero:not(.lwa-score-in-upper-rail) .profile-card .biglwa-profile-scoreboard>.stats.stats::after{place-self:center!important;}
+}
 /* Vacancy packing: the live scoreboard occupies exactly the third rail cell.
    No fourth hero row, no clone, no square variant. */
 @media(min-width:901px){
