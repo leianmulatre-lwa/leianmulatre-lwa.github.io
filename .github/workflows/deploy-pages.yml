@@ -171,6 +171,9 @@ jobs:
       - name: Protect Studio loading, thumbnails and search
         run: |
           npm install --prefix /tmp/biglwa-deploy-test jsdom@31.0.1 --no-audit --no-fund
+          node --check media-renditions.js
+          node --test media-renditions.test.mjs
+          NODE_PATH=/tmp/biglwa-deploy-test/node_modules node media-viewport-test.mjs
           node --check user-search-results.js
           node --check lwazi-search-ui.js
           node --check lwazi-music-discovery.js
@@ -389,6 +392,10 @@ jobs:
           test ! -e dist/public/third_party
           test ! -e dist/public/.github
           test ! -e dist/public/docs
+      - name: Generate lossless role sticker delivery assets
+        run: |
+          python3 -m pip install --target "$RUNNER_TEMP/biglwa-pillow" pillow==11.3.0 --quiet
+          PYTHONPATH="$RUNNER_TEMP/biglwa-pillow" python3 scripts/performance/optimize-role-stickers.py dist/public
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload public-only artifact
