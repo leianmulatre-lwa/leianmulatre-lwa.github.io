@@ -8,17 +8,17 @@ test('Booth and Stream participate in blur and depth controls',()=>{
  assert.match(blur,/:not\(\.music-card\)/,'The bespoke music player stays excluded');
 });
 
-test('desktop wallpaper return wall shares the live crop and is decorative only',()=>{
- const css=read('studio-alignment-20261020.css'),start=css.indexOf('/* Desktop Studio set:');
+test('mobile wallpaper return wall shares the live crop and is decorative only',()=>{
+ const css=read('studio-alignment-20261020.css'),start=css.indexOf('/* Mobile Studio set:');
  assert(start>=0);const room=css.slice(start);
  assert.match(code,/function ensureWallpaperRoom\(\)/);
  assert.match(code,/room\.setAttribute\('aria-hidden','true'\)/);
- assert.match(room,/@media\(min-width:1100px\) and \(pointer:fine\)/);
+ assert.match(room,/@media\(max-width:900px\), \(pointer:coarse\)/);
  assert.match(room,/:not\(\.module-view\)/);
  assert.match(room,/:not\(\.biglwa-video-wallpaper\)/);
  assert.match(room,/background-image:inherit;background-size:inherit;background-position:inherit;background-repeat:inherit/);
  assert.match(room,/transform-origin:var\(--lwa-wall-seam\) 50%;\s*transform:perspective\(280px\) rotateY\(var\(--lwa-wall-angle\)\) scaleX\(1\.16\)/);
- assert.match(room,/--lwa-wall-outer:100%;--lwa-wall-seam:calc\(100% - var\(--lwa-wall-return\)\)/);
+ assert.doesNotMatch(room,/--lwa-wall-outer:100%/);
  assert.match(room,/--lwa-wall-outer:0%;--lwa-wall-seam:var\(--lwa-wall-return\)/);
  assert.match(room,/clip-path:polygon\(var\(--lwa-wall-outer\) 100%,var\(--lwa-wall-seam\) calc\(100% - var\(--lwa-wall-foot\)\),var\(--lwa-wall-seam\) 100%\)/);
  assert.match(room,/pointer-events:none/);
@@ -26,7 +26,7 @@ test('desktop wallpaper return wall shares the live crop and is decorative only'
  assert.doesNotMatch(room,/grid-template|z-index:[2-9]/);
 });
 
-test('desktop toolbar and wallpaper share a reversible device preference',()=>{
+test('desktop toolbar retains a reversible device preference',()=>{
  const css=read('studio-alignment-20261020.css'),ui=read('ui-coherence.js'),hub=read('studio-onboarding.js');
  new vm.Script(ui);new vm.Script(hub);
  assert.match(ui,/biglwaDesktopToolbarSideV1/);
