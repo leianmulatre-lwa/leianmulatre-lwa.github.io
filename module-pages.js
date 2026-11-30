@@ -4,7 +4,6 @@
   const $$ = (s, root=document) => [...root.querySelectorAll(s)];
   const main = $('.main');
   if (!main) {
-    // The Studio shell can mount after this script. Retry without marking the module ready.
     if (!window.__biglwaModulePagesWaitingForMain) {
       window.__biglwaModulePagesWaitingForMain = true;
       let attempts = 0;
@@ -1011,7 +1010,6 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
   const readJSON = (k, fallback=[]) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(fallback)); } catch { return fallback; } };
   const writeJSON = (k, v) => localStorage.setItem(k, JSON.stringify(v));
   const quietUpdateKey = key => `biglwaQuietUpdate_${key}`;
-  // Source-specific one-shadow face preview: shared with Skeleton Key.
   const shadowPalette=[
     ["instagram","Instagram","#f36b21","#ffad52"],
     ["deviantart","DeviantArt","#45ad47","#8bd48d"],
@@ -1044,9 +1042,6 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
     return '<div class="module-shadow-key" data-shadow-key="'+key+'" role="group" aria-label="Platform shadow key: widget face and one source shadow"><b>SHADOW KEY</b>'+
       ids.map(([id,label,color])=>'<span class="module-shadow-key-item" data-key-source="'+id+'"><i class="shadow-preview" aria-hidden="true" style="--key-face:'+face+';--key-shadow:'+color+'"></i>'+label+'</span>').join('')+'</div>';
   }
-  // H1 title row + accessible key, followed by FULL-WIDTH description and a
-  // directly clickable privacy checkbox. No hidden dropdown; preserve semantics
-  // and readable, indexable text for SEO and assistive technology.
   const heading = (key, extra='') => {
     const hasKey=['orbit','archive','feed','veve'].includes(key);
     return `<div class="module-heading${hasKey?' module-heading--with-shadow':''}"><div class="module-heading-copy"><h1>${esc(labels[key] || key)}</h1></div>${hasKey?'<div class="module-heading-right">'+shadowKey(key)+'</div>':''}<div class="module-heading-bottom"><p>${esc(desc[key] || 'A working BIGLWA space.')}${extra?` <strong>${esc(extra)}</strong>`:''}</p><label class="module-update-privacy" title="Publishing preferences: whether Studio updates stay private"><input type="checkbox" data-silent-update="${esc(key)}" ${localStorage.getItem(quietUpdateKey(key))==='1'?'checked':''}><span>Keep this update private</span></label></div></div>`;
@@ -1064,8 +1059,6 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
    return '<small>Source: '+esc(host)+'</small><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>';
   };
   const calendarHasExternalLink = e => /^https?:\/\//i.test(String(e?.url||'').trim());
-  // Linked UN observances already appear in External overview. Keep unlinked
-  // observances in the agenda so removing duplicates never hides an event.
   const calendarAgendaRows = rows => rows.filter(e=>!e.pop && !(e.un && calendarHasExternalLink(e)));
   const calendarExternalOverviewHtml = rows => {
    const sources=rows.filter(calendarHasExternalLink);
@@ -1106,8 +1099,6 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
   function syncTrophyCard(){
     const preview=$('#trophyPreview'),card=$('#trophies');if(!preview||!card)return;
     const items=readTrophies();
-    // Preserve the Minecraft achievement thumbnail: only redraw optional saved entries.
-    // Empty account state intentionally has no "No trophies yet" box under the image.
     preview.querySelectorAll('.trophy-preview-count,.trophy-preview-item,.trophy-preview-empty').forEach(el=>el.remove());
     if(items.length){
       const holder=document.createElement('div');
@@ -1155,7 +1146,6 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
     {id:'wcw',day:3,short:'WCW',name:'WCW',title:'Woman Crush Wednesday'}
   ];
   const nominationOwner=()=>String(window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid||'').trim();
-  // Both pages use the original account-scoped keys so saved nominations follow their category.
   function nominationStore(){
     const ownerUid=nominationOwner();
     const suffix=ownerUid||'unowned-readonly';
@@ -1297,8 +1287,6 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
             popState==='error'?'<p class="calendar-editorial-note" role="status">Writer of Pop Culture could not be reached; showing the reviewed fallback when available.</p>':
             '<p class="calendar-editorial-note">No Writer of Pop Culture entry is available for this date yet.</p>'))+
         '<a class="calendar-editorial-note" href="https://writerofpop.com/this-day-in-pop-culture-history/" target="_blank" rel="noopener noreferrer">Browse This Day in Pop Culture History ↗</a></section>';
-      // Source access is always available, but headlines are not presented as
-      // dated calendar events unless a verified historical date is recorded.
       const newsHtml='<section class="calendar-news-shelf" aria-label="News and reporting sources">'+
         '<h3>Articles & reporting</h3>'+
         '<p class="calendar-editorial-note">Compare reporting from named publishers. These are links to their sites, not a claim of political neutrality or a live news feed.</p>'+
@@ -1335,7 +1323,6 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
         '<button type="button" role="tab" data-calendar-view="day" aria-selected="'+(layout==='day')+'">Read day</button></nav>';
       const conversionNote=isGeez?'<p class="calendar-geez-note">Ge’ez Calendar · 13 months · '+esc(chosenDate.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}))+' Gregorian equivalent. Your events and Google sync keep their original dates.</p>':'';
       calendarContent.innerHTML=heading('calendar')+modeTabs+viewTabs+'<p class="module-status" role="status">'+esc(syncMessage||(connected?'Google Calendar connected through Orbit.':'Connect Google Calendar in Orbit to see your events here.'))+'</p><div class="calendar-shell" data-calendar-layout="'+layout+'"><section class="calendar-board"><div class="calendar-toolbar"><div class="module-actions"><button class="module-action ghost" id="calPrev" aria-label="'+(layout==='day'?'Previous day':'Previous month')+'">←</button><button class="module-action ghost" id="calToday">Today</button><button class="module-action ghost" id="calOrbit" type="button">Manage in Orbit</button></div><h2>'+esc(layout==='day'?selectedLabel:monthLabel)+'</h2><div class="module-actions"><button class="module-action ghost" id="calNext" aria-label="'+(layout==='day'?'Next day':'Next month')+'">→</button>'+(connected?'<button class="module-action ghost" id="calRefresh" type="button">Refresh</button>':'')+'</div></div>'+(layout==='day'?dayReaderHtml:'<div class="calendar-weekdays">'+calendarWeekdays.map((x,i)=>'<span class="'+(i===0||i===6?'weekend':'')+'">'+x+'</span>').join('')+'</div><div class="calendar-days">'+days+'</div>')+'</section><aside class="module-card"><h2>'+esc(selectedLabel)+'</h2>'+conversionNote+'<p>Google events and UN observances are read-only. New events below are saved in this browser.</p><form class="module-form" id="calendarEventForm"><input class="module-input" name="title" placeholder="Event title" required><input class="module-input" type="time" name="time"><button class="module-action" type="submit">Add local event</button></form><div class="module-list" id="calendarSelectedEvents">'+crushAgenda+listHtml(local,'event')+calendarAgendaRows(readOnlyRows).map(e=>'<div class="module-list-item"><div><b>'+esc(e.title)+'</b><small>'+esc(e.meta)+'</small>'+calendarSourceLinkHtml(e)+'</div></div>').join('')+'</div>'+calendarExternalOverviewHtml(readOnlyRows)+popHistoryHtml+newsHtml+'</aside></div>';
-      // Keep the existing nomination section in the left calendar panel on every redraw.
       calendarContent.querySelector('.calendar-board').append(crushSection);
       if(historyRows.length)window.BigLWASourceBrief?.mount(calendarContent,historyRows.map(e=>({title:e.title,url:e.url,snippet:e.description})), 'Summarize these cultural anniversaries, preserving each event date and original context.');
       const actualHeading=calendarContent.querySelector('.module-heading h1');
@@ -1435,6 +1422,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
     ['imdb','IMDb','IMDb','#e6a800'],['deviantart','DA','DeviantArt','#45ad47'],
      ['vsco','VS','VSCO','#b51668'],['bereal','BR','BeReal','#777b83'],
      ['substack','S','Substack','#da521b'],['xbox','XB','Xbox','#a3d65e'],
+    ['whatsapp','WA','WhatsApp','#25d366'],
     ['website','WWW','My website','rgb(var(--aura-rgb,216,95,109))']
   ];
   const ORBIT_OAUTH_PROVIDERS=['x','snapchat','tumblr','threads'];
@@ -1452,9 +1440,6 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
     const rows=[];
     for(const id of ORBIT_OAUTH_PROVIDERS){const item=window.BigLWAOrbitOAuth?.get?.(id);if(item)rows.push(item)}
     try{rows.push(...Object.values(window.__biglwaConnections?.connections?.()||{}).filter(row=>row&&row.id&&row.link))}catch{}
-    // Google Identity Services returns a short-lived in-memory access token;
-    // it is not an account-level token nor a public profile link. Reflect it in
-    // the two Google-backed Orbit rows only for the signed-in member who authorized it.
     try{
       const google=window.__biglwaGoogleOrbit;
       const uid=String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'').trim();
@@ -1469,10 +1454,6 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
         }
       }
     }catch{}
-    // The account mirror is asynchronous. If the Pinterest API has actually
-    // verified a signed-in user's profile, show that verified connection right
-    // away rather than falsely showing NOT CONNECTED until Firestore finishes.
-    // Never infer connectivity from a stale local session string alone.
     try{
       const pn=window.__biglwaPinterest?.state;
       const viewerUid=String(window.__biglwaIdentity?.uid||'');
@@ -1485,9 +1466,6 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
           verifiedFromProvider:true});
       }
     }catch{}
-    // Display verified TikTok authorization immediately, even while the public
-    // account mirror is catching up. Basic Login Kit does not expose @username,
-    // so do not invent a profile URL from the display name.
     try{
       const tt=window.__biglwaTikTokOrbit?.state;
       const uid=String(window.__biglwaIdentity?.uid||'');
@@ -1520,7 +1498,6 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
       const fb=window.__biglwaFacebookOrbit?.state;
       if(fb?.connected)rows.push({id:'facebook',name:fb.profile?.name||'Facebook',username:fb.profile?.name,link:fb.profile?.link||window.BigLWAOrbitAccountLinks?.get?.().facebook||'',avatarUrl:fb.profile?.picture?.data?.url||''});
     }catch{}
-    // New personal Facebook OAuth is independent of the legacy Business Login.
     try{const personal=window.BigLWAFacebookPersonal?.get?.();if(personal)rows.push(personal)}catch{}
     return rows;
   };
@@ -1541,8 +1518,6 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
   }
   /* The quick links sit above everything: what a visitor can reach, and what the owner can
      connect. Both sides read from the same list so the two never disagree. */
-  // De-duplicate by canonical destination, not source: Pinterest can arrive twice
-  // from the account mirror and a locally confirmed provider.
   function orbitLinkKey(raw){
     try {
       const url=new URL(String(raw||'').trim());
@@ -1557,9 +1532,6 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
     }catch{return ''}
   }
   function orbitQuickLinks(){
-    // One visible quick link per platform, and one per normalized destination.
-    // Provider-verified links win over old manually saved links; neither entry is
-    // deleted from Firestore or the provider account when its duplicate is hidden.
     const seenDestinations=new Set(),seenProviders=new Set(),chips=[];
     const add=(provider,href,label,handle,cls)=>{
       const key=orbitLinkKey(href),id=String(provider||'').toLowerCase();
@@ -1585,10 +1557,6 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
   /* The source clients each own their own connect button, so the Orbit page hands the click
      over rather than reimplementing the OAuth start. */
   const ORBIT_HANDS=key=>{if(ORBIT_OAUTH_PROVIDERS.includes(key))return Boolean(window.BigLWAOrbitOAuth?.connect);const map={instagram:window.__biglwaInstagramOrbit,tiktok:window.__biglwaTikTokOrbit,pinterest:window.__biglwaPinterest,facebook:window.BigLWAFacebookPersonal,youtube:window.__biglwaGoogleOrbit,calendar:window.__biglwaGoogleOrbit};return Boolean(map[key])};
-   // Planet card dimensions are applied directly by the Orbit renderer.
-   // Earlier standalone CSS patches lost to later module/provider styles and
-   // left X/YouTube stretched while Facebook's link editor grew taller.
-   // Inline !important wins those competing styles without changing OAuth.
    function enforceOrbitCardGeometry(){
      if(workspace.dataset.moduleKey!=='orbit'||workspace.hidden)return;
      const grid=body.querySelector('.module-orbit');
@@ -1644,8 +1612,6 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
      grid.dataset.orbitColumns=String(cols);
    }
    window.addEventListener('resize',()=>{if(workspace.dataset.moduleKey==='orbit')enforceOrbitCardGeometry()});
-   // Public links are edited in a compact modal, never a separate card row.
-   // Keeping inputs in the dialog also preserves account-linked save validation.
    function orbitLinkEditor(k,name,url){
      const id='orbit-link-input-'+k;
      return '<dialog class="orbit-link-dialog" data-orbit-link-dialog="'+esc(k)+'" aria-label="Edit '+esc(name)+' public link">'+
@@ -1667,9 +1633,6 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
     }
     for(const id of ORBIT_OAUTH_PROVIDERS){
       const live=window.BigLWAOrbitOAuth?.configured?.(id)?.configured===true;
-      // Always expose the OAuth connection action. Missing public IDs show a
-      // precise setup message instead of replacing the provider with a URL-only
-      // field and hiding its Connect control altogether.
       ORBIT_CONNECTED.add(id);
       if(live)ORBIT_LIVE.add(id);
       else ORBIT_LIVE.delete(id)
@@ -1692,14 +1655,12 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
        orbitLinkEditor(k,n,links[k]||'')+'</div>';
      }
      return `<div class="module-orbit-row is-profile-link" data-orbit-row="${k}"><header><b>${n}</b><em class="orbit-state${links[k]?' is-on':''}">${links[k]?'Linked':'Not linked'}</em></header><div class="orbit-main"><div class="orbit-link-summary">${links[k]?'Your profile link is saved.':'Save your profile URL.'}</div></div><div class="module-actions"><button class="module-action" type="button" data-orbit-edit-link="${k}">${links[k]?'Edit URL':'Link via URL'}</button><button class="module-action ghost" type="button" data-orbit-open="${k}" ${links[k]?'':'disabled'}>Open</button>${orbitBadge(g,t)}</div>`+orbitLinkEditor(k,n,links[k]||'')+'</div>';
-     }).join('')}</div></section></div>`;
+     }).join('')}</div></section><section class="module-card wide" id="biglwaMessengerPackages" aria-label="Messenger packages"></section></div>`;
     enforceOrbitCardGeometry();
     renderOrbitAccountManagement();
     /* Looked up after the markup exists, so the status line is the node that is actually
        on the page rather than one from a previous render. */
     const say=text=>{const status=$('#orbitPageStatus',body);if(status)status.textContent=text;};
-    // Replay the OAuth return acknowledgement on every repaint. Provider
-    // refreshes can rebuild this markup and would otherwise erase the notice.
     const instagramNotice=String(window.__biglwaInstagramOrbit?.notice?.()||'');
     if(instagramNotice)say(instagramNotice);
     body.onclick=async e=>{
@@ -1893,8 +1854,6 @@ say('That connection is still loading. Try again in a moment.');return;}
   }
 
   function renderWriting(key){
-    // Visitors can read an explicitly shared Journal snapshot, but NEVER
-    // the owner's unshared local drafts, Sqwib notes or Sqwip screenplays.
     if(document.documentElement.classList.contains('biglwa-preview-mode')){
       body.innerHTML=heading(key)+'<div class="module-grid"><section class="module-card wide" id="publicWritingReader"><h2>'+ (key==='diary'?'Journal':'Sqwib') +'</h2><p>Checking access…</p></section></div>';
       const host=$('#publicWritingReader',body);
@@ -1937,8 +1896,6 @@ say('That connection is still loading. Try again in a moment.');return;}
     };
     area.addEventListener('input',()=>{status.textContent='Saving…';status.classList.remove('ok');clearTimeout(t);t=setTimeout(()=>save(false),350)});
     form.addEventListener('submit',event=>{event.preventDefault();clearTimeout(t);save(true)});
-    // The collection migrates the original single draft in place. Switching entries
-    // mirrors the current text to the legacy key for Studio preview and public publishing.
     if(window.BigLWAWritingCollections?.mount){
       collection=window.BigLWAWritingCollections.mount({
         kind:key,form,area,status,
@@ -1946,10 +1903,6 @@ say('That connection is still loading. Try again in a moment.');return;}
       });
     }
     if(key==='diary'){
-      // Journal's page list may be taller than the writing form. Keep the
-      // visibility controls INSIDE the writing column, immediately after
-      // "Private draft", so they never wait for the sidebar's full height.
-      // Moving the existing node preserves its buttons, IDs and permissions.
       const visibility=$('#journalShareControls',body);
       if(visibility)form.append(visibility);
     }
@@ -1965,7 +1918,6 @@ say('That connection is still loading. Try again in a moment.');return;}
           '<label class="sqwib-permission" title="Allow others to resqwib a published copy"><input type="checkbox" id="sqwibAllowResqwib"><span>Allow resqwibs</span></label>'+
           '<span id="sqwibPublishStatus" class="sqwib-publish-status" role="status">private draft</span>'+
           '<details class="sqwib-published-history"><summary>Published notes</summary><p>Published copies can be unpublished here. Your working draft stays private.</p><div id="sqwibPublishedList" aria-label="Your published Sqwibs"></div></details>';
-        // Keep publishing beside Save, not as a second full-size panel below the note.
         form.querySelector('.module-actions').append(areaSection);
         const publicApi=()=>window.BigLWASqwibs;
         const announce=m=>{const node=$('#sqwibPublishStatus',areaSection);if(node)node.textContent=m};
@@ -2019,8 +1971,6 @@ say('That connection is still loading. Try again in a moment.');return;}
       }
     }
     if(key==='notes'){
-      // Imported provider writing is kept on the signed-in account, NEVER sent
-      // straight to Veve. A member chooses which post becomes a private note.
       const section=document.createElement('section');
       section.id='sqwibzOrbitImports';
       section.className='module-card sqwibz-orbit-imports';
@@ -2060,8 +2010,6 @@ say('That connection is still loading. Try again in a moment.');return;}
           const meta=document.createElement('small');meta.textContent=(row.provider==='x'?'X post':'Tumblr text/quote')+' · private import';
           const button=document.createElement('button');button.type='button';button.className='module-action ghost';
           button.textContent='Make private Sqwib note';button.addEventListener('click',()=>{
-            // Use the existing collection's '+ New note' control so cloud
-            // persistence and the Studio preview keep working.
             const newNote=section.parentElement?.querySelector('.writing-collection-new');
             if(newNote)newNote.click();else {notice.textContent='Private notes collection is still loading. Retry in a moment.';return}
             area.value=String(row.text||'').slice(0,1200);
@@ -2154,8 +2102,6 @@ say('That connection is still loading. Try again in a moment.');return;}
       loadSaved();
     }
     if(key==='notes'){
-      // Sqwib owns Sqwip. Existing screenplay documents retain their original
-      // account-scoped and cloud storage keys; Journal no longer mounts the editor.
       const tabs=Array.from(body.querySelectorAll('[data-diary-view]'));
       const notebook=$('#diaryWritingSection',body),screenplay=$('#sqwipWritingSection',body);
       tabs.forEach(tab=>tab.addEventListener('click',()=>{
@@ -2253,10 +2199,7 @@ say('That connection is still loading. Try again in a moment.');return;}
     };
   }
 
-  // Profile links and authorized provider identities are managed in Orbit, never Connect.
   function renderOrbitAccountManagement(){
-    // Multiple public profiles live on the member's account, but are never
-    // mislabeled as multiple authenticated OAuth sessions.
     const profilesPanel=document.createElement('section');
     profilesPanel.className='module-card wide';
     profilesPanel.style.marginTop='10px';
@@ -2295,7 +2238,6 @@ say('That connection is still loading. Try again in a moment.');return;}
         showExtra();
       }catch(e){extraStatus.textContent=e.message||'Could not save profile.'}
     };
-    // OAuth identities are kept separate from manually added public links.
     const authorized=document.createElement('section');
     authorized.className='module-card wide';
     authorized.style.marginTop='10px';
@@ -2338,8 +2280,6 @@ say('That connection is still loading. Try again in a moment.');return;}
     body.innerHTML=heading('connect')+'<section class="module-card wide" style="margin-top:20px"><h2>Invite boo·kiniz.</h2><p>Send a friend this link to join BIGLWA. They can choose Create account on the welcome page.</p><label for="biglwaInvite">Join BIGLWA link</label><input class="module-input" id="biglwaInvite" readonly value="'+invite+'"><div class="module-actions"><button type="button" class="module-action" id="copyBiglwaInvite">Copy invite link</button><button type="button" class="module-action ghost" id="shareBiglwaInvite">Share invitation</button></div><p class="module-status" id="inviteStatus" role="status"></p></section>';
     const status=$('#inviteStatus',body);
     async function copy(){try{await navigator.clipboard.writeText(invite);status.textContent='Invite link copied.'}catch{const input=$('#biglwaInvite',body);input.focus();input.select();status.textContent='Select and copy the link above to share it.'}}
-    // User-controlled invitations: contacts are never bulk-uploaded, harvested,
-    // or sent to friends without choosing an address and explicitly sending.
     const inviteActions='<div class="module-actions" style="margin-top:12px;flex-wrap:wrap">'+
       '<label for="inviteFriendEmail">Invite by email</label>'+
       '<input class="module-input" id="inviteFriendEmail" type="email" autocomplete="off" placeholder="friend@example.com" style="min-width:190px;max-width:310px" />'+
@@ -2369,7 +2309,6 @@ say('That connection is still loading. Try again in a moment.');return;}
       if(file.size>256*1024){localResults.textContent='Choose a contacts CSV smaller than 256 KB.';return}
       try{
         const raw=await file.text();
-        // Read only email-like tokens, never names, phone numbers or unrelated fields.
         const emails=[...new Set((raw.match(/[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)||[]).map(s=>s.trim().toLowerCase()))].slice(0,100);
         if(!emails.length){localResults.textContent='No valid email addresses found in this CSV.';return}
         for(const address of emails){
@@ -2400,8 +2339,6 @@ say('That connection is still loading. Try again in a moment.');return;}
     body.innerHTML=heading('camera')+`<div class="booth-tabs" role="tablist" aria-label="Choose booth mode"><button type="button" class="booth-tab" id="boothPhotoTab" role="tab" aria-selected="true" aria-controls="boothPhotoPanel" tabindex="0">photo·booth</button><button type="button" class="booth-tab" id="boothVideoTab" role="tab" aria-selected="false" aria-controls="boothVideoPanel" tabindex="-1">video·booth <span class="booth-tab-soon">soon</span></button></div><div class="module-grid booth-content"><section class="module-card wide booth-panel" id="boothPhotoPanel" role="tabpanel" aria-labelledby="boothPhotoTab"><h2>photo·booth</h2><p>Your camera feed stays in the browser. Nothing is uploaded by starting the booth or taking a frame.</p><div class="booth-vanity" id="boothVanity" data-lights="on" style="--vanity-light:.72;--vanity-energy:.72"><div class="booth-vanity-lights" aria-hidden="true"><span class="light-bar left"></span><span class="light-bar right"></span><span class="light-bar top"></span><span class="light-bar bottom"></span></div><div class="photobooth-stage has-intro" id="photoStage"><div class="booth-avatar-prompt"><img id="boothProfilePhoto" alt="Your profile picture" hidden><span id="boothProfileFallback" aria-hidden="true">◉</span><strong id="boothProfileName">Your profile</strong><small>Look good, feel good, bookini.</small></div></div></div><div class="booth-light-controls"><label for="boothLightLevel">Vanity lighting <output id="boothLightValue" for="boothLightLevel">72%</output></label><input id="boothLightLevel" type="range" min="0" max="100" value="72" step="1" aria-label="Vanity screen light brightness"><button type="button" class="module-action secondary" id="boothLightToggle" aria-pressed="true">Lights on</button></div><div class="module-actions"><button class="module-action" id="photoStart" type="button">Start camera</button><button class="module-action secondary" id="photoCapture" type="button" disabled>Capture</button><button class="module-action ghost" id="photoFlip" type="button" disabled>Flip camera</button><label class="module-action ghost">Use existing photo<input id="cameraFile" type="file" accept="image/*" hidden></label></div><div class="photo-strip" id="photoStrip"></div><div class="module-status" id="photoStatus">Camera permission is requested only when you press Start camera.</div></section>${renderVideoBooth()}</div>`;
     const photoTab=$('#boothPhotoTab',body),videoTab=$('#boothVideoTab',body);
     const photoPanel=$('#boothPhotoPanel',body),videoPanel=$('#boothVideoPanel',body);
-    // UID-scoped owner portrait. Never fall back to an unrelated signed-in account,
-    // a public-profile visitor, or the Studio Booth thumbnail.
     const ownBoothProfile=()=>{
       if(document.documentElement.classList.contains('biglwa-preview-mode'))return {name:'Your profile',url:''};
       const who=window.__biglwaIdentity;
@@ -2443,8 +2380,6 @@ say('That connection is still loading. Try again in a moment.');return;}
     const refreshLights=()=>{
       const percent=Math.max(0,Math.min(100,Number(level.value)||0));
       const power=lightsOn?percent/100:0;
-      // Drive the exterior LED strips, room spill and preview fill separately.
-      // This adjusts page lighting, not the physical device's display brightness.
       vanity.style.setProperty('--vanity-light',power.toFixed(2));
       vanity.style.setProperty('--vanity-energy',power.toFixed(3));
       vanity.style.setProperty('--vanity-spill',(power*power).toFixed(3));
@@ -2457,10 +2392,8 @@ say('That connection is still loading. Try again in a moment.');return;}
     };
     level.addEventListener('input',refreshLights);
     lightToggle.addEventListener('click',()=>{lightsOn=!lightsOn;refreshLights();});
-    // Slider works immediately with keyboard, touch and pointer input.
     level.addEventListener('change',refreshLights);
     refreshLights();refreshBoothProfile();
-    // The account photo may finish hydrating after the module is first painted.
     setTimeout(()=>{if(photoPanel.isConnected)refreshBoothProfile();},550);
     const selectBooth=mode=>{
       const video=mode==='video';
@@ -4975,3 +4908,35 @@ say('That connection is still loading. Try again in a moment.');return;}
 
 /* Trophy Case → personal sticker shelf (explicit member action). */
 document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-trophy-sticker]');if(!b)return;const row=b.closest('.trophy-entry');b.disabled=true;try{await import('/creative-sticker-shelf-20261129.js');await window.BigLWAStickerShelf.trophy(row.querySelector('h3').textContent,row.querySelector('.trophy-kind').textContent);b.textContent='saved'}catch(error){b.textContent='retry sticker';b.title=error.message}finally{b.disabled=false}});
+
+/* BIG LWA Messenger readiness panel. Read-only inventory of OAuth/link packages already available in Orbit; starts no login and sends no message. */
+(()=>{
+'use strict';
+if(window.BigLWAMessenger)return;
+const css='#biglwaMessengerPackages{margin-top:16px}#biglwaMessengerPackages .messenger-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}#biglwaMessengerPackages .messenger-head h2{margin:0}#biglwaMessengerPackages .messenger-head p{margin:0;flex:1 1 320px;min-width:0}#biglwaMessengerPackages .messenger-totals{padding:4px 9px;border:1px solid #694a8140;border-radius:999px;background:#fffaf5b8;font:700 10px/1.4 system-ui;color:#513f45;white-space:nowrap}#biglwaMessengerPackages .messenger-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:10px}#biglwaMessengerPackages .messenger-card{display:grid;gap:7px;min-width:0;padding:11px 12px;border:1px solid #69548133;border-radius:12px;background:#fffaf59e}#biglwaMessengerPackages .messenger-card header{display:flex;align-items:center;gap:7px;min-width:0}#biglwaMessengerPackages .messenger-dot{width:11px;height:11px;flex:0 0 11px;border-radius:50%;box-shadow:1px 2px 0 #462d5033}#biglwaMessengerPackages .messenger-card h3{margin:0;font:700 13px/1.3 system-ui}#biglwaMessengerPackages .messenger-state{margin-left:auto;padding:2px 6px;border-radius:999px;background:#ece4dc;color:#5d4c52;font:800 8px/1.5 system-ui;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}#biglwaMessengerPackages .messenger-state[data-state=ready]{background:#dcecdf;color:#315c3c}#biglwaMessengerPackages .messenger-state[data-state=partial]{background:#f7e7c8;color:#6b511c}#biglwaMessengerPackages .messenger-state[data-state=setup]{background:#eadfe5;color:#6d4055}#biglwaMessengerPackages .messenger-items{display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:0;list-style:none}#biglwaMessengerPackages .messenger-items li{padding:2px 6px;border:1px solid #69548129;border-radius:6px;background:#fffa;font:600 9px/1.5 system-ui;color:#59484d;overflow-wrap:anywhere}#biglwaMessengerPackages .messenger-note{margin:0;font:500 10px/1.45 system-ui;color:#75665f}#biglwaMessengerPackages .messenger-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}#biglwaMessengerPackages .messenger-actions button{padding:5px 9px;border:1px solid #b99fa5;border-radius:7px;background:#fffaf5;color:#543e47;cursor:pointer;font:700 9px/1.3 system-ui}@media(max-width:520px){#biglwaMessengerPackages .messenger-grid{grid-template-columns:1fr}}';
+document.head.append(Object.assign(document.createElement('style'),{id:'biglwa-messenger-style',textContent:css}));
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P=[
+{id:'instagram',name:'Instagram',tint:'#ffab63',items:['instagram_business_basic','instagram_business_manage_messages','instagram_business_manage_insights'],note:'Messaging access is requested only by Live sync · pro on a creator or business account. It still needs a real phone connect before it is a live channel.'},
+{id:'tiktok',name:'TikTok',tint:'#772dcc',items:['user.info.basic','authorized public videos','secondary account when approved'],note:'Current TikTok packages cover profile and public media discovery. TikTok does not expose a direct chat package here.'},
+{id:'snapchat',name:'Snapchat',tint:'#ffeb00',items:['Login Kit external ID','display name','Bitmoji avatar'],note:'Login Kit identity is configured. Public Profile/Spotlight and messaging require separate approvals and are not claimed here.'},
+{id:'whatsapp',name:'WhatsApp',tint:'#25d366',items:['WABA app access pending','Cloud API phone pending','approved templates pending'],note:'Meta Developer is not signed in here, so no Cloud API app, token, or phone number was created. You can save a WhatsApp link in Orbit now.'}
+];
+function status(p){
+ if(p.id==='instagram'){const s=window.__biglwaInstagramOrbit?.state||{};return s.connected&&!s.needsReauth?['Connected','ready']:(s.needsReauth||s.error||s.sessionLookupError?['Reconnect','partial']:['Not connected','idle'])}
+ if(p.id==='tiktok'){const s=window.__biglwaTikTokOrbit?.state||{};return s.connected&&!s.videoPermissionPending?['Connected','ready']:(s.connected||s.lastError||s.videoLoadError?['Profile only','partial']:['Not connected','idle'])}
+ if(p.id==='snapchat'){const row=window.BigLWAOrbitOAuth?.get?.('snapchat'),h=window.BigLWAOrbitOAuth?.configured?.('snapchat')||{};return row?.verifiedFromProvider&&!row.needsReauth?['Connected','ready']:(row?['Reconnect','partial']:(h.configured?['Configured','partial']:['Setup needed','setup']))}
+ const links=window.BigLWAOrbitAccountLinks?.get?.()||{};return links.whatsapp?['Link saved','ready']:['Meta pending','setup'];
+}
+function render(root){
+ const ready=P.filter(p=>status(p)[1]==='ready').length;
+ root.innerHTML='<div class="messenger-head"><h2>Messenger readiness</h2><p>Packages already granted or saved by your Orbit connections. This is a read-only inventory; it starts no login and sends no message.</p><span class="messenger-totals">'+ready+' connected · '+P.length+' tracked</span></div><div class="messenger-grid">'+P.map(p=>{const s=status(p);return '<article class="messenger-card" data-messenger-card="'+esc(p.id)+'"><header><i class="messenger-dot" style="background:'+esc(p.tint)+'" aria-hidden="true"></i><h3>'+esc(p.name)+'</h3><span class="messenger-state" data-state="'+esc(s[1])+'">'+esc(s[0])+'</span></header><ul class="messenger-items">'+p.items.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul><p class="messenger-note">'+esc(p.note)+'</p><div class="messenger-actions"><button type="button" data-messenger-open="'+esc(p.id)+'">Manage in Orbit</button></div></article>'}).join('')+'</div>';
+}
+function ensure(){const root=document.getElementById('biglwaMessengerPackages');if(!root||root.dataset.messengerReady==='1')return;root.dataset.messengerReady='1';if(root.dataset.messengerBound!=='1'){root.dataset.messengerBound='1';root.addEventListener('click',e=>{const b=e.target.closest('[data-messenger-open]');if(!b)return;e.preventDefault();e.stopPropagation();window.openBIGLWAModule?.('orbit');document.querySelector('#moduleWorkspace[data-module-key="orbit"] [data-orbit-row="'+b.dataset.messengerOpen+'"]')?.scrollIntoView?.({block:'center',behavior:'smooth'})})}render(root)}
+const refresh=()=>{const root=document.getElementById('biglwaMessengerPackages');if(root?.isConnected)render(root)};
+document.addEventListener('biglwa:module-open',e=>{if(e.detail?.key==='orbit')ensure()});
+document.addEventListener('biglwa:new-orbit-status',refresh);document.addEventListener('biglwa:tiktok-status',refresh);
+new MutationObserver(()=>ensure()).observe(document.documentElement,{childList:true,subtree:true});
+if(document.readyState!=='loading')ensure();else document.addEventListener('DOMContentLoaded',ensure,{once:true});
+window.BigLWAMessenger=Object.freeze({ensure,refresh,snapshot:()=>P.map(p=>({...p,status:status(p)}))});
+})();
