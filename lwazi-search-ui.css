@@ -449,3 +449,6 @@ html body #studioApp[data-widget-ink-tone="light"] #bl-studio-search-results .bl
  #studioApp #bl-studio-search-results#bl-studio-search-results .bl-search-reel>*{flex-basis:min(78vw,285px)!important}
  #studioApp #bl-studio-search-results#bl-studio-search-results .bl-search-reel>.bl-search-card.bl-stream-video{flex-basis:min(69vw,280px)!important}
 }
+
+/* Hidden result controls take precedence over the thumbnail display contract. */
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-search-reel>.bl-search-card.bl-stream-video[hidden]{display:none!important}

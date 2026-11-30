@@ -185,7 +185,7 @@ function bind(panel){
       event.preventDefault();const step=Number(arrow.dataset.blReelStep);const card=reel.querySelector(':scope > :not([hidden])');
       const width=card?.getBoundingClientRect().width||reel.clientWidth;const gap=parseFloat(getComputedStyle(reel).columnGap)||0;
       const amount=Math.max(width+gap,Math.floor(reel.clientWidth/(width+gap))*(width+gap));
-      reel.scrollBy({left:step*amount,behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});return;
+      reel.scrollBy({left:step*amount,behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return;
     }
     const button=event.target.closest('[data-bl-result-action]');
     if(!button||!panel.contains(button))return;
