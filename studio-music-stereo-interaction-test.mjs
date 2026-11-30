@@ -35,6 +35,8 @@ assert.strictEqual(screen.parentElement,center);assert.strictEqual(deck.parentEl
 assert.deepEqual([...center.parentElement.children].map(x=>x.className),['stereo-speaker','stereo-center','stereo-speaker']);
 assert.equal(center.style.gridColumn,'2');assert.equal(dial.style.gridColumn,'1');
 assert.equal(center.parentElement.style.display,'grid');
+assert.equal(d.querySelectorAll('.stereo-speaker>.stereo-driver').length,4);
+assert.equal(dial.tagName,'BUTTON');assert.equal(dial.getAttribute('aria-haspopup'),'dialog');
 const rewind=deck.querySelector('.stereo-rewind'),forward=deck.querySelector('.stereo-forward');
 const play=d.querySelector('#playBtn'),eject=d.querySelector('#studioMusicEject');
 assert(rewind&&forward&&play&&eject);

@@ -1887,7 +1887,26 @@ if(button.matches('[data-stream-feature]')){state.followGuide=false;selectFeatur
 if(button.matches('[data-stream-twitch]')){state.followGuide=false;selectTwitch(button.dataset.streamTwitch);return}
 if(button.matches('[data-stream-program]')){state.followGuide=false;selectProgram(button.dataset.streamProgram);return}
  }
- window.BigLWAStreamGuide={mount,searchWla:wlaGlobalSearch,openWlaSearchResult,openWlaExternal:openWlaExternalById,async openFeature(id){await loadCatalog();const source=[...tvSources(),...featured,...youtubeLive].find(item=>item.id===id);if(!source||!root||!eligibleSource(source))return false;state.category=source.category;state.tvSection=source.section||'entertainment';if(state.category==='podcast')state.radioSection='podcast';paintCategories();renderGrid();renderCategory();state.followGuide=false;selectFeature(id);return true;},parkInStudio,dock:dockStream,undock:undockStream,showNoSignal,prefillRequest,get broadcastStatus(){return verifiedLive(state.selected)?'LIVE NOW':playing?'PLAYING':state.selected?'READY':'STANDBY'},get lastWatchedTitle(){return state.selected?.title||''},get stations(){return stations.map(s=>({name:s[0],school:s[1],state:s[2],url:s[3]}))},get featured(){return [...recentVideos(),...featured].map(f=>({...f}))},get ballroom(){return ballroomChannels.map(item=>({...item}))},get guideSlots(){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour))}))},get twitch(){return twitchChannels.map(x=>({...x}))},get playlist(){return programmedCategories().map(([category])=>({category,slots:dailyPlaylist(category).map(x=>({...x}))}))},getDailyGuide(day,offset=0){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour,day,offset))}))}};})();
+ // Shared read-only catalog for the Studio FM dial. A frequency is only
+ // shown when explicitly listed in the station name, never invented.
+ let fmCatalogTask=null;
+ function radioStationRows(){return stations.map((s,index)=>{const match=String(s[0]).match(/\b(8[7-9]|9\d|10[0-8])\.\d\b/);return {index,name:s[0],school:s[1],state:s[2],frequency:match?Number(match[0]):null,ready:Boolean(audioStreams[index])}})}
+ async function refreshRadioStations(){if(catalogReady)return radioStationRows();if(!fmCatalogTask)fmCatalogTask=Promise.resolve().then(loadCatalog).catch(()=>{}).finally(()=>{fmCatalogTask=null});await fmCatalogTask;return radioStationRows()}
+ async function openRadioStation(index){
+  if(!Number.isInteger(index)||!stations[index])return {ok:false,message:'Station not found.'};
+  const source=audioStreams[index]||await resolveRadio(index);
+  if(!source)return {ok:false,message:'No verified HTTPS stream for this station. Choose another station or try its official site.'};
+  if(!root?.isConnected||!root.querySelector('#streamMonitor')||document.querySelector('#moduleWorkspace')?.dataset.moduleKey!=='stream'){
+   if(typeof window.openBIGLWAModule!=='function')return {ok:false,message:'Stream is not ready. Try again.'};
+   window.openBIGLWAModule('stream');
+  }
+  if(!root?.isConnected||!root.querySelector('#streamMonitor'))return {ok:false,message:'The radio player could not open.'};
+  document.querySelector('#studioAudio')?.pause();
+  state.category='podcast';state.radioSection='music';state.followGuide=false;
+  paintCategories();renderGrid();renderCategory();selectStation(index);state.followGuide=false;
+  return {ok:true};
+ }
+ window.BigLWAStreamGuide={mount,get radioStations(){return radioStationRows()},refreshRadioStations,openRadioStation,searchWla:wlaGlobalSearch,openWlaSearchResult,openWlaExternal:openWlaExternalById,async openFeature(id){await loadCatalog();const source=[...tvSources(),...featured,...youtubeLive].find(item=>item.id===id);if(!source||!root||!eligibleSource(source))return false;state.category=source.category;state.tvSection=source.section||'entertainment';if(state.category==='podcast')state.radioSection='podcast';paintCategories();renderGrid();renderCategory();state.followGuide=false;selectFeature(id);return true;},parkInStudio,dock:dockStream,undock:undockStream,showNoSignal,prefillRequest,get broadcastStatus(){return verifiedLive(state.selected)?'LIVE NOW':playing?'PLAYING':state.selected?'READY':'STANDBY'},get lastWatchedTitle(){return state.selected?.title||''},get stations(){return stations.map(s=>({name:s[0],school:s[1],state:s[2],url:s[3]}))},get featured(){return [...recentVideos(),...featured].map(f=>({...f}))},get ballroom(){return ballroomChannels.map(item=>({...item}))},get guideSlots(){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour))}))},get twitch(){return twitchChannels.map(x=>({...x}))},get playlist(){return programmedCategories().map(([category])=>({category,slots:dailyPlaylist(category).map(x=>({...x}))}))},getDailyGuide(day,offset=0){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour,day,offset))}))}};})();
 
 /* The approved illustration is reserved for the movable Dock.
 Do not re-skin, resize or replace the Studio preview. The real player

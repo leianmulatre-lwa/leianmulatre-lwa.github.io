@@ -684,7 +684,7 @@
     const row=$('.music-row',card),art=$('.album-art',card),copy=row?.children?.[1],play=$('#playBtn',card),progress=$('.progress',card),progressBar=$('#musicProgress',card);if(!row||!art||!copy||!play||!progress||!progressBar)return;
     card.classList.add('stereo-music-widget');
     const shell=document.createElement('div');shell.className='stereo-shell';
-    const tuner=document.createElement('div');tuner.className='stereo-tuner';tuner.setAttribute('aria-hidden','true');tuner.innerHTML='<span class="stereo-tuner-label">FM&nbsp;&nbsp;88 · 92 · 96 · 100 · 104 · 108</span>';
+    const tuner=document.createElement('button');tuner.type='button';tuner.className='stereo-tuner';tuner.setAttribute('aria-label','Tune FM radio or browse stations');tuner.setAttribute('aria-haspopup','dialog');tuner.title='Tune live radio · frequency or station name';tuner.innerHTML='<span class="stereo-tuner-label">FM&nbsp;&nbsp;88 · 92 · 96 · 100 · 104 · 108</span>';
     const face=document.createElement('div');face.className='stereo-face';
     const leftSpeaker=document.createElement('div');leftSpeaker.className='stereo-speaker';leftSpeaker.setAttribute('aria-hidden','true');
     const display=document.createElement('div');display.className='stereo-display';
@@ -704,12 +704,13 @@
     if(kicker)kicker.insertAdjacentElement('afterend',shell);else card.prepend(shell);
     // The tuner, screen and transport are physically contained in the middle bay.
     const center=document.createElement('div');center.className='stereo-center';
-    shell.append(face);face.append(leftSpeaker,center,rightSpeaker);center.append(tuner,display,deck);display.append(nowPlaying,row,timeScale);deck.append(rewind,play,forward,eject);
+    shell.append(face);face.append(leftSpeaker,center,rightSpeaker);
+    for(const bay of [leftSpeaker,rightSpeaker])for(let i=0;i<2;i++){const driver=document.createElement('span');driver.className='stereo-driver';bay.append(driver)}center.append(tuner,display,deck);display.append(nowPlaying,row,timeScale);deck.append(rewind,play,forward,eject);
     // Inline geometry is the contract for this assembly, including older Studio shells.
     // Cosmetic styles, speaker materials and playback animation remain in their original CSS.
     const geometry=(node,props)=>Object.entries(props).forEach(([key,value])=>node.style.setProperty(key,value,'important'));
     geometry(shell,{'display':'grid','grid-template-columns':'minmax(0,1fr)','grid-template-rows':'minmax(0,1fr)','gap':'0','height':'100%','min-height':'0','max-height':'none','padding':'0','overflow':'visible'});
-    geometry(face,{'display':'grid','grid-template-columns':'minmax(0,var(--stereo-speaker-width,18%)) minmax(0,1fr) minmax(0,var(--stereo-speaker-width,18%))','grid-template-rows':'minmax(0,1fr)','align-items':'stretch','gap':'5px','height':'100%','min-height':'0','max-height':'none','width':'100%'});
+    geometry(face,{'display':'grid','grid-template-columns':'minmax(0,var(--stereo-speaker-width,22%)) minmax(0,1fr) minmax(0,var(--stereo-speaker-width,22%))','grid-template-rows':'minmax(0,1fr)','align-items':'stretch','gap':'5px','height':'100%','min-height':'0','max-height':'none','width':'100%'});
     geometry(center,{'display':'grid','grid-column':'2','grid-row':'1','grid-template-columns':'minmax(0,1fr)','grid-template-rows':'var(--stereo-dial-height,22px) minmax(0,1fr) var(--stereo-deck-height,28px)','gap':'4px','min-width':'0','min-height':'0','overflow':'hidden'});
     for(const [speaker,column] of [[leftSpeaker,'1'],[rightSpeaker,'3']])geometry(speaker,{'grid-column':column,'grid-row':'1','width':'100%','height':'100%','min-width':'0','min-height':'0','max-width':'none','max-height':'none','align-self':'stretch','aspect-ratio':'auto'});
     for(const [node,gridRow] of [[tuner,'1'],[display,'2'],[deck,'3']])geometry(node,{'grid-column':'1','grid-row':gridRow,'width':'100%','height':'100%','min-width':'0','min-height':'0','max-height':'none','box-sizing':'border-box','margin':'0'});
@@ -737,6 +738,51 @@
       refreshPortrait();window.addEventListener('load',refreshPortrait,{once:true});
     }
     const audio=document.createElement('audio');audio.id='studioAudio';audio.preload='metadata';card.appendChild(audio);
+    // Build only on demand. Radio uses the existing Stream player and catalog;
+    // no additional hidden audio element or polling is started from Studio.
+    let fmDialog=null;
+    const openFM=()=>{
+      if(!fmDialog){
+        fmDialog=document.createElement('dialog');fmDialog.className='stereo-fm-dialog';fmDialog.setAttribute('aria-label','LWA Radio tuner');
+        fmDialog.innerHTML='<form class="stereo-fm-form"><header><strong>FM · LWA RADIO</strong><button type="button" data-fm-close aria-label="Close tuner">×</button></header><label for="stereoFmQuery">Frequency or station</label><div class="stereo-fm-query"><input id="stereoFmQuery" type="search" placeholder="90.7 or UCLA Radio" autocomplete="off" maxlength="120"><button type="submit">Tune</button></div><p data-fm-status role="status"></p><div data-fm-list class="stereo-fm-list" tabindex="0" aria-label="Scrollable radio station directory"></div><footer>Original station streams · select a match to open LWA Radio.</footer></form>';
+        document.body.append(fmDialog);
+        const form=fmDialog.querySelector('form'),query=fmDialog.querySelector('input'),list=fmDialog.querySelector('[data-fm-list]'),message=fmDialog.querySelector('[data-fm-status]');
+        let rows=[],matches=[],busy=false;
+        const normalize=v=>String(v||'').toLowerCase().trim();
+        const render=()=>{
+          const term=normalize(query.value),frequency=term.match(/^(?:fm\s*)?(\d{2,3}(?:\.\d+)?)\s*(?:fm|mhz)?$/i);
+          matches=rows.filter(item=>!term||(frequency?item.frequency!==null&&Number(frequency[1])===item.frequency:normalize([item.name,item.school,item.state].join(' ')).includes(term)));
+          list.replaceChildren();
+          for(const item of matches){
+            const button=document.createElement('button');button.type='button';button.className='stereo-fm-station';
+            const name=document.createElement('strong'),detail=document.createElement('small');name.textContent=item.name;
+            detail.textContent=[item.frequency!==null?item.frequency.toFixed(1)+' FM':'Online / frequency not listed',item.state,item.ready?'Stream listed':'Check stream'].filter(Boolean).join(' · ');
+            button.append(name,detail);button.onclick=()=>void tune(item);list.append(button);
+          }
+          message.textContent=matches.length?matches.length+' stations · scroll to browse':'No matching station in the directory.';
+        };
+        const tune=async item=>{
+          if(busy)return;busy=true;message.textContent='Tuning '+item.name+'…';
+          try{
+            const result=await window.BigLWAStreamGuide?.openRadioStation?.(item.index);
+            if(!result?.ok){message.textContent=result?.message||'Radio is unavailable. Try again.';return}
+            tuner.querySelector('.stereo-tuner-label').textContent='FM · '+(item.frequency!==null?item.frequency.toFixed(1)+' · ':'')+item.name;
+            fmDialog.close();
+          }catch{message.textContent='Unable to tune this station. Try again.'}finally{busy=false}
+        };
+        query.addEventListener('input',render);
+        form.addEventListener('submit',event=>{event.preventDefault();if(!query.value.trim()){message.textContent='Enter a frequency or select a station.';return}if(matches.length===1)void tune(matches[0]);else message.textContent=matches.length?'Multiple matches — choose a station below.':'No matching station. Try a name or frequency.'});
+        fmDialog.querySelector('[data-fm-close]').onclick=()=>fmDialog.close();
+        fmDialog.addEventListener('close',()=>{tuner.focus()});
+        fmDialog.refreshStations=async()=>{
+          const guide=window.BigLWAStreamGuide;rows=guide?.radioStations||[];render();
+          if(!guide){message.textContent='Radio directory is still loading. Reopen the tuner to try again.';return}
+          try{await guide.refreshRadioStations?.();if(fmDialog.open){rows=guide.radioStations||[];render()}}catch{}
+        };
+      }
+      if(!fmDialog.open){fmDialog.showModal();void fmDialog.refreshStations();fmDialog.querySelector('input').focus()}
+    };
+    tuner.addEventListener('click',openFM);
     const actions=document.createElement('div');actions.className='music-file-actions';actions.innerHTML='<button type="button" id="chooseStudioTrack">Track file</button><button type="button" id="chooseStudioCover">Cover</button><button type="button" id="editStudioMusicMeta">Details</button><input id="studioTrackInput" type="file" accept="audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/wav,audio/webm,audio/flac,.mp3,.m4a,.aac,.ogg,.wav,.webm,.flac" hidden><input id="studioCoverInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>';
     const editor=document.createElement('div');editor.className='music-meta-editor';editor.id='studioMusicMetaEditor';editor.innerHTML='<label>Title<input id="studioTrackTitle" maxlength="100"></label><label>Artist<input id="studioTrackArtist" maxlength="100"></label><button type="button" id="saveStudioMusicMeta">Save details</button>';
     const status=document.createElement('p');status.className='music-status';status.id='studioMusicStatus';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
