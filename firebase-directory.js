@@ -260,7 +260,7 @@ async function savePublicLook(custom={}){
   overlay:safeNumber(wallpaper.overlay,0)
   }
   };
-  await setDoc(doc(db,"users",user.uid),{usernameLower:username.toLowerCase(),updatedAt:serverTimestamp()},{merge:true});
+  if(auth.currentUser?.uid!==user.uid)return false;
   await setDoc(doc(db,"usernames",username),{uid:user.uid,look,updatedAt:serverTimestamp()},{merge:true});
   return true;
   }catch(err){
@@ -486,7 +486,7 @@ async function downloadAccountToDevice(){
   window.dispatchEvent(new CustomEvent("biglwa:customization-remote",{detail:remote}));
   }
   window.__biglwaAccountHydrated=true;
-  if(remote?.uid===owner&&!window.__biglwaPublicStorageView&&auth.currentUser?.uid===owner)await savePublicLook(remote.customization);
+  // Restoration is read-only. Public mirroring is triggered by explicit edits.
   return !!remote;
   }catch(err){
   console.warn("[BIGLWA] Account download skipped:",err);

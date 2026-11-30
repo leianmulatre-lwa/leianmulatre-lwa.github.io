@@ -75,6 +75,7 @@
   function queue(entry, error = '') {
     // An edit made before Firebase finishes restoring still belongs to the UID
     // that made it. Keep it under that owner so a later sign-in can flush it.
+    if (entry.uid && uid && entry.uid !== uid) return {ok:false,code:'invalid',error:'Account changed; edit remains with its original owner.'};
     if (!uid && entry.uid) uid = String(entry.uid);
     const queue = readQueue();
     const existing = queue.findIndex(item => item.editId === entry.editId &&
@@ -131,18 +132,22 @@
     let sent = 0;
     try {
       for (const entry of readQueue()) {
-        if (Date.now() < Number(entry.nextAt || 0)) continue;
+        if (entry.blocked || entry.conflict || Date.now() < Number(entry.nextAt || 0)) continue;
         try {
           const result = await send(entry);
           const queue = readQueue();
           const index = queue.findIndex(item => item.editId === entry.editId &&
             item.scope === entry.scope && item.path === entry.path);
           if (index < 0) continue;
-          if (result.ok || result.code === 'invalid') {
+          if (result.ok) {
             queue.splice(index, 1);
             writeQueue(queue);
             if (result.ok) sent += 1;
             continue;
+          }
+          if (result.code === 'invalid') {
+            queue[index] = {...entry, blocked:true, error:result.error || 'Write refused'};
+            writeQueue(queue);emit('biglwa:account-sync-error',{scope:entry.scope,path:entry.path,error:result.error});continue;
           }
           if (result.code === 'conflict') {
             // A newer revision needs a human decision or a fresh read. Keep the
@@ -171,7 +176,7 @@
       }
     } finally { flushing = false; }
     const pending = readQueue().length;
-    if (pending) schedule();
+    if (readQueue().some(entry=>!entry.blocked&&!entry.conflict)) schedule();
     return { sent, pending };
   }
   async function state() {
