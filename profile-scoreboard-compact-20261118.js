@@ -248,6 +248,10 @@
  }
  select.value=clockPrefs.zone;$('[name="format"]',dialog).value=clockPrefs.format;$('[name="mode"]',dialog).value=clockPrefs.mode;
  populateClockPresets(dialog);syncModeControls(dialog);setText($('[role="status"]',dialog),'');
+ // The dialog is in body, so explicitly inherit the live scoreboard ink.
+ const clockFace=$('#studioApp .biglwa-profile-scoreboard .biglwa-score-clock-face');
+ if(clockFace)dialog.style.setProperty('--clock-ink',getComputedStyle(clockFace).color);
+ else dialog.style.removeProperty('--clock-ink');
  if(!dialog.open)dialog.showModal();renderConsole();
  }
 
