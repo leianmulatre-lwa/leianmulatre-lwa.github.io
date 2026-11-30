@@ -1,8 +1,8 @@
-/* Native videos keep their playback position, but do no playback work offscreen. */
+/* Ambient autoplay media sleeps beyond a warm viewport margin. Explicit playback and layout stay intact. */
 export function watchVideoVisibility(doc = document, win = window) {
   const videos = new Map();
   const reduced = () => win.matchMedia?.('(prefers-reduced-motion: reduce)').matches || win.navigator?.connection?.saveData;
-  const allowed = state => state.visible && !doc.hidden && state.video.isConnected;
+  const allowed = state => state.video.isConnected && (!state.ambient || (state.visible && !doc.hidden));
   function hold(state) {
     if (!state.video.paused) {
       state.resume = true;
@@ -24,11 +24,12 @@ export function watchVideoVisibility(doc = document, win = window) {
       state.visible = entry.isIntersecting && entry.intersectionRatio > 0;
       update(state);
     }
-  }, { threshold: [0, 0.01] });
+  }, { rootMargin: '320px 0px', threshold: [0, 0.01] });
   function attach(video) {
     if (videos.has(video)) return;
-    const state = { video, visible: false, resume: video.autoplay || video.hasAttribute('data-viewport-autoplay') || !video.paused, manualPause: false, ourPause: false };
-    video.autoplay = false;
+    const ambient=video.hasAttribute('data-viewport-autoplay')||(video.autoplay&&video.muted&&!video.controls);
+    const state = { video, ambient, visible: false, resume: ambient, manualPause: false, ourPause: false };
+    if(ambient)video.autoplay = false;
     state.onPlay = () => { state.manualPause = false; if (!allowed(state)) hold(state); };
     state.onPause = () => {
       if (state.ourPause) { state.ourPause = false; return; }
@@ -38,8 +39,7 @@ export function watchVideoVisibility(doc = document, win = window) {
     video.addEventListener('play', state.onPlay);
     video.addEventListener('pause', state.onPause);
     videos.set(video, state);
-    hold(state);
-    observer?.observe(video);
+    if(ambient){hold(state);observer?.observe(video);}
   }
   function scan(root) {
     if (root.matches?.('video')) attach(root);
@@ -68,7 +68,7 @@ export function watchVideoVisibility(doc = document, win = window) {
     frame = 0;
     videos.forEach(state => {
       const rect = state.video.getBoundingClientRect();
-      state.visible = rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < win.innerHeight && rect.right > 0 && rect.left < win.innerWidth;
+      state.visible = rect.width > 0 && rect.height > 0 && rect.bottom > -320 && rect.top < win.innerHeight+320 && rect.right > 0 && rect.left < win.innerWidth;
       update(state);
     });
   };

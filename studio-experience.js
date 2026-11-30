@@ -816,6 +816,8 @@
       musicFrame=0;
       if(audio.paused||audio.ended||!card.isConnected){flatWave();return}
       if(!musicAnalyser){flatWave();return}
+      if(document.hidden)return; // Keep the last frame; do not reset or remount.
+      if(lastWaveTime!==undefined&&timestamp-lastWaveTime<30){musicFrame=requestAnimationFrame(frameWave);return}
       const elapsedMs=lastWaveTime===undefined ? 16 : Math.min(50,timestamp-lastWaveTime);
       lastWaveTime=timestamp;
       musicAnalyser.getFloatFrequencyData(spectrum);
@@ -849,6 +851,8 @@
       if(musicFrame){cancelAnimationFrame(musicFrame);musicFrame=0}
       flatWave();
     };
+    const resumeVisibleWave=()=>{if(!card.isConnected){document.removeEventListener('visibilitychange',resumeVisibleWave);return}if(document.hidden){if(musicFrame)cancelAnimationFrame(musicFrame);musicFrame=0}else if(!audio.paused&&!audio.ended){startWave()}};
+    document.addEventListener('visibilitychange',resumeVisibleWave);
     audio.addEventListener('play',startWave);
     audio.addEventListener('pause',stopWave);
     audio.addEventListener('ended',stopWave);
