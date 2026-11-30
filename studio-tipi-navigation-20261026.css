@@ -75,10 +75,28 @@ body.night-mode #studioApp .studio-brand-row>a.brand.biglwa-block-brand .biglwa-
  }
 }
 
-/* Only a deliberate home click reveals MyFeed's real symbol. */
-#studioApp .studio-brand-row>a.brand.biglwa-block-brand.biglwa-brand-refreshing:not(.biglwa-brand-in-module)>.biglwa-topbar-crest{display:none!important;opacity:0!important;visibility:hidden!important}
-#studioApp .studio-brand-row>a.brand.biglwa-block-brand.biglwa-brand-refreshing:not(.biglwa-brand-in-module)>.biglwa-topbar-current{display:grid!important;place-items:center!important;opacity:1!important;visibility:visible!important}
-#studioApp .studio-brand-row>a.brand.biglwa-block-brand.biglwa-brand-refreshing .masthead-native-symbol{width:var(--masthead-size)!important;height:var(--masthead-size)!important;animation:lwa-feed-refresh-spin 1.5s linear infinite}
-#studioApp .studio-brand-row>a.brand.biglwa-block-brand.biglwa-brand-refreshing .masthead-native-symbol>img{width:100%!important;height:100%!important}
-@keyframes lwa-feed-refresh-spin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){#studioApp .studio-brand-row>a.brand.biglwa-block-brand.biglwa-brand-refreshing .masthead-native-symbol{animation:none}}
+/* Home is always the crest, including hover/focus. Only a click-controlled
+   refresh state replaces it with the stationary, native MyFeed mark. */
+#studioApp .studio-brand-row>a.brand.biglwa-block-brand[data-biglwa-tipi-ready="1"]:not(.biglwa-brand-in-module):not(.biglwa-brand-refreshing)>.biglwa-topbar-crest{
+ display:block!important;opacity:1!important;visibility:visible!important;
+}
+#studioApp .studio-brand-row>a.brand.biglwa-block-brand[data-biglwa-tipi-ready="1"]:not(.biglwa-brand-in-module):not(.biglwa-brand-refreshing)>:is(.biglwa-topbar-current,.biglwa-module-tipi){
+ display:none!important;opacity:0!important;visibility:hidden!important;
+}
+#studioApp .studio-brand-row>a.brand.biglwa-block-brand[data-biglwa-tipi-ready="1"].biglwa-brand-refreshing:not(.biglwa-brand-in-module)>.biglwa-topbar-crest{
+ display:none!important;opacity:0!important;visibility:hidden!important;
+}
+#studioApp .studio-brand-row>a.brand.biglwa-block-brand[data-biglwa-tipi-ready="1"].biglwa-brand-refreshing:not(.biglwa-brand-in-module)>.biglwa-topbar-current{
+ display:grid!important;place-items:center!important;opacity:1!important;visibility:visible!important;
+}
+#studioApp .studio-brand-row>a.brand.biglwa-block-brand.biglwa-brand-refreshing .masthead-native-symbol,
+#studioApp .studio-brand-row>a.brand.biglwa-block-brand.biglwa-brand-refreshing .masthead-native-symbol :is(img,svg){
+ animation:none!important;transition:none!important;transform:none!important;
+}
+#studioApp .studio-brand-row>a.brand.biglwa-block-brand.biglwa-brand-refreshing .masthead-native-symbol{
+ width:var(--masthead-size)!important;height:var(--masthead-size)!important;
+}
+#studioApp .studio-brand-row>a.brand.biglwa-block-brand.biglwa-brand-refreshing .masthead-native-symbol>img{
+ width:100%!important;height:100%!important;
+}
+body.night-mode #studioApp .studio-brand-row>a.brand.biglwa-block-brand.biglwa-brand-refreshing .masthead-native-symbol>img{filter:invert(1)!important}
