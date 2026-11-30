@@ -1,6 +1,4 @@
-/* 2026-10-29: compact fixed Studio header and matched outer widget gutters.
-   Applies to Studio owner + read-only viewer without altering widget data,
-   grid slots, drag coordinates or the full-page module canvas. */
+
 #studioApp .topbar{
  height:60px!important;min-height:60px!important;max-height:60px!important;
  box-sizing:border-box!important;
@@ -23,9 +21,7 @@
  width:40px!important;height:40px!important;max-width:40px!important;max-height:40px!important;
  object-fit:cover!important;
 }
-/* Match the horizontal inset above: the four-column lower row should never
-   kiss either edge of the main Studio canvas. Free-layout JS measures the
-   parent width and will recalculate its columns from this inset automatically. */
+
 #studioApp .main:not(.module-view) > .masonry{
  --biglwa-widget-edge:clamp(12px,1vw,18px);
  box-sizing:border-box!important;
@@ -46,15 +42,12 @@
  #studioApp .main:not(.module-view) > .masonry{--biglwa-widget-edge:12px}
 }
 
-/* One clean Studio header edge. The dock continues using the measured header height. */
+
 #studioApp .topbar{border:0!important;border-bottom:1px solid rgba(78,59,54,.23)!important;box-shadow:none!important;outline:0!important;background-clip:padding-box!important}
 #studioApp .topbar::after{content:none!important;display:none!important}
 #studioApp .main{border-top:0!important}
 
-/* Both owner and read-only preview share one search width. At a 2048px
-   screenshot the user-marked endpoint is ~1320px from the left edge,
-   about 1210 physical screenshot pixels after its 106px start. The prior\n   760 CSS-pixel limit displayed around 840 screenshot pixels at this zoom;\n   1100 CSS pixels matches the red-arrow endpoint. Reserve the
-   topbar's right grid column for weather/avatar/actions, never overlap. */
+
 #studioApp .topbar .search-wrap,
 #studioApp .topbar.profile-header-repaired .search-wrap,
 html.biglwa-preview-mode #studioApp .topbar .search-wrap{

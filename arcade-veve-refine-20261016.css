@@ -1,6 +1,4 @@
-/* BIG LWA Arcade + Veve precision pass (16 Oct 2026).
-   Straight-edged Black Widow/hourglass cabinets apply to BOTH Studio and the full Arcade page.
-   The decorative shell is clipped; internal game screens retain their own rectangular geometry. */
+
 #studioApp #games .games-library.games-library,
 #studioApp #moduleWorkspace[data-module-key="games"] .module-game-stage{
  position:relative!important;isolation:isolate!important;
@@ -30,7 +28,7 @@
  outline:2px solid #9b614c!important;outline-offset:2px!important;
  border-radius:10px!important;
 }
-/* The deck is integral to the cabinet instead of a separate rounded plank. */
+
 #studioApp #games .arcade-control-deck.arcade-control-deck,
 #studioApp #moduleWorkspace[data-module-key="games"] .module-arcade-controls{
  height:96px!important;bottom:18px!important;
@@ -47,8 +45,7 @@
  box-shadow:inset 0 6px 7px #eeb18c3e,inset 0 -9px 10px #1c0b098e,0 6px 0 #160b09!important;
  filter:none!important;
 }
-/* Elliptical black holes sit BELOW the joysticks. The metal shafts
-   disappear into those holes, while the balls remain above the deck. */
+
 #studioApp #games .arcade-joystick.arcade-joystick,
 #studioApp #moduleWorkspace[data-module-key="games"] .module-arcade-joystick{
  --stick:#d95c70;
@@ -80,7 +77,7 @@
  background:radial-gradient(ellipse at 50% 44%,#0b0807 0 42%,#342019 45% 56%,#986347 62% 76%,#25110c 82%)!important;
  box-shadow:inset 0 4px 7px #000c,0 2px 0 #d7a67b77!important;
 }
-/* Studio game preview: cabinet bevel stays consistent when cards are resized. */
+
 #studioApp #games .games-arcade-brand.games-arcade-brand{min-height:76px!important}
 #studioApp #games .arcade-library-viewport.arcade-library-viewport{height:clamp(165px,23vw,260px)!important}
 #studioApp #games .arcade-control-deck.arcade-control-deck{bottom:17px!important}
@@ -101,7 +98,7 @@
   transform:scale(.82)!important;transform-origin:50% 100%!important;
  }
 }
-/* Culture quiz art should not occupy the entire preview image. */
+
 #biglwaVeve .veve-game-cover[data-veve-game="culture"]{
  aspect-ratio:16/10!important;max-height:210px!important;
  background:linear-gradient(135deg,#aa9382,#c8b1a1)!important;
@@ -119,8 +116,7 @@
  object-fit:contain!important;object-position:center!important;
  padding:9px!important;box-sizing:border-box!important;background:#ac9885!important;
 }
-/* Fit Veve video/photo previews inside one viewport, including the caption.
-   Only the caption may scroll independently when unusually long. */
+
 #biglwaVevePreview{
  box-sizing:border-box!important;
  width:min(980px,94vw)!important;max-width:94vw!important;
@@ -175,15 +171,14 @@
  #biglwaVevePreview #vevePreviewStage{max-height:calc(92dvh - 150px)!important}
 }
 
-/* Narrow mobile cabinets keep the screen completely inside the angled waist. */
+
 @media(max-width:680px){
  #studioApp #games .games-library.games-library,
  #studioApp #moduleWorkspace[data-module-key="games"] .module-game-stage{
   clip-path:polygon(5% 0,95% 0,99% 7%,99% 29%,96% 37%,92% 50%,96% 63%,99% 73%,99% 94%,94% 100%,6% 100%,1% 94%,1% 73%,4% 63%,8% 50%,4% 37%,1% 29%,1% 7%)!important;
  }
 }
-/* Social embeds get a taller logical viewport while rendered smaller.
-   This is visual zoom-out, not a bypass of provider embed restrictions. */
+
 #biglwaVevePreview .veve-embed-shell{
  position:relative;flex:0 1 auto;
  display:block;overflow:hidden;

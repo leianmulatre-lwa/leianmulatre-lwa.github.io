@@ -1,8 +1,6 @@
-/* BIG LWA Games + Lwazi late-2026 page polish.
-   Applied inside the original module tree; never remount active tools,
-   reset saved widgets or navigate away from a playable frame. */
 
-/* Raise and slightly shrink the stitched block pairs; preserve the horizontal gap. */
+
+
 #studioApp #moduleWorkspace[data-module-key="tools"] #craftSuite .craft-tile .craft-tile-icon.craft-arcade-block,
 #studioApp #moduleWorkspace[data-module-key="tools"] #craftSuite .craft-tile[data-craft-card="visualizr"] .craft-tile-icon.craft-arcade-block {
   display:flex!important;align-items:center!important;
@@ -39,16 +37,14 @@
   height:59px!important;min-height:59px!important;max-height:59px!important;
   margin:0!important;padding:0!important;
 }
-/* Visualizr's high-definition image has more internal padding than its siblings. */
+
 #studioApp #moduleWorkspace[data-module-key="tools"] #craftSuite .craft-tile[data-craft-card="visualizr"] .craft-block-main img.craft-block-png{
  transform:scale(1.1)!important;transform-origin:50% 58%!important;
 }
 #studioApp #moduleWorkspace[data-module-key="tools"] #craftSuite .craft-tile h3{
   margin-top:3px!important;
 }
-/* The private snapshot shelf shares the same bevels, horizontal rhythm,
-   and title scale as the vintage editor directory rather than a floating
-   oversized tan box. The real upload and reopen controls remain unchanged. */
+
 #studioApp #moduleWorkspace[data-module-key="tools"] #craftSuite .craft-account-vault{
   display:grid!important;grid-template-columns:minmax(0,1fr)!important;
   align-items:start!important;align-content:start!important;
@@ -100,8 +96,7 @@
   border:1px solid #8d7b69!important;box-shadow:2px 2px 0 #baa995!important;
 }
 
-/* Games: the cabinet keeps its own browser and gains a linked companion
-   character/Aura window on the right. No wasted identity banner above play. */
+
 #studioApp #moduleWorkspace[data-module-key="games"] .module-games-grid{
   display:grid!important;grid-template-columns:minmax(0,1fr) clamp(235px,23vw,325px)!important;
   align-items:start!important;gap:11px!important;min-width:0!important;
@@ -146,7 +141,7 @@
 #studioApp #moduleWorkspace[data-module-key="games"] .biglwa-sidecar-window-buttons>.retro-window-min{background:#e7be49!important}
 #studioApp #moduleWorkspace[data-module-key="games"] .biglwa-sidecar-window-buttons>.retro-window-max{background:#6db98b!important}
 #studioApp #moduleWorkspace[data-module-key="games"] .biglwa-sidecar-window-buttons>.retro-window-close-mark{background:#d75d61!important}
-/* Keep the account avatar data target without a duplicate playing-as banner. */
+
 #studioApp #moduleWorkspace[data-module-key="games"] .biglwa-game-avatar-sidecar #biglwaArcadePlayer{
   display:none!important;
 }
@@ -223,8 +218,7 @@
 #studioApp #moduleWorkspace[data-module-key="games"] #arcadeScreen.module-game-viewport{
   width:calc(100% - 20px)!important;margin:0 10px 9px!important;
 }
-/* In a real small window stack these two windows; never squeeze game cards
-   or force the sidebar to overlap the first game column. */
+
 @media(max-width:1000px){
   #studioApp #moduleWorkspace[data-module-key="games"] .module-games-grid{
     grid-template-columns: minmax(0,1fr)!important;

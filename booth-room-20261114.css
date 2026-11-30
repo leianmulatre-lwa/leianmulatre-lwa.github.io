@@ -1,5 +1,4 @@
-/* Booth: one avatar, a larger 16:10 camera screen and true exterior vanity LEDs.
-   All brightness is rendered on the page; browsers cannot brighten hardware screens. */
+
 #studioApp #moduleWorkspace[data-module-key="camera"] #boothVanity{
  --vanity-energy:.72;--vanity-spill:.518;--vanity-exposure:1.46;--vanity-radius:87px;
  position:relative!important;
@@ -86,8 +85,7 @@
   min-height:270px!important;aspect-ratio:4/5!important
  }
 }
-/* Room and Lounge: 8-bit night market-inspired repurposing of existing pixels,
-   built with CSS, no external Asian imagery or decorative cultural clichés. */
+
 #studioApp #moduleWorkspace[data-module-key="rooms"] .room-mode-tabs{
  display:inline-flex;gap:5px;flex-wrap:wrap;margin:0 0 18px;
  border:1px solid #765a6e;padding:5px;border-radius:9px;background:#241b33
@@ -146,7 +144,7 @@
 }
 
 
-/* Actual owner-supplied 2026 Room art retained under the pixel overlays. */
+
 #studioApp #moduleWorkspace[data-module-key="rooms"] .room-pixel-scene{
  background:
   linear-gradient(100deg,rgba(14,11,24,.8),rgba(32,15,48,.62) 52%,rgba(21,19,39,.71)),
@@ -176,8 +174,7 @@ body.night-mode #studioApp #moduleWorkspace[data-module-key="rooms"] .room-role-
 }
 
 
-/* Room / Lounge switcher belongs in the upper-right title row, not underneath
- * the header divider. The privacy preference stays in the description row. */
+
 #studioApp #moduleWorkspace[data-module-key="rooms"] .module-heading:not(.module-heading--with-shadow){
  display:grid!important;
  grid-template-columns:minmax(0,1fr) auto!important;
@@ -217,7 +214,7 @@ body.night-mode #studioApp #moduleWorkspace[data-module-key="rooms"] .room-role-
  }
 }
 
-/* Classic instant-message window for the Lounge draft composer. */
+
 #studioApp .room-lounge-mode .lounge-im{order:-1;padding:3px!important;background:#ece9d8!important;border:2px solid #1856ad;border-radius:7px 7px 3px 3px;color:#151515;overflow:hidden;font-family:Tahoma,Arial,sans-serif}
 #studioApp .lounge-im-title{padding:6px 9px;background:linear-gradient(#4594f1 0%,#0754c5 50%,#0040a5);color:white;border-radius:4px 4px 0 0}
 #studioApp .lounge-im-title h2{color:inherit!important;margin:0!important;font:700 14px/1.25 Tahoma,Arial,sans-serif!important}
@@ -233,7 +230,7 @@ body.night-mode #studioApp #moduleWorkspace[data-module-key="rooms"] .room-role-
 #studioApp .lounge-im-actions button{border:1px solid #8c8b82!important;color:#111!important;background:linear-gradient(white,#e5e2d2)!important;border-radius:3px!important}
 @media(max-width:560px){#studioApp .lounge-im-pane{grid-template-columns:30px minmax(0,1fr)}#studioApp .lounge-im-avatar{padding:5px;font-size:17px}}
 
-/* Compact, opaque AIM window; the translucent module card rules must not win. */
+
 #studioApp #moduleWorkspace[data-module-key="rooms"] .lounge-im{width:min(100%,760px)!important;justify-self:center;background:#ece9d8!important;border:3px outset #d7d5c7!important;border-radius:0!important;box-shadow:4px 5px 0 #0003!important;color:#111!important}
 #studioApp #moduleWorkspace .lounge-im-title{background:linear-gradient(90deg,#07398c,#0874df)!important;color:white!important;border-radius:0!important}
 #studioApp #moduleWorkspace .lounge-im-title h2{color:white!important;-webkit-text-fill-color:white!important;font:700 13px Tahoma,Arial,sans-serif!important;text-transform:none!important}
@@ -242,7 +239,7 @@ body.night-mode #studioApp #moduleWorkspace[data-module-key="rooms"] .room-role-
 #studioApp .lounge-im-avatar{background:radial-gradient(circle at 8px 8px,#fff9 1px,transparent 2px) 0 0/16px 16px,linear-gradient(#62c7ee,#2687bd)!important;border:2px inset #eee9d6}
 #studioApp .lounge-im-menubar{border-bottom:1px solid #aaa78f}
 
-/* Lounge messenger: wide main window, compact source-linked right column. */
+
 #studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .room-lounge-mode{
  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(220px,27%)!important;
  grid-template-areas:"messenger topics" "lounges topics" "create topics";
@@ -289,7 +286,7 @@ body.night-mode #studioApp #moduleWorkspace[data-module-key="rooms"] .room-role-
  #studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .lounge-im .module-chat{height:300px!important}
 }
 
-/* The companion window uses the same late-90s IM cabinet as the main chat. */
+
 #studioApp#studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .room-lounge-mode>.room-lounge-searches{
  background:#ece9d8!important;color:#171717!important;border:3px outset #d7d5c7!important;border-radius:0!important;box-shadow:4px 5px 0 #0003!important;
  padding:3px!important;display:flex!important;flex-direction:column;gap:3px;max-height:clamp(350px,68vh,650px);overflow:hidden!important;min-height:0;

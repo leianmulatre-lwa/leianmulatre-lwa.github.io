@@ -1,6 +1,4 @@
-/* BIG LWA Map · native-feeling Studio workspace, 2026-11-13.
-   The original Leaflet pin editor and account storage remain authoritative.
-   Preview mode keeps the original compact/interactive Studio map. */
+
 :root{--map-paper:#fffaf4;--map-ink:#30272b;--map-edge:#e0c9c5;--map-aura:#9c394c}
 body.embedded{background:transparent!important;color:var(--map-ink)}
 body.embedded main{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:16px!important;padding:0!important;max-width:none!important}
@@ -86,13 +84,11 @@ body.preview .map-plan,body.preview .map-brand-strip,body.preview .map-layer-tip
  body.embedded .map-brand-strip{flex-wrap:wrap}
 }
 
-/* Visible source identification on both full Map and L'wazi mini-map. */
+
 .map-stage .map-provider-indicator{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:750;max-width:70%;padding:6px 11px;border:1px solid #dac0c8;border-radius:99px;background:rgba(255,249,245,.94);color:#6c3141;font:700 10px/1.3 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 9px #23121524;pointer-events:none}
 body.preview .map-stage .map-provider-indicator{font-size:9px;padding:5px 9px;max-width:80%;top:6px}
 
-/* 2026-11-14 · 60/40 Map desk, using natural document scrolling.
-   The sticky map stays visible while the right-hand tools flow with the page.
-   .map-workspace-split is applied only after JS has moved live editor nodes. */
+
 @media (min-width: 960px) {
  body.embedded.map-workspace-split main{
   display:grid!important;
@@ -226,8 +222,7 @@ body.embedded.map-workspace-split #fullscreenMap{margin:0!important}
 }
 
 
-/* In-page, user-permissioned route guidance: fits Route panel without
-   stealing the map canvas. Explicit Go / Stop / Voice controls. */
+
 body.embedded .map-nav-controls{
  display:flex;flex-direction:column;gap:10px;box-sizing:border-box;
  min-width:0;margin-top:13px;padding:12px;border:1px solid #dbbdc7;
@@ -281,10 +276,7 @@ body.embedded.map-workspace-split #mapPlanPane .map-plan{
  body.embedded .map-nav-controls{padding:11px}
 }
 
-/* 2026-11-14: full-width right Map desk.
- * The parent aside inherits align-items:start from legacy grid styling; as a
- * flex column that shrinks .map-tool-panels to its intrinsic ~650px width and
- * leaves an empty 80-120px band at right. Stretch each direct panel section. */
+
 body.embedded.map-workspace-split main > aside > .map-desk-heading,
 body.embedded.map-workspace-split main > aside > .map-action-tabs,
 body.embedded.map-workspace-split main > aside > .map-tool-panels{
@@ -301,23 +293,20 @@ body.embedded.map-workspace-split #mapEditPane #pinForm{
   min-width:0!important;
   box-sizing:border-box!important;
 }
-/* Do not let wide inputs force the tools panel to overflow on mobile. */
+
 body.embedded.map-workspace-split #pinForm > label,
 body.embedded.map-workspace-split #pinForm > .row{
   min-width:0!important;
 }
 
-/* A wheel gesture over a right-hand form/card should scroll the Studio page,
- * not get trapped inside an iframe-sized panel or its tab wrapper. The actual
- * map canvas remains independent and keeps its normal pan/zoom controls. */
+
 body.embedded.map-workspace-split:not(.preview) main > aside,
 body.embedded.map-workspace-split:not(.preview) .map-tool-panels{
   overscroll-behavior-y:auto!important;
   touch-action:pan-y!important;
 }
 
-/* One navigable map, one compact control desk; desktop keeps the route panel
-   adjacent instead of pushing the same map beneath several vertical sections. */
+
 @media(min-width:950px){
  body.embedded:not(.preview) main{
   display:grid!important;grid-template-columns:minmax(0,1.8fr) minmax(320px,.95fr)!important;
@@ -342,7 +331,7 @@ body.embedded:not(.preview) #mapPlanPane #mapTripPlan{grid-column:1/-1!important
 body.embedded:not(.preview) #mapNavControls .map-nav-actions{display:flex;gap:6px;flex-wrap:wrap}
 body.embedded:not(.preview) #mapNavControls .map-nav-actions button{min-height:35px}
 
-/* Transit and destinations read as compact controls around the existing map. */
+
 .map-side > .map-transit-status{margin:4px 0 8px;color:#255a49;font:600 12px/1.35 system-ui}
 .map-side > .toolbar button[aria-pressed="true"]{background:#14654b!important;color:white!important}
 body.map-workspace-split .map-desk-heading{padding-bottom:7px}
@@ -351,9 +340,7 @@ body.map-workspace-split #mapPlanPane .map-plan{border:0!important;box-shadow:no
 body.map-workspace-split .map-brand-strip .map-brand-tag{display:none}
 body.map-workspace-split .map-plan .map-mode-buttons{gap:4px}
 
-/* 2026-11-28: keep the map's blocky machine language while stitching in the
-   same film-role vocabulary as Stream. Trim is decorative and never covers
-   the Leaflet controls, trip fields or pin editor. */
+
 body.embedded .map-stage::before,body.embedded .map-stage::after{
  content:"";position:absolute;left:0;right:0;height:9px;z-index:470;pointer-events:none;
  background:repeating-linear-gradient(90deg,#7b3546 0 12px,transparent 12px 24px);opacity:.55
@@ -369,14 +356,14 @@ body.embedded .pin-row{border:1px solid #d9bcc4;border-radius:4px;box-shadow:2px
 body.embedded .map-desk-heading{font-family:"CS Bergamot Stitched",Georgia,serif;font-weight:400}
 body.preview .map-stage::before,body.preview .map-stage::after{opacity:.3}
 
-/* Same dark film stock and rectangular sprockets as Stream, never interactive. */
+
 body.embedded .map-stage{border:2px solid #35231e!important;border-radius:3px!important;background:#30201b;padding-block:10px!important;box-sizing:border-box}
 body.embedded .map-stage::before,body.embedded .map-stage::after{height:10px!important;background:repeating-linear-gradient(90deg,transparent 0 7px,#e5c5a0 7px 17px,transparent 17px 25px)!important;opacity:1!important;border-block:2px solid #30201b;box-sizing:border-box;}
 body.embedded .map-stage::before{top:0}body.embedded .map-stage::after{bottom:0}
 body.embedded .map-brand-strip{border-bottom:2px dashed #8c6652}
 body.embedded .map-plan{border-left-color:#50342b!important;border-radius:3px!important}
 
-/* Full Map uses the same paper ticket and dark film stock as Stream. */
+
 body.embedded.map-workspace-split:not(.preview){--map-ticket:#e7d7b8;--map-ticket-ink:#33241d;--map-ticket-edge:#4e392e;--map-ticket-control:#f7ebd8;--map-ticket-muted:#705446}
 body.embedded.map-workspace-split:not(.preview) main>aside{background:var(--map-ticket)!important;color:var(--map-ticket-ink)!important;border:2px solid var(--map-ticket-edge)!important;border-radius:3px!important;box-shadow:4px 5px 0 #50342b55;position:relative}
 body.embedded.map-workspace-split:not(.preview) .map-desk-heading{padding:12px 14px 8px;color:var(--map-ticket-muted);border-bottom:1px dashed #96745c}

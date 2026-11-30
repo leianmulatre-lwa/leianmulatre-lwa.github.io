@@ -13,7 +13,7 @@ html.biglwa-ios-shortcuts-readonly.biglwa-ios-dock-managing body #studioApp#stud
 html.biglwa-ios-shortcuts-readonly.biglwa-ios-dock-managing body #studioApp#studioApp#studioApp#studioApp aside.sidebar #studioSidebarAvailableDock:not(:has(.is-widget-removed)){display:none!important}html.biglwa-ios-shortcuts-readonly.biglwa-ios-dock-managing body #studioApp#studioApp#studioApp#studioApp aside.sidebar :is(.sidebar-navigation-row,.sidebar-shortcut-row){grid-template-columns:36px 22px!important;min-width:60px!important}html.biglwa-ios-shortcuts-readonly body #studioApp#studioApp .hero-action-bar :is([data-shortcut-route],[data-folder-members]){cursor:pointer!important;touch-action:pan-x!important}#studioApp .topbar .bl-nav-hints,#studioApp .topbar .bl-nav-hints-trigger,#biglwaPwaSettingsLink{display:none!important}@media (pointer:coarse){#studioApp .topbar #lwaProfileLoading>.lwa-profile-loading-label{display:none!important}}html.biglwa-ios body #studioApp#studioApp#studioApp :is(.profile-card,.hero-widget-rail .customizable-widget,.masonry>.card)[data-lwa-paint-offscreen="1"]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail{grid-column:1/-1!important;grid-row:2!important;display:flex!important;flex-wrap:wrap!important;gap:8px!important;width:100%!important;min-width:0!important;height:auto!important;max-height:none!important;align-items:stretch!important;}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail>#biglwaAuraAvatarPair{display:contents!important}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail>#biglwaAuraAvatarPair.are-both-hidden{display:none!important}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded){flex:1 1 calc((100% - 16px)/3)!important;width:auto!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail :is([data-upper-span="2"],.music-card:not([data-upper-span]):not(.studio-upper-square)):not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded){flex-basis:calc((200% - 8px)/3)!important;flex-grow:2!important}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard)[data-upper-span="3"]:not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded){flex-basis:100%!important}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):is([hidden],.widget-is-minimized,.widget-is-docked){display:none!important}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail>#biglwaAuraAvatarPair.is-aura-hidden>.aura-card,
 html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail>#biglwaAuraAvatarPair.is-avatar-hidden>#studioAvatarCard{display:none!important}@media(max-width:620px){html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded){flex-basis:calc((100% - 8px)/2)!important}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):is([data-upper-span="2"],[data-upper-span="3"],.music-card:not(.studio-upper-square)):not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded){flex-basis:100%!important}}html.biglwa-ios.biglwa-preview-mode body #studioApp#studioApp#studioApp #home.main{margin-inline:var(--ios-left) var(--ios-right)!important;width:auto!important}html.biglwa-ios body #studioApp#studioApp#studioApp #home:not(.module-view)>.masonry:not(.biglwa-free-layout){columns:2 230px!important;column-gap:8px!important;column-fill:balance!important}html.biglwa-ios body #studioApp#studioApp#studioApp #home:not(.module-view)>.masonry:not(.biglwa-free-layout)>.card:not(.widget-is-expanded){width:100%!important;max-width:none!important;min-width:0!important;break-inside:avoid!important}html.biglwa-ios.biglwa-preview-mode body #studioApp#studioApp#studioApp #home>.masonry:not(:has(>[data-biglwa-public-visible="1"]~[data-biglwa-public-visible="1"])){column-count:1!important}html.biglwa-ios-shortcuts-readonly body #studioApp#studioApp#studioApp#studioApp aside.sidebar .biglwa-ios-dock-close{display:none!important}@media(max-width:620px) and (orientation:portrait){html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard){grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto!important}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero>.profile-card:not(.profile-is-editing){grid-column:1/-1!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero .profile-card:not(.profile-is-editing) .biglwa-profile-role-statline{display:block!important;width:100%!important;min-width:0!important}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{position:relative!important;inset:auto!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:8px 0 0!important}}
-/* 2026-11-29: actual iOS grid packing, safe-area pull tab and clean mobile rail. */
+
 html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail{
  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
  grid-auto-flow:row dense!important;grid-auto-rows:auto!important;align-items:stretch!important;gap:8px!important;
@@ -38,9 +38,7 @@ html.biglwa-ios:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode) #biglwaIo
 body.night-mode #biglwaIosRailPull>span{background:#30252a;border-color:#75655e}
 html.biglwa-ios body #studioApp#studioApp :is(.profile-card,.hero-widget-rail .customizable-widget){content-visibility:visible!important}
 
-/* Explicit physical inset properties beat inherited side-rail geometry.
-   The visual viewport bottom is updated only for viewport changes, not scroll
-   through the document. No animated transition on reveal or orientation. */
+
 html.biglwa-ios-bottom-dock body #studioApp#studioApp#studioApp#studioApp aside.sidebar#biglwaIosDockRail{
  position:fixed!important;top:auto!important;left:0!important;right:0!important;bottom:var(--ios-viewport-bottom,0px)!important;
  inset-block-start:auto!important;inset-block-end:var(--ios-viewport-bottom,0px)!important;
@@ -72,8 +70,7 @@ html.biglwa-ios-bottom-dock[data-biglwa-dock-mode="touch"] body #studioApp#studi
 }
 html.biglwa-ios body:not(:has(#studioApp.is-active)) :is(#biglwaIosDockEdge,#biglwaIosRailPull){display:none!important}
 
-/* Right-hand Studio rail, shared across desktop and mobile web.
-   The installed iOS app gets its own protruding real Hide button. */
+
 html:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp aside.sidebar{
  position:fixed!important;left:auto!important;right:0!important;top:var(--biglwa-dock-top,60px)!important;bottom:0!important;
  border-left:1px solid var(--line)!important;border-right:0!important;
@@ -116,8 +113,7 @@ html.biglwa-ios:not(.biglwa-ios-bottom-dock) body #studioApp#studioApp#studioApp
 #biglwaIosRailPull{display:none!important}
 html.biglwa-ios body #studioApp#studioApp#studioApp .sidebar-widget-restore-row .sidebar-widget-plus{display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
 
-/* Portrait: keep the crest and account chrome at the top, anchor only the
-   live search input at the bottom. No duplicate input or remounted handlers. */
+
 @media(max-width:700px) and (orientation:portrait) and (pointer:coarse){
  html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp .topbar{
   grid-template-columns: minmax(44px,1fr) 0 minmax(0,auto)!important;
@@ -163,9 +159,7 @@ html.biglwa-ios body #studioApp#studioApp#studioApp .sidebar-widget-restore-row 
  body.night-mode #studioApp#studioApp#studioApp#studioApp .topbar>.search-wrap{background:#30252a!important;color:#fff6ec!important}
 }
 
-/* 2026-11-29: landscape Studio — compact desktop-like upper strip and
-   three lower masonry tracks when the actual content width permits it.
-   Do not change the profile/scoreboard, portrait, preview or desktop. */
+
 @media (orientation:landscape){
  html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #home:not(.module-view)>.masonry:not(.biglwa-free-layout){
   columns:3 208px!important;column-gap:8px!important;
@@ -217,8 +211,7 @@ html.biglwa-ios body #studioApp#studioApp#studioApp .sidebar-widget-restore-row 
  }
 }
 
-/* Mobile landscape follow-up: fill each row left-to-right, never leave
-   a tall single-column tail. Preserve desktop/portrait and preview layouts. */
+
 @media (orientation:landscape){
  html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper):not([data-scoreboard-view="hidden"]) .hero:not(.lwa-score-in-upper-rail):has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard){
   --ios-score-width:clamp(200px,23vw,224px)!important;
@@ -234,8 +227,7 @@ html.biglwa-ios body #studioApp#studioApp#studioApp .sidebar-widget-restore-row 
   grid-column:auto!important;grid-row:auto!important;grid-area:auto!important;
   margin:0!important;align-self:start!important;box-sizing:border-box!important;
  }
- /* Portal artwork stays intact; shrink only the old eight-planet preview
-    tracks, retaining the real provider buttons and planetary entrance. */
+ 
  html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp #home:not(.module-view)>.masonry>#orbit:not(.studio-header-only):not(.widget-is-expanded):not(:popover-open){
   min-height:0!important;height:auto!important;max-height:none!important;
   padding-bottom:12px!important;aspect-ratio:auto!important;

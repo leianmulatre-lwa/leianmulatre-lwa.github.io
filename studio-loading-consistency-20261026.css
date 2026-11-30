@@ -1,4 +1,4 @@
-/* Restores a complete loading veil for all pages, not only Veve. */
+
 #studioApp .module-shell.lwa-curtain-loading{position:relative!important;isolation:isolate!important}
 #studioApp .module-shell.lwa-curtain-loading::after{
  content:"";position:absolute;left:0;right:0;top:0;bottom:0;
@@ -45,9 +45,7 @@
 }
 
 
-/* 2026-10-26 · Loading-stage repair
-   A fixed-proportion curtain caps the stage. A separate opaque back cover
-   conceals unfinished cards below it without resizing either image or feed. */
+
 #studioApp .module-shell.lwa-curtain-loading {
   --lwa-loading-hero-height:clamp(275px,43vh,355px);
   position:relative!important;
@@ -133,8 +131,7 @@
 }
 
 
-/* JS-generated Veve styles load late; use the combined pending selector
-   to keep the cap above the masonry even when that stylesheet wins source order. */
+
 #studioApp .module-shell.lwa-curtain-loading.lwa-curtain-veve-pending{
   max-height:calc(100dvh - 132px)!important;
   min-height:min(520px,calc(100dvh - 132px))!important;
@@ -150,9 +147,7 @@
   display:none!important;
 }
 
-/* The photograph of the theatre curtain is one unmoving top scene. The
-   opaque lower backing hides unready cards and is deliberately NOT a scaled
-   continuation of the photograph. */
+
 #studioApp .module-shell.lwa-curtain-loading>.lwa-curtain[data-lwa-curtain="module"]{
   background-size:cover!important;
   background-position:center center!important;
@@ -163,8 +158,7 @@
 }
 
 
-/* 2026-10-26 correction: overlay applies to CONTENT only, not the top
-   breadcrumbs, H1, publication key, description, or separating rule. */
+
 #studioApp .module-shell.lwa-curtain-loading,
 #studioApp .module-shell.lwa-curtain-loading.lwa-curtain-veve-pending{
  background:transparent!important;

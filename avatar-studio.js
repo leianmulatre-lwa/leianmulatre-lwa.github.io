@@ -1,630 +1,630 @@
 /* Big LWA Avatar Studio: account-backed snapshot/skin and a licensed Unity-WebGL extension slot.
    Do not bundle the proprietary IMVUnity Unity package here. */
 (()=>{
-  if(window.__biglwaAvatarStudioV1)return;
-  window.__biglwaAvatarStudioV1=true;
-  const API='https://biglwa-instagram-api.leianmulatre-284.workers.dev';
-  const state={loadedUid:'',skinViewer:null,skinLibrary:null,avatar:null,busy:false,layout:null};
-  const one=(selector,root=document)=>root.querySelector(selector);
-  const current=()=>window.__biglwaIdentity?.uid||'';
-  let firebasePromise=null;
-  async function firebase(){
-    if(!firebasePromise)firebasePromise=Promise.all([
-      import('https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js'),
-      import('https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js'),
-      import('https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js')
-    ]).then(([appMod,authMod,store])=>{
-      const app=appMod.getApps()[0];
-      if(!app)throw Error('BIGLWA account is still loading.');
-      return {auth:authMod.getAuth(app),db:store.getFirestore(app),...store};
-    });
-    return firebasePromise;
-  }
-  const setStatus=message=>{for(const id of ['#biglwaAvatarStatus','#biglwaAvatarCompactStatus']){const el=one(id);if(el)el.textContent=message;}};
-  function disposeViewer(root){
-    if(!root)return;
-    try{root._biglwaMinecraftModel?.dispose()}catch{}
-    root._biglwaMinecraftModel=null;
-  }
-  let mannequinPromise=null;
-  function loadMannequin(){
-    if(window.BigLWAMinecraftViewer)return Promise.resolve(window.BigLWAMinecraftViewer);
-    if(!mannequinPromise){
-      mannequinPromise=new Promise((resolve,reject)=>{
-        const script=document.createElement('script');
-        script.src='/avatar/minecraft-mannequin.js?v=20261014-model-4';
-        script.async=true;
-        script.onload=()=>window.BigLWAMinecraftViewer?resolve(window.BigLWAMinecraftViewer):reject(Error('Minecraft model script loaded without the viewer.'));
-        script.onerror=()=>reject(Error('Minecraft model could not load from BIG LWA.'));
-        document.head.append(script);
-      }).catch(error=>{mannequinPromise=null;throw error});
-    }
-    return mannequinPromise;
-  }
-  async function renderMinecraftModel(root,skin,large=false){
-    if(!root)return false;
-    const key=(skin||'default')+':'+(large?'large':'small');
-    if(root.dataset.minecraftSkin===key&&root._biglwaMinecraftModel)return true;
-    disposeViewer(root);
-    root.dataset.minecraftSkin=key;
-    root.replaceChildren();
-    const loading=document.createElement('span');
-    loading.className='biglwa-minecraft-loading';
-    loading.textContent='Loading Minecraft character…';
-    root.append(loading);
-    try{
-      const viewer=await loadMannequin();
-      if(!root.isConnected||root.dataset.minecraftSkin!==key)return false;
-      const texture=skin||viewer.defaultSkin();
-      if(!texture)throw Error('Could not create Minecraft preview texture.');
-      const model=viewer.mount(root,texture,{large,
-        onError:error=>{if(root.dataset.minecraftSkin===key)setStatus(error?.message||'Minecraft texture could not load.');}
-      });
-      root._biglwaMinecraftModel=model;
-      await model.ready;
-      return true;
-    }catch(error){
-      if(root.isConnected&&root.dataset.minecraftSkin===key){
-        disposeViewer(root);
-        root.replaceChildren();
-        const alert=document.createElement('p');
-        alert.className='biglwa-minecraft-error';alert.textContent='3D Minecraft character unavailable: '+(error?.message||'Could not render skin.');
-        root.append(alert);
-        setStatus(alert.textContent);
-      }
-      return false;
-    }
-  }
-  function mediaNode(){return one('#biglwaAvatarMedia')}
-  function showAvatar(){
-    syncEditorPreview();
-    const view=mediaNode();if(!view)return;
-    const a=state.avatar;
-    if(a?.type==='minecraft'&&a.url){
-      renderMinecraftModel(view,a.url,false);
-      return;
-    }
-    disposeViewer(view);view.dataset.minecraftSkin='';
-    view.replaceChildren();
-    if(!a?.url){
-      view.innerHTML='<div class="biglwa-avatar-empty" aria-hidden="true">◉<span>your character</span></div>';
-      return;
-    }
-    showImageFallback(view,a.url);
-  }
-  function showImageFallback(view,url){
-    disposeViewer(view);view.replaceChildren();
-    const image=new Image();image.src=url;image.alt='Saved avatar image';image.loading='lazy';
-    image.onerror=()=>{view.textContent='Stored avatar image could not be loaded.'};
-    view.append(image);
-  }
-  function render(){
-    const card=one('#studioAvatarCard');if(!card)return;
-    card.innerHTML='<div class="biglwa-avatar-head"><h2 class="card-kicker">Avatar</h2>'+
-      '<div class="widget-window-controls avatar-window-controls" role="group" aria-label="Avatar widget controls">'+
-      '<button type="button" class="window-light red" data-avatar-widget-action="remove" aria-label="Remove Avatar widget" title="Remove widget"></button>'+
-      '<button type="button" class="window-light yellow" data-avatar-widget-action="archive" aria-label="Archive Avatar widget" title="Archive widget"></button>'+
-      '<button type="button" class="window-light green" data-avatar-widget-action="edit" aria-label="Customize Avatar" title="Customize Avatar"></button></div></div>'+
-      '<button type="button" class="widget-drag-handle avatar-drag-handle" data-studio-drag-handle aria-label="Reorder Aura and Avatar widgets" title="Drag to move the Aura and Avatar widgets">'+
-      '<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="3" cy="3" r="1" fill="currentColor"/><circle cx="9" cy="3" r="1" fill="currentColor"/><circle cx="3" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="9" r="1" fill="currentColor"/></svg></button>'+
-      '<div class="biglwa-avatar-media" id="biglwaAvatarMedia" aria-label="Saved avatar preview"></div>';
-    showAvatar();
-  }
-  function syncEditorPreview(){
-    const preview=one('#biglwaAvatarProfilePreview');if(!preview)return;
-    const url=state.avatar?.url||'';
-    const kind=state.avatar?.type||'';
-    const key=kind+':'+url;
-    if(preview.dataset.avatarSrc===key)return;
-    preview.dataset.avatarSrc=key;
-    if(kind==='minecraft'&&url){renderMinecraftModel(preview,url,false);return}
-    disposeViewer(preview);preview.replaceChildren();
-    if(url){const img=new Image();img.src=url;img.alt='Your saved character';preview.append(img)}
-    else preview.innerHTML='<span aria-hidden="true">◉</span><small>No saved character yet</small>';
-  }
-  function mountEditor(){
-    const panel=one('#studioApp #wallpaperPanel'),tabs=one('#profileEditorTabs',panel||document);
-    if(!panel||!tabs)return false;
-    if(!one('[data-profile-editor-tab="avatar"]',tabs)){
-      const tab=document.createElement('button');
-      tab.type='button';tab.setAttribute('role','tab');tab.dataset.profileEditorTab='avatar';
-      tab.setAttribute('aria-controls','profileAvatarEditor');tab.setAttribute('aria-selected','false');
-      tab.textContent='Avatar';tabs.append(tab);
-    }
-    let section=one('#profileAvatarEditor',panel);
-    if(!section){
-      section=document.createElement('section');section.id='profileAvatarEditor';
-      section.className='customize-section biglwa-avatar-profile-section';
-      section.dataset.profileEditorPane='avatar';section.setAttribute('role','tabpanel');section.hidden=true;
-      section.innerHTML='<h3>Character studio</h3>'+
-        '<p>Build or import a character here. Studio displays the saved result without squeezing these controls into its preview.</p>'+
-        '<div class="biglwa-avatar-editor-layout"><div class="biglwa-avatar-profile-preview" id="biglwaAvatarProfilePreview" aria-label="Your current avatar"></div>'+
-        '<div class="biglwa-avatar-editor-tools">'+
-          '<div class="biglwa-avatar-actions" role="group" aria-label="Character creation choices">'+
-            '<button type="button" data-avatar-source="minecraft">Minecraft skin</button>'+
-            '<button type="button" data-avatar-source="mii">Mii character maker</button>'+
-            '<button type="button" data-avatar-source="imvu">IMVU / Unity</button>'+
-            '<button type="button" data-avatar-source="bitmoji">Snapchat Bitmoji</button>'+
-          '</div><div class="biglwa-avatar-source" id="biglwaAvatarSource"></div>'+
-          '<p id="biglwaAvatarStatus" role="status" aria-live="polite">Choose a character source to get started.</p>'+
-        '</div></div>';
-      panel.append(section);
-    }
-    syncEditorPreview();
-    return true;
-  }
-  function openEditor(){
-    mountEditor();
-    const profile=one('#studioApp .profile-card');
-    const trigger=one('#editProfileBtn',profile||document);
-    if(!profile?.classList.contains('profile-is-editing')&&trigger)trigger.click();
-    mountEditor();
-    const tab=one('#profileEditorTabs [data-profile-editor-tab="avatar"]');
-    if(tab)tab.click();
-    // Stay inside the original profile banner: the same tabbed editor used for Aura.
-    profile?.scrollIntoView?.({block:'start',behavior:'smooth'});
-  }
-  function source(name){
-    const mount=one('#biglwaAvatarSource');if(!mount)return;
-    const input='<label class="biglwa-avatar-upload">Import image<input type="file" data-avatar-import accept="image/png,image/jpeg,image/webp" hidden></label>';
-    if(name==='bitmoji'){
-      mount.innerHTML='<p>Use the Bitmoji from your connected Snapchat account. Connect Snapchat in Orbit first, then return here.</p>'+ 
-        '<div id="biglwaBitmojiPreview" class="biglwa-bitmoji-preview"></div>'+ 
-        '<button type="button" data-bitmoji-orbit>Connect Snapchat in Orbit</button> '+
-        '<button type="button" data-bitmoji-refresh>Refresh Snapchat connection</button> '+
-        '<button type="button" data-bitmoji-save>Use my Bitmoji</button>';
-      renderBitmojiChoice();
-      Promise.resolve().then(()=>window.BigLWAOrbitOAuth?.load?.()).then(
-        ()=>{if(mount.isConnected&&mount.dataset.kind==='bitmoji')renderBitmojiChoice()}
-      ).catch(error=>setStatus('Snapchat connection check: '+error.message));
-    }else if(name==='minecraft'){
-      mount.innerHTML='<p>Your Minecraft character appears below. Import a skin PNG to wrap its texture around the head, body, arms, and legs, then rotate the character to inspect it.</p>'+
-        '<div id="biglwaMinecraftEditorModel" class="biglwa-minecraft-editor-model" aria-label="3D Minecraft character preview"></div>'+
-        '<div class="biglwa-minecraft-controls">'+
-          '<button type="button" data-minecraft-turn="-35" aria-label="Rotate Minecraft character left">↶ Rotate</button>'+
-          '<button type="button" data-minecraft-turn="35" aria-label="Rotate Minecraft character right">Rotate ↷</button>'+
-        '</div>'+
-        '<label class="biglwa-avatar-upload biglwa-minecraft-file-label">Minecraft skin PNG<input type="file" data-avatar-import data-avatar-kind="minecraft" accept="image/png" aria-label="Choose a Minecraft skin PNG"></label>'+
-        '<button type="button" data-minecraft-save'+(state.minecraftDraftFile?'':' disabled')+'>Save skin to my account</button>'+
-        '<small class="biglwa-minecraft-note">Supports standard 64×64 or 64×32 skins and HD versions. Drag the character to turn it; use ← and → when focused.</small>';
-      renderMinecraftModel(one('#biglwaMinecraftEditorModel',mount),state.minecraftDraftUrl||((state.avatar?.type==='minecraft'&&state.avatar.url)||''),true);
-    }else if(name==='mii'){
-      mount.innerHTML='<p>The uploaded original Mii Editor opens in the Ruffle Flash player. Its Adobe AIR controls may not work in a browser; import a PNG to use a character as your Big LWA avatar. Your saved avatar is preserved.</p>'+
-        '<iframe id="biglwaMiiEditorFrame" title="Original uploaded Mii Editor running with Ruffle" loading="lazy" src="/avatar/mii-editor.html?v=20261016-mii-opt-in-1" allow="clipboard-write"></iframe>'+
-        '<label class="biglwa-avatar-upload biglwa-minecraft-file-label">Import Mii image into Big LWA <input type="file" data-avatar-import data-avatar-kind="mii" accept="image/png,image/jpeg,image/webp" aria-label="Import a Mii character image"></label>'+
-        '<p class="biglwa-mii-port-links"><a href="/avatar/mii-editor.html?v=20261016-mii-opt-in-1" target="_blank" rel="noopener noreferrer">Open original in a full page ↗</a> · <a href="/studio?view=games">Arcade ↗</a></p>';
-    }else{
-      mount.innerHTML='<p>Import an IMVU avatar snapshot now. Live IMVU models need an authorized Unity WebGL export; a .unitypackage is not directly browser-runnable.</p>'+input+
-        '<button type="button" data-avatar-unity-open>Open installed Unity scene</button>';
-    }
-    mount.dataset.kind=name;
-    if(name!=='bitmoji')cardStatus(name);
-  }
-  try{
-    const avatarChannel=new BroadcastChannel('biglwa-avatar');
-    avatarChannel.addEventListener('message',event=>{
-      if(event.data?.type!=='saved'||!event.data.uid)return;
-      if(event.data.uid!==(state.loadedUid||current()))return;
-      state.loadedUid='';restore();
-    });
-  }catch{}
-  function renderBitmojiChoice(){
-    const root=one('#biglwaBitmojiPreview');if(!root)return;
-    root.replaceChildren();
-    const profile=window.BigLWAOrbitOAuth?.get?.('snapchat');
-    const saveButton=one('[data-bitmoji-save]');
-    const url=profile?.avatarUrl||'';
-    if(saveButton)saveButton.disabled=!url||!!profile.needsReauth;
-    if(!url){root.textContent=profile?'Snapchat connected, but no Bitmoji image was provided. Check Login Kit Bitmoji permissions.':'No Snapchat account connected yet. Connect Snapchat from Orbit.';return;}
-    const img=new Image();img.src=url;img.alt='Your Snapchat Bitmoji';img.referrerPolicy='no-referrer';
-    img.onerror=()=>{root.textContent='Snapchat Bitmoji image could not load.';if(saveButton)saveButton.disabled=true};
-    root.append(img);
-    setStatus('Snapchat Bitmoji available. Select Use my Bitmoji to save it to your profile.');
-  }
-  document.addEventListener('biglwa:new-orbit-status',()=>{if(one('#biglwaAvatarSource')?.dataset.kind==='bitmoji')renderBitmojiChoice()});
-  async function selectBitmoji(){
-    const profile=window.BigLWAOrbitOAuth?.get?.('snapchat');
-    if(!profile?.verifiedFromProvider||!profile.avatarUrl||profile.needsReauth){setStatus('Connect Snapchat in Orbit and authorize Bitmoji access first.');return}
-    if(state.busy)return;
-    state.busy=true;
-    try{
-      const f=await firebase();await f.auth.authStateReady();
-      const uid=f.auth.currentUser?.uid;
-      if(!uid)throw Error('Sign in to save your Bitmoji.');
-      const uri=new URL(profile.avatarUrl);
-      if(uri.protocol!=='https:'||uri.username||uri.password)throw Error('Snapchat provided an invalid avatar image.');
-      const savedUrl=uri.href;
-      await f.setDoc(f.doc(f.db,'users',uid),{studioAvatar:{type:'bitmoji',url:savedUrl,updatedAt:f.serverTimestamp()}},{mergeFields:['studioAvatar']});
-      if(f.auth.currentUser?.uid!==uid)throw Error('Account changed while saving.');
-      state.avatar={type:'bitmoji',url:savedUrl};showAvatar();
-      try{const channel=new BroadcastChannel('biglwa-avatar');channel.postMessage({type:'saved',uid});channel.close()}catch{}
-      window.dispatchEvent(new CustomEvent('biglwa:avatar-updated',{detail:{type:'bitmoji'}}));
-      setStatus('Snapchat Bitmoji saved to your BIG LWA profile.');
-    }catch(error){setStatus(error.message||'Bitmoji could not be saved.')}finally{state.busy=false}
-  }
-  function cardStatus(name){
-    setStatus(name==='mii'?'Original editor is ready to start on demand; Adobe AIR features may not work in a browser. Import a Mii PNG to save your avatar.':name==='minecraft'?'The 3D character is ready. Select a PNG skin to texture your character.':'IMVU snapshot import is available; Unity scene needs a WebGL build.');
-  }
-  async function verifySkin(file){
-    if(file.type!=='image/png')throw Error('Minecraft skins must be PNG files.');
-    const url=URL.createObjectURL(file);
-    try{
-      const img=await new Promise((resolve,reject)=>{
-        const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error('Cannot read skin PNG.'));image.src=url;
-      });
-      if(img.naturalWidth<64||img.naturalWidth>1024||img.naturalWidth%64!==0||
-        !(img.naturalHeight===img.naturalWidth||img.naturalHeight*2===img.naturalWidth))
-          throw Error('Use a Minecraft skin PNG (64×64, 64×32, or a proportional HD skin).');
-    }finally{URL.revokeObjectURL(url)}
-  }
-  const MII_FIELDS={
-    face:['oval','round','square','heart'],hair:['crop','swoop','bob','curly','buns','bald'],
-    eyes:['round','almond','sleepy','smile'],brows:['soft','straight','arched'],
-    mouth:['smile','neutral','grin','open'],glasses:['none','round','square']
-  };
-  function validateMiiPreset(raw){
-    if(!raw||raw.format!=='biglwa-character-v1'||!raw.features||typeof raw.features!=='object')return null;
-    const features={};
-    for(const [key,allowed] of Object.entries(MII_FIELDS)){
-      const value=raw.features[key];
-      features[key]=allowed.includes(value)?value:allowed[0];
-    }
-    for(const key of ['skin','hairColor','eyeColor','shirt']){
-      const value=raw.features[key];
-      features[key]=typeof value==='string'&&/^#[0-9a-fA-F]{6}$/.test(value)?value:'#896755';
-    }
-    return {format:'biglwa-character-v1',version:1,name:String(raw.name||'My character').slice(0,32),features};
-  }
-  function sendSavedMiiToFrame(){
-    const frame=one('#biglwaMiiEditorFrame');
-    if(frame?.contentWindow){
-      frame.contentWindow.postMessage({type:'biglwa:mii-load',
-        preset:state.avatar?.type==='mii'?state.avatar.preset:null},location.origin);
-    }
-  }
-  window.addEventListener('message',async event=>{
-    if(event.origin!==location.origin)return;
-    const frame=one('#biglwaMiiEditorFrame');
-    if(!frame||event.source!==frame.contentWindow)return;
-    if(event.data?.type==='biglwa:mii-ready'){sendSavedMiiToFrame();return;}
-    if(event.data?.type!=='biglwa:mii-created')return;
-    const payload=event.data.image;
-    const preset=validateMiiPreset(event.data.preset);
-    if(!preset||typeof payload!=='string'||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(payload)||payload.length>1400000){
-      frame.contentWindow.postMessage({type:'biglwa:mii-save-result',message:'Invalid character data. Please try again.'},location.origin);
-      return;
-    }
-    try{
-      const blob=await (await fetch(payload)).blob();
-      const saved=await save(new File([blob],'biglwa-character.png',{type:'image/png'}),'mii',preset);
-      frame.contentWindow?.postMessage({type:'biglwa:mii-save-result',message:saved?
-        'Saved to your Big LWA profile. Your character is ready for Arcade.':
-        'Account save failed. Sign in and retry.'},location.origin);
-    }catch(error){frame.contentWindow?.postMessage({
-      type:'biglwa:mii-save-result',message:error?.message||'Character save failed.'
-    },location.origin)}
-  });
-  async function save(file,kind,preset=null){
-    if(state.busy)return;
-    if(!['minecraft','mii','imvu'].includes(kind))throw Error('Choose an avatar source first.');
-    if(!['image/png','image/jpeg','image/webp'].includes(file?.type))throw Error('Choose PNG, JPG, or WebP.');
-    if(file.size>8*1024*1024)throw Error('Image must be 8 MB or less.');
-    if(kind==='minecraft')await verifySkin(file);
-    state.busy=true;setStatus('Uploading your avatar to your BIGLWA account…');
-    try{
-      const f=await firebase();await f.auth.authStateReady();
-      const user=f.auth.currentUser;
-      if(!user)throw Error('Sign in to BIGLWA to save your avatar.');
-      const uid=user.uid,token=await user.getIdToken();
-      const response=await fetch(API+'/media/profile-photo',{
-        method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':file.type},body:file
-      });
-      const result=await response.json().catch(()=>({}));
-      if(!response.ok||!result.url)throw Error(result.error||'Avatar image could not be uploaded.');
-      await f.setDoc(f.doc(f.db,'users',uid),{
-        studioAvatar:{type:kind,url:result.url,
-          ...(kind==='mii'&&preset?{preset:validateMiiPreset(preset)}:{}),
-          updatedAt:f.serverTimestamp()}
-      },{mergeFields:['studioAvatar']});
-      if(f.auth.currentUser?.uid!==uid)throw Error('Account switched before avatar was saved.');
-      // Save a *public display reference only*, never presets, source projects or
-      // other private avatar configuration. Public Studio visitors need no owner login.
-      try{
-       const profile=await f.getDoc(f.doc(f.db,'users',uid));
-       const handle=String(profile.data()?.usernameLower||profile.data()?.username||'').toLowerCase();
-       if(/^[a-z0-9._-]{5,24}$/.test(handle)){
-        const publicRef=f.doc(f.db,'usernames',handle),verified=await f.getDoc(publicRef);
-        if(verified.data()?.uid===uid){
-         await f.setDoc(publicRef,{studioAvatarPublic:{type:kind,url:result.url}},{merge:true});
-        }
-       }
-      }catch(error){console.info('Avatar public preview will sync on next save:',error?.message||error)}
-      state.avatar={type:kind,url:result.url,...(kind==='mii'&&preset?{preset:validateMiiPreset(preset)}:{})};
-      showAvatar();setStatus(kind==='minecraft'?'Minecraft skin saved to your 3D avatar.':'Avatar saved to your BIG LWA account.');
-      try{
-        const channel=new BroadcastChannel('biglwa-avatar');
-        channel.postMessage({type:'saved',uid});channel.close();
-      }catch{}
-      window.dispatchEvent(new CustomEvent('biglwa:avatar-updated',{detail:{type:kind}}));
-      return true;
-    }catch(error){setStatus(error?.message||'Avatar could not be saved.');return false;}
-    finally{state.busy=false;}
-  }
-  async function restore(){
-    try{
-      const f=await firebase();await f.auth.authStateReady();
-      const user=f.auth.currentUser;if(!user){state.loadedUid='';state.avatar=null;showAvatar();return;}
-      if(state.loadedUid===user.uid)return;
-      state.loadedUid=user.uid;
-      const snap=await f.getDoc(f.doc(f.db,'users',user.uid));
-      if(state.loadedUid!==user.uid)return;
-      const avatar=snap.data()?.studioAvatar;
-      if(avatar?.url&&['minecraft','mii','imvu','bitmoji'].includes(avatar.type)&&(avatar.url.startsWith(API+'/media/profile-photo/')||avatar.url.startsWith(API+'/media/feed-image/')||(avatar.type==='bitmoji'&&/^https:\/\/[^/]+\//.test(avatar.url)))){
-        state.avatar={type:avatar.type,url:avatar.url,
-          ...(avatar.type==='mii'&&avatar.preset?{preset:validateMiiPreset(avatar.preset)}:{})};
-        showAvatar();sendSavedMiiToFrame();setStatus('Saved avatar restored from your account.');
-        // Older saved characters predate the public display reference. Backfill only
-        // their approved image/skin link, never editable presets or account data.
-        try{
-          const handle=String(snap.data()?.usernameLower||snap.data()?.username||'').toLowerCase();
-          if(/^[a-z0-9._-]{5,24}$/.test(handle)){
-            const publicRef=f.doc(f.db,'usernames',handle),pub=await f.getDoc(publicRef);
-            if(pub.data()?.uid===user.uid&&(!pub.data()?.studioAvatarPublic||pub.data().studioAvatarPublic.url!==avatar.url))
-              await f.setDoc(publicRef,{studioAvatarPublic:{type:avatar.type,url:avatar.url}},{merge:true});
-          }
-        }catch(error){console.info('Existing avatar public preview sync deferred:',error?.message||error)}
-      }
-    }catch(error){setStatus('Could not load account avatar: '+(error?.message||'Please try again.'))}
-  }
-  const VISIBILITY_PREFIX='biglwaAvatarWidgetVisibility:v2:';
-  let appearanceUid=null;
-  function readVisibility(){
-    const uid=current()||'guest';
-    if(appearanceUid===uid)return;
-    appearanceUid=uid;
-    try{state.visibility=localStorage.getItem(VISIBILITY_PREFIX+uid)||'shown'}catch{state.visibility='shown'}
-  }
-  function setVisibility(next){
-    readVisibility();state.visibility=next;
-    try{localStorage.setItem(VISIBILITY_PREFIX+appearanceUid,next)}catch{}
-    const card=one('#studioAvatarCard');if(card)card.classList.remove('avatar-is-expanded');
-    position();
-  }
-  function position(){
-    const app=one('#studioApp'),rail=one('#studioApp #heroWidgetRail')||one('#studioApp .hero-widget-rail');
-    const aura=one('#studioApp .aura-card'),card=one('#studioAvatarCard');
-    if(!app||!rail||!aura||!card)return;
-    readVisibility();
-    let pair=one('#biglwaAuraAvatarPair');
-    if(!pair){
-      pair=document.createElement('div');
-      pair.id='biglwaAuraAvatarPair';
-      pair.className='biglwa-aura-avatar-pair';
-      pair.dataset.widgetId='aura-avatar-pair';
-      pair.dataset.widgetLabel='Aura and Avatar';
-      rail.insertBefore(pair,aura.parentElement===rail?aura:rail.firstChild);
-      // Honor only the current account's canonical Studio order. Applying
-      // the retired V2 drag key here caused the pair to jump after refresh.
-      const order=window.BigLWAStudioLayout?.snapshot?.()?.order?.[rail.id];
-      if(Array.isArray(order)&&order.includes('aura-avatar-pair')){
-        const after=order.slice(order.indexOf('aura-avatar-pair')+1)
-          .map(id=>[...rail.children].find(el=>el.dataset?.widgetId===id)).find(Boolean);
-        if(after)rail.insertBefore(pair,after);else rail.append(pair);
-      }
-    }
-    if(pair.parentElement!==rail)rail.appendChild(pair);
-    if(aura.parentElement!==pair)pair.prepend(aura);
-    if(card.parentElement!==pair)pair.appendChild(card);
-    // The old absolute positioning caused overlap with the stereo and navigation.
-    // Use real CSS grid tracks: two equal halves in one original Aura slot.
-    if(card.style.position||card.style.left||card.style.width||card.style.top)card.removeAttribute('style');
-    if(aura.style.getPropertyValue('width'))aura.style.removeProperty('width');
-    const avatarHidden=state.visibility!=='shown';
-    const auraHidden=aura.classList.contains('widget-is-minimized')||aura.classList.contains('widget-is-docked')||aura.hidden;
-    card.hidden=avatarHidden;
-    pair.classList.toggle('is-avatar-hidden',avatarHidden);
-    pair.classList.toggle('is-aura-hidden',Boolean(auraHidden));
-    pair.classList.toggle('are-both-hidden',avatarHidden&&Boolean(auraHidden));
-    // Make either remaining A take the pair's full width. Update from the same
-    // source of truth used by the Avatar restore control, including after reload.
-    pair.dataset.visibleMembers=avatarHidden&&auraHidden?'none':avatarHidden?'aura':auraHidden?'avatar':'both';
-    // If Avatar was removed/archived, show its missing A in the GREEN sidebar
-    // alongside minimized Aura. This row is not a canonical widget row: its
-    // button deliberately uses data-avatar-restore so the Avatar handler owns it.
-    const greenDock=one('#studioApp #minimizedWidgetDock');
-    let sidebarRestore=one('#biglwaAvatarSidebarRestore',app);
-    if(avatarHidden&&greenDock){
-      if(!sidebarRestore){
-        sidebarRestore=document.createElement('div');
-        sidebarRestore.id='biglwaAvatarSidebarRestore';
-        sidebarRestore.className='sidebar-shortcut-row sidebar-avatar-restore-row is-minimized';
-        sidebarRestore.dataset.shortcutRow='avatar';
-        sidebarRestore.innerHTML='<span aria-hidden="true"></span>'+
-          '<button type="button" class="sidebar-shortcut-open" data-avatar-restore aria-label="Restore Avatar to Studio" title="Avatar removed · restore Avatar"><span class="sidebar-route-icon" aria-hidden="true">A<sup>+</sup></span></button>'+
-          '<span class="sidebar-minimized-state" aria-hidden="true">↥</span>';
-      }
-      if(sidebarRestore.parentElement!==greenDock)greenDock.append(sidebarRestore);
-      const primary=one('#studioSidebarPrimary',app);
-      if(primary)primary.hidden=false;
-    }else if(sidebarRestore){sidebarRestore.remove();}
-    // The pair always consumes ONE ordinary top-widget slot, split into two halves.
-    // Recalculate that slot count when music, Guest Check, Aura or Avatar is hidden.
-    const topCards=[...rail.children].filter(el=>
-      el===pair||el.matches('.music-card,.guest-check-card,.customizable-widget'));
-    const visible=topCards.filter(el=>
-      el!==pair||!(avatarHidden&&auraHidden)).filter(el=>
-      !el.hidden&&!el.classList.contains('widget-is-minimized')&&
-      !el.classList.contains('widget-is-docked')&&getComputedStyle(el).display!=='none');
-    const count=String(Math.max(1,visible.length));
-    if(rail.style.getPropertyValue('--biglwa-top-slot-count')!==count)
-      rail.style.setProperty('--biglwa-top-slot-count',count);
-    let restore=one('[data-avatar-restore]',aura);
-    if(!restore){
-      restore=document.createElement('button');
-      restore.type='button';restore.dataset.avatarRestore='1';restore.className='biglwa-avatar-restore';
-      restore.textContent='Restore Avatar +';
-      aura.append(restore);
-    }
-    restore.hidden=!avatarHidden||Boolean(auraHidden);
-    // Honor the member's Aura palette and theme rather than hardcoding beige.
-    const colors=getComputedStyle(aura);
-    const tokens={
-      '--avatar-panel-bg':colors.backgroundColor,
-      '--avatar-panel-image':colors.backgroundImage,
-      '--avatar-panel-blur':colors.backdropFilter||'none',
-      '--avatar-panel-ink':colors.color,
-      '--avatar-panel-radius':colors.borderRadius,
-      '--avatar-panel-border':colors.borderColor,
-      '--avatar-panel-shadow':colors.boxShadow
-    };
-    for(const [key,val] of Object.entries(tokens))if(val&&card.style.getPropertyValue(key)!==val)card.style.setProperty(key,val);
-  }
-  function mount(){
-    const rail=one('#studioApp #heroWidgetRail')||one('#studioApp .hero-widget-rail');
-    const aura=one('#studioApp .aura-card');
-    if(!rail||!aura)return false;
-    if(!one('#studioAvatarCard')){
-      const card=document.createElement('section');card.id='studioAvatarCard';
-      card.className='biglwa-avatar-card';card.setAttribute('aria-label','Avatar Studio widget');
-      card.dataset.search='avatar mii minecraft imvu character';
-      rail.append(card);render();restore();
-    }else if(!one('#biglwaAvatarMedia',one('#studioAvatarCard'))){
-      // Recover a widget whose children were replaced by Studio layout restore.
-      render();restore();
-    }
-    position();return true;
-  }
-  function clearMinecraftDraft(){
-    if(state.minecraftDraftUrl){URL.revokeObjectURL(state.minecraftDraftUrl);state.minecraftDraftUrl='';}
-    state.minecraftDraftFile=null;
-  }
-  async function saveMinecraftDraft(){
-    const file=state.minecraftDraftFile;
-    if(!file||state.busy){setStatus(state.busy?'Saving your skin…':'Select a Minecraft skin PNG first.');return}
-    const saveButton=one('[data-minecraft-save]');
-    if(saveButton){saveButton.disabled=true;saveButton.textContent='Saving character…';}
-    const ok=await save(file,'minecraft');
-    if(ok){
-      const newSkin=state.avatar?.url||'';
-      // Recreate the editor viewer from the permanent account URL before
-      // releasing the local selected-file URL.
-      const host=one('#biglwaMinecraftEditorModel');
-      if(host&&newSkin)await renderMinecraftModel(host,newSkin,true);
-      clearMinecraftDraft();
-      setStatus('Your Minecraft skin is on your 3D character and saved to your BIG LWA account.');
-    }else setStatus('The character preview is ready, but the account save failed. Choose “Save skin to my account” to retry.');
-    if(saveButton){saveButton.disabled=!state.minecraftDraftFile;saveButton.textContent='Save skin to my account';}
-  }
-  document.addEventListener('click',async e=>{
-    if(e.target.closest('[data-avatar-restore]')){e.preventDefault();setVisibility('shown');return}
-    const rotate=e.target.closest('#profileAvatarEditor [data-minecraft-turn]');
-    if(rotate){
-      e.preventDefault();one('#biglwaMinecraftEditorModel')?._biglwaMinecraftModel?.rotate(Number(rotate.dataset.minecraftTurn)||35);
-      return;
-    }
-    if(e.target.closest('#profileAvatarEditor [data-minecraft-save]')){
-      e.preventDefault();await saveMinecraftDraft();return;
-    }
-    const origin=e.target.closest('#studioAvatarCard');
-    const control=origin&&e.target.closest('[data-avatar-widget-action]');
-    if(control){
-      e.preventDefault();e.stopPropagation();
-      if(control.dataset.avatarWidgetAction==='edit')openEditor();
-      else if(control.dataset.avatarWidgetAction==='archive')setVisibility('archived');
-      else if(window.confirm('Remove the Avatar widget from Studio? Your saved avatar will remain in your account.'))setVisibility('removed');
-      return;
-    }
-    const panel=e.target.closest('#profileAvatarEditor');
-    if(!panel)return;
-    if(e.target.closest('[data-bitmoji-orbit]')){
-      e.preventDefault();
-      if(window.openBIGLWAModule)window.openBIGLWAModule('orbit');
-      else location.assign('/studio?view=orbit');
-      return;
-    }
-    if(e.target.closest('[data-bitmoji-refresh]')){e.preventDefault();await window.BigLWAOrbitOAuth?.load?.();renderBitmojiChoice();return}
-    if(e.target.closest('[data-bitmoji-save]')){e.preventDefault();await selectBitmoji();return}
-    const sourceButton=e.target.closest('[data-avatar-source]');
-    if(sourceButton){e.preventDefault();source(sourceButton.dataset.avatarSource);return}
-    if(e.target.closest('[data-avatar-unity-open]')){
-      const sourceArea=one('#biglwaAvatarSource',panel);if(!sourceArea)return;
-      try{
-        const resp=await fetch('/avatar/unity/index.html',{cache:'no-store'});
-        const manifest=resp.ok?await resp.text():'';
-        if(resp.ok&&/(createUnityInstance|UnityLoader)/.test(manifest)){
-          const frame=document.createElement('iframe');frame.title='Licensed Unity WebGL avatar scene';
-          frame.sandbox='allow-scripts allow-same-origin';frame.src='/avatar/unity/index.html';
-          frame.style.cssText='width:100%;min-height:340px;border:0;border-radius:10px';
-          frame.dataset.biglwaUnityFrame='1';sourceArea.replaceChildren(frame);
-          setStatus('Unity WebGL build found. Use your authorized IMVU integration.');
-        }else setStatus('A licensed Unity WebGL export is not installed yet. IMVUnity .unitypackage files cannot run directly in a browser.');
-      }catch{setStatus('Unity WebGL is not installed yet.')}
-    }
-  });
-  document.addEventListener('keydown',event=>{
-    if(event.key==='Escape')one('#studioAvatarCard')?.classList.remove('avatar-is-expanded');
-  });
-  // A licensed WebGL build gets the stored image URL, never a member's access token.
-  window.addEventListener('message',async event=>{
-    if(event.origin!==location.origin)return;
-    if(event.data?.type!=='biglwa:unity-ready')return;
-    const frame=one('#profileAvatarEditor [data-biglwa-unity-frame]');
-    if(!frame||event.source!==frame.contentWindow)return;
-    frame.contentWindow.postMessage({
-      type:'biglwa:avatar-context',
-      avatar:state.avatar?{type:state.avatar.type,url:state.avatar.url}:null
-    },location.origin);
-    setStatus('Unity scene connected. Live IMVU avatars still require an approved integration.');
-  });
-  document.addEventListener('change',async e=>{
-    const input=e.target.closest('#profileAvatarEditor [data-avatar-import]');
-    if(!input?.files?.length)return;
-    const file=input.files[0];
-    const kind=input.dataset.avatarKind||one('#biglwaAvatarSource')?.dataset.kind||'mii';
-    if(kind==='minecraft'){
-      try{
-        await verifySkin(file);
-        // The local object URL is shown immediately: no account or network
-        // request is needed to see the PNG mapped onto the mannequin.
-        if(state.minecraftDraftUrl)URL.revokeObjectURL(state.minecraftDraftUrl);
-        state.minecraftDraftFile=file;
-        state.minecraftDraftUrl=URL.createObjectURL(file);
-        await renderMinecraftModel(one('#biglwaMinecraftEditorModel'),state.minecraftDraftUrl,true);
-        const retry=one('#profileAvatarEditor [data-minecraft-save]');
-        if(retry)retry.disabled=false;
-        setStatus('Skin applied to your Minecraft character. Saving it to your account…');
-        await saveMinecraftDraft();
-      }catch(error){setStatus(error?.message||'Could not preview the Minecraft skin.');}
-      input.value='';return;
-    }
-    await save(file,kind);input.value='';
-  });
-  let started=false;
-  function start(){
-    if(started)return;started=true;
-    let queued=false;
-    let auraObserved=null;
-    const colorWatch=new MutationObserver(()=>requestAnimationFrame(position));
-    const watchAura=()=>{const aura=one('#studioApp .aura-card');if(aura&&aura!==auraObserved){colorWatch.disconnect();auraObserved=aura;colorWatch.observe(aura,{attributes:true,attributeFilter:['class','style','hidden']});}};
-    const obs=new MutationObserver(()=>{
-      watchAura();
-      if(queued)return;
-      queued=true;requestAnimationFrame(()=>{queued=false;mount();mountEditor();});
-    });
-    obs.observe(document.body,{subtree:true,childList:true});
-    // Body and document theme toggles do not necessarily mutate Aura's own style.
-    const paletteWatch=new MutationObserver(()=>requestAnimationFrame(position));
-    paletteWatch.observe(document.body,{attributes:true,attributeFilter:['class','style']});
-    paletteWatch.observe(document.documentElement,{attributes:true,attributeFilter:['class','style']});
-    let count=0;const timer=setInterval(()=>{if(mount()||++count>120)clearInterval(timer)},600);
-    window.addEventListener('resize',()=>requestAnimationFrame(position));
-    window.addEventListener('pageshow',mount);
-    window.addEventListener('biglwa:session-verified',()=>requestAnimationFrame(()=>{mount();restore()}));
-    document.addEventListener('biglwa:module-close',()=>requestAnimationFrame(mount));
-    window.addEventListener('biglwa:identity-updated',()=>{clearMinecraftDraft();appearanceUid=null;state.loadedUid='';restore();mount()});
-    mount();mountEditor();watchAura();
-  }
-  const style=document.createElement('style');style.id='biglwaAvatarLayoutV4';style.textContent=`
+if(window.__biglwaAvatarStudioV1)return;
+window.__biglwaAvatarStudioV1=true;
+const API='https://biglwa-instagram-api.leianmulatre-284.workers.dev';
+const state={loadedUid:'',skinViewer:null,skinLibrary:null,avatar:null,busy:false,layout:null};
+const one=(selector,root=document)=>root.querySelector(selector);
+const current=()=>window.__biglwaIdentity?.uid||'';
+let firebasePromise=null;
+async function firebase(){
+if(!firebasePromise)firebasePromise=Promise.all([
+import('https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js'),
+import('https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js'),
+import('https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js')
+]).then(([appMod,authMod,store])=>{
+const app=appMod.getApps()[0];
+if(!app)throw Error('BIGLWA account is still loading.');
+return {auth:authMod.getAuth(app),db:store.getFirestore(app),...store};
+});
+return firebasePromise;
+}
+const setStatus=message=>{for(const id of ['#biglwaAvatarStatus','#biglwaAvatarCompactStatus']){const el=one(id);if(el)el.textContent=message;}};
+function disposeViewer(root){
+if(!root)return;
+try{root._biglwaMinecraftModel?.dispose()}catch{}
+root._biglwaMinecraftModel=null;
+}
+let mannequinPromise=null;
+function loadMannequin(){
+if(window.BigLWAMinecraftViewer)return Promise.resolve(window.BigLWAMinecraftViewer);
+if(!mannequinPromise){
+mannequinPromise=new Promise((resolve,reject)=>{
+const script=document.createElement('script');
+script.src='/avatar/minecraft-mannequin.js?v=20261014-model-4';
+script.async=true;
+script.onload=()=>window.BigLWAMinecraftViewer?resolve(window.BigLWAMinecraftViewer):reject(Error('Minecraft model script loaded without the viewer.'));
+script.onerror=()=>reject(Error('Minecraft model could not load from BIG LWA.'));
+document.head.append(script);
+}).catch(error=>{mannequinPromise=null;throw error});
+}
+return mannequinPromise;
+}
+async function renderMinecraftModel(root,skin,large=false){
+if(!root)return false;
+const key=(skin||'default')+':'+(large?'large':'small');
+if(root.dataset.minecraftSkin===key&&root._biglwaMinecraftModel)return true;
+disposeViewer(root);
+root.dataset.minecraftSkin=key;
+root.replaceChildren();
+const loading=document.createElement('span');
+loading.className='biglwa-minecraft-loading';
+loading.textContent='Loading Minecraft character…';
+root.append(loading);
+try{
+const viewer=await loadMannequin();
+if(!root.isConnected||root.dataset.minecraftSkin!==key)return false;
+const texture=skin||viewer.defaultSkin();
+if(!texture)throw Error('Could not create Minecraft preview texture.');
+const model=viewer.mount(root,texture,{large,
+onError:error=>{if(root.dataset.minecraftSkin===key)setStatus(error?.message||'Minecraft texture could not load.');}
+});
+root._biglwaMinecraftModel=model;
+await model.ready;
+return true;
+}catch(error){
+if(root.isConnected&&root.dataset.minecraftSkin===key){
+disposeViewer(root);
+root.replaceChildren();
+const alert=document.createElement('p');
+alert.className='biglwa-minecraft-error';alert.textContent='3D Minecraft character unavailable: '+(error?.message||'Could not render skin.');
+root.append(alert);
+setStatus(alert.textContent);
+}
+return false;
+}
+}
+function mediaNode(){return one('#biglwaAvatarMedia')}
+function showAvatar(){
+syncEditorPreview();
+const view=mediaNode();if(!view)return;
+const a=state.avatar;
+if(a?.type==='minecraft'&&a.url){
+renderMinecraftModel(view,a.url,false);
+return;
+}
+disposeViewer(view);view.dataset.minecraftSkin='';
+view.replaceChildren();
+if(!a?.url){
+view.innerHTML='<div class="biglwa-avatar-empty" aria-hidden="true">◉<span>your character</span></div>';
+return;
+}
+showImageFallback(view,a.url);
+}
+function showImageFallback(view,url){
+disposeViewer(view);view.replaceChildren();
+const image=new Image();image.src=url;image.alt='Saved avatar image';image.loading='lazy';
+image.onerror=()=>{view.textContent='Stored avatar image could not be loaded.'};
+view.append(image);
+}
+function render(){
+const card=one('#studioAvatarCard');if(!card)return;
+card.innerHTML='<div class="biglwa-avatar-head"><h2 class="card-kicker">Avatar</h2>'+
+'<div class="widget-window-controls avatar-window-controls" role="group" aria-label="Avatar widget controls">'+
+'<button type="button" class="window-light red" data-avatar-widget-action="remove" aria-label="Remove Avatar widget" title="Remove widget"></button>'+
+'<button type="button" class="window-light yellow" data-avatar-widget-action="archive" aria-label="Archive Avatar widget" title="Archive widget"></button>'+
+'<button type="button" class="window-light green" data-avatar-widget-action="edit" aria-label="Customize Avatar" title="Customize Avatar"></button></div></div>'+
+'<button type="button" class="widget-drag-handle avatar-drag-handle" data-studio-drag-handle aria-label="Reorder Aura and Avatar widgets" title="Drag to move the Aura and Avatar widgets">'+
+'<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="3" cy="3" r="1" fill="currentColor"/><circle cx="9" cy="3" r="1" fill="currentColor"/><circle cx="3" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="9" r="1" fill="currentColor"/></svg></button>'+
+'<div class="biglwa-avatar-media" id="biglwaAvatarMedia" aria-label="Saved avatar preview"></div>';
+showAvatar();
+}
+function syncEditorPreview(){
+const preview=one('#biglwaAvatarProfilePreview');if(!preview)return;
+const url=state.avatar?.url||'';
+const kind=state.avatar?.type||'';
+const key=kind+':'+url;
+if(preview.dataset.avatarSrc===key)return;
+preview.dataset.avatarSrc=key;
+if(kind==='minecraft'&&url){renderMinecraftModel(preview,url,false);return}
+disposeViewer(preview);preview.replaceChildren();
+if(url){const img=new Image();img.src=url;img.alt='Your saved character';preview.append(img)}
+else preview.innerHTML='<span aria-hidden="true">◉</span><small>No saved character yet</small>';
+}
+function mountEditor(){
+const panel=one('#studioApp #wallpaperPanel'),tabs=one('#profileEditorTabs',panel||document);
+if(!panel||!tabs)return false;
+if(!one('[data-profile-editor-tab="avatar"]',tabs)){
+const tab=document.createElement('button');
+tab.type='button';tab.setAttribute('role','tab');tab.dataset.profileEditorTab='avatar';
+tab.setAttribute('aria-controls','profileAvatarEditor');tab.setAttribute('aria-selected','false');
+tab.textContent='Avatar';tabs.append(tab);
+}
+let section=one('#profileAvatarEditor',panel);
+if(!section){
+section=document.createElement('section');section.id='profileAvatarEditor';
+section.className='customize-section biglwa-avatar-profile-section';
+section.dataset.profileEditorPane='avatar';section.setAttribute('role','tabpanel');section.hidden=true;
+section.innerHTML='<h3>Character studio</h3>'+
+'<p>Build or import a character here. Studio displays the saved result without squeezing these controls into its preview.</p>'+
+'<div class="biglwa-avatar-editor-layout"><div class="biglwa-avatar-profile-preview" id="biglwaAvatarProfilePreview" aria-label="Your current avatar"></div>'+
+'<div class="biglwa-avatar-editor-tools">'+
+'<div class="biglwa-avatar-actions" role="group" aria-label="Character creation choices">'+
+'<button type="button" data-avatar-source="minecraft">Minecraft skin</button>'+
+'<button type="button" data-avatar-source="mii">Mii character maker</button>'+
+'<button type="button" data-avatar-source="imvu">IMVU / Unity</button>'+
+'<button type="button" data-avatar-source="bitmoji">Snapchat Bitmoji</button>'+
+'</div><div class="biglwa-avatar-source" id="biglwaAvatarSource"></div>'+
+'<p id="biglwaAvatarStatus" role="status" aria-live="polite">Choose a character source to get started.</p>'+
+'</div></div>';
+panel.append(section);
+}
+syncEditorPreview();
+return true;
+}
+function openEditor(){
+mountEditor();
+const profile=one('#studioApp .profile-card');
+const trigger=one('#editProfileBtn',profile||document);
+if(!profile?.classList.contains('profile-is-editing')&&trigger)trigger.click();
+mountEditor();
+const tab=one('#profileEditorTabs [data-profile-editor-tab="avatar"]');
+if(tab)tab.click();
+// Stay inside the original profile banner: the same tabbed editor used for Aura.
+profile?.scrollIntoView?.({block:'start',behavior:'smooth'});
+}
+function source(name){
+const mount=one('#biglwaAvatarSource');if(!mount)return;
+const input='<label class="biglwa-avatar-upload">Import image<input type="file" data-avatar-import accept="image/png,image/jpeg,image/webp" hidden></label>';
+if(name==='bitmoji'){
+mount.innerHTML='<p>Use the Bitmoji from your connected Snapchat account. Connect Snapchat in Orbit first, then return here.</p>'+
+'<div id="biglwaBitmojiPreview" class="biglwa-bitmoji-preview"></div>'+
+'<button type="button" data-bitmoji-orbit>Connect Snapchat in Orbit</button> '+
+'<button type="button" data-bitmoji-refresh>Refresh Snapchat connection</button> '+
+'<button type="button" data-bitmoji-save>Use my Bitmoji</button>';
+renderBitmojiChoice();
+Promise.resolve().then(()=>window.BigLWAOrbitOAuth?.load?.()).then(
+()=>{if(mount.isConnected&&mount.dataset.kind==='bitmoji')renderBitmojiChoice()}
+).catch(error=>setStatus('Snapchat connection check: '+error.message));
+}else if(name==='minecraft'){
+mount.innerHTML='<p>Your Minecraft character appears below. Import a skin PNG to wrap its texture around the head, body, arms, and legs, then rotate the character to inspect it.</p>'+
+'<div id="biglwaMinecraftEditorModel" class="biglwa-minecraft-editor-model" aria-label="3D Minecraft character preview"></div>'+
+'<div class="biglwa-minecraft-controls">'+
+'<button type="button" data-minecraft-turn="-35" aria-label="Rotate Minecraft character left">↶ Rotate</button>'+
+'<button type="button" data-minecraft-turn="35" aria-label="Rotate Minecraft character right">Rotate ↷</button>'+
+'</div>'+
+'<label class="biglwa-avatar-upload biglwa-minecraft-file-label">Minecraft skin PNG<input type="file" data-avatar-import data-avatar-kind="minecraft" accept="image/png" aria-label="Choose a Minecraft skin PNG"></label>'+
+'<button type="button" data-minecraft-save'+(state.minecraftDraftFile?'':' disabled')+'>Save skin to my account</button>'+
+'<small class="biglwa-minecraft-note">Supports standard 64×64 or 64×32 skins and HD versions. Drag the character to turn it; use ← and → when focused.</small>';
+renderMinecraftModel(one('#biglwaMinecraftEditorModel',mount),state.minecraftDraftUrl||((state.avatar?.type==='minecraft'&&state.avatar.url)||''),true);
+}else if(name==='mii'){
+mount.innerHTML='<p>The uploaded original Mii Editor opens in the Ruffle Flash player. Its Adobe AIR controls may not work in a browser; import a PNG to use a character as your Big LWA avatar. Your saved avatar is preserved.</p>'+
+'<iframe id="biglwaMiiEditorFrame" title="Original uploaded Mii Editor running with Ruffle" loading="lazy" src="/avatar/mii-editor.html?v=20261016-mii-opt-in-1" allow="clipboard-write"></iframe>'+
+'<label class="biglwa-avatar-upload biglwa-minecraft-file-label">Import Mii image into Big LWA <input type="file" data-avatar-import data-avatar-kind="mii" accept="image/png,image/jpeg,image/webp" aria-label="Import a Mii character image"></label>'+
+'<p class="biglwa-mii-port-links"><a href="/avatar/mii-editor.html?v=20261016-mii-opt-in-1" target="_blank" rel="noopener noreferrer">Open original in a full page ↗</a> · <a href="/studio?view=games">Arcade ↗</a></p>';
+}else{
+mount.innerHTML='<p>Import an IMVU avatar snapshot now. Live IMVU models need an authorized Unity WebGL export; a .unitypackage is not directly browser-runnable.</p>'+input+
+'<button type="button" data-avatar-unity-open>Open installed Unity scene</button>';
+}
+mount.dataset.kind=name;
+if(name!=='bitmoji')cardStatus(name);
+}
+try{
+const avatarChannel=new BroadcastChannel('biglwa-avatar');
+avatarChannel.addEventListener('message',event=>{
+if(event.data?.type!=='saved'||!event.data.uid)return;
+if(event.data.uid!==(state.loadedUid||current()))return;
+state.loadedUid='';restore();
+});
+}catch{}
+function renderBitmojiChoice(){
+const root=one('#biglwaBitmojiPreview');if(!root)return;
+root.replaceChildren();
+const profile=window.BigLWAOrbitOAuth?.get?.('snapchat');
+const saveButton=one('[data-bitmoji-save]');
+const url=profile?.avatarUrl||'';
+if(saveButton)saveButton.disabled=!url||!!profile.needsReauth;
+if(!url){root.textContent=profile?'Snapchat connected, but no Bitmoji image was provided. Check Login Kit Bitmoji permissions.':'No Snapchat account connected yet. Connect Snapchat from Orbit.';return;}
+const img=new Image();img.src=url;img.alt='Your Snapchat Bitmoji';img.referrerPolicy='no-referrer';
+img.onerror=()=>{root.textContent='Snapchat Bitmoji image could not load.';if(saveButton)saveButton.disabled=true};
+root.append(img);
+setStatus('Snapchat Bitmoji available. Select Use my Bitmoji to save it to your profile.');
+}
+document.addEventListener('biglwa:new-orbit-status',()=>{if(one('#biglwaAvatarSource')?.dataset.kind==='bitmoji')renderBitmojiChoice()});
+async function selectBitmoji(){
+const profile=window.BigLWAOrbitOAuth?.get?.('snapchat');
+if(!profile?.verifiedFromProvider||!profile.avatarUrl||profile.needsReauth){setStatus('Connect Snapchat in Orbit and authorize Bitmoji access first.');return}
+if(state.busy)return;
+state.busy=true;
+try{
+const f=await firebase();await f.auth.authStateReady();
+const uid=f.auth.currentUser?.uid;
+if(!uid)throw Error('Sign in to save your Bitmoji.');
+const uri=new URL(profile.avatarUrl);
+if(uri.protocol!=='https:'||uri.username||uri.password)throw Error('Snapchat provided an invalid avatar image.');
+const savedUrl=uri.href;
+await f.setDoc(f.doc(f.db,'users',uid),{studioAvatar:{type:'bitmoji',url:savedUrl,updatedAt:f.serverTimestamp()}},{mergeFields:['studioAvatar']});
+if(f.auth.currentUser?.uid!==uid)throw Error('Account changed while saving.');
+state.avatar={type:'bitmoji',url:savedUrl};showAvatar();
+try{const channel=new BroadcastChannel('biglwa-avatar');channel.postMessage({type:'saved',uid});channel.close()}catch{}
+window.dispatchEvent(new CustomEvent('biglwa:avatar-updated',{detail:{type:'bitmoji'}}));
+setStatus('Snapchat Bitmoji saved to your BIG LWA profile.');
+}catch(error){setStatus(error.message||'Bitmoji could not be saved.')}finally{state.busy=false}
+}
+function cardStatus(name){
+setStatus(name==='mii'?'Original editor is ready to start on demand; Adobe AIR features may not work in a browser. Import a Mii PNG to save your avatar.':name==='minecraft'?'The 3D character is ready. Select a PNG skin to texture your character.':'IMVU snapshot import is available; Unity scene needs a WebGL build.');
+}
+async function verifySkin(file){
+if(file.type!=='image/png')throw Error('Minecraft skins must be PNG files.');
+const url=URL.createObjectURL(file);
+try{
+const img=await new Promise((resolve,reject)=>{
+const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error('Cannot read skin PNG.'));image.src=url;
+});
+if(img.naturalWidth<64||img.naturalWidth>1024||img.naturalWidth%64!==0||
+!(img.naturalHeight===img.naturalWidth||img.naturalHeight*2===img.naturalWidth))
+throw Error('Use a Minecraft skin PNG (64×64, 64×32, or a proportional HD skin).');
+}finally{URL.revokeObjectURL(url)}
+}
+const MII_FIELDS={
+face:['oval','round','square','heart'],hair:['crop','swoop','bob','curly','buns','bald'],
+eyes:['round','almond','sleepy','smile'],brows:['soft','straight','arched'],
+mouth:['smile','neutral','grin','open'],glasses:['none','round','square']
+};
+function validateMiiPreset(raw){
+if(!raw||raw.format!=='biglwa-character-v1'||!raw.features||typeof raw.features!=='object')return null;
+const features={};
+for(const [key,allowed] of Object.entries(MII_FIELDS)){
+const value=raw.features[key];
+features[key]=allowed.includes(value)?value:allowed[0];
+}
+for(const key of ['skin','hairColor','eyeColor','shirt']){
+const value=raw.features[key];
+features[key]=typeof value==='string'&&/^#[0-9a-fA-F]{6}$/.test(value)?value:'#896755';
+}
+return {format:'biglwa-character-v1',version:1,name:String(raw.name||'My character').slice(0,32),features};
+}
+function sendSavedMiiToFrame(){
+const frame=one('#biglwaMiiEditorFrame');
+if(frame?.contentWindow){
+frame.contentWindow.postMessage({type:'biglwa:mii-load',
+preset:state.avatar?.type==='mii'?state.avatar.preset:null},location.origin);
+}
+}
+window.addEventListener('message',async event=>{
+if(event.origin!==location.origin)return;
+const frame=one('#biglwaMiiEditorFrame');
+if(!frame||event.source!==frame.contentWindow)return;
+if(event.data?.type==='biglwa:mii-ready'){sendSavedMiiToFrame();return;}
+if(event.data?.type!=='biglwa:mii-created')return;
+const payload=event.data.image;
+const preset=validateMiiPreset(event.data.preset);
+if(!preset||typeof payload!=='string'||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(payload)||payload.length>1400000){
+frame.contentWindow.postMessage({type:'biglwa:mii-save-result',message:'Invalid character data. Please try again.'},location.origin);
+return;
+}
+try{
+const blob=await (await fetch(payload)).blob();
+const saved=await save(new File([blob],'biglwa-character.png',{type:'image/png'}),'mii',preset);
+frame.contentWindow?.postMessage({type:'biglwa:mii-save-result',message:saved?
+'Saved to your Big LWA profile. Your character is ready for Arcade.':
+'Account save failed. Sign in and retry.'},location.origin);
+}catch(error){frame.contentWindow?.postMessage({
+type:'biglwa:mii-save-result',message:error?.message||'Character save failed.'
+},location.origin)}
+});
+async function save(file,kind,preset=null){
+if(state.busy)return;
+if(!['minecraft','mii','imvu'].includes(kind))throw Error('Choose an avatar source first.');
+if(!['image/png','image/jpeg','image/webp'].includes(file?.type))throw Error('Choose PNG, JPG, or WebP.');
+if(file.size>8*1024*1024)throw Error('Image must be 8 MB or less.');
+if(kind==='minecraft')await verifySkin(file);
+state.busy=true;setStatus('Uploading your avatar to your BIGLWA account…');
+try{
+const f=await firebase();await f.auth.authStateReady();
+const user=f.auth.currentUser;
+if(!user)throw Error('Sign in to BIGLWA to save your avatar.');
+const uid=user.uid,token=await user.getIdToken();
+const response=await fetch(API+'/media/profile-photo',{
+method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':file.type},body:file
+});
+const result=await response.json().catch(()=>({}));
+if(!response.ok||!result.url)throw Error(result.error||'Avatar image could not be uploaded.');
+await f.setDoc(f.doc(f.db,'users',uid),{
+studioAvatar:{type:kind,url:result.url,
+...(kind==='mii'&&preset?{preset:validateMiiPreset(preset)}:{}),
+updatedAt:f.serverTimestamp()}
+},{mergeFields:['studioAvatar']});
+if(f.auth.currentUser?.uid!==uid)throw Error('Account switched before avatar was saved.');
+// Save a *public display reference only*, never presets, source projects or
+// other private avatar configuration. Public Studio visitors need no owner login.
+try{
+const profile=await f.getDoc(f.doc(f.db,'users',uid));
+const handle=String(profile.data()?.usernameLower||profile.data()?.username||'').toLowerCase();
+if(/^[a-z0-9._-]{5,24}$/.test(handle)){
+const publicRef=f.doc(f.db,'usernames',handle),verified=await f.getDoc(publicRef);
+if(verified.data()?.uid===uid){
+await f.setDoc(publicRef,{studioAvatarPublic:{type:kind,url:result.url}},{merge:true});
+}
+}
+}catch(error){console.info('Avatar public preview will sync on next save:',error?.message||error)}
+state.avatar={type:kind,url:result.url,...(kind==='mii'&&preset?{preset:validateMiiPreset(preset)}:{})};
+showAvatar();setStatus(kind==='minecraft'?'Minecraft skin saved to your 3D avatar.':'Avatar saved to your BIG LWA account.');
+try{
+const channel=new BroadcastChannel('biglwa-avatar');
+channel.postMessage({type:'saved',uid});channel.close();
+}catch{}
+window.dispatchEvent(new CustomEvent('biglwa:avatar-updated',{detail:{type:kind}}));
+return true;
+}catch(error){setStatus(error?.message||'Avatar could not be saved.');return false;}
+finally{state.busy=false;}
+}
+async function restore(){
+try{
+const f=await firebase();await f.auth.authStateReady();
+const user=f.auth.currentUser;if(!user){state.loadedUid='';state.avatar=null;showAvatar();return;}
+if(state.loadedUid===user.uid)return;
+state.loadedUid=user.uid;
+const snap=await f.getDoc(f.doc(f.db,'users',user.uid));
+if(state.loadedUid!==user.uid)return;
+const avatar=snap.data()?.studioAvatar;
+if(avatar?.url&&['minecraft','mii','imvu','bitmoji'].includes(avatar.type)&&(avatar.url.startsWith(API+'/media/profile-photo/')||avatar.url.startsWith(API+'/media/feed-image/')||(avatar.type==='bitmoji'&&/^https:\/\/[^/]+\//.test(avatar.url)))){
+state.avatar={type:avatar.type,url:avatar.url,
+...(avatar.type==='mii'&&avatar.preset?{preset:validateMiiPreset(avatar.preset)}:{})};
+showAvatar();sendSavedMiiToFrame();setStatus('Saved avatar restored from your account.');
+// Older saved characters predate the public display reference. Backfill only
+// their approved image/skin link, never editable presets or account data.
+try{
+const handle=String(snap.data()?.usernameLower||snap.data()?.username||'').toLowerCase();
+if(/^[a-z0-9._-]{5,24}$/.test(handle)){
+const publicRef=f.doc(f.db,'usernames',handle),pub=await f.getDoc(publicRef);
+if(pub.data()?.uid===user.uid&&(!pub.data()?.studioAvatarPublic||pub.data().studioAvatarPublic.url!==avatar.url))
+await f.setDoc(publicRef,{studioAvatarPublic:{type:avatar.type,url:avatar.url}},{merge:true});
+}
+}catch(error){console.info('Existing avatar public preview sync deferred:',error?.message||error)}
+}
+}catch(error){setStatus('Could not load account avatar: '+(error?.message||'Please try again.'))}
+}
+const VISIBILITY_PREFIX='biglwaAvatarWidgetVisibility:v2:';
+let appearanceUid=null;
+function readVisibility(){
+const uid=current()||'guest';
+if(appearanceUid===uid)return;
+appearanceUid=uid;
+try{state.visibility=localStorage.getItem(VISIBILITY_PREFIX+uid)||'shown'}catch{state.visibility='shown'}
+}
+function setVisibility(next){
+readVisibility();state.visibility=next;
+try{localStorage.setItem(VISIBILITY_PREFIX+appearanceUid,next)}catch{}
+const card=one('#studioAvatarCard');if(card)card.classList.remove('avatar-is-expanded');
+position();
+}
+function position(){
+const app=one('#studioApp'),rail=one('#studioApp #heroWidgetRail')||one('#studioApp .hero-widget-rail');
+const aura=one('#studioApp .aura-card'),card=one('#studioAvatarCard');
+if(!app||!rail||!aura||!card)return;
+readVisibility();
+let pair=one('#biglwaAuraAvatarPair');
+if(!pair){
+pair=document.createElement('div');
+pair.id='biglwaAuraAvatarPair';
+pair.className='biglwa-aura-avatar-pair';
+pair.dataset.widgetId='aura-avatar-pair';
+pair.dataset.widgetLabel='Aura and Avatar';
+rail.insertBefore(pair,aura.parentElement===rail?aura:rail.firstChild);
+// Honor only the current account's canonical Studio order. Applying
+// the retired V2 drag key here caused the pair to jump after refresh.
+const order=window.BigLWAStudioLayout?.snapshot?.()?.order?.[rail.id];
+if(Array.isArray(order)&&order.includes('aura-avatar-pair')){
+const after=order.slice(order.indexOf('aura-avatar-pair')+1)
+.map(id=>[...rail.children].find(el=>el.dataset?.widgetId===id)).find(Boolean);
+if(after)rail.insertBefore(pair,after);else rail.append(pair);
+}
+}
+if(pair.parentElement!==rail)rail.appendChild(pair);
+if(aura.parentElement!==pair)pair.prepend(aura);
+if(card.parentElement!==pair)pair.appendChild(card);
+// The old absolute positioning caused overlap with the stereo and navigation.
+// Use real CSS grid tracks: two equal halves in one original Aura slot.
+if(card.style.position||card.style.left||card.style.width||card.style.top)card.removeAttribute('style');
+if(aura.style.getPropertyValue('width'))aura.style.removeProperty('width');
+const avatarHidden=state.visibility!=='shown';
+const auraHidden=aura.classList.contains('widget-is-minimized')||aura.classList.contains('widget-is-docked')||aura.hidden;
+card.hidden=avatarHidden;
+pair.classList.toggle('is-avatar-hidden',avatarHidden);
+pair.classList.toggle('is-aura-hidden',Boolean(auraHidden));
+pair.classList.toggle('are-both-hidden',avatarHidden&&Boolean(auraHidden));
+// Make either remaining A take the pair's full width. Update from the same
+// source of truth used by the Avatar restore control, including after reload.
+pair.dataset.visibleMembers=avatarHidden&&auraHidden?'none':avatarHidden?'aura':auraHidden?'avatar':'both';
+// If Avatar was removed/archived, show its missing A in the GREEN sidebar
+// alongside minimized Aura. This row is not a canonical widget row: its
+// button deliberately uses data-avatar-restore so the Avatar handler owns it.
+const greenDock=one('#studioApp #minimizedWidgetDock');
+let sidebarRestore=one('#biglwaAvatarSidebarRestore',app);
+if(avatarHidden&&greenDock){
+if(!sidebarRestore){
+sidebarRestore=document.createElement('div');
+sidebarRestore.id='biglwaAvatarSidebarRestore';
+sidebarRestore.className='sidebar-shortcut-row sidebar-avatar-restore-row is-minimized';
+sidebarRestore.dataset.shortcutRow='avatar';
+sidebarRestore.innerHTML='<span aria-hidden="true"></span>'+
+'<button type="button" class="sidebar-shortcut-open" data-avatar-restore aria-label="Restore Avatar to Studio" title="Avatar removed · restore Avatar"><span class="sidebar-route-icon" aria-hidden="true">A<sup>+</sup></span></button>'+
+'<span class="sidebar-minimized-state" aria-hidden="true">↥</span>';
+}
+if(sidebarRestore.parentElement!==greenDock)greenDock.append(sidebarRestore);
+const primary=one('#studioSidebarPrimary',app);
+if(primary)primary.hidden=false;
+}else if(sidebarRestore){sidebarRestore.remove();}
+// The pair always consumes ONE ordinary top-widget slot, split into two halves.
+// Recalculate that slot count when music, Guest Check, Aura or Avatar is hidden.
+const topCards=[...rail.children].filter(el=>
+el===pair||el.matches('.music-card,.guest-check-card,.customizable-widget'));
+const visible=topCards.filter(el=>
+el!==pair||!(avatarHidden&&auraHidden)).filter(el=>
+!el.hidden&&!el.classList.contains('widget-is-minimized')&&
+!el.classList.contains('widget-is-docked')&&getComputedStyle(el).display!=='none');
+const count=String(Math.max(1,visible.length));
+if(rail.style.getPropertyValue('--biglwa-top-slot-count')!==count)
+rail.style.setProperty('--biglwa-top-slot-count',count);
+let restore=one('[data-avatar-restore]',aura);
+if(!restore){
+restore=document.createElement('button');
+restore.type='button';restore.dataset.avatarRestore='1';restore.className='biglwa-avatar-restore';
+restore.textContent='Restore Avatar +';
+aura.append(restore);
+}
+restore.hidden=!avatarHidden||Boolean(auraHidden);
+// Honor the member's Aura palette and theme rather than hardcoding beige.
+const colors=getComputedStyle(aura);
+const tokens={
+'--avatar-panel-bg':colors.backgroundColor,
+'--avatar-panel-image':colors.backgroundImage,
+'--avatar-panel-blur':colors.backdropFilter||'none',
+'--avatar-panel-ink':colors.color,
+'--avatar-panel-radius':colors.borderRadius,
+'--avatar-panel-border':colors.borderColor,
+'--avatar-panel-shadow':colors.boxShadow
+};
+for(const [key,val] of Object.entries(tokens))if(val&&card.style.getPropertyValue(key)!==val)card.style.setProperty(key,val);
+}
+function mount(){
+const rail=one('#studioApp #heroWidgetRail')||one('#studioApp .hero-widget-rail');
+const aura=one('#studioApp .aura-card');
+if(!rail||!aura)return false;
+if(!one('#studioAvatarCard')){
+const card=document.createElement('section');card.id='studioAvatarCard';
+card.className='biglwa-avatar-card';card.setAttribute('aria-label','Avatar Studio widget');
+card.dataset.search='avatar mii minecraft imvu character';
+rail.append(card);render();restore();
+}else if(!one('#biglwaAvatarMedia',one('#studioAvatarCard'))){
+// Recover a widget whose children were replaced by Studio layout restore.
+render();restore();
+}
+position();return true;
+}
+function clearMinecraftDraft(){
+if(state.minecraftDraftUrl){URL.revokeObjectURL(state.minecraftDraftUrl);state.minecraftDraftUrl='';}
+state.minecraftDraftFile=null;
+}
+async function saveMinecraftDraft(){
+const file=state.minecraftDraftFile;
+if(!file||state.busy){setStatus(state.busy?'Saving your skin…':'Select a Minecraft skin PNG first.');return}
+const saveButton=one('[data-minecraft-save]');
+if(saveButton){saveButton.disabled=true;saveButton.textContent='Saving character…';}
+const ok=await save(file,'minecraft');
+if(ok){
+const newSkin=state.avatar?.url||'';
+// Recreate the editor viewer from the permanent account URL before
+// releasing the local selected-file URL.
+const host=one('#biglwaMinecraftEditorModel');
+if(host&&newSkin)await renderMinecraftModel(host,newSkin,true);
+clearMinecraftDraft();
+setStatus('Your Minecraft skin is on your 3D character and saved to your BIG LWA account.');
+}else setStatus('The character preview is ready, but the account save failed. Choose “Save skin to my account” to retry.');
+if(saveButton){saveButton.disabled=!state.minecraftDraftFile;saveButton.textContent='Save skin to my account';}
+}
+document.addEventListener('click',async e=>{
+if(e.target.closest('[data-avatar-restore]')){e.preventDefault();setVisibility('shown');return}
+const rotate=e.target.closest('#profileAvatarEditor [data-minecraft-turn]');
+if(rotate){
+e.preventDefault();one('#biglwaMinecraftEditorModel')?._biglwaMinecraftModel?.rotate(Number(rotate.dataset.minecraftTurn)||35);
+return;
+}
+if(e.target.closest('#profileAvatarEditor [data-minecraft-save]')){
+e.preventDefault();await saveMinecraftDraft();return;
+}
+const origin=e.target.closest('#studioAvatarCard');
+const control=origin&&e.target.closest('[data-avatar-widget-action]');
+if(control){
+e.preventDefault();e.stopPropagation();
+if(control.dataset.avatarWidgetAction==='edit')openEditor();
+else if(control.dataset.avatarWidgetAction==='archive')setVisibility('archived');
+else if(window.confirm('Remove the Avatar widget from Studio? Your saved avatar will remain in your account.'))setVisibility('removed');
+return;
+}
+const panel=e.target.closest('#profileAvatarEditor');
+if(!panel)return;
+if(e.target.closest('[data-bitmoji-orbit]')){
+e.preventDefault();
+if(window.openBIGLWAModule)window.openBIGLWAModule('orbit');
+else location.assign('/studio?view=orbit');
+return;
+}
+if(e.target.closest('[data-bitmoji-refresh]')){e.preventDefault();await window.BigLWAOrbitOAuth?.load?.();renderBitmojiChoice();return}
+if(e.target.closest('[data-bitmoji-save]')){e.preventDefault();await selectBitmoji();return}
+const sourceButton=e.target.closest('[data-avatar-source]');
+if(sourceButton){e.preventDefault();source(sourceButton.dataset.avatarSource);return}
+if(e.target.closest('[data-avatar-unity-open]')){
+const sourceArea=one('#biglwaAvatarSource',panel);if(!sourceArea)return;
+try{
+const resp=await fetch('/avatar/unity/index.html',{cache:'no-store'});
+const manifest=resp.ok?await resp.text():'';
+if(resp.ok&&/(createUnityInstance|UnityLoader)/.test(manifest)){
+const frame=document.createElement('iframe');frame.title='Licensed Unity WebGL avatar scene';
+frame.sandbox='allow-scripts allow-same-origin';frame.src='/avatar/unity/index.html';
+frame.style.cssText='width:100%;min-height:340px;border:0;border-radius:10px';
+frame.dataset.biglwaUnityFrame='1';sourceArea.replaceChildren(frame);
+setStatus('Unity WebGL build found. Use your authorized IMVU integration.');
+}else setStatus('A licensed Unity WebGL export is not installed yet. IMVUnity .unitypackage files cannot run directly in a browser.');
+}catch{setStatus('Unity WebGL is not installed yet.')}
+}
+});
+document.addEventListener('keydown',event=>{
+if(event.key==='Escape')one('#studioAvatarCard')?.classList.remove('avatar-is-expanded');
+});
+// A licensed WebGL build gets the stored image URL, never a member's access token.
+window.addEventListener('message',async event=>{
+if(event.origin!==location.origin)return;
+if(event.data?.type!=='biglwa:unity-ready')return;
+const frame=one('#profileAvatarEditor [data-biglwa-unity-frame]');
+if(!frame||event.source!==frame.contentWindow)return;
+frame.contentWindow.postMessage({
+type:'biglwa:avatar-context',
+avatar:state.avatar?{type:state.avatar.type,url:state.avatar.url}:null
+},location.origin);
+setStatus('Unity scene connected. Live IMVU avatars still require an approved integration.');
+});
+document.addEventListener('change',async e=>{
+const input=e.target.closest('#profileAvatarEditor [data-avatar-import]');
+if(!input?.files?.length)return;
+const file=input.files[0];
+const kind=input.dataset.avatarKind||one('#biglwaAvatarSource')?.dataset.kind||'mii';
+if(kind==='minecraft'){
+try{
+await verifySkin(file);
+// The local object URL is shown immediately: no account or network
+// request is needed to see the PNG mapped onto the mannequin.
+if(state.minecraftDraftUrl)URL.revokeObjectURL(state.minecraftDraftUrl);
+state.minecraftDraftFile=file;
+state.minecraftDraftUrl=URL.createObjectURL(file);
+await renderMinecraftModel(one('#biglwaMinecraftEditorModel'),state.minecraftDraftUrl,true);
+const retry=one('#profileAvatarEditor [data-minecraft-save]');
+if(retry)retry.disabled=false;
+setStatus('Skin applied to your Minecraft character. Saving it to your account…');
+await saveMinecraftDraft();
+}catch(error){setStatus(error?.message||'Could not preview the Minecraft skin.');}
+input.value='';return;
+}
+await save(file,kind);input.value='';
+});
+let started=false;
+function start(){
+if(started)return;started=true;
+let queued=false;
+let auraObserved=null;
+const colorWatch=new MutationObserver(()=>requestAnimationFrame(position));
+const watchAura=()=>{const aura=one('#studioApp .aura-card');if(aura&&aura!==auraObserved){colorWatch.disconnect();auraObserved=aura;colorWatch.observe(aura,{attributes:true,attributeFilter:['class','style','hidden']});}};
+const obs=new MutationObserver(()=>{
+watchAura();
+if(queued)return;
+queued=true;requestAnimationFrame(()=>{queued=false;mount();mountEditor();});
+});
+obs.observe(document.body,{subtree:true,childList:true});
+// Body and document theme toggles do not necessarily mutate Aura's own style.
+const paletteWatch=new MutationObserver(()=>requestAnimationFrame(position));
+paletteWatch.observe(document.body,{attributes:true,attributeFilter:['class','style']});
+paletteWatch.observe(document.documentElement,{attributes:true,attributeFilter:['class','style']});
+let count=0;const timer=setInterval(()=>{if(mount()||++count>120)clearInterval(timer)},600);
+window.addEventListener('resize',()=>requestAnimationFrame(position));
+window.addEventListener('pageshow',mount);
+window.addEventListener('biglwa:session-verified',()=>requestAnimationFrame(()=>{mount();restore()}));
+document.addEventListener('biglwa:module-close',()=>requestAnimationFrame(mount));
+window.addEventListener('biglwa:identity-updated',()=>{clearMinecraftDraft();appearanceUid=null;state.loadedUid='';restore();mount()});
+mount();mountEditor();watchAura();
+}
+const style=document.createElement('style');style.id='biglwaAvatarLayoutV4';style.textContent=`
 #studioApp .hero-widget-rail>.biglwa-aura-avatar-pair{
   position:relative!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
   gap:10px!important;align-items:stretch!important;align-content:start!important;
@@ -978,6 +978,6 @@
   }
 }
 `;
-  document.head.append(style);
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+document.head.append(style);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
