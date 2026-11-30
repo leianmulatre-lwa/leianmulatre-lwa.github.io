@@ -100,3 +100,16 @@ for(const path of ['index.html','studio/index.html','404.html','live-studio-shel
  assert.match(shell,/studio-spatial-drag-20261029\.js\?[^"']*mobilepacking=20261129-1/);
 }
 console.log('PASS landscape compact upper track, 3-column actual-width packing, portrait/desktop fallback and cache versions');
+
+// Row-major packing: a long first column cannot monopolize later rows.
+const rowSource=packing.slice(packing.indexOf('const rowOrder='),packing.indexOf('const bucketsFor='));
+const widgets=[{id:'a',pos:{row:1,col:1}},{id:'b',pos:{row:2,col:1}},{id:'c',pos:{row:3,col:1}},{id:'d',pos:{row:1,col:2}},{id:'e',pos:{row:2,col:2}},{id:'f',pos:{row:4,col:1}},{id:'g',pos:null}];
+const rowIds=vm.runInNewContext(rowSource+'\nJSON.stringify(rowsFor({},3).map(row=>row.map(item=>item.el.id)))',{cards:()=>widgets,slot:el=>el.pos});
+assert.deepEqual(JSON.parse(rowIds),[['a','d','b'],['e','c','f'],['g']]);
+assert.match(packing,/if\(rowPacked\)\{[\s\S]*?top\+=rowHeight\+GAP/);
+assert.match(packing,/rowMode\(count\)\{?[\s\S]*?order\.splice/);
+assert.match(iosCSS,/grid-template-columns:repeat\(auto-fit,minmax/);
+assert.match(iosCSS,/grid-template-rows:repeat\(2,64px\)!important/);
+assert.match(iosCSS,/--ios-score-width:clamp\(200px,23vw,224px\)!important/);
+for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html'])assert.match(read(path),/mobilepacking=20261129-1&rowfill=20261129-2/);
+console.log('PASS mobile row-major packing, compact Orbit and wider profile');

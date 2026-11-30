@@ -22,6 +22,7 @@
   const narrow=query=>typeof window.matchMedia==='function'&&window.matchMedia(query).matches;
   return narrow('(max-width:620px)')?1:narrow('(max-width:980px)')?2:4;
  };
+ const rowMode=count=>count===3&&document.documentElement.classList.contains('biglwa-ios')&&typeof window.matchMedia==='function'&&window.matchMedia('(orientation:landscape)').matches;
  const isCard=el=>!!el?.dataset?.widgetId&&el.parentElement?.matches(APP+' .masonry');
  const shown=el=>isCard(el)&&!el.hidden&&!el.classList.contains('widget-is-minimized')
   &&getComputedStyle(el).display!=='none';
@@ -42,6 +43,15 @@
  let drag=null,queued=false,observedParent=null,observer=null,resize=null,observedCards=new Set(),width=0;
  const note=message=>{const el=document.querySelector('#biglwaStudioOrderStatus');if(el)el.textContent=message};
  const schedule=()=>{if(queued)return;queued=true;raf(()=>{queued=false;layout()})};
+ // Read saved coordinates in row-major order without rewriting them during
+ // orientation changes. Every complete row gets exactly three visible cards.
+ const rowOrder=(parent)=>cards(parent).map((el,index)=>({el,index,pos:slot(el)}))
+  .sort((a,b)=>(a.pos?.row??1000000)-(b.pos?.row??1000000)||(a.pos?.col??1000000)-(b.pos?.col??1000000)||a.index-b.index);
+ const rowsFor=(parent,count)=>{
+  const order=rowOrder(parent),rows=[];
+  for(let i=0;i<order.length;i+=count)rows.push(order.slice(i,i+count));
+  return rows;
+ };
  const bucketsFor=(parent,count)=>{
   const buckets=Array.from({length:count},()=>[]);
   const unassigned=[];
@@ -121,13 +131,13 @@
   const main=parent.closest('.main');
   if(main?.classList.contains('module-view')||!(parent.clientWidth||parent.getBoundingClientRect().width)||
      getComputedStyle(parent).display==='none')return;
-  const enabled=!!parent.querySelector(':scope > [data-widget-id][data-biglwa-grid-position]');
+  const count=columns(),rowPacked=rowMode(count);
+  const enabled=rowPacked||!!parent.querySelector(':scope > [data-widget-id][data-biglwa-grid-position]');
   if(!enabled){if(parent.classList.contains('biglwa-free-layout'))resetLayout(parent);return}
   parent.classList.add('biglwa-free-layout');
-  const count=columns();
   const total=Math.max(1,parent.clientWidth||parent.getBoundingClientRect().width||960);
   const columnWidth=Math.max(90,(total-GAP*(count-1))/count);
-  const groups=bucketsFor(parent,count);
+  const groups=rowPacked?rowsFor(parent,count):bucketsFor(parent,count);
   // Width must be set BEFORE measuring height. The previous implementation
   // measured from self-referential grid-row spans and caused stacked overlays.
   for(const el of cards(parent)){
@@ -154,7 +164,19 @@
   }
   if(drag)return;
   let maxHeight=Math.max(0,guideHeight-GAP);
-  groups.forEach((items,col)=>{
+  if(rowPacked){
+   let top=guideHeight;
+   groups.forEach(items=>{
+    let rowHeight=0;
+    items.forEach(({el},col)=>{
+     el.style.setProperty('left',col*(columnWidth+GAP)+'px','important');
+     el.style.setProperty('top',top+'px','important');
+     rowHeight=Math.max(rowHeight,measured(el));
+    });
+    top+=rowHeight+GAP;
+   });
+   maxHeight=Math.max(maxHeight,Math.max(0,top-GAP));
+  }else groups.forEach((items,col)=>{
    let top=col===0?guideHeight:0;
    const left=col*(columnWidth+GAP);
    items.forEach(({el})=>{
@@ -175,6 +197,15 @@
  const selection=(parent,x,y,moving)=>{
   const count=columns(),bounds=parent.getBoundingClientRect();
   const col=Math.max(0,Math.min(count-1,Math.floor((x-bounds.left)/Math.max(1,bounds.width)*count)));
+  if(rowMode(count)){
+   const rows=rowsFor(parent,count);
+   let row=rows.findIndex(items=>y<Math.max(...items.map(({el})=>el.getBoundingClientRect().bottom)));
+   if(row<0)row=rows.length;
+   const target=rows[row]?.[col]?.el,order=rowOrder(parent).filter(v=>v.el!==moving);
+   const index=target===moving?Math.min(row*count+col,order.length):target?order.findIndex(v=>v.el===target):Math.min(row*count+col,order.length);
+   const top=rows[row]?.[0]?.el.getBoundingClientRect().top??(rows.length?Math.max(...rows[rows.length-1].map(({el})=>el.getBoundingClientRect().bottom))+GAP:bounds.top);
+   return {col,index:Math.max(0,index),siblings:order,rowPacked:true,top};
+  }
   const siblings=bucketsFor(parent,count)[col].filter(v=>v.el!==moving);
   let index=siblings.findIndex(({el})=>{
    const r=el.getBoundingClientRect();
@@ -189,7 +220,7 @@
   const {col,index,siblings}=a.selection;
   const next=siblings[index]?.el.getBoundingClientRect();
   const prev=siblings[index-1]?.el.getBoundingClientRect();
-  const top=next?next.top:prev?prev.bottom+gap:box.top;
+  const top=a.selection.rowPacked?a.selection.top:next?next.top:prev?prev.bottom+gap:box.top;
   a.target.style.left=(box.left+col*(w+gap))+'px';
   a.target.style.top=top+'px';
   a.target.style.width=w+'px';
@@ -249,6 +280,14 @@
  };
  const commit=a=>{
   const count=columns();
+  if(rowMode(count)){
+   const order=rowOrder(a.parent).filter(item=>item.el!==a.widget);
+   order.splice(a.selection.index,0,{el:a.widget});
+   order.forEach(({el},i)=>{const pos=(Math.floor(i/count)+1)+':'+(i%count+1);if(el.dataset.biglwaGridPosition!==pos)el.dataset.biglwaGridPosition=pos});
+   layout();window.BigLWAStudioLayout?.save?.();
+   note((a.widget.dataset.widgetLabel||a.widget.dataset.widgetId)+' moved to position '+(a.selection.index+1)+'.');
+   return;
+  }
   const groups=bucketsFor(a.parent,count).map(list=>list.filter(item=>item.el!==a.widget));
   groups[a.selection.col].splice(a.selection.index,0,{el:a.widget});
   groups.forEach((list,c)=>list.forEach(({el},index)=>{
