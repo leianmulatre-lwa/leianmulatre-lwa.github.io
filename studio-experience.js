@@ -99,6 +99,12 @@
       #studioApp .music-card .stereo-tuner::before{content:"";position:absolute;left:18px;right:18px;bottom:6px;height:1px;background:repeating-linear-gradient(90deg,#4fe35e 0 1px,transparent 1px 10px);opacity:.72}
       #studioApp .music-card .stereo-tuner::after{content:"";position:absolute;left:58%;top:3px;bottom:3px;width:2px;background:#ff6a31;box-shadow:0 0 5px #ff6a31}
       #studioApp .music-card .stereo-tuner-label{white-space:nowrap}
+      #studioApp .music-card .stereo-center{container-type:inline-size}
+      #studioApp .music-card .stereo-center .stereo-tuner-label{font-size:clamp(4px,3.5cqi,9px)!important;white-space:nowrap!important}
+      #studioApp .music-card.stereo-music-widget.studio-upper-square{--stereo-speaker-width:18%;--stereo-dial-height:16px;--stereo-deck-height:42px}
+      #studioApp .music-card.stereo-music-widget.studio-upper-square .stereo-center .stereo-control-deck{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(0,1fr))!important}
+      #studioApp .music-card .stereo-artist-art{z-index:0!important}
+      #studioApp .music-card .stereo-time-scale{position:relative;z-index:2}
       #studioApp .music-card .stereo-face{display:grid;grid-template-columns:54px minmax(0,1fr) 54px;gap:7px;align-items:center}
       #studioApp .music-card .stereo-speaker{position:relative;aspect-ratio:1;border:3px solid #767a79;border-radius:50%;background:radial-gradient(circle at center,#121313 0 17%,transparent 18%),radial-gradient(circle,#111 0 1.2px,transparent 1.5px) 0 0/6px 6px,#272929;box-shadow:inset 0 0 0 3px #202222,inset 0 0 15px #000,0 1px 0 rgba(255,255,255,.12)}
       #studioApp .music-card .stereo-speaker::after{content:"";position:absolute;inset:33%;border:1px solid #777;border-radius:50%;background:#323434;box-shadow:inset 0 0 7px #000}
@@ -696,7 +702,18 @@
     eject.textContent='⏏';eject.setAttribute('aria-label','Eject current track and choose a different song');eject.title='Replace track';
     const kicker=$('.card-kicker',card);
     if(kicker)kicker.insertAdjacentElement('afterend',shell);else card.prepend(shell);
-    shell.append(tuner,face,deck);face.append(leftSpeaker,display,rightSpeaker);display.append(nowPlaying,row,timeScale);deck.append(rewind,play,forward,eject);
+    // The tuner, screen and transport are physically contained in the middle bay.
+    const center=document.createElement('div');center.className='stereo-center';
+    shell.append(face);face.append(leftSpeaker,center,rightSpeaker);center.append(tuner,display,deck);display.append(nowPlaying,row,timeScale);deck.append(rewind,play,forward,eject);
+    // Inline geometry is the contract for this assembly, including older Studio shells.
+    // Cosmetic styles, speaker materials and playback animation remain in their original CSS.
+    const geometry=(node,props)=>Object.entries(props).forEach(([key,value])=>node.style.setProperty(key,value,'important'));
+    geometry(shell,{'display':'grid','grid-template-columns':'minmax(0,1fr)','grid-template-rows':'minmax(0,1fr)','gap':'0','height':'100%','min-height':'0','max-height':'none','padding':'0','overflow':'visible'});
+    geometry(face,{'display':'grid','grid-template-columns':'minmax(0,var(--stereo-speaker-width,18%)) minmax(0,1fr) minmax(0,var(--stereo-speaker-width,18%))','grid-template-rows':'minmax(0,1fr)','align-items':'stretch','gap':'5px','height':'100%','min-height':'0','max-height':'none','width':'100%'});
+    geometry(center,{'display':'grid','grid-column':'2','grid-row':'1','grid-template-columns':'minmax(0,1fr)','grid-template-rows':'var(--stereo-dial-height,22px) minmax(0,1fr) var(--stereo-deck-height,28px)','gap':'4px','min-width':'0','min-height':'0','overflow':'hidden'});
+    for(const [speaker,column] of [[leftSpeaker,'1'],[rightSpeaker,'3']])geometry(speaker,{'grid-column':column,'grid-row':'1','width':'100%','height':'100%','min-width':'0','min-height':'0','max-width':'none','max-height':'none','align-self':'stretch','aspect-ratio':'auto'});
+    for(const [node,gridRow] of [[tuner,'1'],[display,'2'],[deck,'3']])geometry(node,{'grid-column':'1','grid-row':gridRow,'width':'100%','height':'100%','min-width':'0','min-height':'0','max-height':'none','box-sizing':'border-box','margin':'0'});
+    geometry(tuner,{'padding':'0 3px','overflow':'hidden'});
     art.id='studioAlbumArt';art.innerHTML='<span aria-hidden="true">♪</span><img alt="Album cover" hidden>';
     copy.classList.add('music-copy');const title=$('strong',copy),artist=$('span',copy);if(title)title.id='studioMusicTitle';if(artist)artist.id='studioMusicArtist';
     const portrait=document.createElement('img');portrait.className='stereo-artist-art';portrait.alt='';portrait.hidden=true;portrait.referrerPolicy='no-referrer';display.prepend(portrait);
