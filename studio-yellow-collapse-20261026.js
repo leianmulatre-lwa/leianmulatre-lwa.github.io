@@ -204,7 +204,7 @@
    announce(upperLabel[id]+' is already full size.');return true;
   }
   if(upperTotal()+1>UPPER_CAPACITY){
-   announce(upperLabel[id]+' is already minimized. This row is full.');return true;
+   announce('This row is full. Minimize another widget to enlarge '+upperLabel[id]+'.');return true;
   }
   setUpperView(id,'long');announce(upperLabel[id]+' restored to full size.');
   return true;
@@ -273,10 +273,19 @@
   const compact=upper?upperView(upper,widget)==='square':
    widget.classList.contains('studio-upper-square');
   const collapsed=upper?compact:widget.classList.contains('studio-header-only');
+  if(['music','aura','guest-check'].includes(upper)){
+   const name=upperLabel[upper];
+   widget.querySelectorAll('.widget-window-controls .window-light.green').forEach(button=>{
+    const title='Enlarge '+name+' in Studio';
+    if(button.title!==title)button.title=title;
+    if(button.getAttribute('aria-label')!==title)button.setAttribute('aria-label',title);
+    button.removeAttribute('aria-haspopup');button.removeAttribute('aria-expanded');
+   });
+  }
   if(widget.classList.contains('music-card')){
    widget.classList.toggle('studio-music-square',compact);
    widget.dataset.musicVariant=upperView('music',widget);
-   widget.querySelectorAll('.widget-window-controls .window-light.green').forEach(button=>{button.title='Enlarge Music Box';button.setAttribute('aria-label','Enlarge Music Box');button.removeAttribute('aria-haspopup');button.removeAttribute('aria-expanded')});
+
   }
   widget.querySelectorAll('.widget-window-controls .window-light.yellow').forEach(button=>{
    const name=upper?upperLabel[upper]:label(widget);
@@ -324,21 +333,21 @@
  window.addEventListener('click',event=>{
   if(isVisitor()||!(event.target instanceof Element))return;
   const green=event.target.closest('.widget-window-controls .window-light.green');
-  const music=green?.closest('#studioApp .music-card');
-  if(music){event.preventDefault();event.stopImmediatePropagation();enlargeMusic();return;}
-  const card=green?.closest('#studioApp .aura-card');
-  if(card&&typeof card.showPopover==='function'){
+  const card=green?.closest('#studioApp .music-card,#studioApp .aura-card,#studioApp .guest-check-card');
+  if(card){
    event.preventDefault();event.stopImmediatePropagation();
-   if(card.matches(':popover-open'))card.hidePopover();
-   else{
-    card.setAttribute('popover','auto');
-    card.addEventListener('beforetoggle',function restore(e){
-     if(e.newState!=='closed')return;
-     card.removeEventListener('beforetoggle',restore);
-     queueMicrotask(()=>{card.removeAttribute('popover');green.setAttribute('aria-expanded','false')});
-    });
-    card.showPopover();green.setAttribute('aria-expanded','true');
+   const id=upperId(card);
+   if(upperRemoved(id,card))return;
+   if(card.hasAttribute('popover')){
+    if(card.matches(':popover-open'))card.hidePopover?.();
+    card.removeAttribute('popover');
    }
+   card.classList.remove('widget-is-expanded','studio-header-only');
+   if(card.closest('.hero')?.classList.contains('lwa-score-in-upper-rail')){
+    announce('This row uses three equal blocks while the scoreboard is here.');return;
+   }
+   if(id==='music')enlargeMusic();
+   else restoreUpper(id);
    return;
   }
   // Red restore keeps the saved size when it fits. It may return as the
