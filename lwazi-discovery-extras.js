@@ -154,15 +154,13 @@ function videoCards(q,all=false){
  const videos=[...new Map([...(window.BigLWADiscoveryCatalog?.data.videos||[]),...allVideos()].map(v=>[v.videoId,v])).values()];
  const score=window.BigLWADiscoveryCatalog?.score;
  const matches=score?videos.filter(v=>score(v,q)>0).sort((a,b)=>score(b,q)-score(a,q)):videos.filter(v=>words.some(w=>[v.title,v.subtitle,v.creator,v.source].join(' ').toLowerCase().includes(w)));
- const chosen=(matches.length?matches:all?videos.slice(0,10):[]).slice(0,8);
+ const chosen=(matches.length?matches:all?videos.slice(0,24):[]).filter(v=>/^[A-Za-z0-9_-]{11}$/.test(v.videoId||'')&&v.id).slice(0,32);
  return chosen.map(v=>{
   const src='https://i.ytimg.com/vi/'+v.videoId+'/hqdefault.jpg';
   return '<article class="bl-search-card bl-media-card bl-stream-video" data-bl-destination="'+esc(v.url||'')+'">'+
-   '<img class="bl-search-card-media" src="'+src+'" alt="" loading="lazy" decoding="async">'+
-   '<div class="bl-search-card-body"><span class="bl-search-kicker">Stream · '+esc(v.source||'Video')+'</span>'+
-   '<h3>'+esc(v.subtitle||v.title)+'</h3><p>'+esc(v.creator||v.title)+'</p>'+
-   '<button class="bl-search-go bl-search-primary-action" type="button" data-bl-watch-stream="'+esc(v.id)+'">Watch on Stream ↗</button>'+
-   '</div></article>';
+   '<button class="bl-stream-thumb" type="button" data-bl-watch-stream="'+esc(v.id)+'" aria-label="Watch '+esc(v.subtitle||v.title)+' on Stream" title="'+esc((v.subtitle||v.title)+' · '+(v.creator||''))+'">'+
+   '<img src="'+src+'" alt="" loading="lazy" decoding="async" draggable="false"><span class="bl-stream-thumb-play" aria-hidden="true">▶</span></button>'+
+   '<div class="bl-stream-accessible-meta"><span>Stream · '+esc(v.source||'Video')+'</span><h3>'+esc(v.subtitle||v.title)+'</h3><p>'+esc(v.creator||v.title)+'</p></div></article>';
  });
 }
 function wlaCards(items){
