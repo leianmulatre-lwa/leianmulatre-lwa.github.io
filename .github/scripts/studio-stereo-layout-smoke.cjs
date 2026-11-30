@@ -26,6 +26,8 @@ const {chromium}=require('playwright');
    }
    assert(r.same,JSON.stringify(r));assert(Math.abs(r.card.h-r.aura.h)<=1,JSON.stringify(r));
    for(const panel of [r.display,r.left,r.right,r.deck,r.progress]){assert(panel.w>0&&panel.h>0,JSON.stringify(r));assert(panel.x>=r.card.x-1&&panel.right<=r.card.right+1&&panel.y>=r.card.y-1&&panel.bottom<=r.card.bottom+1,JSON.stringify(r))}
+   const keys=await page.locator('.music-card>.widget-window-controls>.window-light').evaluateAll(nodes=>nodes.map(n=>{const b=n.getBoundingClientRect(),c=n.closest('.music-card').getBoundingClientRect();return {rise:c.top-b.top,bottom:b.bottom-c.top,w:b.width,h:b.height,hit:document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)===n}}));
+   assert.equal(keys.length,3);assert(keys.every(k=>k.rise>=6&&k.bottom>=1&&k.w===k.h&&k.hit),'Raised keys must protrude from cabinet and be clickable: '+JSON.stringify(keys));
    assert.equal(r.buttons.length,4);assert(r.buttons.every(x=>x.w>=16&&x.h>=16),JSON.stringify(r));
    if(square){assert(r.display.bottom<=r.deck.y+1,JSON.stringify(r));assert(r.left.right<=r.deck.x+1,JSON.stringify(r))}
    else{assert(r.left.right<=r.display.x+1&&r.display.right<=r.right.x+1,JSON.stringify(r));assert(r.left.h>=r.display.h,JSON.stringify(r))}

@@ -619,3 +619,42 @@ html body #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.
  html body #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget .stereo-speaker::before,
  html body #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget .stereo-speaker::after{transform:translate(-50%,-50%)!important}
 }
+
+/* Physical upper-edge keys: the existing three real window controls form
+   raised caps on the cabinet's top edge, not a recessed front-face cluster.
+   No changes to the stereo shell, speaker animations, playback or grid span. */
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero #heroWidgetRail .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized):not(.widget-is-expanded):not(:popover-open){
+ overflow:visible!important;contain:inline-size!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero #heroWidgetRail .music-card.stereo-music-widget:not(.widget-is-expanded):not(:popover-open)>.widget-window-controls{
+ --stereo-key-size:18px;--stereo-key-rise:11px;
+ position:absolute!important;top:calc(-1 * var(--stereo-key-rise))!important;right:14px!important;left:auto!important;bottom:auto!important;
+ display:flex!important;align-items:flex-start!important;gap:3px!important;padding:0!important;margin:0!important;
+ width:auto!important;height:var(--stereo-key-size)!important;overflow:visible!important;z-index:65!important;
+ border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero #heroWidgetRail .music-card.stereo-music-widget:not(.widget-is-expanded):not(:popover-open)>.widget-window-controls>.window-light{
+ display:block!important;flex:0 0 var(--stereo-key-size)!important;
+ width:var(--stereo-key-size)!important;height:var(--stereo-key-size)!important;
+ min-width:var(--stereo-key-size)!important;min-height:var(--stereo-key-size)!important;
+ max-width:var(--stereo-key-size)!important;max-height:var(--stereo-key-size)!important;
+ padding:0!important;margin:0!important;box-sizing:border-box!important;
+ border:1px solid #222b28!important;border-radius:2px!important;
+ box-shadow:inset 0 2px #ffffff66,inset -2px 0 #0003,inset 0 -3px #0005,0 2px 0 #101514!important;
+ transform:none!important;transition:transform 80ms ease,box-shadow 80ms ease,filter 80ms ease!important;cursor:pointer;
+}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero #heroWidgetRail .music-card.stereo-music-widget>.widget-window-controls>.window-light.green{background:#54ac83!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero #heroWidgetRail .music-card.stereo-music-widget>.widget-window-controls>.window-light.yellow{background:#e5bd45!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero #heroWidgetRail .music-card.stereo-music-widget>.widget-window-controls>.window-light.red{background:#df5b56!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero #heroWidgetRail .music-card.stereo-music-widget:not(.widget-is-expanded):not(:popover-open)>.widget-window-controls>.window-light:active{
+ transform:translateY(3px)!important;box-shadow:inset 0 2px 4px #0008!important;filter:brightness(.88)!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero #heroWidgetRail .music-card.stereo-music-widget>.widget-window-controls>.window-light:focus-visible{outline:2px solid #fff!important;outline-offset:2px!important}
+@media(max-width:700px),(pointer:coarse){
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero #heroWidgetRail .music-card.stereo-music-widget:not(.widget-is-expanded):not(:popover-open)>.widget-window-controls{
+ --stereo-key-size:15px;--stereo-key-rise:8px;right:10px!important;gap:2px!important;
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero #heroWidgetRail .music-card.stereo-music-widget>.widget-window-controls>.window-light{transition:none!important}
+}
