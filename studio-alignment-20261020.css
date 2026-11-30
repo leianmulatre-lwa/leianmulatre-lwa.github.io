@@ -544,12 +544,12 @@ body.sidebar-collapsed #studioApp .widget-is-expanded{max-width:calc(100vw - 94p
   --lwa-wall-foot:clamp(26px,4vh,48px);
   --lwa-wall-content-inset:calc(var(--lwa-wall-return) + 9px);
   --lwa-wall-outer:100%;--lwa-wall-seam:calc(100% - var(--lwa-wall-return));
-  --lwa-wall-angle:-36deg;--lwa-wall-shade-direction:to left;
+  --lwa-wall-angle:-36deg;--lwa-wall-shade-direction:to right;
   --lwa-wall-plain-inset:14px;
  }
  html:not(.biglwa-ios):not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp[data-lwa-toolbar-side="left"] #home.main:not(.module-view){
   --lwa-wall-outer:0%;--lwa-wall-seam:var(--lwa-wall-return);
-  --lwa-wall-angle:36deg;--lwa-wall-shade-direction:to right;
+  --lwa-wall-angle:36deg;--lwa-wall-shade-direction:to left;
  }
  html:not(.biglwa-ios):not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #home.main:not(.module-view)>#pageWallpaper:not(.biglwa-video-wallpaper){
   transform:none!important;overflow:hidden!important;
