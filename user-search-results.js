@@ -29,6 +29,23 @@
     async function searchSongs(q){var data=await fetchJSON('https://itunes.apple.com/search?term='+encodeURIComponent(q)+'&entity=song&limit=6');return (data.results||[]).filter(function(s){return s.trackName&&s.artistName}).slice(0,5)}
     async function wikipediaImages(items){if(!items.length)return {};var titles=items.map(function(item){return item.title}).join('|');var data=await fetchJSON('https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&piprop=thumbnail&pithumbsize=500&titles='+encodeURIComponent(titles)+'&format=json&origin=*');var pages=(data.query&&data.query.pages)||{};var out={};Object.keys(pages).forEach(function(id){if(pages[id].thumbnail)out[pages[id].title]=pages[id].thumbnail.source});return out}
 
+    // Reuse L'wazi's public-figure source without opening the search UI.
+    const stereoPortraitCache=new Map();
+    window.BigLWAArtistPortrait=async function(name){
+      const key=String(name||'').trim().toLowerCase();
+      if(!key||/^(unknown artist|choose a published track|artist|—)$/.test(key))return '';
+      if(stereoPortraitCache.has(key))return stereoPortraitCache.get(key);
+      const task=(async()=>{
+        const rows=await searchWikipedia(name+' musician');
+        const hit=rows.find(w=>w.title.toLowerCase().replace(/\s*\([^)]*\)$/,'')===key && /singer|musician|rapper|songwriter|band|recording artist|composer|music producer|vocalist/i.test(w.snippet||''));
+        if(!hit)return '';
+        const images=await wikipediaImages([hit]);
+        const url=images[hit.title]||'';
+        return /^https:\/\/upload\.wikimedia\.org\//.test(url)?url:'';
+      })().catch(()=>{stereoPortraitCache.delete(key);return ''});
+      if(stereoPortraitCache.size>=64)stereoPortraitCache.delete(stereoPortraitCache.keys().next().value);
+      stereoPortraitCache.set(key,task);return task;
+    };
     var widgetRoutes={
       journal:'diary',diary:'diary',stream:'stream',videos:'stream',calendar:'calendar',orbit:'orbit',feed:'feed','my feed':'feed','myfeed':'feed',
       connect:'connect',camera:'camera','photo booth':'camera',booth:'camera',archive:'archive',library:'library',
