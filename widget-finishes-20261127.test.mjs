@@ -12,3 +12,18 @@ test('Booth and Stream receive Widget and Aura finish changes',()=>{
   assert.match(read(path),/studio-appearance\.js\?[^"']*widgetassign=20261128-1/,path+' serves assigned widget UI');
  }
 });
+
+test('widget search faces share Studio finishes without touching books',()=>{
+ const a=read('studio-appearance.js'),css=read('lwazi-search-ui.css');
+ const start=css.indexOf('/* Studio widget discovery');assert(start>0);
+ const widget=css.slice(start);
+ assert.match(widget,/\.bl-widget-result:not\(\.bl-search-book\)::before\{\s*content:none!important;display:none!important/);
+ assert.match(widget,/border-radius:var\(--widget-radius/);
+ assert.match(widget,/background:var\(--widget-bg/);
+ assert.match(widget,/align-self:center!important;width:max-content/);
+ for(const finish of ['liquid','frosted','frutiger','block']){
+  assert.ok(a.split('\n').some(line=>line.includes('data-widget-finish="'+finish+'"')&&line.includes('#bl-studio-search-results .bl-widget-result')),finish);
+ }
+ assert.ok(a.split('\n').some(line=>line.includes('data-widget-depth')&&line.includes('#bl-studio-search-results .bl-widget-result')));
+ assert.match(css.slice(0,start),/\.bl-search-book:not\(\.bl-book-no-cover\)::before\{display:none!important/);
+});

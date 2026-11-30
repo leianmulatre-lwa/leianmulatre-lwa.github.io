@@ -183,7 +183,7 @@
     }
     window.addEventListener('resize',fitSearchPanel);
     new MutationObserver(fitSearchPanel).observe(document.body,{attributes:true,attributeFilter:['class']});
-    function section(title,cards,category){if(!cards||!cards.length)return '';var ui=window.__biglwaLwaziSearchUi;var markup=cards.map(function(card,i){return ui&&ui.decorateCard?ui.decorateCard(card,i,title):card});return '<section class="bl-search-section" data-bl-category="'+esc(category||'research')+'" id="'+sectionId(title)+'"><h2><span class="bl-search-section-icon" aria-hidden="true">'+sectionSymbol(title)+'</span>'+esc(title)+'</h2><div class="bl-search-grid">'+markup.join('')+'</div></section>'}
+    function section(title,cards,category){if(!cards||!cards.length)return '';var ui=window.__biglwaLwaziSearchUi;var markup=cards.map(function(card,i){return ui&&ui.decorateCard?ui.decorateCard(card,i,title):card});var sid=sectionId(title);return '<section class="bl-search-section" data-bl-category="'+esc(category||'research')+'" id="'+sid+'"><div class="bl-reel-heading"><h2><span class="bl-search-section-icon" aria-hidden="true">'+sectionSymbol(title)+'</span>'+esc(title)+'</h2><div class="bl-reel-arrows" hidden><button type="button" data-bl-reel-step="-1" aria-label="Previous '+esc(title)+'" aria-controls="'+sid+'-reel" disabled>‹</button><button type="button" data-bl-reel-step="1" aria-label="More '+esc(title)+'" aria-controls="'+sid+'-reel">›</button></div></div><div class="bl-search-grid bl-search-reel" id="'+sid+'-reel" role="region" aria-label="'+esc(title)+' results" tabindex="0"'+(cards.length===1?' data-bl-single="true"':'')+'>'+markup.join('')+'</div></section>'}
     function lwaziInline(raw){
       var source=String(raw||''),out='',from=0;
       var tokens=/\*\*([^*\n]+)\*\*|__([^_\n]+)__|(?<!\*)\*([^*\n]+)\*(?!\*)|(?<!_)_([^_\n]+)_(?!_)|`([^`\n]+)`|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g;
@@ -508,6 +508,7 @@
             (' '+(section.getAttribute('data-bl-category')||'')+' ').includes(' '+category+' ');
         });
         sections.forEach(function(section){section.style.display=matches.includes(section)?'':'none'});
+        window.__biglwaLwaziSearchUi?.syncReels?.(current);
         current.querySelectorAll('.bl-lwazi-map-promo').forEach(function(promo){promo.hidden=category!=='songs'});
         if(fromClick&&matches.length)matches[0].scrollIntoView({behavior:'smooth',block:'nearest'});
         if(fromClick&&['songs','widgets','places','stream','herstory','images','games'].includes(category)){
@@ -595,9 +596,12 @@
           if(loading){resultArea=document.createElement('div');resultArea.className='bl-search-discovery';loading.replaceWith(resultArea)}
         }
         if(resultArea){
+          const offsets=new Map(Array.from(resultArea.querySelectorAll('.bl-search-reel'),r=>[r.id,r.scrollLeft]));
           resultArea.innerHTML=html||(isSocialGreeting?'':discoveryCompleted>=9?'<p class="bl-search-empty">No public results found.</p>':'');
+          resultArea.querySelectorAll('.bl-search-reel').forEach(r=>{if(offsets.has(r.id))r.scrollLeft=offsets.get(r.id)});
         }if(window.__biglwaLwaziSearchUi)window.__biglwaLwaziSearchUi.refresh(current);
         activateCategory(activeCategory,false);
+        window.__biglwaLwaziSearchUi?.syncReels?.(current);
         panel.querySelectorAll('[data-lwazi-route]').forEach(function(button){button.addEventListener('click',function(){
           if(button.dataset.lwaziBookOpen==='1'){
             var card=button.closest('.bl-search-book');

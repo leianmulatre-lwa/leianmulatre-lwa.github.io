@@ -70,3 +70,7 @@ assert.match(search,/data-lwazi-book-open="1"/,'Books pass their selected identi
 assert.match(search,/BigLWABookHandoff\?\.openCard\(card\)/,'Book results call the exact-book Library handoff');
 assert.match(search,/bl-search-primary-action/,'Book Library action is styled as the main Veve control');
 assert.doesNotMatch(search,/<div class="bl-lwazi-answer-body"Finding/,'Answer HTML should be valid');
+
+// Reels keep all result cards in a single scrollable row, and video thumbnails
+// retain the existing in-Studio action instead of opening an external tab.
+{const fs=await import('node:fs');const read=p=>fs.readFileSync(new URL('./'+p,import.meta.url),'utf8');const reels=read('user-search-results.js'),ui=read('lwazi-search-ui.js'),css=read('lwazi-search-ui.css'),extras=read('lwazi-discovery-extras.js');if(!reels.includes('bl-search-grid bl-search-reel')||!ui.includes('reel.scrollBy(')||!css.includes('flex-flow:row nowrap!important')||!extras.includes('class="bl-stream-thumb"')||!ui.includes('if(watch){watch.click();return;}'))throw Error('Search reel or thumbnail contract missing');console.log('PASS horizontal search reels and in-Studio thumbnail actions');}
