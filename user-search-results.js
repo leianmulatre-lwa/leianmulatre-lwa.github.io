@@ -182,6 +182,7 @@
       }
     }
     window.addEventListener('resize',fitSearchPanel);
+    window.addEventListener('biglwa:desktop-toolbar-side',()=>requestAnimationFrame(fitSearchPanel));
     new MutationObserver(fitSearchPanel).observe(document.body,{attributes:true,attributeFilter:['class']});
     function section(title,cards,category){if(!cards||!cards.length)return '';var ui=window.__biglwaLwaziSearchUi;var markup=cards.map(function(card,i){return ui&&ui.decorateCard?ui.decorateCard(card,i,title):card});var sid=sectionId(title);return '<section class="bl-search-section" data-bl-category="'+esc(category||'research')+'" id="'+sid+'"><div class="bl-reel-heading"><h2><span class="bl-search-section-icon" aria-hidden="true">'+sectionSymbol(title)+'</span>'+esc(title)+'</h2><div class="bl-reel-arrows" hidden><button type="button" data-bl-reel-step="-1" aria-label="Previous '+esc(title)+'" aria-controls="'+sid+'-reel" disabled>‹</button><button type="button" data-bl-reel-step="1" aria-label="More '+esc(title)+'" aria-controls="'+sid+'-reel">›</button></div></div><div class="bl-search-grid bl-search-reel" id="'+sid+'-reel" role="region" aria-label="'+esc(title)+' results" tabindex="0"'+(cards.length===1?' data-bl-single="true"':'')+'>'+markup.join('')+'</div></section>'}
     function lwaziInline(raw){

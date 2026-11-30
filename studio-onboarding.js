@@ -693,7 +693,8 @@ hub.innerHTML='<div class="biglwa-skeleton-title"><span class="skeleton-title-ma
 '<details class="skeleton-symbol-details skeleton-symbol-visibility-details"><summary>Symbol &amp; visibility key</summary><p class="skeleton-visibility-note">Choose the lock beside a symbol to manage who can see its widget preview.</p><ul class="tour-symbol-key" id="biglwaSkeletonSymbols" aria-label="Studio symbols and widget visibility"></ul></details>'+
 '<details class="skeleton-legal"><summary>LWA &amp; Order</summary><nav><a href="/legal/">LWA &amp; Order</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/rights">Rights</a><a href="/data-deletion">Data deletion</a></nav></details>'+
 publicRecordMarkup()+
-'<label class="skeleton-hint-setting"><input type="checkbox" id="skeletonHideHints"> Hide hover hints and previews</label>';
+'<label class="skeleton-hint-setting"><input type="checkbox" id="skeletonHideHints"> Hide hover hints and previews</label>'+
+'<label class="lwa-desktop-toolbar-preference">Desktop toolbar side <select id="lwaDesktopToolbarSide" aria-label="Desktop toolbar side"><option value="right">Right</option><option value="left">Left</option></select></label>';
 hub.querySelectorAll(':scope > details').forEach(section=>section.addEventListener('toggle',()=>{if(section.open)hub.querySelectorAll(':scope > details').forEach(other=>{if(other!==section)other.open=false})}));
 $('.skeleton-analytics-details',hub).addEventListener('toggle',event=>{if(event.target.open)window.BigLWAAccountInsights?.refresh?.()});
 $('.skeleton-platform-key',hub).addEventListener('toggle',event=>{
@@ -717,6 +718,15 @@ hints.addEventListener('change',()=>window.BigLWAStableInteractions?.setHintsHid
 window.addEventListener('biglwa:hints-preference',event=>{
 if(hints.isConnected)hints.checked=!!event.detail?.hidden;
 });
+const sideSelect=$('#lwaDesktopToolbarSide',hub);
+const syncSide=()=>{try{sideSelect.value=localStorage.getItem('biglwaDesktopToolbarSideV1')==='left'?'left':'right'}catch{sideSelect.value='right'}};
+syncSide();
+sideSelect.addEventListener('change',()=>{
+ try{localStorage.setItem('biglwaDesktopToolbarSideV1',sideSelect.value)}catch{}
+ const app=$('#studioApp');if(app)app.dataset.lwaToolbarSide=sideSelect.value;
+ window.dispatchEvent(new Event('biglwa:desktop-toolbar-side'));
+});
+window.addEventListener('biglwa:desktop-toolbar-side',syncSide);
 initPublicRecord(hub);
 card.appendChild(hub);
 window.BigLWAAccountInsights?.refresh?.();

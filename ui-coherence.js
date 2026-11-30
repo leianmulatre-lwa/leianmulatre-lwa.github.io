@@ -2146,6 +2146,12 @@
   function synchronizeWidgetDockAnchor(){
     const app=$('#studioApp'),header=$('.topbar',app);
     if(!app||!header)return;
+    const toolbarSideKey='biglwaDesktopToolbarSideV1';
+    const applySide=()=>{
+      let side='right';try{if(localStorage.getItem(toolbarSideKey)==='left')side='left'}catch{}
+      if(app.dataset.lwaToolbarSide!==side)app.dataset.lwaToolbarSide=side;
+    };
+    applySide();
     const sync=()=>{
     const sidebar=$('.sidebar',app);
     const width=sidebar?.getBoundingClientRect?.().width||0;
@@ -2160,6 +2166,8 @@
     sync();
     if(app.dataset.dockAnchorBound==='1')return;
     app.dataset.dockAnchorBound='1';
+    window.addEventListener('biglwa:desktop-toolbar-side',()=>{applySide();sync()});
+    window.addEventListener('storage',event=>{if(event.key===toolbarSideKey){applySide();sync();window.dispatchEvent(new Event('biglwa:desktop-toolbar-side'))}});
     window.addEventListener('resize',sync,{passive:true});
     if(typeof ResizeObserver!=='undefined'){
     const observer=new ResizeObserver(sync);observer.observe(header);const sidebar=$('.sidebar',app);if(sidebar)observer.observe(sidebar);
