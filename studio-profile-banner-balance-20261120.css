@@ -625,3 +625,41 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-vie
   height:100%!important;min-height:var(--ios-banner-height,228px)!important;max-height:none!important;
  }
 }
+
+/* Vacancy packing: the live scoreboard occupies the rightmost rail cell.
+   No fourth hero row, no clone, no square variant. */
+@media(min-width:901px){
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not([data-scoreboard-view="hidden"]):not(.profile-editor-wallpaper) .hero.lwa-score-in-upper-rail:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard){
+  grid-template-columns:minmax(0,1fr)!important;grid-template-rows:246px auto auto!important;
+ }
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not([data-scoreboard-view="hidden"]) .hero.lwa-score-in-upper-rail>.profile-card:not(.profile-is-editing){
+  grid-column:1/-1!important;width:100%!important;max-width:none!important;overflow:visible!important;
+ }
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp .hero.lwa-score-in-upper-rail>#heroWidgetRail.hero-widget-rail{
+  grid-template-columns:var(--lwa-score-vacancy-tracks)!important;grid-template-rows:var(--studio-upper-card-height,206px)!important;
+  grid-auto-flow:row!important;gap:14px!important;
+ }
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp .hero.lwa-score-in-upper-rail>#heroWidgetRail.hero-widget-rail>:is(.music-card,#biglwaAuraAvatarPair,.guest-check-card,.lwa-score-vacancy-slot){
+  grid-column:span 1!important;grid-row:1!important;
+ }
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp .hero.lwa-score-in-upper-rail .lwa-score-vacancy-slot{
+  display:block!important;min-width:0!important;width:100%!important;height:var(--studio-upper-card-height,206px)!important;
+  visibility:hidden!important;pointer-events:none!important;
+ }
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not([data-scoreboard-view="hidden"]) .hero.lwa-score-in-upper-rail .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{
+  position:absolute!important;inset:var(--lwa-score-vacancy-top,260px) auto auto var(--lwa-score-vacancy-left,0px)!important;
+  width:var(--lwa-score-vacancy-width,310px)!important;min-width:0!important;max-width:none!important;
+  height:var(--lwa-score-vacancy-height,206px)!important;min-height:0!important;max-height:none!important;
+  box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  padding-top:8px!important;margin:0!important;z-index:6!important;
+ }
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp .hero.lwa-score-in-upper-rail .profile-card .biglwa-profile-scoreboard>.stats.stats{
+  grid-template-rows:repeat(2,minmax(40px,auto))!important;row-gap:2px!important;
+ }
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp .hero.lwa-score-in-upper-rail .profile-card .biglwa-profile-scoreboard>.stats.stats>[data-profile-stat]{
+  min-height:40px!important;gap:2px!important;padding:0!important;
+ }
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp .hero.lwa-score-in-upper-rail .profile-card .biglwa-profile-scoreboard>.stats.stats [data-profile-stat] b{
+  min-height:24px!important;font-size:clamp(15px,1.3vw,21px)!important;padding:1px 5px!important;
+ }
+}

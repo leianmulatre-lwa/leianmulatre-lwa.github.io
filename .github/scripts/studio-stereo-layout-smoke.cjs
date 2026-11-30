@@ -100,6 +100,23 @@ const {chromium}=require('playwright');
   assert.equal(await board.locator('[data-profile-stat="followers"] b').innerText(),'123');
   assert.deepEqual(await page.evaluate(()=>window.savedScoreboard.map(x=>x.appearance.scoreboardView)),['compact','full','hidden','full']);
   console.log('PASS scoreboard aligned controls, real button actions, account writes, restore, unchanged counts');
+  // A removed upper widget opens a real rectangular rail cell for the live scoreboard.
+  await page.addStyleTag({content:fs.readFileSync('studio-upper-rail-size-contract-20261103.css','utf8')});
+  await page.evaluate(()=>{
+   const hero=document.querySelector('.hero'),rail=document.createElement('div');
+   rail.id='heroWidgetRail';rail.className='hero-widget-rail';
+   rail.innerHTML='<div class="music-card" data-upper-span="2"></div><div id="biglwaAuraAvatarPair" class="biglwa-aura-avatar-pair" data-upper-span="2"><div class="aura-card" data-upper-span="1"></div><div id="studioAvatarCard" data-upper-span="1"></div></div><div class="guest-check-card" data-upper-span="1"></div>';
+   hero.append(rail);window.originalVacancyBoard=hero.querySelector('.biglwa-profile-scoreboard');
+   window.dispatchEvent(new Event('biglwa:studio-upper-state'));
+  });
+  await page.locator('.guest-check-card').evaluate(el=>el.classList.add('widget-is-docked'));
+  await page.waitForFunction(()=>{const b=document.querySelector('.biglwa-profile-scoreboard'),s=document.querySelector('.lwa-score-vacancy-slot');if(!s||!b)return false;const a=b.getBoundingClientRect(),r=s.getBoundingClientRect();return Math.abs(a.x-r.x)<2&&Math.abs(a.y-r.y)<2&&Math.abs(a.width-r.width)<2&&Math.abs(a.height-r.height)<2});
+  const vacancyBox=await board.boundingBox();assert(vacancyBox.width>vacancyBox.height*1.25);
+  await page.locator('.guest-check-card').evaluate(el=>el.classList.remove('widget-is-docked'));
+  await page.waitForFunction(()=>!document.querySelector('.hero').classList.contains('lwa-score-in-upper-rail')&&!document.querySelector('.lwa-score-vacancy-slot'));
+  assert(await page.evaluate(()=>window.originalVacancyBoard===document.querySelector('.biglwa-profile-scoreboard')));
+  assert((await board.boundingBox()).x>=(await profile.boundingBox()).x+(await profile.boundingBox()).width+10);
+  console.log('PASS closed upper widget vacancy, horizontal scoreboard, restore banner, same live DOM');
   // Real repository image bytes, including the cached animation remount.
   await page.route('https://biglwa.test/**',async route=>{const path=new URL(route.request().url()).pathname.slice(1);if(path==='loading-fixture')return route.fulfill({contentType:'text/html',body:'<main id="studioApp"><div class="module-shell lwa-curtain-loading" style="height:420px;position:relative"><div class="lwa-curtain lwa-pixel-curtain" data-lwa-curtain="module" style="display:flex;flex-direction:column;position:absolute;inset:0"></div></div></main>'});if(['assets/loading-globe-rotating-slow-20261129.gif','assets/loading-globe-matched-still-20261129.gif','assets/loading-blocks-pixel-20261029.png','assets/loading-globe-pixel-20261029.png'].includes(path))return route.fulfill({path,contentType:path.endsWith('.gif')?'image/gif':'image/png'});return route.abort()});
   await page.goto('https://biglwa.test/loading-fixture');

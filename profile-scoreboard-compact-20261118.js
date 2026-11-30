@@ -251,6 +251,72 @@
  if(!dialog.open)dialog.showModal();renderConsole();
  }
 
+ // A reserved rail cell is layout only: never clone or move account metrics,
+ // never add the scoreboard to persisted widget ordering or shortcut state.
+ let vacancyFrame=0,vacancyMeasureFrame=0,vacancyObserver=null;
+ const vacancyWatched=new WeakSet();
+ function watchVacancy(node){
+  if(!node||!vacancyObserver||vacancyWatched.has(node))return;
+  vacancyWatched.add(node);vacancyObserver.observe(node);
+ }
+ function scheduleVacancy(){
+  if(vacancyFrame)return;
+  vacancyFrame=requestAnimationFrame(()=>{vacancyFrame=0;syncVacancy()});
+ }
+ function syncVacancy(){
+  const app=$('#studioApp'),hero=app?.querySelector('.hero'),rail=hero?.querySelector(':scope > #heroWidgetRail'),
+   card=hero?.querySelector(':scope > .profile-card'),board=card?.querySelector('.biglwa-profile-scoreboard');
+  if(!hero||!rail||!card||!board)return;
+  watchVacancy(hero);watchVacancy(rail);watchVacancy(card);
+  const widgets=[
+   ['music',rail.querySelector('.music-card')],
+   ['aura',rail.querySelector('.aura-card')],
+   ['avatar',rail.querySelector('#studioAvatarCard')],
+   ['guest-check',rail.querySelector('.guest-check-card')]
+  ];
+  const removed=([id,el])=>!!el&&(el.hidden||el.classList.contains('widget-is-docked')||el.classList.contains('widget-is-minimized')||
+   el.closest('#biglwaAuraAvatarPair')?.classList.contains(id==='avatar'?'is-avatar-hidden':'is-aura-hidden'));
+  const active=widgets.filter(entry=>entry[1]&&!removed(entry));
+  const canDock=!preview()&&!app.classList.contains('profile-editor-wallpaper')&&!card.classList.contains('profile-is-editing')&&
+   app.dataset.scoreboardView!=='hidden'&&!document.documentElement.classList.contains('biglwa-ios')&&
+   (window.innerWidth||0)>=901&&rail.getBoundingClientRect().width>=860&&widgets.some(removed)&&active.length>0;
+  let slot=rail.querySelector(':scope > .lwa-score-vacancy-slot');
+  if(!canDock){
+   hero.classList.remove('lwa-score-in-upper-rail');
+   if(slot)slot.remove();
+   rail.style.removeProperty('--lwa-score-vacancy-tracks');
+   return;
+  }
+  const weight=el=>Math.max(1,Math.min(3,Number(el?.dataset.upperSpan)|| (el?.classList.contains('music-card')?2:1)));
+  const visible=active.map(entry=>entry[1]);
+  const pair=rail.querySelector('#biglwaAuraAvatarPair');
+  const groups=[...rail.children].flatMap(el=>{
+   if(el===pair){const n=visible.filter(w=>el.contains(w)).reduce((sum,w)=>sum+weight(w),0);return n?[n]:[];}
+   return visible.includes(el)?[weight(el)]:[];
+  });
+  if(!groups.length)return;
+  const tracks=groups.map(n=>'minmax(0,'+n+'fr)').concat('minmax(310px,2fr)').join(' ');
+  if(rail.style.getPropertyValue('--lwa-score-vacancy-tracks')!==tracks)rail.style.setProperty('--lwa-score-vacancy-tracks',tracks);
+  if(!slot){
+   slot=document.createElement('div');slot.className='lwa-score-vacancy-slot';slot.setAttribute('aria-hidden','true');rail.append(slot);
+  }
+  watchVacancy(slot);
+  hero.classList.add('lwa-score-in-upper-rail');
+  if(vacancyMeasureFrame)cancelAnimationFrame(vacancyMeasureFrame);
+  vacancyMeasureFrame=requestAnimationFrame(()=>{
+   vacancyMeasureFrame=0;
+   if(!slot.isConnected||!hero.classList.contains('lwa-score-in-upper-rail'))return;
+   const target=slot.getBoundingClientRect(),origin=card.getBoundingClientRect();
+   if(!target.width||!target.height)return;
+   const values={'--lwa-score-vacancy-left':target.left-origin.left-card.clientLeft,
+    '--lwa-score-vacancy-top':target.top-origin.top-card.clientTop,
+    '--lwa-score-vacancy-width':target.width,'--lwa-score-vacancy-height':target.height};
+   for(const [name,n] of Object.entries(values)){
+    const value=Math.round(n*100)/100+'px';
+    if(hero.style.getPropertyValue(name)!==value)hero.style.setProperty(name,value);
+   }
+  });
+ }
  function repaint(){
  if(preview())return;
  const app=$('#studioApp');if(!app)return;
@@ -258,6 +324,7 @@
  app.style.removeProperty('--biglwa-score-ink');
  const board=$('.biglwa-profile-scoreboard',app);
  if(app.dataset.scoreboardView!==view)app.dataset.scoreboardView=view;
+ scheduleVacancy();
  if(board){board.dataset.scoreboardPlate=plate;
  const yellow=$('[data-scoreboard-action="minimize"]',board);if(yellow){const label=view==='compact'?'Restore full scoreboard':'Minimize scoreboard';yellow.setAttribute('aria-label',label);yellow.title=label;yellow.setAttribute('aria-pressed',String(view==='compact'))}
  }
@@ -315,7 +382,7 @@
  const app=$('#studioApp'),hero=app?.querySelector('.hero'),
  card=hero?.querySelector('.profile-card:not(.profile-is-editing)'),
  board=card?.querySelector('.biglwa-profile-scoreboard');
- if(!hero||!board||['hidden','compact'].includes(app.dataset.scoreboardView))return;
+ if(!hero||!board||hero.classList.contains('lwa-score-in-upper-rail')||['hidden','compact'].includes(app.dataset.scoreboardView))return;
  // Clear the old class for sessions retaining previously applied JS state.
  hero.classList.remove('biglwa-scoreboard-onscreen-fallback');
  if((window.innerWidth||document.documentElement.clientWidth)<901)return;
@@ -384,6 +451,11 @@
  }
  function start(){
  schedule();
+ if(typeof ResizeObserver!=='undefined')vacancyObserver=new ResizeObserver(scheduleVacancy);
+ const vacancyRoot=$('#studioApp')||document.body;
+ new MutationObserver(records=>{if(records.some(r=>r.type==='childList'?r.target.matches?.('.hero,.hero-widget-rail,#biglwaAuraAvatarPair,.profile-card')||[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&(n.matches?.('.hero,.profile-card,.biglwa-profile-scoreboard,.hero-widget-rail')||n.querySelector?.('.biglwa-profile-scoreboard'))):r.target.matches?.('#studioApp,.profile-card,.music-card,.aura-card,#studioAvatarCard,.guest-check-card,#biglwaAuraAvatarPair')))scheduleVacancy()}).observe(vacancyRoot,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','data-upper-span','data-scoreboard-view']});
+ for(const event of ['biglwa:studio-upper-state','biglwa:studio-collapse-applied','biglwa:customization-remote','biglwa:skeleton-layout-changed','resize'])window.addEventListener(event,scheduleVacancy);
+ scheduleVacancy();
  setInterval(renderClock,1000);
  document.addEventListener('visibilitychange',renderClock);
  document.addEventListener('click',handleBoardAction,true);
