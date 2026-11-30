@@ -126,7 +126,7 @@ function openMilanoteImport(){
 }
 function milanoteShareUrl(value){
  const u=new URL(String(value||'').trim());
- if(u.protocol!=='https:'||u.hostname!=='app.milanote.com'||u.username||u.password||u.port||!/^\/[A-Za-z0-9]{6,}(?:\/[^\\s]*)?$/.test(u.pathname)||u.href.length>2048)throw Error('Enter a valid Milanote read-only board link.');
+ if(u.protocol!=='https:'||u.hostname!=='app.milanote.com'||u.username||u.password||u.port||!/^\/[A-Za-z0-9]{6,}(?:\/[^\s]*)?$/.test(u.pathname)||u.href.length>2048)throw Error('Enter a valid Milanote read-only board link.');
  u.hash='';return u.href;
 }
 function parseMilanoteMarkdown(content){

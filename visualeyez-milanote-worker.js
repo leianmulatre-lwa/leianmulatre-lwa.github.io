@@ -2,7 +2,7 @@
 const ORIGINS=new Set(['https://biglwa.com','https://www.biglwa.com','https://leianmulatre-lwa.github.io']);
 function shareUrl(input){
  const u=new URL(input);
- if(u.protocol!=='https:'||u.hostname!=='app.milanote.com'||u.username||u.password||u.port||!/^\/[A-Za-z0-9]{6,}(?:\/[^\\s]*)?$/.test(u.pathname)||u.href.length>2048)throw Error('Use a valid Milanote read-only board link.');
+ if(u.protocol!=='https:'||u.hostname!=='app.milanote.com'||u.username||u.password||u.port||!/^\/[A-Za-z0-9]{6,}(?:\/[^\s]*)?$/.test(u.pathname)||u.href.length>2048)throw Error('Use a valid Milanote read-only board link.');
  u.hash='';return u;
 }
 const clean=(s,n)=>String(s||'').replace(/\s+/g,' ').trim().slice(0,n);
