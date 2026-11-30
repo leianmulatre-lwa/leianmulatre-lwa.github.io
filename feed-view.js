@@ -13,7 +13,6 @@
  * marked so the shared mount does not mistake them for a missing source.
  */
 import { identity, onIdentityChange, startIdentity } from "./account-identity.js";
-
 const WORKER = "https://biglwa-instagram-api.leianmulatre-284.workers.dev";
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -31,10 +30,8 @@ const MANY_PHOTOS = 8;
    MANY_PHOTOS are ever drawn, so this is just a ceiling on the counting work. */
 const SLIDE_SCAN = 30;
 const SLIDE_MS = 4200;
-
 const esc = (value) => String(value == null ? "" : value).replace(/[&<>"']/g, (c) =>
-  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
+({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 /* One picture is the old shape and stays the common case, so it is read from either the
    list or the single field. The first photo is also written back to `imageUrl`, which is
    what the preview strip and anything older still read. */
@@ -45,68 +42,66 @@ const esc = (value) => String(value == null ? "" : value).replace(/[&<>"']/g, (c
    from rendering as an empty card. */
 const looksLikeVideoFile = (u) => /\.(mp4|mov|m4v|webm)(\?|#|$)/i.test(String(u || ""));
 const playableVideo = post => {
-  const candidates=[post?.videoUrl,post?.video_url,post?.mediaUrl,
-    ...(Array.isArray(post?.mediaItems)?post.mediaItems.filter(p=>p&&(p.isPicture===false||/^video/i.test(p.mediaType||p.type||''))).map(p=>p.url):[])];
-  return candidates.find(url=>typeof url==='string'&&/^https:\/\//i.test(url)&&looksLikeVideoFile(url))||'';
+const candidates=[post?.videoUrl,post?.video_url,post?.mediaUrl,
+...(Array.isArray(post?.mediaItems)?post.mediaItems.filter(p=>p&&(p.isPicture===false||/^video/i.test(p.mediaType||p.type||''))).map(p=>p.url):[])];
+return candidates.find(url=>typeof url==='string'&&/^https:\/\//i.test(url)&&looksLikeVideoFile(url))||'';
 };
 /* Every picture the post can show, so the card can tell a two-photo post from a
    thirteen-photo one before deciding what to draw. */
 /* A stored post can still hold a second picture of the same piece: a poster, or the
    thumbnail the source handed back. It is only ever used when the main file fails. */
 const thumbnailFor = (post) => {
-  const items = Array.isArray(post?.mediaItems) ? post.mediaItems : [];
-  const poster = items.map((piece) => (piece && piece.thumbnailUrl) || "").find((url) => url && !looksLikeVideoFile(url));
-  if (poster) return poster;
-  const list = Array.isArray(post?.imageUrls) ? post.imageUrls : [];
-  return list.find((url) => typeof url === "string" && url && !looksLikeVideoFile(url) && url !== pictureUrls(post)[0]) || "";
+const items = Array.isArray(post?.mediaItems) ? post.mediaItems : [];
+const poster = items.map((piece) => (piece && piece.thumbnailUrl) || "").find((url) => url && !looksLikeVideoFile(url));
+if (poster) return poster;
+const list = Array.isArray(post?.imageUrls) ? post.imageUrls : [];
+return list.find((url) => typeof url === "string" && url && !looksLikeVideoFile(url) && url !== pictureUrls(post)[0]) || "";
 };
-
 const orbitMediaBase = "https://biglwa-instagram-api.leianmulatre-284.workers.dev";
 const managedOrbitUrl = (url) => {
-  try {
-    const parsed=new URL(String(url||''));
-    return parsed.origin===orbitMediaBase && /^\/media\/orbit\/[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/.test(parsed.pathname);
-  } catch { return false; }
+try {
+const parsed=new URL(String(url||''));
+return parsed.origin===orbitMediaBase && /^\/media\/orbit\/[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/.test(parsed.pathname);
+} catch { return false; }
 };
 const orbitUrlFromKey = (key) => {
-  const value=String(key||'').replace(/^orbit\//,'');
-  return /^[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/.test(value) ? orbitMediaBase+"/media/orbit/"+value : "";
+const value=String(key||'').replace(/^orbit\//,'');
+return /^[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/.test(value) ? orbitMediaBase+"/media/orbit/"+value : "";
 };
 const durableOrbitPhotos = (post) => {
-  const pictures=[];
-  const add=url=>{if(managedOrbitUrl(url)&&!pictures.includes(url))pictures.push(url)};
-  for(const piece of (Array.isArray(post.mediaItems)?post.mediaItems:[])){
-    if(!piece||piece.isPicture===false)continue;
-    add(piece.url);add(piece.thumbnailUrl);
-    const url=orbitUrlFromKey(piece.key);
-    add(url);
-  }
-  for(const url of (Array.isArray(post.imageUrls)?post.imageUrls:[]))add(url);
-  for(const key of (Array.isArray(post.imageKeys)?post.imageKeys:[]))add(orbitUrlFromKey(key));
-  add(post.imageUrl);add(orbitUrlFromKey(post.imageUrlKey));
-  return pictures;
+const pictures=[];
+const add=url=>{if(managedOrbitUrl(url)&&!pictures.includes(url))pictures.push(url)};
+for(const piece of (Array.isArray(post.mediaItems)?post.mediaItems:[])){
+if(!piece||piece.isPicture===false)continue;
+add(piece.url);add(piece.thumbnailUrl);
+const url=orbitUrlFromKey(piece.key);
+add(url);
+}
+for(const url of (Array.isArray(post.imageUrls)?post.imageUrls:[]))add(url);
+for(const key of (Array.isArray(post.imageKeys)?post.imageKeys:[]))add(orbitUrlFromKey(key));
+add(post.imageUrl);add(orbitUrlFromKey(post.imageUrlKey));
+return pictures;
 };
 const pictureUrls = (post) => {
-  // An imported Orbit image cannot be treated as durable until its bytes were
-  // copied to our R2 media store. Legacy CDN links need a source resync.
-  if(post?.orbitImported && ['instagram','pinterest'].includes(String(post.source||'').toLowerCase()))
-    return durableOrbitPhotos(post).slice(0,SLIDE_SCAN);
-  const items = Array.isArray(post.mediaItems) ? post.mediaItems : [];
-  const fromItems = items.map((piece) => {
-    if (!piece) return "";
-    /* A video can only ever be drawn by its poster. */
-    if (piece.isPicture === false) return looksLikeVideoFile(piece.url) ? piece.thumbnailUrl || "" : "";
-    const poster = piece.thumbnailUrl && !looksLikeVideoFile(piece.thumbnailUrl) ? piece.thumbnailUrl : "";
-    return (piece.key && piece.url) ? piece.url : (poster || piece.url);
-  }).filter((u) => u && !looksLikeVideoFile(u));
-  if (fromItems.length) return fromItems.slice(0, SLIDE_SCAN);
-  const list = Array.isArray(post.imageUrls) ? post.imageUrls.filter((u) => typeof u === "string" && u && !looksLikeVideoFile(u)) : [];
-  if (list.length) return list.slice(0, SLIDE_SCAN);
-  return post.imageUrl && !looksLikeVideoFile(post.imageUrl) ? [post.imageUrl] : [];
+// An imported Orbit image cannot be treated as durable until its bytes were
+// copied to our R2 media store. Legacy CDN links need a source resync.
+if(post?.orbitImported && ['instagram','pinterest'].includes(String(post.source||'').toLowerCase()))
+return durableOrbitPhotos(post).slice(0,SLIDE_SCAN);
+const items = Array.isArray(post.mediaItems) ? post.mediaItems : [];
+const fromItems = items.map((piece) => {
+if (!piece) return "";
+/* A video can only ever be drawn by its poster. */
+if (piece.isPicture === false) return looksLikeVideoFile(piece.url) ? piece.thumbnailUrl || "" : "";
+const poster = piece.thumbnailUrl && !looksLikeVideoFile(piece.thumbnailUrl) ? piece.thumbnailUrl : "";
+return (piece.key && piece.url) ? piece.url : (poster || piece.url);
+}).filter((u) => u && !looksLikeVideoFile(u));
+if (fromItems.length) return fromItems.slice(0, SLIDE_SCAN);
+const list = Array.isArray(post.imageUrls) ? post.imageUrls.filter((u) => typeof u === "string" && u && !looksLikeVideoFile(u)) : [];
+if (list.length) return list.slice(0, SLIDE_SCAN);
+return post.imageUrl && !looksLikeVideoFile(post.imageUrl) ? [post.imageUrl] : [];
 };
 /* What a card is actually allowed to draw. */
 const slideUrls = (post) => pictureUrls(post).slice(0, MAX_SLIDES);
-
 /* Each source gets its own colour, carried as a border and a soft outer glow rather than a
    fill, so a board of mixed cards still reads as one surface.
    These are the colours of the members' own posts, chosen by the `source` field on a Firestore
@@ -114,17 +109,17 @@ const slideUrls = (post) => pictureUrls(post).slice(0, MAX_SLIDES);
    orbit-feed.js, which carries the same values; the two lists have to agree or a board will
    show one shade for a post and another for the same account's live cards. */
 const SOURCES = {
-  biglwa:   { label: "BIGLWA",    accent: "#c1355a" },
-  instagram:{ label: "Instagram", accent: "#f36b21" },
-  tiktok:   { label: "TikTok",    accent: "#772dcc" },
-  pinterest:{ label: "Pinterest", accent: "#e60023" },
-  facebook: { label: "Facebook",  accent: "#1658be" },
-  youtube:  { label: "YouTube",   accent: "#fff1ec" },
-  soundcloud:{ label: "SoundCloud", accent: "#e2622a" },
-  google:   { label: "Google",    accent: "#4285f4" },
-  snapchat: { label: "Snapchat",  accent: "#ffda00" },
-  tumblr:   { label: "Tumblr",    accent: "#1b304b" },
-  x:        { label: "X",         accent: "#0e0e0e" }
+biglwa: { label: "BIGLWA", accent: "#c1355a" },
+instagram:{ label: "Instagram", accent: "#f36b21" },
+tiktok: { label: "TikTok", accent: "#772dcc" },
+pinterest:{ label: "Pinterest", accent: "#e60023" },
+facebook: { label: "Facebook", accent: "#1658be" },
+youtube: { label: "YouTube", accent: "#fff1ec" },
+soundcloud:{ label: "SoundCloud", accent: "#e2622a" },
+google: { label: "Google", accent: "#4285f4" },
+snapchat: { label: "Snapchat", accent: "#ffda00" },
+tumblr: { label: "Tumblr", accent: "#1b304b" },
+x: { label: "X", accent: "#0e0e0e" }
 };
 /* One wall, one shadow, but each source keeps a rim you can recognise it by. Blood orange
    is the wall's own colour and the default for anything without a rim of its own; TikTok is
@@ -132,41 +127,39 @@ const SOURCES = {
    something else without it. */
 const FEED_RIM = "#a52a0c";
 const SOURCE_THEMES = {
-  instagram: { rim:"#f36b21", glow:"#ffad52", hot:"#bd430b" },
-  tiktok: { rim:"#772dcc", glow:"#b77cff", hot:"#4a187f" },
-  facebook: { rim:"#1658be", glow:"#5aa0ff" },
-  pinterest: { rim:"#e60023", glow:"#ff5269", hot:"#ae0026" },
-  youtube: { rim:"#fff1ec", glow:"#e66e7e", hot:"#d44b67" },
-  snapchat:{ rim:"#ffda00", glow:"#ffe780", hot:"#b39700" },
-  tumblr:  { rim:"#1b304b", glow:"#5a7897", hot:"#0c172c" },
-  x:       { rim:"#0e0e0e", glow:"#666666", hot:"#161616" },
-  soundcloud: { rim:"#ff5500", glow:"#ffb13b", hot:"#c93f00" },
-  google: { rim:"#4285f4", glow:"#34a853", hot:"#fbbc04" },
-  drive: { rim:"#4285f4", glow:"#34a853", hot:"#fbbc04" },
-  calendar: { rim:"#4285f4", glow:"#fbbc04", hot:"#ea4335" }
+instagram: { rim:"#f36b21", glow:"#ffad52", hot:"#bd430b" },
+tiktok: { rim:"#772dcc", glow:"#b77cff", hot:"#4a187f" },
+facebook: { rim:"#1658be", glow:"#5aa0ff" },
+pinterest: { rim:"#e60023", glow:"#ff5269", hot:"#ae0026" },
+youtube: { rim:"#fff1ec", glow:"#e66e7e", hot:"#d44b67" },
+snapchat:{ rim:"#ffda00", glow:"#ffe780", hot:"#b39700" },
+tumblr: { rim:"#1b304b", glow:"#5a7897", hot:"#0c172c" },
+x: { rim:"#0e0e0e", glow:"#666666", hot:"#161616" },
+soundcloud: { rim:"#ff5500", glow:"#ffb13b", hot:"#c93f00" },
+google: { rim:"#4285f4", glow:"#34a853", hot:"#fbbc04" },
+drive: { rim:"#4285f4", glow:"#34a853", hot:"#fbbc04" },
+calendar: { rim:"#4285f4", glow:"#fbbc04", hot:"#ea4335" }
 };
 const rimOf = (source) => (SOURCE_THEMES[String(source || "").toLowerCase()] || { rim:FEED_RIM }).rim;
 // Exactly one visible offset shadow; source glows are not a second key.
 const shadowOf = (source) => '3px 3px 0 ' + rimOf(source);
 const safeAura = value => /^#[0-9a-fA-F]{6}$/.test(String(value||''))?String(value):'';
 // Sponsored posts stay outside the MyFeed personal media view.
- const isSponsoredPost=post=>post?.isAd===true||post?.sponsored===true||post?.advertisement===true;
- function postShadow(post,managed,source){
-  if(post?.isAd===true||post?.sponsored===true||post?.advertisement===true)
-    return {kind:'ad',rim:'#ffffff',shadow:'3px 3px 0 #ffffff'};
-  // These are author-owned imported links, not anonymous platform advertisements.
-  // Never substitute the current viewer's Aura for a different author's Aura.
-  if(post?.orbitImported===true||(source==='biglwa'&&Boolean(post?.sourceUrl))){
-    const aura=safeAura(post?.authorAuraColor||post?.auraColor)||
-      (managed?'rgb(var(--aura-rgb,216,95,109))':'#eee7db');
-    return {kind:'aura',rim:aura,shadow:'3px 3px 0 '+aura};
-  }
-  if(source==='biglwa'||source==='lwa')return {kind:'lwa',rim:'#eee7db',shadow:'none'};
-  return {kind:'platform',rim:rimOf(source),shadow:shadowOf(source)};
+const isSponsoredPost=post=>post?.isAd===true||post?.sponsored===true||post?.advertisement===true;
+function postShadow(post,managed,source){
+if(post?.isAd===true||post?.sponsored===true||post?.advertisement===true)
+return {kind:'ad',rim:'#ffffff',shadow:'3px 3px 0 #ffffff'};
+// These are author-owned imported links, not anonymous platform advertisements.
+// Never substitute the current viewer's Aura for a different author's Aura.
+if(post?.orbitImported===true||(source==='biglwa'&&Boolean(post?.sourceUrl))){
+const aura=safeAura(post?.authorAuraColor||post?.auraColor)||
+(managed?'rgb(var(--aura-rgb,216,95,109))':'#eee7db');
+return {kind:'aura',rim:aura,shadow:'3px 3px 0 '+aura};
 }
-
+if(source==='biglwa'||source==='lwa')return {kind:'lwa',rim:'#eee7db',shadow:'none'};
+return {kind:'platform',rim:rimOf(source),shadow:shadowOf(source)};
+}
 const accentOf = (id) => (SOURCES[id] || SOURCES.biglwa);
-
 const STYLE = `
 /* A pin-board wall: multi-column, so each card packs upward into the first gap of
    its column instead of lining up with the row of its neighbours. The wall now takes the
@@ -473,243 +466,226 @@ const STYLE = `
 @media(max-width:520px){#feedPageList .biglwa-card-options .biglwa-send-tray{max-width:min(220px,87vw)}}
 
 `;
-
 function installStyle() {
-  if (document.getElementById("biglwaFeedStyle")) return;
-  const style = document.createElement("style");
-  style.id = "biglwaFeedStyle";
-  style.textContent = STYLE + "\n/* Orbit imports are account drafts until the member explicitly publishes them. */\n#biglwaOrbitDrafts{margin:0 0 18px;padding:16px;border:1px solid rgba(80,70,64,.16);border-radius:18px;background:#fffdf9;box-shadow:0 10px 24px -18px rgba(48,43,40,.35)}\n#biglwaOrbitDrafts[hidden]{display:none}\n.biglwa-drafts-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px}\n.biglwa-drafts-head h3{margin:0;font:700 13px/1.2 system-ui;color:#2f2a27}\n.biglwa-drafts-head p{margin:4px 0 0;max-width:650px;font:500 10px/1.45 system-ui;color:#81766f}\n.biglwa-drafts-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}\n.biglwa-draft-card{position:relative;display:grid;gap:7px;padding:8px;border:1px solid #dfd6cd;border-radius:13px;background:#fff;cursor:pointer}\n.biglwa-draft-card input{position:absolute;left:9px;top:9px;z-index:2;width:17px;height:17px;accent-color:#c1355a}\n.biglwa-draft-card img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:9px;background:#eee7df}\n.biglwa-draft-card b{display:block;font:700 10px/1.35 system-ui;color:#302b28;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}\n.biglwa-draft-card small{display:block;margin-top:3px;font:600 9px/1.3 system-ui;color:#8b8179}\n@media(max-width:760px){.biglwa-drafts-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.biglwa-drafts-head{align-items:flex-start;flex-direction:column}}\n";
-  document.head.appendChild(style);
+if (document.getElementById("biglwaFeedStyle")) return;
+const style = document.createElement("style");
+style.id = "biglwaFeedStyle";
+style.textContent = STYLE + "\n/* Orbit imports are account drafts until the member explicitly publishes them. */\n#biglwaOrbitDrafts{margin:0 0 18px;padding:16px;border:1px solid rgba(80,70,64,.16);border-radius:18px;background:#fffdf9;box-shadow:0 10px 24px -18px rgba(48,43,40,.35)}\n#biglwaOrbitDrafts[hidden]{display:none}\n.biglwa-drafts-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px}\n.biglwa-drafts-head h3{margin:0;font:700 13px/1.2 system-ui;color:#2f2a27}\n.biglwa-drafts-head p{margin:4px 0 0;max-width:650px;font:500 10px/1.45 system-ui;color:#81766f}\n.biglwa-drafts-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}\n.biglwa-draft-card{position:relative;display:grid;gap:7px;padding:8px;border:1px solid #dfd6cd;border-radius:13px;background:#fff;cursor:pointer}\n.biglwa-draft-card input{position:absolute;left:9px;top:9px;z-index:2;width:17px;height:17px;accent-color:#c1355a}\n.biglwa-draft-card img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:9px;background:#eee7df}\n.biglwa-draft-card b{display:block;font:700 10px/1.35 system-ui;color:#302b28;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}\n.biglwa-draft-card small{display:block;margin-top:3px;font:600 9px/1.3 system-ui;color:#8b8179}\n@media(max-width:760px){.biglwa-drafts-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.biglwa-drafts-head{align-items:flex-start;flex-direction:column}}\n";
+document.head.appendChild(style);
 }
-
 /* Responsive owner-only draft rail and constrained original-provider player. */
 const importedMediaStyle=document.createElement('style');
 importedMediaStyle.id='biglwaExternalOrbitMediaStyle';
 importedMediaStyle.textContent=
-  '#biglwaOrbitDrafts .biglwa-draft-fallback{display:grid;place-items:center;min-height:120px;background:#d9d0c6;color:#3a2927;border-radius:8px;font-size:28px}'+
-  '#biglwaOrbitDrafts .biglwa-draft-card a{display:inline-block;margin-top:5px;color:#71334b;font-size:11px}'+
-  '#feedPageList .biglwa-source-video{position:relative;width:100%;aspect-ratio:9/16;max-height:580px;overflow:hidden;background:#181219;border-radius:8px}'+
-  '#feedPageList .biglwa-source-video iframe{width:100%;height:100%;border:0;display:block}';
+'#biglwaOrbitDrafts .biglwa-draft-fallback{display:grid;place-items:center;min-height:120px;background:#d9d0c6;color:#3a2927;border-radius:8px;font-size:28px}'+
+'#biglwaOrbitDrafts .biglwa-draft-card a{display:inline-block;margin-top:5px;color:#71334b;font-size:11px}'+
+'#feedPageList .biglwa-source-video{position:relative;width:100%;aspect-ratio:9/16;max-height:580px;overflow:hidden;background:#181219;border-radius:8px}'+
+'#feedPageList .biglwa-source-video iframe{width:100%;height:100%;border:0;display:block}';
 if(!document.getElementById(importedMediaStyle.id))document.head.appendChild(importedMediaStyle);
-
 let refs;
 async function firebase() {
-  if (!refs) {
-    const [{ initializeApp, getApps }, store, { getAuth }] = await Promise.all([
-      import("https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js"),
-      import("https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js"),
-      import("https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js")
-    ]);
-    const app = getApps()[0] || initializeApp({
-      apiKey: "AIzaSyAPUT8_pLNxdh5tbGpAmXBJiID3jVcA9DY",
-      authDomain: "biglwa.firebaseapp.com",
-      projectId: "biglwa",
-      appId: "1:83232670555:web:e04927b20458390b3b507e"
-    });
-    refs = {
-      db: store.getFirestore(app),
-      auth: getAuth(app),
-      doc: store.doc, getDoc: store.getDoc, deleteDoc: store.deleteDoc,
-      addDoc: store.addDoc, collection: store.collection, query: store.query, orderBy: store.orderBy,
-      limit: store.limit, where: store.where, getDocs: store.getDocs, serverTimestamp: store.serverTimestamp,
-      writeBatch:store.writeBatch, updateDoc: store.updateDoc, setDoc: store.setDoc
-    };
-  }
-  return refs;
+if (!refs) {
+const [{ initializeApp, getApps }, store, { getAuth }] = await Promise.all([
+import("https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js"),
+import("https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js"),
+import("https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js")
+]);
+const app = getApps()[0] || initializeApp({
+apiKey: "AIzaSyAPUT8_pLNxdh5tbGpAmXBJiID3jVcA9DY",
+authDomain: "biglwa.firebaseapp.com",
+projectId: "biglwa",
+appId: "1:83232670555:web:e04927b20458390b3b507e"
+});
+refs = {
+db: store.getFirestore(app),
+auth: getAuth(app),
+doc: store.doc, getDoc: store.getDoc, deleteDoc: store.deleteDoc,
+addDoc: store.addDoc, collection: store.collection, query: store.query, orderBy: store.orderBy,
+limit: store.limit, where: store.where, getDocs: store.getDocs, serverTimestamp: store.serverTimestamp,
+writeBatch:store.writeBatch, updateDoc: store.updateDoc, setDoc: store.setDoc
+};
 }
-
+return refs;
+}
 function say(text, tone) {
-  const node = document.getElementById("biglwaFeedStatus");
-  if (!node) return;
-  node.textContent = text || "";
-  node.style.color = tone === "bad" ? "#a53332" : tone === "good" ? "#3f6b4a" : "#6b5f56";
+const node = document.getElementById("biglwaFeedStatus");
+if (!node) return;
+node.textContent = text || "";
+node.style.color = tone === "bad" ? "#a53332" : tone === "good" ? "#3f6b4a" : "#6b5f56";
 }
-
 function when(iso) {
-  const then = Date.parse(iso || "");
-  if (!then) return "";
-  const mins = Math.round((Date.now() - then) / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return mins + " min ago";
-  const hours = Math.round(mins / 60);
-  if (hours < 24) return hours + " hr ago";
-  return new Date(then).toLocaleDateString();
+const then = Date.parse(iso || "");
+if (!then) return "";
+const mins = Math.round((Date.now() - then) / 60000);
+if (mins < 1) return "just now";
+if (mins < 60) return mins + " min ago";
+const hours = Math.round(mins / 60);
+if (hours < 24) return hours + " hr ago";
+return new Date(then).toLocaleDateString();
 }
-
 let posts = [];
 let draftPosts = [];
 let draftTrayOpen = false;
 let feedSort = "latest";
 let feedAppFilter = "all";
 function sortedFeed(list){
- const rows=[...list];
- const activity=item=>["likeCount","likes","saveCount","saves","commentCount","views"].reduce((n,key)=>n+Math.max(0,Number(item[key])||0),0);
- const dailyKey=item=>{let v=2166136261;for(const c of new Date().toISOString().slice(0,10)+":"+String(item.id||""))v=Math.imul(v^c.charCodeAt(0),16777619);return v>>>0};
- return rows.sort((a,b)=>{
-  if(feedSort==="popular"){const d=activity(b)-activity(a);if(d)return d;}
-  if(feedSort==="daily"){const d=dailyKey(a)-dailyKey(b);if(d)return d;}
-  const diff=postTimeMs(b)-postTimeMs(a);
-  return (feedSort==="oldest"?-diff:diff)||String(a.id||"").localeCompare(String(b.id||""));
- });
+const rows=[...list];
+const activity=item=>["likeCount","likes","saveCount","saves","commentCount","views"].reduce((n,key)=>n+Math.max(0,Number(item[key])||0),0);
+const dailyKey=item=>{let v=2166136261;for(const c of new Date().toISOString().slice(0,10)+":"+String(item.id||""))v=Math.imul(v^c.charCodeAt(0),16777619);return v>>>0};
+return rows.sort((a,b)=>{
+if(feedSort==="popular"){const d=activity(b)-activity(a);if(d)return d;}
+if(feedSort==="daily"){const d=dailyKey(a)-dailyKey(b);if(d)return d;}
+const diff=postTimeMs(b)-postTimeMs(a);
+return (feedSort==="oldest"?-diff:diff)||String(a.id||"").localeCompare(String(b.id||""));
+});
 }
 let loading = false;
 let drawnOn = null;
 let drawnSignature = null;
-
 let instagramHydrating = false;
 // The public wall is shared; the Studio thumbnail must be account-owned only.
 let studioOwnerUid='';
 let studioOwnPosts=[];
-
 /* Ordering and the owner fields are read consistently with orbit-posts.js. Sorting on the
    raw source string mis-ordered Instagram's epoch-seconds timestamps and put the newest
    card in the wrong place, which is what made the most recent Instagram card look like it
    had not uploaded. */
 function postTimeMs(post) {
-  const parse = window.__biglwaOrbitPosts?.sourceTimeMs;
-  if (typeof parse === "function") {
-    return parse(post.sourceCreatedAt) || parse(post.sourceCreatedAtMs) || timestampMs(post.createdAt);
-  }
-  return timestampMs(post.createdAt || post.sourceCreatedAt);
+const parse = window.__biglwaOrbitPosts?.sourceTimeMs;
+if (typeof parse === "function") {
+return parse(post.sourceCreatedAt) || parse(post.sourceCreatedAtMs) || timestampMs(post.createdAt);
 }
-
+return timestampMs(post.createdAt || post.sourceCreatedAt);
+}
 // Published Aura is read only from the author's public directory look, not another
 // account's private customization record or the viewer's chosen color.
 const publicAuraCache=new Map();
 async function fillPublicAuthorAuras(store,records){
-  const origins=new Set();
-  for(const post of records){
-    if(!(post?.orbitImported===true||(post?.source==='biglwa'&&post?.sourceUrl)))continue;
-    if(safeAura(post.authorAuraColor||post.auraColor))continue;
-    const name=String(post.usernameLower||post.username||'').replace(/^@/,'').toLowerCase();
-    if(/^[a-z0-9._-]{5,24}$/.test(name))origins.add(name);
-  }
-  const names=[...origins].slice(0,24);
-  await Promise.allSettled(names.map(async name=>{
-    const cached=publicAuraCache.get(name);
-    if(cached&&Date.now()-cached.at<120000)return;
-    try{
-      const doc=await store.getDoc(store.doc(store.db,'usernames',name));
-      publicAuraCache.set(name,{color:safeAura(doc.data()?.look?.auraColor),at:Date.now()});
-    }catch{publicAuraCache.set(name,{color:'',at:Date.now()})}
-  }));
-  for(const post of records){
-    if(safeAura(post.authorAuraColor||post.auraColor))continue;
-    const name=String(post.usernameLower||post.username||'').replace(/^@/,'').toLowerCase();
-    const aura=publicAuraCache.get(name)?.color;
-    if(aura)post.authorAuraColor=aura;
-  }
+const origins=new Set();
+for(const post of records){
+if(!(post?.orbitImported===true||(post?.source==='biglwa'&&post?.sourceUrl)))continue;
+if(safeAura(post.authorAuraColor||post.auraColor))continue;
+const name=String(post.usernameLower||post.username||'').replace(/^@/,'').toLowerCase();
+if(/^[a-z0-9._-]{5,24}$/.test(name))origins.add(name);
 }
-
+const names=[...origins].slice(0,24);
+await Promise.allSettled(names.map(async name=>{
+const cached=publicAuraCache.get(name);
+if(cached&&Date.now()-cached.at<120000)return;
+try{
+const doc=await store.getDoc(store.doc(store.db,'usernames',name));
+publicAuraCache.set(name,{color:safeAura(doc.data()?.look?.auraColor),at:Date.now()});
+}catch{publicAuraCache.set(name,{color:'',at:Date.now()})}
+}));
+for(const post of records){
+if(safeAura(post.authorAuraColor||post.auraColor))continue;
+const name=String(post.usernameLower||post.username||'').replace(/^@/,'').toLowerCase();
+const aura=publicAuraCache.get(name)?.color;
+if(aura)post.authorAuraColor=aura;
+}
+}
 async function loadPosts() {
-  if (loading) return posts;
-  loading = true;
-  try {
-    const { db, auth, collection, query, where, limit, getDocs } = await firebase();
-    const user = auth.currentUser;
-    if(window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode')){
-      posts=[];draftPosts=[];studioOwnPosts=[];studioOwnerUid='';
-      return [];
-    }
-    let rootPosts = [];
-    let profilePosts = [];
-
-    if(user)try {
-      const publicSnap = await getDocs(query(collection(db, "posts"), where("uid", "==", user.uid),where("state", "==", "approved"), limit(FEED_SIZE)));
-      rootPosts = publicSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    } catch (error) {
-      console.error("BIGLWA collective feed root load:", error);
-    }
-
-    if (user) {
-      try {
-        const profileSnap = await getDocs(collection(db, "users", user.uid, "posts"));
-        profilePosts = profileSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-
-        /* Exact recovery path for a connected Instagram account whose first restore
+if (loading) return posts;
+loading = true;
+try {
+const { db, auth, collection, query, where, limit, getDocs } = await firebase();
+const user = auth.currentUser;
+if(window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode')){
+posts=[];draftPosts=[];studioOwnPosts=[];studioOwnerUid='';
+return [];
+}
+let rootPosts = [];
+let profilePosts = [];
+if(user)try {
+const publicSnap = await getDocs(query(collection(db, "posts"), where("uid", "==", user.uid),where("state", "==", "approved"), limit(FEED_SIZE)));
+rootPosts = publicSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+} catch (error) {
+console.error("BIGLWA collective feed root load:", error);
+}
+if (user) {
+try {
+const profileSnap = await getDocs(collection(db, "users", user.uid, "posts"));
+profilePosts = profileSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+/* Exact recovery path for a connected Instagram account whose first restore
            happened before the account Feed persistence module was ready. */
-        const instagram = window.__biglwaInstagramOrbit;
-        const hasInstagram = profilePosts.some((p) => p.orbitImported && String(p.source || "").toLowerCase() === "instagram");
-        if (!hasInstagram && !rootPosts.some((p) => p.orbitImported && String(p.source || "").toLowerCase() === "instagram")
-            && instagram?.state?.connected && Array.isArray(instagram.state.media) && instagram.state.media.length && !instagramHydrating
-            && typeof instagram.restore === "function") {
-          instagramHydrating = true;
-          try { await instagram.restore(); } catch (error) {
-            console.warn("BIGLWA Instagram feed hydration:", error);
-          } finally {
-            instagramHydrating = false;
-          }
-          const refreshed = await getDocs(collection(db, "users", user.uid, "posts"));
-          profilePosts = refreshed.docs.map((d) => ({ id: d.id, ...d.data() }));
-        }
-
-        const profileApproved = profilePosts.filter((p) => p.uid===user.uid && p.state === "approved");
-        const rootIds = new Set(rootPosts.map((p) => p.id));
-        const repair = window.__biglwaOrbitPosts?.savePostRecords;
-        for (const profilePost of profileApproved) {
-          if (rootIds.has(profilePost.id)) continue;
-          rootIds.add(profilePost.id);
-          rootPosts.push(profilePost);
-          /* A card that reached the profile index but never the canonical record is written
+const instagram = window.__biglwaInstagramOrbit;
+const hasInstagram = profilePosts.some((p) => p.orbitImported && String(p.source || "").toLowerCase() === "instagram");
+if (!hasInstagram && !rootPosts.some((p) => p.orbitImported && String(p.source || "").toLowerCase() === "instagram")
+&& instagram?.state?.connected && Array.isArray(instagram.state.media) && instagram.state.media.length && !instagramHydrating
+&& typeof instagram.restore === "function") {
+instagramHydrating = true;
+try { await instagram.restore(); } catch (error) {
+console.warn("BIGLWA Instagram feed hydration:", error);
+} finally {
+instagramHydrating = false;
+}
+const refreshed = await getDocs(collection(db, "users", user.uid, "posts"));
+profilePosts = refreshed.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+const profileApproved = profilePosts.filter((p) => p.uid===user.uid && p.state === "approved");
+const rootIds = new Set(rootPosts.map((p) => p.id));
+const repair = window.__biglwaOrbitPosts?.savePostRecords;
+for (const profilePost of profileApproved) {
+if (rootIds.has(profilePost.id)) continue;
+rootIds.add(profilePost.id);
+rootPosts.push(profilePost);
+/* A card that reached the profile index but never the canonical record is written
              back through the shared writer, so the repair stamps the same owner fields and
              lands in the Archive too. Writing doc(db,"posts") directly from a reader is what
              left the two paths disagreeing. */
-          if (!profilePost.orbitImported || typeof repair !== "function") continue;
-          try {
-            await repair(user.uid, profilePost.id, { ...profilePost, id: undefined }, { archiveState: profilePost.archiveState || "collective" });
-          } catch (error) {
-            console.warn("BIGLWA Orbit profile-to-feed repair:", error);
-          }
-        }
-      } catch (error) {
-        console.warn("BIGLWA account post load:", error);
-      }
-    }
-
-    // Never use public /posts as the owner Studio thumbnail. Private Studio
-    // previews can only draw from the signed-in UID's account posts.
-    if(user && auth.currentUser?.uid!==user.uid){studioOwnerUid='';studioOwnPosts=[];posts=[];draftPosts=[];return [];}
-    studioOwnerUid=user?.uid||'';
-    studioOwnPosts=user?profilePosts.filter(p=>p.uid===user.uid&&p.state==='approved')
-      .sort((a,b)=>postTimeMs(b)-postTimeMs(a)).slice(0,FEED_SIZE):[];
-    // Resolve member Aura provenance from publicly shared author looks, keeping
-    // the card's own author color rather than borrowing the current viewer's.
-    await fillPublicAuthorAuras({db,doc:(await firebase()).doc,getDoc:(await firebase()).getDoc},rootPosts);
-    posts = rootPosts
-      .filter((p) => user && p.uid===user.uid && p.state === "approved")
-      .sort((a, b) => postTimeMs(b) - postTimeMs(a))
-      .slice(0, FEED_SIZE);
-
-    draftPosts = [];
-    if (user) {
-      const draftSnap = await getDocs(query(
-        collection(db, "posts"),
-        where("uid", "==", user.uid),
-        where("state", "==", "draft"),
-        limit(40)
-      ));
-      draftPosts = draftSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
-        .sort((a, b) => timestampMs(b.updatedAt || b.createdAt) - timestampMs(a.updatedAt || a.createdAt));
-    }
-  } catch (error) {
-    console.error("BIGLWA feed load:", error);
-    posts = [];studioOwnPosts=[];
-    draftPosts = [];
-  } finally {
-    loading = false;
-  }
-  renderPosts(true);
-  renderDraftPanel();
-  renderHero(true);
-  return posts;
+if (!profilePost.orbitImported || typeof repair !== "function") continue;
+try {
+await repair(user.uid, profilePost.id, { ...profilePost, id: undefined }, { archiveState: profilePost.archiveState || "collective" });
+} catch (error) {
+console.warn("BIGLWA Orbit profile-to-feed repair:", error);
+}
+}
+} catch (error) {
+console.warn("BIGLWA account post load:", error);
+}
+}
+// Never use public /posts as the owner Studio thumbnail. Private Studio
+// previews can only draw from the signed-in UID's account posts.
+if(user && auth.currentUser?.uid!==user.uid){studioOwnerUid='';studioOwnPosts=[];posts=[];draftPosts=[];return [];}
+studioOwnerUid=user?.uid||'';
+studioOwnPosts=user?profilePosts.filter(p=>p.uid===user.uid&&p.state==='approved')
+.sort((a,b)=>postTimeMs(b)-postTimeMs(a)).slice(0,FEED_SIZE):[];
+// Resolve member Aura provenance from publicly shared author looks, keeping
+// the card's own author color rather than borrowing the current viewer's.
+await fillPublicAuthorAuras({db,doc:(await firebase()).doc,getDoc:(await firebase()).getDoc},rootPosts);
+posts = rootPosts
+.filter((p) => user && p.uid===user.uid && p.state === "approved")
+.sort((a, b) => postTimeMs(b) - postTimeMs(a))
+.slice(0, FEED_SIZE);
+draftPosts = [];
+if (user) {
+const draftSnap = await getDocs(query(
+collection(db, "posts"),
+where("uid", "==", user.uid),
+where("state", "==", "draft"),
+limit(40)
+));
+draftPosts = draftSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
+.sort((a, b) => timestampMs(b.updatedAt || b.createdAt) - timestampMs(a.updatedAt || a.createdAt));
+}
+} catch (error) {
+console.error("BIGLWA feed load:", error);
+posts = [];studioOwnPosts=[];
+draftPosts = [];
+} finally {
+loading = false;
+}
+renderPosts(true);
+renderDraftPanel();
+renderHero(true);
+return posts;
 }
 function timestampMs(value) {
-  if (!value) return 0;
-  if (typeof value.toMillis === "function") return value.toMillis();
-  const parsed = Date.parse(value);
-  return Number.isFinite(parsed) ? parsed : 0;
+if (!value) return 0;
+if (typeof value.toMillis === "function") return value.toMillis();
+const parsed = Date.parse(value);
+return Number.isFinite(parsed) ? parsed : 0;
 }
-
 /* Studio's picture reel shuffles real published photographs; it never uses
    defaults or edits the underlying feed order and account data. */
 const HERO_SLOTS = 1;
@@ -717,35 +693,35 @@ const HERO_ROTATION_MS = 30000;
 const HERO_GLOBE_STILL='/assets/loading-globe-matched-still-20261129.gif';
 const HERO_GLOBE_LOOP='/assets/loading-globe-rotating-slow-20261129.gif';
 function setHeroGlobeLoading(anchor,loading){
- const globe=anchor?.querySelector('.biglwa-feed-world-mark img');
- if(!globe)return;
- const animate=Boolean(loading&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
- const src=animate?HERO_GLOBE_LOOP:HERO_GLOBE_STILL;
- globe.classList.toggle('is-rotating',animate);
- if(globe.getAttribute('src')!==src)globe.src=src;
+const globe=anchor?.querySelector('.biglwa-feed-world-mark img');
+if(!globe)return;
+const animate=Boolean(loading&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+const src=animate?HERO_GLOBE_LOOP:HERO_GLOBE_STILL;
+globe.classList.toggle('is-rotating',animate);
+if(globe.getAttribute('src')!==src)globe.src=src;
 }
 /* Film preview is a contact sheet for PHOTOGRAPHS, not video posters.
    Other Feed cards remain mixed-media and keep their existing video behavior.
    Imported Orbit photos must still use their durable managed R2 media URLs. */
 const heroPhotoUrl = post => {
-  if (!post) return "";
-  const valid=pictureUrls(post);
-  if (!valid.length) return "";
-  const items=Array.isArray(post.mediaItems)?post.mediaItems.filter(Boolean):[];
-  if (items.length) {
-    const pictures=items.filter(piece=>piece.isPicture!==false &&
-      !/^video/i.test(String(piece.mediaType||piece.type||piece.kind||"")) &&
-      !looksLikeVideoFile(piece.url));
-    if (!pictures.length) return "";
-    const candidates=pictures.flatMap(piece=>[piece.url,piece.thumbnailUrl,orbitUrlFromKey(piece.key)]);
-    return candidates.find(url=>url&&valid.includes(url)) ||
-      (post.orbitImported?valid.find(managedOrbitUrl)||"":"");
-  }
-  const declaredType=String(post.mediaType||post.type||post.kind||"").toLowerCase();
-  if (post.isVideo===true || /^video|^reel|^clip/.test(declaredType) ||
-      playableVideo(post) || (post.sourceHostedMedia===true&&
-        ['tiktok','youtube'].includes(String(post.source||'').toLowerCase())))return "";
-  return valid[0]||"";
+if (!post) return "";
+const valid=pictureUrls(post);
+if (!valid.length) return "";
+const items=Array.isArray(post.mediaItems)?post.mediaItems.filter(Boolean):[];
+if (items.length) {
+const pictures=items.filter(piece=>piece.isPicture!==false &&
+!/^video/i.test(String(piece.mediaType||piece.type||piece.kind||"")) &&
+!looksLikeVideoFile(piece.url));
+if (!pictures.length) return "";
+const candidates=pictures.flatMap(piece=>[piece.url,piece.thumbnailUrl,orbitUrlFromKey(piece.key)]);
+return candidates.find(url=>url&&valid.includes(url)) ||
+(post.orbitImported?valid.find(managedOrbitUrl)||"":"");
+}
+const declaredType=String(post.mediaType||post.type||post.kind||"").toLowerCase();
+if (post.isVideo===true || /^video|^reel|^clip/.test(declaredType) ||
+playableVideo(post) || (post.sourceHostedMedia===true&&
+['tiktok','youtube'].includes(String(post.source||'').toLowerCase())))return "";
+return valid[0]||"";
 };
 let heroOn = null;
 let heroSignature = null;
@@ -755,148 +731,142 @@ let heroRotationTimer=0;
 let heroLastPhotoId='';
 const heroFailedUrls = new Set();
 const heroPostKey = post => String(post.id||'')+':'+heroPhotoUrl(post);
-
 /* Shuffle a copy of approved photo posts; prefer unseen pictures between
    rotations when a member has enough, with no fixed four-photo default. */
 function shuffleHeroPosts(pool, previous=[]) {
-  const unique=[...new Map(pool.map(post=>[heroPostKey(post),post])).values()];
-  for(let i=unique.length-1;i>0;i--){
-    const j=Math.floor(Math.random()*(i+1));
-    [unique[i],unique[j]]=[unique[j],unique[i]];
-  }
-  if(previous.length&&unique.length>HERO_SLOTS){
-    const old=new Set(previous);
-    const unseen=unique.filter(post=>!old.has(heroPostKey(post)));
-    const seen=unique.filter(post=>old.has(heroPostKey(post)));
-    unique.splice(0,unique.length,...unseen,...seen);
-  }
-  let selected=unique.slice(0,HERO_SLOTS);
-  if(previous.length&&selected.length>1&&
-    selected.every((post,index)=>heroPostKey(post)===previous[index])){
-    selected=[...selected.slice(1),selected[0]];
-  }
-  return selected;
+const unique=[...new Map(pool.map(post=>[heroPostKey(post),post])).values()];
+for(let i=unique.length-1;i>0;i--){
+const j=Math.floor(Math.random()*(i+1));
+[unique[i],unique[j]]=[unique[j],unique[i]];
+}
+if(previous.length&&unique.length>HERO_SLOTS){
+const old=new Set(previous);
+const unseen=unique.filter(post=>!old.has(heroPostKey(post)));
+const seen=unique.filter(post=>old.has(heroPostKey(post)));
+unique.splice(0,unique.length,...unseen,...seen);
+}
+let selected=unique.slice(0,HERO_SLOTS);
+if(previous.length&&selected.length>1&&
+selected.every((post,index)=>heroPostKey(post)===previous[index])){
+selected=[...selected.slice(1),selected[0]];
+}
+return selected;
 }
 function armHeroRotation(anchor,count){
- clearTimeout(heroRotationTimer);heroRotationTimer=0;
- if(!anchor?.isConnected||count<2)return;
- heroRotationTimer=setTimeout(()=>{
-  heroRotationTimer=0;if(!anchor.isConnected)return;
-  if(document.hidden||anchor.hidden||!anchor.getClientRects().length||anchor.contains(document.activeElement)||anchor.querySelector('.is-photo-loading')){armHeroRotation(anchor,count);return;}
-  renderHero(true,true);
- },HERO_ROTATION_MS);
+clearTimeout(heroRotationTimer);heroRotationTimer=0;
+if(!anchor?.isConnected||count<2)return;
+heroRotationTimer=setTimeout(()=>{
+heroRotationTimer=0;if(!anchor.isConnected)return;
+if(document.hidden||anchor.hidden||!anchor.getClientRects().length||anchor.contains(document.activeElement)||anchor.querySelector('.is-photo-loading')){armHeroRotation(anchor,count);return;}
+renderHero(true,true);
+},HERO_ROTATION_MS);
 }
 function renderHero(force,rotate=false) {
-  const anchor = document.getElementById("biglwaFeedHero");
-  if (!anchor) {clearTimeout(heroRotationTimer);heroRotationTimer=0;return;}
-  /* The class lives on the markup in the module page, but it is asserted here as well so
+const anchor = document.getElementById("biglwaFeedHero");
+if (!anchor) {clearTimeout(heroRotationTimer);heroRotationTimer=0;return;}
+/* The class lives on the markup in the module page, but it is asserted here as well so
      the strip is still a panel if that markup is ever built without it. */
-  anchor.classList.add("biglwa-feed-hero","biglwa-feed-world-preview");
-  /* Owner Studio uses only that signed-in member's approved account posts.
+anchor.classList.add("biglwa-feed-hero","biglwa-feed-world-preview");
+/* Owner Studio uses only that signed-in member's approved account posts.
      Visitor previews use only the viewed profile's approved posts. */
-  const isPublicProfile=Boolean(window.__biglwaPublicStorageView);
-  const verifiedUid=String(window.BigLWAAccountStorage?.uid||identity()?.uid||'');
-  const previewPosts=isPublicProfile?[]:(verifiedUid&&studioOwnerUid===verifiedUid?studioOwnPosts:[]);
-  const ownerKey=(isPublicProfile?'public:':'owner:')+(isPublicProfile?String(window.__biglwaViewedProfile?.uid||''):verifiedUid);
-  if(heroOwnerKey!==ownerKey){clearTimeout(heroRotationTimer);heroRotationTimer=0;heroOwnerKey=ownerKey;heroSelectedKeys=[];heroFailedUrls.clear();heroLastPhotoId='';if(!isPublicProfile&&verifiedUid)try{heroLastPhotoId=sessionStorage.getItem('biglwaMyFeedLastPhoto:'+verifiedUid)||''}catch{}}
-  const storedPosts=previewPosts.filter(post=>!isSponsoredPost(post)&&post.state==='approved'&&heroPhotoUrl(post)&&!heroFailedUrls.has(heroPhotoUrl(post)));
-  const requiresSync=previewPosts.some(post=>post.orbitImported&&
-    ['instagram','pinterest'].includes(String(post.source||'').toLowerCase())&&!pictureUrls(post).length);
-  // No member-published pictures? Never display fixed sample photographs.
-  // Keep the restoration prompt if the account's Orbit photos need syncing.
-  anchor.hidden=isPublicProfile||!verifiedUid;
-  if(anchor.hidden){
-    clearTimeout(heroRotationTimer);heroRotationTimer=0;heroOn=null;heroSignature=null;heroSelectedKeys=[];anchor.replaceChildren();
-    return;
-  }
-  const viewedUid=isPublicProfile?String(window.__biglwaViewedProfile?.uid||''):verifiedUid;
-  const signature=viewedUid+'|'+(isPublicProfile?'public':'owner')+'|'+
-    String(requiresSync)+'|'+storedPosts.map(p=>p.id+':'+p.state+':'+heroPhotoUrl(p)+':'+(p.caption||'')+':'+p.source+':'+p.sourceUrl).join('|');
-  const sameContent=anchor===heroOn&&signature===heroSignature;
-  if(sameContent&&(!rotate||storedPosts.length<2)){if(!heroRotationTimer)armHeroRotation(anchor,storedPosts.length);return;}
-  heroOn=anchor;
-  heroSignature=signature;
-
-  // Film previews change without reordering posts in MyFeed or altering storage.
-  const byKey=new Map(storedPosts.map(post=>[heroPostKey(post),post]));
-  const retained=rotate?[]:heroSelectedKeys.map(key=>byKey.get(key)).filter(Boolean);
-  const previous=heroSelectedKeys.length?heroSelectedKeys:storedPosts.filter(p=>String(p.id)===heroLastPhotoId).map(heroPostKey);
-  const slots=retained.length?retained.slice(0,HERO_SLOTS):shuffleHeroPosts(storedPosts,previous);
-  heroSelectedKeys=slots.map(heroPostKey);
-  if(slots[0]){heroLastPhotoId=String(slots[0].id||'');try{sessionStorage.setItem('biglwaMyFeedLastPhoto:'+verifiedUid,heroLastPhotoId)}catch{}}
-  let heroSource='';
-  const cards = slots.map((post) => {
-    const provider=/^https?:\/\/(?:www\.)?pinterest\.[^/]+\/pin\//i.test(String(post.sourceUrl||''))?'pinterest':String(post.source||'biglwa').toLowerCase();
-    const src = accentOf(provider);
-    const caption = (post.caption || "").trim();
-    const first = heroPhotoUrl(post);
-    const thumbnail=String(post.thumbnailUrl||'');
-    const displayImage=thumbnail.startsWith(orbitMediaBase+'/media/feed-image-variant/')?
-      thumbnail:first;
-
-    if (!first) {
-      return '<div class="biglwa-feed-hero-empty biglwa-feed-needs-sync" style="--accent:' + src.accent + '">' +
-        '<span role="img" aria-label="Image waiting for storage">▧</span><small>Image needs sync</small></div>';
-    }
-    heroSource='pulled from '+String(SOURCES[provider]?.label||provider).toLowerCase();
-    return '<button type="button" class="biglwa-feed-hero-preview is-photo-loading" aria-busy="true" style="--accent:' + src.accent + '" aria-label="Preview ' + esc(caption || "feed picture") + '">' +
-      '<img src="' + esc(displayImage) + '" alt="' + esc(caption || "Feed picture") + '" loading="eager" decoding="async">' + '<span class="biglwa-feed-photo-loading" aria-hidden="true"></span>' +
-      '</button>';
-  });
-
-  anchor.innerHTML='<div class="biglwa-feed-world-stage" aria-label="MyFeed photo preview">'+
-    '<div class="biglwa-feed-world-mark" aria-hidden="true"><img src="'+HERO_GLOBE_STILL+'" alt="" width="328" height="299" decoding="async"></div>'+
-    '<span class="biglwa-feed-world-lights" aria-hidden="true"><i></i><i></i><i></i></span>'+
-    '<div class="biglwa-feed-world-card">'+(cards.length?cards.join(""):'<div class="biglwa-feed-hero-empty">'+(requiresSync?'Image needs sync':'Your photos go here')+'</div>')+'</div>'+(heroSource?'<small class="biglwa-feed-world-source">'+esc(heroSource)+'</small>':'')+'</div>'+
-    (requiresSync?'<button type="button" class="biglwa-feed-resync" data-feed-resync>↻ Restore imported photos</button><small class="biglwa-feed-sync-note" role="status">Reconnect Orbit if the original service no longer allows image downloads.</small>':'');
-  const globe=anchor.querySelector('.biglwa-feed-world-mark img');
-  globe?.addEventListener('error',()=>setHeroGlobeLoading(anchor,false),{once:true});
-  setHeroGlobeLoading(anchor,Boolean(anchor.querySelector('.is-photo-loading')));
-  anchor.querySelectorAll('.biglwa-feed-hero-preview').forEach((button,index)=>{
-    button.addEventListener('click',()=>{
-      const post=slots[index];if(!post)return;
-      const selected=heroPhotoUrl(post);
-      openLightbox(post,Math.max(0,slideUrls(post).indexOf(selected)));
-    });
-  });
-  anchor.querySelectorAll('.biglwa-feed-world-card img').forEach((img,index)=>{
-    const button=img.closest('button'),started=performance.now();let settled=false,timeout=0;
-    const finish=ok=>{
-      if(settled)return;settled=true;clearTimeout(timeout);
-      if(!img.isConnected||heroOwnerKey!==ownerKey)return;
-      if(!ok){heroFailedUrls.add(heroPhotoUrl(slots[index]));heroSignature=null;queueMicrotask(()=>renderHero(true));return;}
-      const reveal=()=>{if(img.isConnected&&heroOwnerKey===ownerKey){button?.classList.remove('is-photo-loading');button?.setAttribute('aria-busy','false');setHeroGlobeLoading(anchor,Boolean(anchor.querySelector('.is-photo-loading')))}};
-      if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)reveal();else setTimeout(reveal,Math.max(0,1000-(performance.now()-started)));
-    };
-    img.addEventListener('load',()=>finish(true),{once:true});img.addEventListener('error',()=>finish(false),{once:true});
-    timeout=setTimeout(()=>finish(false),12000);if(img.complete)finish(img.naturalWidth>0);
-  });
-  armHeroRotation(anchor,storedPosts.length);
+const isPublicProfile=Boolean(window.__biglwaPublicStorageView);
+const verifiedUid=String(window.BigLWAAccountStorage?.uid||identity()?.uid||'');
+const previewPosts=isPublicProfile?[]:(verifiedUid&&studioOwnerUid===verifiedUid?studioOwnPosts:[]);
+const ownerKey=(isPublicProfile?'public:':'owner:')+(isPublicProfile?String(window.__biglwaViewedProfile?.uid||''):verifiedUid);
+if(heroOwnerKey!==ownerKey){clearTimeout(heroRotationTimer);heroRotationTimer=0;heroOwnerKey=ownerKey;heroSelectedKeys=[];heroFailedUrls.clear();heroLastPhotoId='';if(!isPublicProfile&&verifiedUid)try{heroLastPhotoId=sessionStorage.getItem('biglwaMyFeedLastPhoto:'+verifiedUid)||''}catch{}}
+const storedPosts=previewPosts.filter(post=>!isSponsoredPost(post)&&post.state==='approved'&&heroPhotoUrl(post)&&!heroFailedUrls.has(heroPhotoUrl(post)));
+const requiresSync=previewPosts.some(post=>post.orbitImported&&
+['instagram','pinterest'].includes(String(post.source||'').toLowerCase())&&!pictureUrls(post).length);
+// No member-published pictures? Never display fixed sample photographs.
+// Keep the restoration prompt if the account's Orbit photos need syncing.
+anchor.hidden=isPublicProfile||!verifiedUid;
+if(anchor.hidden){
+clearTimeout(heroRotationTimer);heroRotationTimer=0;heroOn=null;heroSignature=null;heroSelectedKeys=[];anchor.replaceChildren();
+return;
 }
-
+const viewedUid=isPublicProfile?String(window.__biglwaViewedProfile?.uid||''):verifiedUid;
+const signature=viewedUid+'|'+(isPublicProfile?'public':'owner')+'|'+
+String(requiresSync)+'|'+storedPosts.map(p=>p.id+':'+p.state+':'+heroPhotoUrl(p)+':'+(p.caption||'')+':'+p.source+':'+p.sourceUrl).join('|');
+const sameContent=anchor===heroOn&&signature===heroSignature;
+if(sameContent&&(!rotate||storedPosts.length<2)){if(!heroRotationTimer)armHeroRotation(anchor,storedPosts.length);return;}
+heroOn=anchor;
+heroSignature=signature;
+// Film previews change without reordering posts in MyFeed or altering storage.
+const byKey=new Map(storedPosts.map(post=>[heroPostKey(post),post]));
+const retained=rotate?[]:heroSelectedKeys.map(key=>byKey.get(key)).filter(Boolean);
+const previous=heroSelectedKeys.length?heroSelectedKeys:storedPosts.filter(p=>String(p.id)===heroLastPhotoId).map(heroPostKey);
+const slots=retained.length?retained.slice(0,HERO_SLOTS):shuffleHeroPosts(storedPosts,previous);
+heroSelectedKeys=slots.map(heroPostKey);
+if(slots[0]){heroLastPhotoId=String(slots[0].id||'');try{sessionStorage.setItem('biglwaMyFeedLastPhoto:'+verifiedUid,heroLastPhotoId)}catch{}}
+let heroSource='';
+const cards = slots.map((post) => {
+const provider=/^https?:\/\/(?:www\.)?pinterest\.[^/]+\/pin\//i.test(String(post.sourceUrl||''))?'pinterest':String(post.source||'biglwa').toLowerCase();
+const src = accentOf(provider);
+const caption = (post.caption || "").trim();
+const first = heroPhotoUrl(post);
+const thumbnail=String(post.thumbnailUrl||'');
+const displayImage=thumbnail.startsWith(orbitMediaBase+'/media/feed-image-variant/')?
+thumbnail:first;
+if (!first) {
+return '<div class="biglwa-feed-hero-empty biglwa-feed-needs-sync" style="--accent:' + src.accent + '">' +
+'<span role="img" aria-label="Image waiting for storage">▧</span><small>Image needs sync</small></div>';
+}
+heroSource='pulled from '+String(SOURCES[provider]?.label||provider).toLowerCase();
+return '<button type="button" class="biglwa-feed-hero-preview is-photo-loading" aria-busy="true" style="--accent:' + src.accent + '" aria-label="Preview ' + esc(caption || "feed picture") + '">' +
+'<img src="' + esc(displayImage) + '" alt="' + esc(caption || "Feed picture") + '" loading="eager" decoding="async">' + '<span class="biglwa-feed-photo-loading" aria-hidden="true"></span>' +
+'</button>';
+});
+anchor.innerHTML='<div class="biglwa-feed-world-stage" aria-label="MyFeed photo preview">'+
+'<div class="biglwa-feed-world-mark" aria-hidden="true"><img src="'+HERO_GLOBE_STILL+'" alt="" width="328" height="299" decoding="async"></div>'+
+'<span class="biglwa-feed-world-lights" aria-hidden="true"><i></i><i></i><i></i></span>'+
+'<div class="biglwa-feed-world-card">'+(cards.length?cards.join(""):'<div class="biglwa-feed-hero-empty">'+(requiresSync?'Image needs sync':'Your photos go here')+'</div>')+'</div>'+(heroSource?'<small class="biglwa-feed-world-source">'+esc(heroSource)+'</small>':'')+'</div>'+
+(requiresSync?'<button type="button" class="biglwa-feed-resync" data-feed-resync>↻ Restore imported photos</button><small class="biglwa-feed-sync-note" role="status">Reconnect Orbit if the original service no longer allows image downloads.</small>':'');
+const globe=anchor.querySelector('.biglwa-feed-world-mark img');
+globe?.addEventListener('error',()=>setHeroGlobeLoading(anchor,false),{once:true});
+setHeroGlobeLoading(anchor,Boolean(anchor.querySelector('.is-photo-loading')));
+anchor.querySelectorAll('.biglwa-feed-hero-preview').forEach((button,index)=>{
+button.addEventListener('click',()=>{
+const post=slots[index];if(!post)return;
+const selected=heroPhotoUrl(post);
+openLightbox(post,Math.max(0,slideUrls(post).indexOf(selected)));
+});
+});
+anchor.querySelectorAll('.biglwa-feed-world-card img').forEach((img,index)=>{
+const button=img.closest('button'),started=performance.now();let settled=false,timeout=0;
+const finish=ok=>{
+if(settled)return;settled=true;clearTimeout(timeout);
+if(!img.isConnected||heroOwnerKey!==ownerKey)return;
+if(!ok){heroFailedUrls.add(heroPhotoUrl(slots[index]));heroSignature=null;queueMicrotask(()=>renderHero(true));return;}
+const reveal=()=>{if(img.isConnected&&heroOwnerKey===ownerKey){button?.classList.remove('is-photo-loading');button?.setAttribute('aria-busy','false');setHeroGlobeLoading(anchor,Boolean(anchor.querySelector('.is-photo-loading')))}};
+if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)reveal();else setTimeout(reveal,Math.max(0,1000-(performance.now()-started)));
+};
+img.addEventListener('load',()=>finish(true),{once:true});img.addEventListener('error',()=>finish(false),{once:true});
+timeout=setTimeout(()=>finish(false),12000);if(img.complete)finish(img.naturalWidth>0);
+});
+armHeroRotation(anchor,storedPosts.length);
+}
 let repairingFeedImages=false;
 document.addEventListener('click',async event=>{
-  const trigger=event.target.closest('[data-feed-resync]');
-  if(!trigger||repairingFeedImages)return;
-  repairingFeedImages=true;trigger.disabled=true;trigger.textContent='Syncing account images…';
-  const status=document.querySelector('#biglwaFeedHero .biglwa-feed-sync-note');
-  try{
-    const instagram=window.__biglwaInstagramOrbit;
-    const pinterest=window.__biglwaPinterest;
-    const attempted=[];
-    if(instagram?.state?.connected&&typeof instagram.restore==='function'){
-      attempted.push('Instagram');await instagram.restore();
-    }
-    if(pinterest?.state?.connected&&typeof pinterest.syncAllBoards==='function'){
-      attempted.push('Pinterest');await pinterest.syncAllBoards();
-    }
-    if(!attempted.length)throw Error('Connect Instagram or Pinterest in Orbit first.');
-    await loadPosts();
-    if(status)status.textContent=attempted.join(' & ')+' synced. Media copies will appear if the source allowed download.';
-  }catch(error){if(status)status.textContent=error?.message||'Images could not be copied. Reconnect Orbit and retry.';}
-  finally{repairingFeedImages=false;if(trigger.isConnected){trigger.disabled=false;trigger.textContent='↻ Restore imported photos';}}
+const trigger=event.target.closest('[data-feed-resync]');
+if(!trigger||repairingFeedImages)return;
+repairingFeedImages=true;trigger.disabled=true;trigger.textContent='Syncing account images…';
+const status=document.querySelector('#biglwaFeedHero .biglwa-feed-sync-note');
+try{
+const instagram=window.__biglwaInstagramOrbit;
+const pinterest=window.__biglwaPinterest;
+const attempted=[];
+if(instagram?.state?.connected&&typeof instagram.restore==='function'){
+attempted.push('Instagram');await instagram.restore();
+}
+if(pinterest?.state?.connected&&typeof pinterest.syncAllBoards==='function'){
+attempted.push('Pinterest');await pinterest.syncAllBoards();
+}
+if(!attempted.length)throw Error('Connect Instagram or Pinterest in Orbit first.');
+await loadPosts();
+if(status)status.textContent=attempted.join(' & ')+' synced. Media copies will appear if the source allowed download.';
+}catch(error){if(status)status.textContent=error?.message||'Images could not be copied. Reconnect Orbit and retry.';}
+finally{repairingFeedImages=false;if(trigger.isConnected){trigger.disabled=false;trigger.textContent='↻ Restore imported photos';}}
 });
-
 /* Redrawing the list on every call would drop hover and focus state and pull the reader
    out of a card they are on, so the markup is only rebuilt when the posts or the viewer
    actually differ. A newly rendered feed route is a new list and still gets drawn. */
@@ -905,914 +875,884 @@ document.addEventListener('click',async event=>{
 /* One unified top-right menu for Instagram, Pinterest and all Collective cards.
    No floating + below the image: actions remain one click away in the menu. */
 function sendBar(post, managed = false) {
-  return sendBarMarkup(managed, post?.sourceUrl || '', Boolean(post?.veveLocation));
+return sendBarMarkup(managed, post?.sourceUrl || '', Boolean(post?.veveLocation));
 }
 function sendBarMarkup(managed = false, sourceUrl = '', sharedPlace = false) {
-  return '<details class="biglwa-send biglwa-card-options" data-open="0">' +
-    '<summary aria-label="More options for this Collective Feed card" title="More actions">⊞</summary>' +
-    '<div class="biglwa-send-tray" role="group" aria-label="Post options">' +
-      '<button type="button" data-send-to="boards">Save to Boards</button>' +
-      '<button type="button" data-send-to="projects">Add to Projects</button>' +
-      (managed ? '<button type="button" data-send-to="veve">✦ Send to Veve</button>' : '') +
-      '<input type="text" data-send-map-field placeholder="Place or map coordinates" aria-label="Place or map coordinates">' +
-      '<button type="button" data-send-map>Pin on my map</button>' +
-      (managed ? '<button type="button" data-send-to="share-place">Share place on Veve</button>' +
-        (sharedPlace ? '<button type="button" data-send-to="hide-place">Remove Veve location</button>' : '') : '') +
-      (managed ?
-        '<button type="button" data-post-enlarge>View full media</button>' +
-        '<button type="button" data-post-archive>Archive this post</button>' +
-        '<button type="button" data-post-delete>Remove from Feed</button>'
-        : '') +
-      (sourceUrl ? '<a href="' + esc(sourceUrl) + '" target="_blank" rel="noopener noreferrer">Original post ↗</a>' : '') +
-      '<span class="biglwa-send-status" data-send-status role="status" aria-live="polite"></span>' +
-    '</div></details>';
+return '<details class="biglwa-send biglwa-card-options" data-open="0">' +
+'<summary aria-label="More options for this Collective Feed card" title="More actions">⊞</summary>' +
+'<div class="biglwa-send-tray" role="group" aria-label="Post options">' +
+'<button type="button" data-send-to="boards">Save to Boards</button>' +
+'<button type="button" data-send-to="projects">Add to Projects</button>' +
+(managed ? '<button type="button" data-send-to="veve">✦ Send to Veve</button>' : '') +
+'<input type="text" data-send-map-field placeholder="Place or map coordinates" aria-label="Place or map coordinates">' +
+'<button type="button" data-send-map>Pin on my map</button>' +
+(managed ? '<button type="button" data-send-to="share-place">Share place on Veve</button>' +
+(sharedPlace ? '<button type="button" data-send-to="hide-place">Remove Veve location</button>' : '') : '') +
+(managed ?
+'<button type="button" data-post-enlarge>View full media</button>' +
+'<button type="button" data-post-archive>Archive this post</button>' +
+'<button type="button" data-post-delete>Remove from Feed</button>'
+: '') +
+(sourceUrl ? '<a href="' + esc(sourceUrl) + '" target="_blank" rel="noopener noreferrer">Original post ↗</a>' : '') +
+'<span class="biglwa-send-status" data-send-status role="status" aria-live="polite"></span>' +
+'</div></details>';
 }
 /* Live source cards, such as the connected Instagram ones, are not in `posts`, so they
    hand their own picture record in here. That lets the same + tray sit under every card on
    the wall instead of only under the saved posts. */
 const sentCards = new Map();
 function registerSendCard(card) {
-  if (!card || !card.dataset || !card.dataset.postId) return;
-  sentCards.set(card.dataset.postId, card.dataset.sendRecord ? JSON.parse(card.dataset.sendRecord) : null);
+if (!card || !card.dataset || !card.dataset.postId) return;
+sentCards.set(card.dataset.postId, card.dataset.sendRecord ? JSON.parse(card.dataset.sendRecord) : null);
 }
 function postForCard(card) {
-  if (!card || !card.dataset || !card.dataset.postId) return null;
-  return posts.find((p) => p.id === card.dataset.postId)
-    || sentCards.get(card.dataset.postId)
-    || null;
+if (!card || !card.dataset || !card.dataset.postId) return null;
+return posts.find((p) => p.id === card.dataset.postId)
+|| sentCards.get(card.dataset.postId)
+|| null;
 }
 function sendStatus(tray, message) {
-  const out = tray && tray.querySelector("[data-send-status]");
-  if (out) out.textContent = message;
+const out = tray && tray.querySelector("[data-send-status]");
+if (out) out.textContent = message;
 }
 /* Boards and projects are the same local lists the module pages read and write, and a map pin
    is the same record map-app.html stores, so a picture added here is already in those places
    when the tray reports it is saved. No page change is involved. */
 function readLocalList(key) {
-  try {
-    const value = JSON.parse(localStorage.getItem(key) || "[]");
-    return Array.isArray(value) ? value : [];
-  } catch { return []; }
+try {
+const value = JSON.parse(localStorage.getItem(key) || "[]");
+return Array.isArray(value) ? value : [];
+} catch { return []; }
 }
 function writeLocalList(key, value) {
-  localStorage.setItem(key, JSON.stringify(value));
+localStorage.setItem(key, JSON.stringify(value));
 }
 /* An address typed into the card is turned into coordinates here, so pinning a place does not
    need the map page or its search box. Photon is the same geocoder map-app.html already uses. */
 async function geocodeAddress(query) {
-  const coordinates=/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/.exec(query);
-  if(coordinates){
-    const lat=Number(coordinates[1]),lng=Number(coordinates[2]);
-    if(Math.abs(lat)>90||Math.abs(lng)>180)throw Error('Enter valid latitude and longitude.');
-    return {lat,lng,label:query};
-  }
-  const url = "https://photon.komoot.io/api/?limit=1&q=" + encodeURIComponent(query);
-  const response = await fetch(url);
-  if (!response.ok) throw new Error("The address could not be looked up.");
-  const data = await response.json();
-  const feature = data && data.features && data.features[0];
-  if (!feature || !feature.geometry) throw new Error("No place matched that address.");
-  const coords = feature.geometry.coordinates;
-  const properties = feature.properties || {};
-  return {
-    lat: Number(coords[1]),
-    lng: Number(coords[0]),
-    label: [properties.name, properties.city, properties.country].filter(Boolean).join(", ")
-  };
+const coordinates=/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/.exec(query);
+if(coordinates){
+const lat=Number(coordinates[1]),lng=Number(coordinates[2]);
+if(Math.abs(lat)>90||Math.abs(lng)>180)throw Error('Enter valid latitude and longitude.');
+return {lat,lng,label:query};
+}
+const url = "https://photon.komoot.io/api/?limit=1&q=" + encodeURIComponent(query);
+const response = await fetch(url);
+if (!response.ok) throw new Error("The address could not be looked up.");
+const data = await response.json();
+const feature = data && data.features && data.features[0];
+if (!feature || !feature.geometry) throw new Error("No place matched that address.");
+const coords = feature.geometry.coordinates;
+const properties = feature.properties || {};
+return {
+lat: Number(coords[1]),
+lng: Number(coords[0]),
+label: [properties.name, properties.city, properties.country].filter(Boolean).join(", ")
+};
 }
 async function sendPostTo(post, destination, tray, address) {
-  if(destination==='share-place'||destination==='hide-place'){
-    try{
-      const {db,auth,doc,writeBatch}=await firebase();
-      if(!post?.uid||post.uid!==auth.currentUser?.uid)throw Error('Open your own post to change its shared location.');
-      let place=null;
-      if(destination==='share-place'){
-        if(post.state!=='approved'||post.visibility==='private')throw Error('Publish this media before sharing its place on Veve.');
-        const address=tray.querySelector('[data-send-map-field]').value.trim();
-        const pin=readLocalList('biglwaMapPins').find(row=>row.postId===post.id);
-        if(!address&&!pin)throw Error('Enter a place or pin this post on your map first.');
-        const selected=address?await geocodeAddress(address):pin;
-        place={label:String(selected.label||selected.title||address).slice(0,180),lat:selected.lat,lng:selected.lng};
-        if(!window.confirm('Share '+place.label+' with this post on Veve?'))return;
-      }
-      const batch=writeBatch(db),patch=place?{veveLocation:place,veveFeatured:true,veveOptOut:false}:{veveLocation:null};
-      batch.update(doc(db,'posts',post.id),patch);
-      batch.set(doc(db,'users',post.uid,'posts',post.id),{uid:post.uid,...patch},{merge:true});
-      await batch.commit();Object.assign(post,patch);
-      const remove=tray.querySelector('[data-send-to="hide-place"]');
-      if(remove)remove.hidden=!place;
-      else if(place){const button=document.createElement('button');button.type='button';button.dataset.sendTo='hide-place';button.textContent='Remove Veve location';tray.querySelector('[data-send-to="share-place"]').after(button)}
-      sendStatus(tray,place?'Place shared on Veve.':'Veve location removed.');
-      document.dispatchEvent(new CustomEvent('biglwa:feed-ready'));
-    }catch(error){sendStatus(tray,error.message)}
-    return;
-  }
-  // A discovery selection is a flag on this SAME published record.
-  // No copy, state change, archiving or deletion from the Collective Feed.
-  if(destination==='veve'){
-    if(!post?.id||post.state!=='approved'){sendStatus(tray,'Publish the post to Collective Feed before sending it to Veve.');return}
-    try{
-      const {db,auth,doc,updateDoc,setDoc}=await firebase();
-      const uid=auth.currentUser?.uid;
-      if(!uid||post.uid!==uid)throw Error('Only the post owner can send it to Veve.');
-      sendStatus(tray,'Sending to Veve…');
-      const patch={veveFeatured:true,veveOptOut:false};
-      await updateDoc(doc(db,'posts',post.id),patch);
-      try{
-        await setDoc(doc(db,'users',uid,'posts',post.id),patch,{merge:true});
-      }catch(error){console.warn('Veve profile mirror could not update:',error)}
-      Object.assign(post,patch);
-      sendStatus(tray,'Sent to Veve. Your post remains on Collective Feed.');
-      document.dispatchEvent(new CustomEvent('biglwa:feed-ready'));
-    }catch(error){sendStatus(tray,error?.message||'Could not send this post to Veve.')}
-    return;
-  }
-  const picture = slideUrls(post)[0] || "";
-  const caption = (post.caption || "").trim();
-  const label = caption ? caption.split("\n")[0].slice(0, 60) : "Picture from Collective Feed";
-  if (destination === "map") {
-    if (!address) { sendStatus(tray, "Type a place or address to pin."); return; }
-    sendStatus(tray, "Looking up that address…");
-    try {
-      const place = await geocodeAddress(address);
-      const pins = readLocalList("biglwaMapPins");
-      const pin = {
-        id: pins.find(row=>row.postId===post.id)?.id || crypto.randomUUID(),
-        postId:post.id,
-        title: place.label || address,
-        detail: label,
-        category: "Memory",
-        visibility: "private",
-        lat: place.lat,
-        lng: place.lng,
-        photo: picture,
-        sourceUrl: post.sourceUrl || "",
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      };
-      writeLocalList("biglwaMapPins", [pin, ...pins.filter(row=>row.id!==pin.id)]);
-      document.dispatchEvent(new CustomEvent("biglwa:map-pin-added", { detail: pin }));
-      sendStatus(tray, "Pinned on your map at " + (place.label || address) + ".");
-      if (tray) tray.dataset.open = "0";
-    } catch (error) {
-      sendStatus(tray, error.message || "That address could not be pinned.");
-    }
-    return;
-  }
-  if (destination === "projects" && picture && typeof window.__biglwaProjectCanvas?.addFeedImage === "function") {
-    try {
-      window.__biglwaProjectCanvas.addFeedImage(picture, label);
-      sendStatus(tray, "Added image to your Projects canvas.");
-      if (tray) tray.dataset.open = "0";
-    } catch (error) {
-      sendStatus(tray, error?.message || "Could not add image to Projects.");
-    }
-    return;
-  }
-  const key = destination === "projects" ? "biglwaModule_projects" : "biglwaModule_boards";
-  const items = readLocalList(key);
-  const title = destination === "projects" ? label : (caption ? label : "Collective Feed picture");
-  items.unshift({
-    title,
-    meta: [picture, post.sourceUrl || ""].filter(Boolean).join(" · "),
-    photo: picture,
-    sourceUrl: post.sourceUrl || "",
-    date: new Date().toLocaleDateString()
-  });
-  writeLocalList(key, items);
-  sendStatus(tray, "Saved to your " + (destination === "projects" ? "projects" : "boards") + ".");
-  document.dispatchEvent(new CustomEvent("biglwa:" + destination + "-updated"));
-  if (tray) tray.dataset.open = "0";
+if(destination==='share-place'||destination==='hide-place'){
+try{
+const {db,auth,doc,writeBatch}=await firebase();
+if(!post?.uid||post.uid!==auth.currentUser?.uid)throw Error('Open your own post to change its shared location.');
+let place=null;
+if(destination==='share-place'){
+if(post.state!=='approved'||post.visibility==='private')throw Error('Publish this media before sharing its place on Veve.');
+const address=tray.querySelector('[data-send-map-field]').value.trim();
+const pin=readLocalList('biglwaMapPins').find(row=>row.postId===post.id);
+if(!address&&!pin)throw Error('Enter a place or pin this post on your map first.');
+const selected=address?await geocodeAddress(address):pin;
+place={label:String(selected.label||selected.title||address).slice(0,180),lat:selected.lat,lng:selected.lng};
+if(!window.confirm('Share '+place.label+' with this post on Veve?'))return;
+}
+const batch=writeBatch(db),patch=place?{veveLocation:place,veveFeatured:true,veveOptOut:false}:{veveLocation:null};
+batch.update(doc(db,'posts',post.id),patch);
+batch.set(doc(db,'users',post.uid,'posts',post.id),{uid:post.uid,...patch},{merge:true});
+await batch.commit();Object.assign(post,patch);
+const remove=tray.querySelector('[data-send-to="hide-place"]');
+if(remove)remove.hidden=!place;
+else if(place){const button=document.createElement('button');button.type='button';button.dataset.sendTo='hide-place';button.textContent='Remove Veve location';tray.querySelector('[data-send-to="share-place"]').after(button)}
+sendStatus(tray,place?'Place shared on Veve.':'Veve location removed.');
+document.dispatchEvent(new CustomEvent('biglwa:feed-ready'));
+}catch(error){sendStatus(tray,error.message)}
+return;
+}
+// A discovery selection is a flag on this SAME published record.
+// No copy, state change, archiving or deletion from the Collective Feed.
+if(destination==='veve'){
+if(!post?.id||post.state!=='approved'){sendStatus(tray,'Publish the post to Collective Feed before sending it to Veve.');return}
+try{
+const {db,auth,doc,updateDoc,setDoc}=await firebase();
+const uid=auth.currentUser?.uid;
+if(!uid||post.uid!==uid)throw Error('Only the post owner can send it to Veve.');
+sendStatus(tray,'Sending to Veve…');
+const patch={veveFeatured:true,veveOptOut:false};
+await updateDoc(doc(db,'posts',post.id),patch);
+try{
+await setDoc(doc(db,'users',uid,'posts',post.id),patch,{merge:true});
+}catch(error){console.warn('Veve profile mirror could not update:',error)}
+Object.assign(post,patch);
+sendStatus(tray,'Sent to Veve. Your post remains on Collective Feed.');
+document.dispatchEvent(new CustomEvent('biglwa:feed-ready'));
+}catch(error){sendStatus(tray,error?.message||'Could not send this post to Veve.')}
+return;
+}
+const picture = slideUrls(post)[0] || "";
+const caption = (post.caption || "").trim();
+const label = caption ? caption.split("\n")[0].slice(0, 60) : "Picture from Collective Feed";
+if (destination === "map") {
+if (!address) { sendStatus(tray, "Type a place or address to pin."); return; }
+sendStatus(tray, "Looking up that address…");
+try {
+const place = await geocodeAddress(address);
+const pins = readLocalList("biglwaMapPins");
+const pin = {
+id: pins.find(row=>row.postId===post.id)?.id || crypto.randomUUID(),
+postId:post.id,
+title: place.label || address,
+detail: label,
+category: "Memory",
+visibility: "private",
+lat: place.lat,
+lng: place.lng,
+photo: picture,
+sourceUrl: post.sourceUrl || "",
+createdAt: new Date().toISOString(),
+updatedAt: new Date().toISOString()
+};
+writeLocalList("biglwaMapPins", [pin, ...pins.filter(row=>row.id!==pin.id)]);
+document.dispatchEvent(new CustomEvent("biglwa:map-pin-added", { detail: pin }));
+sendStatus(tray, "Pinned on your map at " + (place.label || address) + ".");
+if (tray) tray.dataset.open = "0";
+} catch (error) {
+sendStatus(tray, error.message || "That address could not be pinned.");
+}
+return;
+}
+if (destination === "projects" && picture && typeof window.__biglwaProjectCanvas?.addFeedImage === "function") {
+try {
+window.__biglwaProjectCanvas.addFeedImage(picture, label);
+sendStatus(tray, "Added image to your Projects canvas.");
+if (tray) tray.dataset.open = "0";
+} catch (error) {
+sendStatus(tray, error?.message || "Could not add image to Projects.");
+}
+return;
+}
+const key = destination === "projects" ? "biglwaModule_projects" : "biglwaModule_boards";
+const items = readLocalList(key);
+const title = destination === "projects" ? label : (caption ? label : "Collective Feed picture");
+items.unshift({
+title,
+meta: [picture, post.sourceUrl || ""].filter(Boolean).join(" · "),
+photo: picture,
+sourceUrl: post.sourceUrl || "",
+date: new Date().toLocaleDateString()
+});
+writeLocalList(key, items);
+sendStatus(tray, "Saved to your " + (destination === "projects" ? "projects" : "boards") + ".");
+document.dispatchEvent(new CustomEvent("biglwa:" + destination + "-updated"));
+if (tray) tray.dataset.open = "0";
 }
 async function publishDraft(postId) {
-  /* Publishing went through its own two-path write that skipped the Archive entirely, so a
+/* Publishing went through its own two-path write that skipped the Archive entirely, so a
      draft promoted to the Collective Feed was missing from the account's Archive until the
      next reconnect happened to rewrite it. setOrbitState owns the approved transition and
      updates the canonical record, the profile index, and the Archive together. */
-  const orbit = window.__biglwaOrbitPosts;
-  if (typeof orbit?.setOrbitState !== "function") throw new Error("The feed is still loading. Try again in a moment.");
-  return orbit.setOrbitState(postId, "approved");
+const orbit = window.__biglwaOrbitPosts;
+if (typeof orbit?.setOrbitState !== "function") throw new Error("The feed is still loading. Try again in a moment.");
+return orbit.setOrbitState(postId, "approved");
 }
 /* A card that has no picture at all, and no thumbnail to stand in for one, is not worth
    putting on the wall. It is left out rather than drawn as an empty frame. */
 function usablePost(post) {
-  return pictureUrls(post).length > 0 || Boolean(playableVideo(post)) ||
-    (post?.sourceHostedMedia===true && /^https:\/\//.test(String(post.sourceUrl||"")));
+return pictureUrls(post).length > 0 || Boolean(playableVideo(post)) ||
+(post?.sourceHostedMedia===true && /^https:\/\//.test(String(post.sourceUrl||"")));
 }
-
 function guardFeedPictures(list) {
-  list.querySelectorAll("img[data-feed-media]").forEach(img => {
-    if(img.dataset.feedGuarded)return;
-    img.dataset.feedGuarded="1";
-    const card=img.closest(".biglwa-pin-post");
-    const post=card&&posts.find(row=>String(row.id)===String(card.dataset.postId));
-    const alternatives=[
-      img.dataset.feedFallback,
-      ...(post?.mediaItems||[]).flatMap(piece=>[piece?.key&&piece?.url,piece?.url,piece?.thumbnailUrl]),
-      ...(post?.imageUrls||[]),post?.imageUrl
-    ].filter(url=>typeof url==="string" && /^(https?:\/\/|data:image\/|blob:)/i.test(url) && !looksLikeVideoFile(url));
-    const seen=new Set([img.getAttribute("src")||""]);
-    img.addEventListener("error",()=>{
-      const next=alternatives.find(url=>!seen.has(url));
-      if(next){
-        seen.add(next);img.src=next;img.dataset.feedPreview=next;
-        const record=img.closest("[data-send-record]");
-        if(record)retargetFeedRecord(record,next);
-        return;
-      }
-      const fallback=document.createElement("div");
-      fallback.className="biglwa-unavailable-media";
-      fallback.setAttribute("role","status");
-      fallback.textContent="Image unavailable — original source may have expired.";
-      img.replaceWith(fallback);
-      card?.classList.add("biglwa-image-unavailable");
-    });
-    if(img.complete && img.naturalWidth===0) img.dispatchEvent(new Event("error"));
-  });
+list.querySelectorAll("img[data-feed-media]").forEach(img => {
+if(img.dataset.feedGuarded)return;
+img.dataset.feedGuarded="1";
+const card=img.closest(".biglwa-pin-post");
+const post=card&&posts.find(row=>String(row.id)===String(card.dataset.postId));
+const alternatives=[
+img.dataset.feedFallback,
+...(post?.mediaItems||[]).flatMap(piece=>[piece?.key&&piece?.url,piece?.url,piece?.thumbnailUrl]),
+...(post?.imageUrls||[]),post?.imageUrl
+].filter(url=>typeof url==="string" && /^(https?:\/\/|data:image\/|blob:)/i.test(url) && !looksLikeVideoFile(url));
+const seen=new Set([img.getAttribute("src")||""]);
+img.addEventListener("error",()=>{
+const next=alternatives.find(url=>!seen.has(url));
+if(next){
+seen.add(next);img.src=next;img.dataset.feedPreview=next;
+const record=img.closest("[data-send-record]");
+if(record)retargetFeedRecord(record,next);
+return;
 }
-
+const fallback=document.createElement("div");
+fallback.className="biglwa-unavailable-media";
+fallback.setAttribute("role","status");
+fallback.textContent="Image unavailable — original source may have expired.";
+img.replaceWith(fallback);
+card?.classList.add("biglwa-image-unavailable");
+});
+if(img.complete && img.naturalWidth===0) img.dispatchEvent(new Event("error"));
+});
+}
 /* When a saved card falls back to its thumbnail, the tray record is corrected so what gets
    sent on to a board, a project or the map is the picture that actually renders. */
 function retargetFeedRecord(card, url) {
-  const raw = card.dataset.sendRecord;
-  if (!raw) return;
-  try {
-    const data = JSON.parse(raw);
-    data.imageUrls = [url];
-    card.dataset.sendRecord = JSON.stringify(data).replace(/"/g, "&quot;");
-    if (typeof registerSendCard === "function") registerSendCard(card);
-  } catch (error) {
-    console.warn("BIGLWA feed: could not correct a card picture", error);
-  }
+const raw = card.dataset.sendRecord;
+if (!raw) return;
+try {
+const data = JSON.parse(raw);
+data.imageUrls = [url];
+card.dataset.sendRecord = JSON.stringify(data).replace(/"/g, "&quot;");
+if (typeof registerSendCard === "function") registerSendCard(card);
+} catch (error) {
+console.warn("BIGLWA feed: could not correct a card picture", error);
 }
-
+}
 /* Account imports are saved as private drafts. This is the actual user-visible
    publishing queue; older code loaded draftPosts but never drew this panel. */
 function renderDraftPanel(){
- const panel=document.getElementById("biglwaOrbitDrafts"),toggle=document.getElementById("feedOrbitDraftToggle");
- if(!panel)return;
- const drafts=sortedFeed(draftPosts.filter(p=>p.state==="draft" && (String(p.source||"").toLowerCase()!=="pinterest" || p.pinterestOrigin==="created")));
- if(toggle){
-  toggle.disabled=!drafts.length;
-  toggle.setAttribute("aria-expanded",String(draftTrayOpen&&!!drafts.length));
-  toggle.textContent=(draftTrayOpen?"Hide":"View")+" imports ready to post"+(drafts.length?" ("+drafts.length+")":"");
- }
- panel.hidden=!draftTrayOpen||!drafts.length;
- if(panel.hidden){panel.replaceChildren();return}
- const safe=url=>{try{const u=new URL(String(url||""));return u.protocol==="https:"?u.href:""}catch{return""}};
- panel.innerHTML='<div class="biglwa-drafts-head"><div><h3>private imports · ready to post</h3>'+
-  '<p>Saved to your Big LWA profile for review. Choose what to publish; nothing goes live automatically.</p></div>'+
-  '<button class="module-action" type="button" data-orbit-publish-selected>Post selected to Collective Feed ↗</button></div>'+
-  '<div class="biglwa-drafts-grid">'+drafts.slice(0,60).map(post=>{
-   const image=safe(thumbnailFor(post)||pictureUrls(post)[0]||post.thumbnailUrl);
-   const source=String(post.source||"biglwa").toLowerCase().replace(/[^a-z0-9_-]/g,"");
-   const caption=String(post.caption||post.linkTitle||"Imported post"),original=safe(post.sourceUrl);
-   return '<label class="biglwa-draft-card" data-draft-source="'+esc(source)+'"><input type="checkbox" data-orbit-draft-check value="'+esc(post.id)+'" aria-label="Select '+esc(caption.slice(0,75))+'">'+
-    (image?'<img src="'+esc(image)+'" loading="lazy" alt="">':'<span class="biglwa-draft-fallback" aria-hidden="true">▶</span>')+
-    '<div><b>'+esc(caption.slice(0,120))+'</b><small>'+esc(source)+' · private draft</small>'+
-    (original?'<a href="'+esc(original)+'" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">View original ↗</a>':'')+'</div><button type="button" data-draft-pin="'+esc(post.id)+'">Pin on my map</button><small data-send-status role="status"></small></label>';
-  }).join("")+'</div>';
+const panel=document.getElementById("biglwaOrbitDrafts"),toggle=document.getElementById("feedOrbitDraftToggle");
+if(!panel)return;
+const drafts=sortedFeed(draftPosts.filter(p=>p.state==="draft" && (String(p.source||"").toLowerCase()!=="pinterest" || p.pinterestOrigin==="created")));
+if(toggle){
+toggle.disabled=!drafts.length;
+toggle.setAttribute("aria-expanded",String(draftTrayOpen&&!!drafts.length));
+toggle.textContent=(draftTrayOpen?"Hide":"View")+" imports ready to post"+(drafts.length?" ("+drafts.length+")":"");
+}
+panel.hidden=!draftTrayOpen||!drafts.length;
+if(panel.hidden){panel.replaceChildren();return}
+const safe=url=>{try{const u=new URL(String(url||""));return u.protocol==="https:"?u.href:""}catch{return""}};
+panel.innerHTML='<div class="biglwa-drafts-head"><div><h3>private imports · ready to post</h3>'+
+'<p>Saved to your Big LWA profile for review. Choose what to publish; nothing goes live automatically.</p></div>'+
+'<button class="module-action" type="button" data-orbit-publish-selected>Post selected to Collective Feed ↗</button></div>'+
+'<div class="biglwa-drafts-grid">'+drafts.slice(0,60).map(post=>{
+const image=safe(thumbnailFor(post)||pictureUrls(post)[0]||post.thumbnailUrl);
+const source=String(post.source||"biglwa").toLowerCase().replace(/[^a-z0-9_-]/g,"");
+const caption=String(post.caption||post.linkTitle||"Imported post"),original=safe(post.sourceUrl);
+return '<label class="biglwa-draft-card" data-draft-source="'+esc(source)+'"><input type="checkbox" data-orbit-draft-check value="'+esc(post.id)+'" aria-label="Select '+esc(caption.slice(0,75))+'">'+
+(image?'<img src="'+esc(image)+'" loading="lazy" alt="">':'<span class="biglwa-draft-fallback" aria-hidden="true">▶</span>')+
+'<div><b>'+esc(caption.slice(0,120))+'</b><small>'+esc(source)+' · private draft</small>'+
+(original?'<a href="'+esc(original)+'" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">View original ↗</a>':'')+'</div><button type="button" data-draft-pin="'+esc(post.id)+'">Pin on my map</button><small data-send-status role="status"></small></label>';
+}).join("")+'</div>';
 }
 function renderPosts(force) {
-  const list = document.getElementById("feedPageList");
-  if (!list) return;
-  const me = identity()?.uid;
-    const signature = feedSort + ":" + feedAppFilter + "@" + posts.map((p) => p.id + ":" + pictureUrls(p).join(",") + ":" + (p.caption || "") + ":" + (p.createdAt || "")).join("|") + "@" + (me || "")
+const list = document.getElementById("feedPageList");
+if (!list) return;
+const me = identity()?.uid;
+const signature = feedSort + ":" + feedAppFilter + "@" + posts.map((p) => p.id + ":" + pictureUrls(p).join(",") + ":" + (p.caption || "") + ":" + (p.createdAt || "")).join("|") + "@" + (me || "")
 ;
-  if (!force && list === drawnOn && signature === drawnSignature) return;
-  drawnOn = list;
-  drawnSignature = signature;
-
-  list.querySelectorAll(".biglwa-pin-post").forEach((node) => node.remove());
-  stopSlideshows(true);
-  let discovery=list.parentElement?.querySelector('[data-empty-myfeed]');
-  if(!posts.length&&!window.__biglwaPublicStorageView){
-    if(!discovery){discovery=document.createElement('button');discovery.type='button';discovery.className='module-action';discovery.dataset.emptyMyfeed='';discovery.textContent='View Veve';discovery.onclick=()=>window.BigLWAVeve?.previewBelow(discovery);list.after(discovery)}
-    return;
-  }
-  if(discovery?.nextElementSibling?.classList.contains('veve-empty-preview'))discovery.nextElementSibling.remove();
-  discovery?.remove();
-  const scoped=posts.filter(usablePost).filter(post=>{
-    if(isSponsoredPost(post))return false;
-    if(feedAppFilter==='all')return true;
-    const source=String(post.source||'').toLowerCase();
-    if(feedAppFilter==='pinterest')return source==='pinterest'||/https?:\/\/(?:www\.)?pinterest\./i.test(String(post.sourceUrl||''));
-    return source===feedAppFilter;
-  });
-  const html = sortedFeed(scoped).map((post) => {
-    const src = accentOf(post.source);
-    void src;
-    /* Counted before drawing, because a post with thirteen photos is a stack rather than
+if (!force && list === drawnOn && signature === drawnSignature) return;
+drawnOn = list;
+drawnSignature = signature;
+list.querySelectorAll(".biglwa-pin-post").forEach((node) => node.remove());
+stopSlideshows(true);
+let discovery=list.parentElement?.querySelector('[data-empty-myfeed]');
+if(!posts.length&&!window.__biglwaPublicStorageView){
+if(!discovery){discovery=document.createElement('button');discovery.type='button';discovery.className='module-action';discovery.dataset.emptyMyfeed='';discovery.textContent='View Veve';discovery.onclick=()=>window.BigLWAVeve?.previewBelow(discovery);list.after(discovery)}
+return;
+}
+if(discovery?.nextElementSibling?.classList.contains('veve-empty-preview'))discovery.nextElementSibling.remove();
+discovery?.remove();
+const scoped=posts.filter(usablePost).filter(post=>{
+if(isSponsoredPost(post))return false;
+if(feedAppFilter==='all')return true;
+const source=String(post.source||'').toLowerCase();
+if(feedAppFilter==='pinterest')return source==='pinterest'||/https?:\/\/(?:www\.)?pinterest\./i.test(String(post.sourceUrl||''));
+return source===feedAppFilter;
+});
+const html = sortedFeed(scoped).map((post) => {
+const src = accentOf(post.source);
+void src;
+/* Counted before drawing, because a post with thirteen photos is a stack rather than
        a slideshow and should settle on one picture instead of drawing thirteen tabs. */
-    const everyPhoto = pictureUrls(post);
-    const urls = everyPhoto.slice(0, MAX_SLIDES);
-    const isStack = everyPhoto.length >= MANY_PHOTOS;
-    const managed = Boolean(me && post.uid === me);
-    // Some old imported Pinterest cards were stored with an Instagram label.
-    // The canonical pin URL establishes their visible origin without rewriting owner data.
-    const pinOrigin=/^https?:\/\/(?:www\.)?pinterest\.[^/]+\/pin\//i.test(String(post.sourceUrl||''));
-    const displaySource=pinOrigin?'pinterest':String(post.source||'biglwa').toLowerCase();
-    const isInstagram = displaySource === "instagram";
-    const shown = isStack ? urls.slice(0, 1) : urls;
-    /* The saved picture is preferred, and the link thumbnail is the way back if it is gone.
+const everyPhoto = pictureUrls(post);
+const urls = everyPhoto.slice(0, MAX_SLIDES);
+const isStack = everyPhoto.length >= MANY_PHOTOS;
+const managed = Boolean(me && post.uid === me);
+// Some old imported Pinterest cards were stored with an Instagram label.
+// The canonical pin URL establishes their visible origin without rewriting owner data.
+const pinOrigin=/^https?:\/\/(?:www\.)?pinterest\.[^/]+\/pin\//i.test(String(post.sourceUrl||''));
+const displaySource=pinOrigin?'pinterest':String(post.source||'biglwa').toLowerCase();
+const isInstagram = displaySource === "instagram";
+const shown = isStack ? urls.slice(0, 1) : urls;
+/* The saved picture is preferred, and the link thumbnail is the way back if it is gone.
        A post with neither cannot be offered as a card, so it is left off the wall. */
-    const fallbackSrc = thumbnailFor(post);
-    const ownerPreview=typeof fallbackSrc==='string'&&
-      fallbackSrc.startsWith(orbitMediaBase+'/media/feed-image-variant/');
-    const gridSrc=ownerPreview?fallbackSrc:shown[0];
-    const gridFallback=ownerPreview?shown[0]:fallbackSrc;
-
-    const playable = playableVideo(post);
-    const soleVideo = playable && (!Array.isArray(post.mediaItems)||post.mediaItems.length<=1);
-    const sourceVideoId=String(post.sourcePostId||"");
-    const tiktokEmbed=post.sourceHostedMedia===true&&providerSafeTikTok(post)&&/^\d{6,25}$/.test(sourceVideoId)
-      ? 'https://www.tiktok.com/embed/v2/'+sourceVideoId : '';
-    const externalVideo=tiktokEmbed && !playable
-      ? '<div class="biglwa-source-video"><iframe title="TikTok video from '+esc(post.sourceUsername||'connected account')+'" src="'+esc(tiktokEmbed)+'" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'
-      : '';
-    const image = externalVideo || (soleVideo
-      ? '<video class="biglwa-pin-img" data-feed-video src="'+esc(playable)+'"'+(shown[0]||fallbackSrc?' poster="'+esc(shown[0]||fallbackSrc)+'"':'')+' muted playsinline preload="none" controls data-viewport-autoplay loop></video>'
-      : !shown.length
-      ? '<div class="biglwa-pin-empty"><small>Media</small></div>'
-      : shown.length === 1
-        ? looksLikeVideoFile(shown[0])
-          ? '<video class="biglwa-pin-img" data-feed-video src="' + esc(shown[0]) + '"' +
-            (fallbackSrc ? ' poster="' + esc(fallbackSrc) + '"' : "") +
-            ' muted playsinline preload="none" controls></video>'
-          : '<img class="biglwa-pin-img" data-feed-media src="' + esc(gridSrc) + '"' +
-            (gridFallback && gridFallback !== gridSrc ? ' data-feed-fallback="' + esc(gridFallback) + '"' : "") +
-            ' data-feed-preview="' + esc(shown[0] || fallbackSrc) + '" alt="' + esc(String(post.caption||'Collective feed media').slice(0,160)) + '" loading="lazy" decoding="async">'
-        : slideshow(shown, "Collective feed media"));
-    // Pinterest-imported media is a normal visual card. Even historical records
-    // mislabeled as Instagram must not show a bulky "Shared link" footer.
-    const pinSource=/^https?:\/\/(?:www\.)?pinterest\.[^/]+\/pin\//i.test(String(post.sourceUrl||''))||String(post.source||'').toLowerCase()==='pinterest';
-    const link = !pinSource && !isInstagram && !["facebook","pinterest"].includes(String(post.source||"").toLowerCase()) && !playable && !shown.length && !externalVideo && post.sourceUrl ? '<a class="biglwa-pin-link" data-post-link href="' + esc(post.sourceUrl) + '" target="_blank" rel="noopener noreferrer"><span><b>' + esc(post.linkTitle || "Shared link") + '</b><small>' + esc(post.sourceUrl) + '</small></span><span>open</span></a>' : "";
-    // Carousels are controlled directly on their photo: dots below, arrows on hover.
-    // Numbered browser tabs belong to the retired feed header and are not rendered.
-    // Use the same card header for every source; slideshow arrow controls
-    // still work without the Instagram-only traffic-light header.
-    const browserStrip = '';
-    const provider=displaySource;
-    const sourceLabel=provider==='instagram'?'Instagram':provider==='pinterest'?'Pinterest':provider.charAt(0).toUpperCase()+provider.slice(1);
-    const shadow=postShadow(post,managed,displaySource);
-    return '<article class="biglwa-pin biglwa-pin-post' + (isInstagram ? ' biglwa-instagram-card' : '') + (displaySource === "tiktok" ? ' biglwa-tiktok-card' : '') + (displaySource === "facebook" ? ' biglwa-facebook-card' : '') + (displaySource === "pinterest" ? ' pinterest-feed-item biglwa-pinterest-card' : '') + '" data-shadow-kind="' + shadow.kind + '" style="--feed-card-rim:' + shadow.rim + ';--feed-card-shadow:' + shadow.shadow + '" data-post-id="' + esc(post.id) + '" data-feed-owned="' + (managed?'1':'0') + '">' +
-      '<div class="biglwa-unified-media">' + browserStrip + image + "</div>" + link +
-      '<span class="biglwa-unified-source" aria-label="Source: '+esc(sourceLabel)+'">'+esc(sourceLabel)+'</span>' +
-      sendBar(post, managed) +
-      "</article>";
-  }).join("");
-  list.insertAdjacentHTML("afterbegin", html);
-  startSlideshows(list);
-  guardFeedPictures(list);
+const fallbackSrc = thumbnailFor(post);
+const ownerPreview=typeof fallbackSrc==='string'&&
+fallbackSrc.startsWith(orbitMediaBase+'/media/feed-image-variant/');
+const gridSrc=ownerPreview?fallbackSrc:shown[0];
+const gridFallback=ownerPreview?shown[0]:fallbackSrc;
+const playable = playableVideo(post);
+const soleVideo = playable && (!Array.isArray(post.mediaItems)||post.mediaItems.length<=1);
+const sourceVideoId=String(post.sourcePostId||"");
+const tiktokEmbed=post.sourceHostedMedia===true&&providerSafeTikTok(post)&&/^\d{6,25}$/.test(sourceVideoId)
+? 'https://www.tiktok.com/embed/v2/'+sourceVideoId : '';
+const externalVideo=tiktokEmbed && !playable
+? '<div class="biglwa-source-video"><iframe title="TikTok video from '+esc(post.sourceUsername||'connected account')+'" src="'+esc(tiktokEmbed)+'" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>'
+: '';
+const image = externalVideo || (soleVideo
+? '<video class="biglwa-pin-img" data-feed-video src="'+esc(playable)+'"'+(shown[0]||fallbackSrc?' poster="'+esc(shown[0]||fallbackSrc)+'"':'')+' muted playsinline preload="none" controls data-viewport-autoplay loop></video>'
+: !shown.length
+? '<div class="biglwa-pin-empty"><small>Media</small></div>'
+: shown.length === 1
+? looksLikeVideoFile(shown[0])
+? '<video class="biglwa-pin-img" data-feed-video src="' + esc(shown[0]) + '"' +
+(fallbackSrc ? ' poster="' + esc(fallbackSrc) + '"' : "") +
+' muted playsinline preload="none" controls></video>'
+: '<img class="biglwa-pin-img" data-feed-media src="' + esc(gridSrc) + '"' +
+(gridFallback && gridFallback !== gridSrc ? ' data-feed-fallback="' + esc(gridFallback) + '"' : "") +
+' data-feed-preview="' + esc(shown[0] || fallbackSrc) + '" alt="' + esc(String(post.caption||'Collective feed media').slice(0,160)) + '" loading="lazy" decoding="async">'
+: slideshow(shown, "Collective feed media"));
+// Pinterest-imported media is a normal visual card. Even historical records
+// mislabeled as Instagram must not show a bulky "Shared link" footer.
+const pinSource=/^https?:\/\/(?:www\.)?pinterest\.[^/]+\/pin\//i.test(String(post.sourceUrl||''))||String(post.source||'').toLowerCase()==='pinterest';
+const link = !pinSource && !isInstagram && !["facebook","pinterest"].includes(String(post.source||"").toLowerCase()) && !playable && !shown.length && !externalVideo && post.sourceUrl ? '<a class="biglwa-pin-link" data-post-link href="' + esc(post.sourceUrl) + '" target="_blank" rel="noopener noreferrer"><span><b>' + esc(post.linkTitle || "Shared link") + '</b><small>' + esc(post.sourceUrl) + '</small></span><span>open</span></a>' : "";
+// Carousels are controlled directly on their photo: dots below, arrows on hover.
+// Numbered browser tabs belong to the retired feed header and are not rendered.
+// Use the same card header for every source; slideshow arrow controls
+// still work without the Instagram-only traffic-light header.
+const browserStrip = '';
+const provider=displaySource;
+const sourceLabel=provider==='instagram'?'Instagram':provider==='pinterest'?'Pinterest':provider.charAt(0).toUpperCase()+provider.slice(1);
+const shadow=postShadow(post,managed,displaySource);
+return '<article class="biglwa-pin biglwa-pin-post' + (isInstagram ? ' biglwa-instagram-card' : '') + (displaySource === "tiktok" ? ' biglwa-tiktok-card' : '') + (displaySource === "facebook" ? ' biglwa-facebook-card' : '') + (displaySource === "pinterest" ? ' pinterest-feed-item biglwa-pinterest-card' : '') + '" data-shadow-kind="' + shadow.kind + '" style="--feed-card-rim:' + shadow.rim + ';--feed-card-shadow:' + shadow.shadow + '" data-post-id="' + esc(post.id) + '" data-feed-owned="' + (managed?'1':'0') + '">' +
+'<div class="biglwa-unified-media">' + browserStrip + image + "</div>" + link +
+'<span class="biglwa-unified-source" aria-label="Source: '+esc(sourceLabel)+'">'+esc(sourceLabel)+'</span>' +
+sendBar(post, managed) +
+"</article>";
+}).join("");
+list.insertAdjacentHTML("afterbegin", html);
+startSlideshows(list);
+guardFeedPictures(list);
 }
-
 function providerSafeTikTok(post){
-  try{const url=new URL(String(post.sourceUrl||""));return url.protocol==="https:"&&
-    ["www.tiktok.com","tiktok.com","m.tiktok.com"].includes(url.hostname)}
-  catch{return false}
+try{const url=new URL(String(post.sourceUrl||""));return url.protocol==="https:"&&
+["www.tiktok.com","tiktok.com","m.tiktok.com"].includes(url.hostname)}
+catch{return false}
 }
-
 /* A multi-photo post is drawn as a stack of pictures inside one frame shaped like the
    first one. Only the active one is visible, so the card keeps the same height and the
    same column width as a single picture. The arrows and dots are real controls, so the
    slideshow can also be moved by hand or by keyboard rather than only on its own timer. */
 function slideshow(urls, alt) {
-  const frames = urls.map((url, i) =>
-    '<img src="' + esc(url) + '" alt="' + esc(alt) + '" loading="lazy"' + (i ? ' aria-hidden="true"' : "") +
-    (i ? "" : ' class="is-on"') + ">").join("");
-  const dots = urls.map((_, i) =>
-    '<button type="button" class="biglwa-slide-pip' + (i ? '' : ' is-on') + '" data-slide-index="' + i +
-    '" aria-label="Show photo ' + (i + 1) + ' of ' + urls.length + '" aria-current="' + (i ? 'false' : 'true') + '"></button>').join('');
-  return '<div class="biglwa-slide" data-biglwa-slideshow aria-roledescription="carousel" aria-label="' +
-    esc(alt) + '">' + frames +
-    '<div class="biglwa-slide-dot" role="group" aria-label="Carousel positions">' + dots + "</div>" +
-    '<button type="button" class="biglwa-slide-btn prev" data-slide-step="-1" aria-label="Previous photo">&#8249;</button>' +
-    '<button type="button" class="biglwa-slide-btn next" data-slide-step="1" aria-label="Next photo">&#8250;</button>' +
-    "</div>";
+const frames = urls.map((url, i) =>
+'<img src="' + esc(url) + '" alt="' + esc(alt) + '" loading="lazy"' + (i ? ' aria-hidden="true"' : "") +
+(i ? "" : ' class="is-on"') + ">").join("");
+const dots = urls.map((_, i) =>
+'<button type="button" class="biglwa-slide-pip' + (i ? '' : ' is-on') + '" data-slide-index="' + i +
+'" aria-label="Show photo ' + (i + 1) + ' of ' + urls.length + '" aria-current="' + (i ? 'false' : 'true') + '"></button>').join('');
+return '<div class="biglwa-slide" data-biglwa-slideshow aria-roledescription="carousel" aria-label="' +
+esc(alt) + '">' + frames +
+'<div class="biglwa-slide-dot" role="group" aria-label="Carousel positions">' + dots + "</div>" +
+'<button type="button" class="biglwa-slide-btn prev" data-slide-step="-1" aria-label="Previous photo">&#8249;</button>' +
+'<button type="button" class="biglwa-slide-btn next" data-slide-step="1" aria-label="Next photo">&#8250;</button>' +
+"</div>";
 }
-
 /* Every running slideshow is tracked so a redraw cannot leave a timer pointing at pictures
    that are no longer on the page. Each one stops itself when it is scrolled out of view, when
    the reader hovers or focuses it, and when the tab is hidden, and it never starts moving on
    its own for a reader who has asked their system for reduced motion. */
 const running = new Set();
 const calmMotion = () => {
-  try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
-  catch { return false; }
+try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
+catch { return false; }
 };
-
 function stopSlideshows(dispose = false) {
-  // Hold using each controller so its own timer pointer is reset too.
-  // Clearing raw interval IDs left stale pointers and caused duplicate
-  // slideshow listeners every time the browser tab became visible.
-  document.querySelectorAll('[data-biglwa-slideshow]').forEach(frame=>{
-    frame._biglwaSlideController?.hold();
-    if(dispose){frame._biglwaSlideController?.disconnect?.();delete frame._biglwaSlideController;}
-  });
-  for(const timer of running)clearInterval(timer);
-  running.clear();
+// Hold using each controller so its own timer pointer is reset too.
+// Clearing raw interval IDs left stale pointers and caused duplicate
+// slideshow listeners every time the browser tab became visible.
+document.querySelectorAll('[data-biglwa-slideshow]').forEach(frame=>{
+frame._biglwaSlideController?.hold();
+if(dispose){frame._biglwaSlideController?.disconnect?.();delete frame._biglwaSlideController;}
+});
+for(const timer of running)clearInterval(timer);
+running.clear();
 }
-
 function startSlideshows(root) {
-  for (const frame of (root || document).querySelectorAll("[data-biglwa-slideshow]")) {
-    if(frame._biglwaSlideController){
-      if(!document.hidden)frame._biglwaSlideController.play();
-      continue;
-    }
-    const photos = Array.from(frame.querySelectorAll("img"));
-    const dots = Array.from(frame.querySelectorAll(".biglwa-slide-dot button"));
-    const count = frame.querySelector(".biglwa-slide-count");
-    if (photos.length < 2) continue;
-    /* The frame is measured once, from the first photo, and then left alone for good. It
+for (const frame of (root || document).querySelectorAll("[data-biglwa-slideshow]")) {
+if(frame._biglwaSlideController){
+if(!document.hidden)frame._biglwaSlideController.play();
+continue;
+}
+const photos = Array.from(frame.querySelectorAll("img"));
+const dots = Array.from(frame.querySelectorAll(".biglwa-slide-dot button"));
+const count = frame.querySelector(".biglwa-slide-count");
+if (photos.length < 2) continue;
+/* The frame is measured once, from the first photo, and then left alone for good. It
        used to grow to whatever picture was on show, so every slide change resized the card
        and shoved everything below it along, which is what made the wall drift while being
        scrolled. A first photo that never arrives simply leaves the frame at the ratio the
        stylesheet gives it, so a picture that fails to load cannot change the card's shape
        either. Later photos are measured, never applied. */
-    let at = 0;
-    let shaped = frame.style.aspectRatio !== "";
-    const shapeFrom = (img) => {
-      if (shaped) return;
-      const w = img.naturalWidth, h = img.naturalHeight;
-      if (!w || !h) return;
-      shaped = true;
-      frame.style.aspectRatio = w + " / " + h;
-    };
-    if (photos[0].complete && photos[0].naturalWidth) shapeFrom(photos[0]);
-    photos.forEach((img, i) => {
-      if (i > 0) return;
-      img.addEventListener("load", () => shapeFrom(img), { once: true });
-      img.addEventListener("error", () => { shaped = true; }, { once: true });
-    });
-
-    const show = (next) => {
-      at = (next + photos.length) % photos.length;
-      photos.forEach((img, i) => {
-        img.classList.toggle("is-on", i === at);
-        if (i === at) img.removeAttribute("aria-hidden");
-        else img.setAttribute("aria-hidden", "true");
-      });
-      dots.forEach((dot, i) => {
-        dot.classList.toggle("is-on", i === at);
-        dot.setAttribute("aria-current", i === at ? "true" : "false");
-      });
-      if (count) count.textContent = at + 1 + " / " + photos.length;
-    };
-
-    const hold = () => {
-      if (!timer) return;
-      clearInterval(timer);
-      running.delete(timer);
-      timer = null;
-    };
-    const play = () => {
-      if (timer || !inView || document.hidden || calmMotion() || !frame.isConnected) return;
-      timer = setInterval(() => show(at + 1), SLIDE_MS);
-      running.add(timer);
-    };
-    let timer = null;
-    let inView = typeof IntersectionObserver !== "function";
-    frame._biglwaSlideController={hold,play};
-
-    frame.addEventListener("click", (event) => {
-      const step = event.target.closest("[data-slide-step]");
-      const pip = event.target.closest("[data-slide-index]");
-      if (!step && !pip) return;
-      event.preventDefault();event.stopPropagation();
-      show(pip ? Number(pip.dataset.slideIndex) : at + Number(step.dataset.slideStep));
-    });
-    /* Hovering or tabbing into a card means the reader is looking at it, so it holds still. */
-    frame.addEventListener("mouseenter", hold);
-    frame.addEventListener("mouseleave", play);
-    frame.addEventListener("focusin", hold);
-    frame.addEventListener("keydown", event=>{
-      if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
-      event.preventDefault();event.stopPropagation();hold();
-      show(at+(event.key==='ArrowRight'?1:-1));
-    });
-    frame.addEventListener("focusout", (event) => { if (!frame.contains(event.relatedTarget)) play(); });
-
-    show(0);
-    play();
-
-    /* Off-screen cards are not watched: a wall of forty posts would otherwise run forty
+let at = 0;
+let shaped = frame.style.aspectRatio !== "";
+const shapeFrom = (img) => {
+if (shaped) return;
+const w = img.naturalWidth, h = img.naturalHeight;
+if (!w || !h) return;
+shaped = true;
+frame.style.aspectRatio = w + " / " + h;
+};
+if (photos[0].complete && photos[0].naturalWidth) shapeFrom(photos[0]);
+photos.forEach((img, i) => {
+if (i > 0) return;
+img.addEventListener("load", () => shapeFrom(img), { once: true });
+img.addEventListener("error", () => { shaped = true; }, { once: true });
+});
+const show = (next) => {
+at = (next + photos.length) % photos.length;
+photos.forEach((img, i) => {
+img.classList.toggle("is-on", i === at);
+if (i === at) img.removeAttribute("aria-hidden");
+else img.setAttribute("aria-hidden", "true");
+});
+dots.forEach((dot, i) => {
+dot.classList.toggle("is-on", i === at);
+dot.setAttribute("aria-current", i === at ? "true" : "false");
+});
+if (count) count.textContent = at + 1 + " / " + photos.length;
+};
+const hold = () => {
+if (!timer) return;
+clearInterval(timer);
+running.delete(timer);
+timer = null;
+};
+const play = () => {
+if (timer || !inView || document.hidden || calmMotion() || !frame.isConnected) return;
+timer = setInterval(() => show(at + 1), SLIDE_MS);
+running.add(timer);
+};
+let timer = null;
+let inView = typeof IntersectionObserver !== "function";
+frame._biglwaSlideController={hold,play};
+frame.addEventListener("click", (event) => {
+const step = event.target.closest("[data-slide-step]");
+const pip = event.target.closest("[data-slide-index]");
+if (!step && !pip) return;
+event.preventDefault();event.stopPropagation();
+show(pip ? Number(pip.dataset.slideIndex) : at + Number(step.dataset.slideStep));
+});
+/* Hovering or tabbing into a card means the reader is looking at it, so it holds still. */
+frame.addEventListener("mouseenter", hold);
+frame.addEventListener("mouseleave", play);
+frame.addEventListener("focusin", hold);
+frame.addEventListener("keydown", event=>{
+if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+event.preventDefault();event.stopPropagation();hold();
+show(at+(event.key==='ArrowRight'?1:-1));
+});
+frame.addEventListener("focusout", (event) => { if (!frame.contains(event.relatedTarget)) play(); });
+show(0);
+play();
+/* Off-screen cards are not watched: a wall of forty posts would otherwise run forty
        timers for pictures nobody is looking at. */
-    if (typeof IntersectionObserver === "function") {
-      const seen = new IntersectionObserver((entries) => {
-        for (const entry of entries) { inView=entry.isIntersecting; inView ? play() : hold(); }
-      }, { rootMargin: "120px" });
-      seen.observe(frame);
-      frame._biglwaSlideController.disconnect=()=>seen.disconnect();
-    }
-  }
+if (typeof IntersectionObserver === "function") {
+const seen = new IntersectionObserver((entries) => {
+for (const entry of entries) { inView=entry.isIntersecting; inView ? play() : hold(); }
+}, { rootMargin: "120px" });
+seen.observe(frame);
+frame._biglwaSlideController.disconnect=()=>seen.disconnect();
 }
-
+}
+}
 /* The tab being hidden should not leave pictures turning in the background. */
 if (typeof document !== "undefined") {
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) stopSlideshows();
-    else startSlideshows(document);
-  });
+document.addEventListener("visibilitychange", () => {
+if (document.hidden) stopSlideshows();
+else startSlideshows(document);
+});
 }
-
 /* The image is uploaded before the post is written, so a record is never created for a
    picture that failed to store. A stale image left behind by a failed write is removed
    through the same route rather than orphaned in the bucket. */
 async function uploadImage(file, user) {
-  if (!IMAGE_TYPES.includes(file.type)) throw new Error("Choose a JPG, PNG, WebP, or GIF.");
-  if (file.size > MAX_BYTES) throw new Error("That image is larger than the 8 MB limit.");
-  const response = await fetch(WORKER + "/media/feed-image", {
-    method: "POST",
-    headers: { Authorization: "Bearer " + (await user.getIdToken()), "Content-Type": file.type },
-    body: file
-  });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    if (response.status === 404) throw new Error("Photo storage is not deployed yet. Please try again later.");
-    throw new Error(payload.error || "That image could not be uploaded.");
-  }
-  return payload;
+if (!IMAGE_TYPES.includes(file.type)) throw new Error("Choose a JPG, PNG, WebP, or GIF.");
+if (file.size > MAX_BYTES) throw new Error("That image is larger than the 8 MB limit.");
+const response = await fetch(WORKER + "/media/feed-image", {
+method: "POST",
+headers: { Authorization: "Bearer " + (await user.getIdToken()), "Content-Type": file.type },
+body: file
+});
+const payload = await response.json().catch(() => ({}));
+if (!response.ok) {
+if (response.status === 404) throw new Error("Photo storage is not deployed yet. Please try again later.");
+throw new Error(payload.error || "That image could not be uploaded.");
 }
-
+return payload;
+}
 async function removeImage(key, uid) {
-  try {
-    const { auth } = await firebase();
-    const user = auth.currentUser;
-    if (!user || !key) return;
-    await fetch(WORKER + "/media/feed-image/" + encodeURIComponent(uid || user.uid) + "/" + key.split("/").pop(), {
-      method: "DELETE", headers: { Authorization: "Bearer " + (await user.getIdToken()) }
-    });
-  } catch { /* the post is what matters; a leftover file is harmless */ }
+try {
+const { auth } = await firebase();
+const user = auth.currentUser;
+if (!user || !key) return;
+await fetch(WORKER + "/media/feed-image/" + encodeURIComponent(uid || user.uid) + "/" + key.split("/").pop(), {
+method: "DELETE", headers: { Authorization: "Bearer " + (await user.getIdToken()) }
+});
+} catch { /* the post is what matters; a leftover file is harmless */ }
 }
-
 async function submit(form) {
-  const data = new FormData(form);
-  const url = String(data.get("url") || "").trim();
-  const caption = String(data.get("caption") || "").trim().slice(0,500);
-  const picker = document.getElementById("biglwaFeedPicker");
-  const file = picker?.files?.[0] || null;
-  if (!url && !file) { say("Add a link or a photo first.", "bad"); return; }
-
-  const submitButton = form.querySelector('button[type="submit"]');
-  if (submitButton) submitButton.disabled = true;
-  say("Saving your post…");
-
-  try {
-    const publisher = window.__biglwaCollectivePublish;
-    if (!publisher?.createFeedDraft) throw new Error("The collective feed uploader is still loading. Try again in a moment.");
-    const draft = await publisher.createFeedDraft({ url, blob: file || null, caption });
-    await publishDraft(draft.id);
-    form.reset();
-    document.getElementById("biglwaFeedThumbs")?.remove();
-    say("Posted to the Collective Feed.", "good");
-    await loadPosts();
-  } catch (error) {
-    console.error("BIGLWA feed post:", error);
-    say(error.message || "That post could not be published.", "bad");
-  } finally {
-    if (submitButton) submitButton.disabled = false;
-  }
+const data = new FormData(form);
+const url = String(data.get("url") || "").trim();
+const caption = String(data.get("caption") || "").trim().slice(0,500);
+const picker = document.getElementById("biglwaFeedPicker");
+const file = picker?.files?.[0] || null;
+if (!url && !file) { say("Add a link or a photo first.", "bad"); return; }
+const submitButton = form.querySelector('button[type="submit"]');
+if (submitButton) submitButton.disabled = true;
+say("Saving your post…");
+try {
+const publisher = window.__biglwaCollectivePublish;
+if (!publisher?.createFeedDraft) throw new Error("The collective feed uploader is still loading. Try again in a moment.");
+const draft = await publisher.createFeedDraft({ url, blob: file || null, caption });
+await publishDraft(draft.id);
+form.reset();
+document.getElementById("biglwaFeedThumbs")?.remove();
+say("Posted to the Collective Feed.", "good");
+await loadPosts();
+} catch (error) {
+console.error("BIGLWA feed post:", error);
+say(error.message || "That post could not be published.", "bad");
+} finally {
+if (submitButton) submitButton.disabled = false;
 }
-
+}
 /* Post media comes from a link or photo. The optional account-backed caption
    stays off the image; it appears in its expanded viewer. */
 function upgradeComposer(form) {
-  if (!form || form.dataset.bigUpgrade) return;
-  form.dataset.bigUpgrade = "1";
-  const picker = document.getElementById("biglwaFeedPicker");
-  if (picker) {
-    picker.addEventListener("change", (event) => {
-      document.getElementById("biglwaFeedThumbs")?.remove();
-      const file = event.target.files?.[0];
-      if (!file) return;
-      const strip = document.createElement("div");
-      strip.id = "biglwaFeedThumbs";
-      strip.className = "biglwa-thumbs";
-      const cell = document.createElement("span");
-      cell.className = "biglwa-thumb";
-      const img = document.createElement("img");
-      img.alt = "";
-      img.src = URL.createObjectURL(file);
-      cell.appendChild(img);
-      strip.appendChild(cell);
-      form.appendChild(strip);
-      say("Photo selected · it will be attached to the post.");
-    });
-  }
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    submit(form);
-  });
+if (!form || form.dataset.bigUpgrade) return;
+form.dataset.bigUpgrade = "1";
+const picker = document.getElementById("biglwaFeedPicker");
+if (picker) {
+picker.addEventListener("change", (event) => {
+document.getElementById("biglwaFeedThumbs")?.remove();
+const file = event.target.files?.[0];
+if (!file) return;
+const strip = document.createElement("div");
+strip.id = "biglwaFeedThumbs";
+strip.className = "biglwa-thumbs";
+const cell = document.createElement("span");
+cell.className = "biglwa-thumb";
+const img = document.createElement("img");
+img.alt = "";
+img.src = URL.createObjectURL(file);
+cell.appendChild(img);
+strip.appendChild(cell);
+form.appendChild(strip);
+say("Photo selected · it will be attached to the post.");
+});
 }
-
+form.addEventListener("submit", (event) => {
+event.preventDefault();
+submit(form);
+});
+}
 /* Yellow hides the post from the wall but keeps the record and its photos. The author can
    always change `state`, so no rules change is needed. The list stops drawing posts whose
    state is "archived" both here and in loadPosts. */
 async function archivePost(post, action) {
-  action.disabled = true;
-  try {
-    /* Every card goes through orbit-posts.js, not just imported ones. This used to branch
+action.disabled = true;
+try {
+/* Every card goes through orbit-posts.js, not just imported ones. This used to branch
        on post.orbitImported and hand-roll the write for everything else, which updated
        /posts and the profile index but never the Archive, so a Studio or link post could
        be hidden from the feed and be missing from the Archive at the same time. */
-    const orbit = window.__biglwaOrbitPosts;
-    if (typeof orbit?.setOrbitState !== "function") throw new Error("The feed is still loading. Try again in a moment.");
-    await orbit.setOrbitState(post.id, "archived");
-    posts = posts.filter((p) => p.id !== post.id);
-    renderPosts(true);
-    renderHero(true);
-    say("Post archived and moved to Archive.", "good");
-    window.dispatchEvent(new CustomEvent("biglwa:orbit-state-changed", { detail: { id: post.id, state: "archived" } }));
-  } catch (error) {
-    action.disabled = false;
-    say(error.message || "That post could not be archived.", "bad");
-  }
+const orbit = window.__biglwaOrbitPosts;
+if (typeof orbit?.setOrbitState !== "function") throw new Error("The feed is still loading. Try again in a moment.");
+await orbit.setOrbitState(post.id, "archived");
+posts = posts.filter((p) => p.id !== post.id);
+renderPosts(true);
+renderHero(true);
+say("Post archived and moved to Archive.", "good");
+window.dispatchEvent(new CustomEvent("biglwa:orbit-state-changed", { detail: { id: post.id, state: "archived" } }));
+} catch (error) {
+action.disabled = false;
+say(error.message || "That post could not be archived.", "bad");
+}
 }
 /* Red removes the post and every picture it carries. Earlier only the first key was
    cleared, so a multi-photo post left its other files behind; the whole list goes now. */
 async function deletePost(post, action) {
-  if (!window.confirm("Remove this post from the Collective Feed? It will stay in your Archive for 30 days before deletion.")) return;
-  action.disabled = true;
-  try {
-    const orbit = window.__biglwaOrbitPosts;
-    if (typeof orbit?.setOrbitState !== "function") throw new Error("The feed is still loading. Try again in a moment.");
-    await orbit.setOrbitState(post.id, "pending_delete");
-    posts = posts.filter((p) => p.id !== post.id);
-    renderPosts(true);
-    renderHero(true);
-    say("Removed from Collective Feed. Your Archive now shows a 30-day deletion warning.", "good");
-    window.dispatchEvent(new CustomEvent("biglwa:orbit-state-changed", { detail: { id: post.id, state: "pending_delete" } }));
-  } catch (error) {
-    action.disabled = false;
-    say(error.message || "That post could not be scheduled for deletion.", "bad");
-  }
+if (!window.confirm("Remove this post from the Collective Feed? It will stay in your Archive for 30 days before deletion.")) return;
+action.disabled = true;
+try {
+const orbit = window.__biglwaOrbitPosts;
+if (typeof orbit?.setOrbitState !== "function") throw new Error("The feed is still loading. Try again in a moment.");
+await orbit.setOrbitState(post.id, "pending_delete");
+posts = posts.filter((p) => p.id !== post.id);
+renderPosts(true);
+renderHero(true);
+say("Removed from Collective Feed. Your Archive now shows a 30-day deletion warning.", "good");
+window.dispatchEvent(new CustomEvent("biglwa:orbit-state-changed", { detail: { id: post.id, state: "pending_delete" } }));
+} catch (error) {
+action.disabled = false;
+say(error.message || "That post could not be scheduled for deletion.", "bad");
+}
 }
 /* Green opens the post large. A link opens whichever picture is showing at full size. */
 let lightbox = null;
 function openLightbox(post, index) {
-  closeLightbox();
-  const playable=playableVideo(post);
-  let embedded='';
-  if(!playable&&post?.sourceUrl){
-    try{
-      const u=new URL(post.sourceUrl);
-      if(['youtube.com','www.youtube.com','youtu.be','m.youtube.com'].includes(u.hostname)){
-        const id=u.hostname==='youtu.be'?u.pathname.slice(1):u.pathname.startsWith('/shorts/')?u.pathname.split('/')[2]:u.searchParams.get('v');
-        if(/^[A-Za-z0-9_-]{11}$/.test(id||''))embedded='https://www.youtube-nocookie.com/embed/'+id;
-      }else if(['www.tiktok.com','tiktok.com','m.tiktok.com'].includes(u.hostname)){
-        const id=u.pathname.match(/\/video\/(\d{9,25})/)?.[1];if(id)embedded='https://www.tiktok.com/player/v1/'+id;
-      }else if(['instagram.com','www.instagram.com'].includes(u.hostname)){
-        const m=u.pathname.match(/^\/(reel|p|tv)\/([A-Za-z0-9_-]+)\/?/);
-        if(m&&(m[1]!=='p'||post.isVideo===true||(post.mediaItems||[]).some(x=>x?.isPicture===false||/^video/i.test(x?.mediaType||''))))embedded='https://www.instagram.com/'+m[1]+'/'+m[2]+'/embed/';
-      }
-    }catch{}
-  }
-  if(embedded){
-    const box=document.createElement('div');box.className='biglwa-lightbox';
-    box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
-    box.setAttribute('aria-label','Preview source on Big LWA');
-    box.innerHTML='<button type="button" class="biglwa-lightbox-close" data-lightbox-close aria-label="Close">×</button>'+
-      '<div class="biglwa-lightbox-stage"><iframe title="In-page post preview" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen style="display:block;width:min(900px,90vw);height:min(75vh,650px);border:0;border-radius:12px;background:#fff"></iframe></div>'+
-      '<a href="'+esc(post.sourceUrl)+'" target="_blank" rel="noopener noreferrer" style="color:#fff">Original source ↗</a>';
-    box.querySelector('iframe').src=embedded;
-    box.addEventListener('click',event=>{if(event.target===box||event.target.closest('[data-lightbox-close]'))closeLightbox()});
-    document.body.append(box);lightbox={box,urls:[],index:0};
-    document.documentElement.style.overflow='hidden';box.querySelector('button')?.focus({preventScroll:true});
-    return;
-  }
-  if(playable&&(!Array.isArray(post.mediaItems)||post.mediaItems.length<=1)){
-    const box=document.createElement('div');box.className='biglwa-lightbox';
-    box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
-    box.setAttribute('aria-label','Watch video in Big LWA');
-    box.innerHTML='<button type="button" class="biglwa-lightbox-close" data-lightbox-close aria-label="Close">×</button>'+
-      '<div class="biglwa-lightbox-stage"><video controls autoplay playsinline preload="metadata" style="width:100%;max-width:min(960px,92vw);max-height:75vh;object-fit:contain"'+
-      (thumbnailFor(post)?' poster="'+esc(thumbnailFor(post))+'"':'')+'></video></div>'+
-      (post.sourceUrl?'<a href="'+esc(post.sourceUrl)+'" target="_blank" rel="noopener noreferrer" style="color:white">Original source ↗</a>':'');
-    const vid=box.querySelector('video');vid.src=playable;
-    box.addEventListener('click',event=>{if(event.target===box||event.target.closest('[data-lightbox-close]'))closeLightbox()});
-    document.body.append(box);lightbox={box,urls:[playable],index:0};
-    document.documentElement.style.overflow='hidden';box.querySelector('button')?.focus({preventScroll:true});
-    return;
-  }
-  const urls = slideUrls(post);
-  if (!urls.length) return;
-  const caption = String(post.caption || '').trim();
-  const many = urls.length > 1;
-  const box = document.createElement("div");
-  box.className = "biglwa-lightbox";
-  box.setAttribute("role", "dialog");
-  box.setAttribute("aria-modal", "true");
-  box.setAttribute("aria-label", "Show photo");
-  box.innerHTML =
-    '<button type="button" class="biglwa-lightbox-close" data-lightbox-close aria-label="Close">&#215;</button>' +
-    '<div class="biglwa-lightbox-stage">' +
-    '<img src="" alt="">' +
-    '<span class="biglwa-lightbox-count"></span>' +
-    (many
-      ? '<button type="button" class="biglwa-lightbox-arrow prev" data-lightbox-step="-1" aria-label="Previous photo">&#8249;</button>' +
-        '<button type="button" class="biglwa-lightbox-arrow next" data-lightbox-step="1" aria-label="Next photo">&#8250;</button>'
-      : "") +
-    "</div>" +
-    '<div class="biglwa-lightbox-meta">' +
-    (caption?'<p class="biglwa-lightbox-caption">'+esc(caption.slice(0,500))+'</p>':'')+
-    '<a class="biglwa-lightbox-view" target="_blank" rel="noopener noreferrer">View full size</a>' +
-    "</div>";
-  document.body.appendChild(box);
-  lightbox = { box, urls, index: 0 };
-
-  const img = box.querySelector("img");
-
-  const go = (next) => {
-    if (!lightbox) return;
-    lightbox.index = (next + urls.length) % urls.length;
-    const url = urls[lightbox.index];
-    img.src = url;
-    img.alt = "Collective feed media (" + (lightbox.index + 1) + "/" + urls.length + ")";
-    box.querySelectorAll("[data-lightbox-step]").forEach((button) => {
-      button.disabled = !many;
-      button.style.display = many ? "" : "none";
-    });
-    const count = box.querySelector(".biglwa-lightbox-count");
-    count.textContent = (lightbox.index + 1) + " / " + urls.length;
-    count.hidden = !many;
-    const view = box.querySelector(".biglwa-lightbox-view");
-    view.href = url;
-    const meta=box.querySelector('.biglwa-lightbox-meta');meta.querySelector('[data-sticker-suggestion]')?.remove();
-    if(!meta.querySelector('[data-make-sticker]')){const button=document.createElement('button');button.type='button';button.dataset.makeSticker='1';button.textContent='Make sticker';button.onclick=()=>import('/creative-sticker-shelf-20261129.js').then(()=>window.BigLWAStickerShelf.cropImage(img,{source:view.href}));meta.append(button);}
-    import('/creative-sticker-shelf-20261129.js').then(()=>{if(box.isConnected&&img.src===url)return window.BigLWAStickerShelf.cropImage(img,{source:url,suggest:true,host:meta})}).catch(()=>{});
-  };
-
-  box.addEventListener("click", (event) => {
-    const step = event.target.closest("[data-lightbox-step]");
-    if (step) { go(lightbox.index + Number(step.dataset.lightboxStep)); return; }
-    if (event.target === box || event.target.closest("[data-lightbox-close]")) closeLightbox();
-  });
-
-  go(index || 0);
-  box.querySelector(".biglwa-lightbox-close").focus({ preventScroll: true });
-  document.documentElement.style.overflow = "hidden";
+closeLightbox();
+const playable=playableVideo(post);
+let embedded='';
+if(!playable&&post?.sourceUrl){
+try{
+const u=new URL(post.sourceUrl);
+if(['youtube.com','www.youtube.com','youtu.be','m.youtube.com'].includes(u.hostname)){
+const id=u.hostname==='youtu.be'?u.pathname.slice(1):u.pathname.startsWith('/shorts/')?u.pathname.split('/')[2]:u.searchParams.get('v');
+if(/^[A-Za-z0-9_-]{11}$/.test(id||''))embedded='https://www.youtube-nocookie.com/embed/'+id;
+}else if(['www.tiktok.com','tiktok.com','m.tiktok.com'].includes(u.hostname)){
+const id=u.pathname.match(/\/video\/(\d{9,25})/)?.[1];if(id)embedded='https://www.tiktok.com/player/v1/'+id;
+}else if(['instagram.com','www.instagram.com'].includes(u.hostname)){
+const m=u.pathname.match(/^\/(reel|p|tv)\/([A-Za-z0-9_-]+)\/?/);
+if(m&&(m[1]!=='p'||post.isVideo===true||(post.mediaItems||[]).some(x=>x?.isPicture===false||/^video/i.test(x?.mediaType||''))))embedded='https://www.instagram.com/'+m[1]+'/'+m[2]+'/embed/';
 }
-
+}catch{}
+}
+if(embedded){
+const box=document.createElement('div');box.className='biglwa-lightbox';
+box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
+box.setAttribute('aria-label','Preview source on Big LWA');
+box.innerHTML='<button type="button" class="biglwa-lightbox-close" data-lightbox-close aria-label="Close">×</button>'+
+'<div class="biglwa-lightbox-stage"><iframe title="In-page post preview" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen style="display:block;width:min(900px,90vw);height:min(75vh,650px);border:0;border-radius:12px;background:#fff"></iframe></div>'+
+'<a href="'+esc(post.sourceUrl)+'" target="_blank" rel="noopener noreferrer" style="color:#fff">Original source ↗</a>';
+box.querySelector('iframe').src=embedded;
+box.addEventListener('click',event=>{if(event.target===box||event.target.closest('[data-lightbox-close]'))closeLightbox()});
+document.body.append(box);lightbox={box,urls:[],index:0};
+document.documentElement.style.overflow='hidden';box.querySelector('button')?.focus({preventScroll:true});
+return;
+}
+if(playable&&(!Array.isArray(post.mediaItems)||post.mediaItems.length<=1)){
+const box=document.createElement('div');box.className='biglwa-lightbox';
+box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
+box.setAttribute('aria-label','Watch video in Big LWA');
+box.innerHTML='<button type="button" class="biglwa-lightbox-close" data-lightbox-close aria-label="Close">×</button>'+
+'<div class="biglwa-lightbox-stage"><video controls autoplay playsinline preload="metadata" style="width:100%;max-width:min(960px,92vw);max-height:75vh;object-fit:contain"'+
+(thumbnailFor(post)?' poster="'+esc(thumbnailFor(post))+'"':'')+'></video></div>'+
+(post.sourceUrl?'<a href="'+esc(post.sourceUrl)+'" target="_blank" rel="noopener noreferrer" style="color:white">Original source ↗</a>':'');
+const vid=box.querySelector('video');vid.src=playable;
+box.addEventListener('click',event=>{if(event.target===box||event.target.closest('[data-lightbox-close]'))closeLightbox()});
+document.body.append(box);lightbox={box,urls:[playable],index:0};
+document.documentElement.style.overflow='hidden';box.querySelector('button')?.focus({preventScroll:true});
+return;
+}
+const urls = slideUrls(post);
+if (!urls.length) return;
+const caption = String(post.caption || '').trim();
+const many = urls.length > 1;
+const box = document.createElement("div");
+box.className = "biglwa-lightbox";
+box.setAttribute("role", "dialog");
+box.setAttribute("aria-modal", "true");
+box.setAttribute("aria-label", "Show photo");
+box.innerHTML =
+'<button type="button" class="biglwa-lightbox-close" data-lightbox-close aria-label="Close">&#215;</button>' +
+'<div class="biglwa-lightbox-stage">' +
+'<img src="" alt="">' +
+'<span class="biglwa-lightbox-count"></span>' +
+(many
+? '<button type="button" class="biglwa-lightbox-arrow prev" data-lightbox-step="-1" aria-label="Previous photo">&#8249;</button>' +
+'<button type="button" class="biglwa-lightbox-arrow next" data-lightbox-step="1" aria-label="Next photo">&#8250;</button>'
+: "") +
+"</div>" +
+'<div class="biglwa-lightbox-meta">' +
+(caption?'<p class="biglwa-lightbox-caption">'+esc(caption.slice(0,500))+'</p>':'')+
+'<a class="biglwa-lightbox-view" target="_blank" rel="noopener noreferrer">View full size</a>' +
+"</div>";
+document.body.appendChild(box);
+lightbox = { box, urls, index: 0 };
+const img = box.querySelector("img");
+const go = (next) => {
+if (!lightbox) return;
+lightbox.index = (next + urls.length) % urls.length;
+const url = urls[lightbox.index];
+img.src = url;
+img.alt = "Collective feed media (" + (lightbox.index + 1) + "/" + urls.length + ")";
+box.querySelectorAll("[data-lightbox-step]").forEach((button) => {
+button.disabled = !many;
+button.style.display = many ? "" : "none";
+});
+const count = box.querySelector(".biglwa-lightbox-count");
+count.textContent = (lightbox.index + 1) + " / " + urls.length;
+count.hidden = !many;
+const view = box.querySelector(".biglwa-lightbox-view");
+view.href = url;
+const meta=box.querySelector('.biglwa-lightbox-meta');meta.querySelector('[data-sticker-suggestion]')?.remove();
+if(!meta.querySelector('[data-make-sticker]')){const button=document.createElement('button');button.type='button';button.dataset.makeSticker='1';button.textContent='Make sticker';button.onclick=()=>import('/creative-sticker-shelf-20261129.js').then(()=>window.BigLWAStickerShelf.cropImage(img,{source:view.href}));meta.append(button);}
+import('/creative-sticker-shelf-20261129.js').then(()=>{if(box.isConnected&&img.src===url)return window.BigLWAStickerShelf.cropImage(img,{source:url,suggest:true,host:meta})}).catch(()=>{});
+};
+box.addEventListener("click", (event) => {
+const step = event.target.closest("[data-lightbox-step]");
+if (step) { go(lightbox.index + Number(step.dataset.lightboxStep)); return; }
+if (event.target === box || event.target.closest("[data-lightbox-close]")) closeLightbox();
+});
+go(index || 0);
+box.querySelector(".biglwa-lightbox-close").focus({ preventScroll: true });
+document.documentElement.style.overflow = "hidden";
+}
 function closeLightbox() {
-  if (!lightbox) return;
-  lightbox.box.remove();
-  lightbox = null;
-  document.documentElement.style.overflow = "";
+if (!lightbox) return;
+lightbox.box.remove();
+lightbox = null;
+document.documentElement.style.overflow = "";
 }
-
 /* Wires the composer and the three card actions exactly once per rendered feed, and only
    when the element is a new one. The route re-renders its markup on every visit, so
    identity of the element is what tells a fresh form from one that is already wired. */
 let wiredList = null;
 async function wire(list, form) {
-  installStyle();
-  if (!list) return;
-  if (form) upgradeComposer(form);
-  const toggle=document.getElementById("feedOrbitDraftToggle");
-  if(toggle&&!toggle.dataset.bigWired){
-   toggle.dataset.bigWired="1";
-   toggle.addEventListener("click",()=>{
-    draftTrayOpen=!draftTrayOpen;
-    renderDraftPanel();
-    if(draftTrayOpen)document.getElementById("biglwaOrbitDrafts")?.scrollIntoView?.({block:"nearest",behavior:"smooth"});
-   });
-  }
-  const sort=document.getElementById("biglwaFeedSort");
-  if(sort&&!sort.dataset.bigWired){
-   sort.dataset.bigWired="1";sort.value=feedSort;
-   sort.addEventListener("change",()=>{
-    if(!["latest","oldest","popular","daily"].includes(sort.value))return;
-    feedSort=sort.value;renderDraftPanel();renderPosts(true);
-   });
-  }
-  const appFilter=document.getElementById('biglwaFeedAppFilter');
-  if(appFilter&&!appFilter.dataset.bigWired){
-    appFilter.dataset.bigWired='1';appFilter.value=feedAppFilter;
-    appFilter.addEventListener('change',()=>{
-      const allowed=new Set(['all','instagram','pinterest','facebook','tiktok','youtube','snapchat','tumblr','x','biglwa']);
-      if(!allowed.has(appFilter.value))return;
-      feedAppFilter=appFilter.value;renderPosts(true);
-    });
-  }
-  // A pasted TikTok URL is recognized without uploading its video bytes to a
-  // third-party extractor. The member must explicitly save their private draft.
-  const pasted=document.getElementById('feedComposerUrl');
-  if(pasted&&!pasted.dataset.bigTikTokDetect){
-    pasted.dataset.bigTikTokDetect='1';
-    pasted.addEventListener('change',()=>{
-      let link;
-      try{link=new URL(pasted.value.trim())}catch{return}
-      if(!['tiktok.com','www.tiktok.com','m.tiktok.com'].includes(link.hostname))return;
-      if(!/^\/@[a-zA-Z0-9._-]{1,80}\/video\/\d{9,25}\/?$/.test(link.pathname))return;
-      const input=document.querySelector('#tiktokFeedVideoLink');
-      if(input){input.value=link.href;input.focus();const importer=input.closest('[data-tiktok-public-import]');if(importer){importer.hidden=false;importer.scrollIntoView({block:'nearest'});}}
-    });
-  }
-  renderDraftPanel();
-  const draftPanel = document.getElementById("biglwaOrbitDrafts");
-  if (draftPanel && !draftPanel.dataset.bigWired) {
-    draftPanel.dataset.bigWired = "1";
-    draftPanel.addEventListener("click", async (event) => {
-      const pin=event.target.closest('[data-draft-pin]');
-      if(pin){
-        event.preventDefault();
-        const post=draftPosts.find(row=>row.id===pin.dataset.draftPin&&row.uid===identity()?.uid);
-        const address=post&&window.prompt('Place or coordinates for your private map');
-        if(address?.trim())await sendPostTo(post,'map',pin.closest('.biglwa-draft-card'),address.trim());
-        return;
-      }
-      const bulk = event.target.closest("[data-orbit-publish-selected]");
-      if (!bulk) return;
-      const ids = Array.from(draftPanel.querySelectorAll("[data-orbit-draft-check]:checked")).map((input) => input.value);
-      if (!ids.length) { say("Choose at least one imported post.", "bad"); return; }
-      bulk.disabled = true;
-      try {
-        for (const id of ids) await publishDraft(id);
-        say(ids.length + (ids.length === 1 ? " post" : " posts") + " added to the collective feed.", "good");
-        await loadPosts();
-      } catch (error) {
-        say(error.message || "Those posts could not be published.", "bad");
-      } finally {
-        bulk.disabled = false;
-      }
-    });
-  }
-  if (list !== wiredList) {
-    wiredList = list;
-    list.addEventListener("click", (event) => {
-      const instaTab = event.target.closest("[data-instagram-slide]");
-      if (instaTab) {
-        const card = instaTab.closest(".biglwa-instagram-card");
-        const post = card && posts.find((p) => p.id === card.dataset.postId);
-        const index = Number(instaTab.dataset.instagramSlide);
-        const frame = card && card.querySelector("[data-biglwa-slideshow]");
-        if (post && frame && Number.isInteger(index)) {
-          const photos = Array.from(frame.querySelectorAll("img"));
-          const dots = Array.from(frame.querySelectorAll(".biglwa-slide-dot i"));
-          const count = frame.querySelector(".biglwa-slide-count");
-          if (photos[index]) {
-            photos.forEach((img, i) => img.classList.toggle("is-on", i === index));
-            dots.forEach((dot, i) => dot.classList.toggle("is-on", i === index));
-            if (count) count.textContent = (index + 1) + " / " + photos.length;
-            card.querySelectorAll("[data-instagram-slide]").forEach((tab) => tab.classList.toggle("is-active", tab === instaTab));
-          }
-        }
-        return;
-      }
-      const sendToggle = event.target.closest("[data-send-toggle]");
-      if (sendToggle) {
-        const tray = sendToggle.closest(".biglwa-send");
-        if (tray) tray.dataset.open = tray.dataset.open === "1" ? "0" : "1";
-        return;
-      }
-      const sendTo = event.target.closest("[data-send-to]");
-      if (sendTo) {
-        const post = postForCard(sendTo.closest("[data-post-id]"));
-        if (post) sendPostTo(post, sendTo.dataset.sendTo, sendTo.closest(".biglwa-send"));
-        return;
-      }
-      const sendMap = event.target.closest("[data-send-map]");
-      if (sendMap) {
-        const field = sendMap.closest(".biglwa-send-tray").querySelector("[data-send-map-field]");
-        const post = postForCard(sendMap.closest("[data-post-id]"));
-        if (post && field) sendPostTo(post, "map", sendMap.closest(".biglwa-send"), field.value.trim());
-        return;
-      }
-      const action = event.target.closest("[data-post-enlarge],[data-post-archive],[data-post-delete]");
-      if (action) {
-        const card = action.closest(".biglwa-pin-post");
-        const post = card && posts.find((p) => p.id === card.dataset.postId);
-        if (!post) return;
-        if (action.hasAttribute("data-post-enlarge")) openLightbox(post, 0);
-        else if (action.hasAttribute("data-post-archive")) archivePost(post, action);
-        else if (action.hasAttribute("data-post-delete")) deletePost(post, action);
-        return;
-      }
-      const card = event.target.closest(".biglwa-pin-post");
-      if (!card || !event.target.closest("img,.biglwa-pin-empty")) return;
-      const post = posts.find((p) => p.id === card.dataset.postId);
-      if (post) openLightbox(post, 0);
-    });
-    if (!window.__biglwaMenuCloser) {
-      window.__biglwaMenuCloser = true;
-      /* A single shared handler gives the lightbox one Escape key and its own arrows. */
-      document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape") closeLightbox();
-        if (!lightbox) return;
-        if (event.key === "ArrowLeft") {
-          const prev = lightbox.box.querySelector("[data-lightbox-step='-1']");
-          if (prev) prev.click();
-        }
-        if (event.key === "ArrowRight") {
-          const next = lightbox.box.querySelector("[data-lightbox-step='1']");
-          if (next) next.click();
-        }
-      });
-    }
-  }
-  renderPosts();
+installStyle();
+if (!list) return;
+if (form) upgradeComposer(form);
+const toggle=document.getElementById("feedOrbitDraftToggle");
+if(toggle&&!toggle.dataset.bigWired){
+toggle.dataset.bigWired="1";
+toggle.addEventListener("click",()=>{
+draftTrayOpen=!draftTrayOpen;
+renderDraftPanel();
+if(draftTrayOpen)document.getElementById("biglwaOrbitDrafts")?.scrollIntoView?.({block:"nearest",behavior:"smooth"});
+});
 }
-
+const sort=document.getElementById("biglwaFeedSort");
+if(sort&&!sort.dataset.bigWired){
+sort.dataset.bigWired="1";sort.value=feedSort;
+sort.addEventListener("change",()=>{
+if(!["latest","oldest","popular","daily"].includes(sort.value))return;
+feedSort=sort.value;renderDraftPanel();renderPosts(true);
+});
+}
+const appFilter=document.getElementById('biglwaFeedAppFilter');
+if(appFilter&&!appFilter.dataset.bigWired){
+appFilter.dataset.bigWired='1';appFilter.value=feedAppFilter;
+appFilter.addEventListener('change',()=>{
+const allowed=new Set(['all','instagram','pinterest','facebook','tiktok','youtube','snapchat','tumblr','x','biglwa']);
+if(!allowed.has(appFilter.value))return;
+feedAppFilter=appFilter.value;renderPosts(true);
+});
+}
+// A pasted TikTok URL is recognized without uploading its video bytes to a
+// third-party extractor. The member must explicitly save their private draft.
+const pasted=document.getElementById('feedComposerUrl');
+if(pasted&&!pasted.dataset.bigTikTokDetect){
+pasted.dataset.bigTikTokDetect='1';
+pasted.addEventListener('change',()=>{
+let link;
+try{link=new URL(pasted.value.trim())}catch{return}
+if(!['tiktok.com','www.tiktok.com','m.tiktok.com'].includes(link.hostname))return;
+if(!/^\/@[a-zA-Z0-9._-]{1,80}\/video\/\d{9,25}\/?$/.test(link.pathname))return;
+const input=document.querySelector('#tiktokFeedVideoLink');
+if(input){input.value=link.href;input.focus();const importer=input.closest('[data-tiktok-public-import]');if(importer){importer.hidden=false;importer.scrollIntoView({block:'nearest'});}}
+});
+}
+renderDraftPanel();
+const draftPanel = document.getElementById("biglwaOrbitDrafts");
+if (draftPanel && !draftPanel.dataset.bigWired) {
+draftPanel.dataset.bigWired = "1";
+draftPanel.addEventListener("click", async (event) => {
+const pin=event.target.closest('[data-draft-pin]');
+if(pin){
+event.preventDefault();
+const post=draftPosts.find(row=>row.id===pin.dataset.draftPin&&row.uid===identity()?.uid);
+const address=post&&window.prompt('Place or coordinates for your private map');
+if(address?.trim())await sendPostTo(post,'map',pin.closest('.biglwa-draft-card'),address.trim());
+return;
+}
+const bulk = event.target.closest("[data-orbit-publish-selected]");
+if (!bulk) return;
+const ids = Array.from(draftPanel.querySelectorAll("[data-orbit-draft-check]:checked")).map((input) => input.value);
+if (!ids.length) { say("Choose at least one imported post.", "bad"); return; }
+bulk.disabled = true;
+try {
+for (const id of ids) await publishDraft(id);
+say(ids.length + (ids.length === 1 ? " post" : " posts") + " added to the collective feed.", "good");
+await loadPosts();
+} catch (error) {
+say(error.message || "Those posts could not be published.", "bad");
+} finally {
+bulk.disabled = false;
+}
+});
+}
+if (list !== wiredList) {
+wiredList = list;
+list.addEventListener("click", (event) => {
+const instaTab = event.target.closest("[data-instagram-slide]");
+if (instaTab) {
+const card = instaTab.closest(".biglwa-instagram-card");
+const post = card && posts.find((p) => p.id === card.dataset.postId);
+const index = Number(instaTab.dataset.instagramSlide);
+const frame = card && card.querySelector("[data-biglwa-slideshow]");
+if (post && frame && Number.isInteger(index)) {
+const photos = Array.from(frame.querySelectorAll("img"));
+const dots = Array.from(frame.querySelectorAll(".biglwa-slide-dot i"));
+const count = frame.querySelector(".biglwa-slide-count");
+if (photos[index]) {
+photos.forEach((img, i) => img.classList.toggle("is-on", i === index));
+dots.forEach((dot, i) => dot.classList.toggle("is-on", i === index));
+if (count) count.textContent = (index + 1) + " / " + photos.length;
+card.querySelectorAll("[data-instagram-slide]").forEach((tab) => tab.classList.toggle("is-active", tab === instaTab));
+}
+}
+return;
+}
+const sendToggle = event.target.closest("[data-send-toggle]");
+if (sendToggle) {
+const tray = sendToggle.closest(".biglwa-send");
+if (tray) tray.dataset.open = tray.dataset.open === "1" ? "0" : "1";
+return;
+}
+const sendTo = event.target.closest("[data-send-to]");
+if (sendTo) {
+const post = postForCard(sendTo.closest("[data-post-id]"));
+if (post) sendPostTo(post, sendTo.dataset.sendTo, sendTo.closest(".biglwa-send"));
+return;
+}
+const sendMap = event.target.closest("[data-send-map]");
+if (sendMap) {
+const field = sendMap.closest(".biglwa-send-tray").querySelector("[data-send-map-field]");
+const post = postForCard(sendMap.closest("[data-post-id]"));
+if (post && field) sendPostTo(post, "map", sendMap.closest(".biglwa-send"), field.value.trim());
+return;
+}
+const action = event.target.closest("[data-post-enlarge],[data-post-archive],[data-post-delete]");
+if (action) {
+const card = action.closest(".biglwa-pin-post");
+const post = card && posts.find((p) => p.id === card.dataset.postId);
+if (!post) return;
+if (action.hasAttribute("data-post-enlarge")) openLightbox(post, 0);
+else if (action.hasAttribute("data-post-archive")) archivePost(post, action);
+else if (action.hasAttribute("data-post-delete")) deletePost(post, action);
+return;
+}
+const card = event.target.closest(".biglwa-pin-post");
+if (!card || !event.target.closest("img,.biglwa-pin-empty")) return;
+const post = posts.find((p) => p.id === card.dataset.postId);
+if (post) openLightbox(post, 0);
+});
+if (!window.__biglwaMenuCloser) {
+window.__biglwaMenuCloser = true;
+/* A single shared handler gives the lightbox one Escape key and its own arrows. */
+document.addEventListener("keydown", (event) => {
+if (event.key === "Escape") closeLightbox();
+if (!lightbox) return;
+if (event.key === "ArrowLeft") {
+const prev = lightbox.box.querySelector("[data-lightbox-step='-1']");
+if (prev) prev.click();
+}
+if (event.key === "ArrowRight") {
+const next = lightbox.box.querySelector("[data-lightbox-step='1']");
+if (next) next.click();
+}
+});
+}
+}
+renderPosts();
+}
 /* The feed is a route the studio renders on demand, so the composer does not exist yet when
    this module starts and nothing further would ever arrive to wake it. Watching for the
    form is what makes the picture picker turn up when the feed is opened.
@@ -1823,96 +1763,89 @@ async function wire(list, form) {
    post, and the feed never stops. */
 let seenForm = null;
 function observeFeed() {
-  const tick = () => {
-    const form = document.getElementById("feedComposer");
-    if (!form || form === seenForm) return;
-    seenForm = form;
-    wire(document.getElementById("feedPageList"), form);
-    if (identity()) loadPosts();
-  };
-  new MutationObserver(tick).observe(document.documentElement, { childList: true, subtree: true });
-  tick();
+const tick = () => {
+const form = document.getElementById("feedComposer");
+if (!form || form === seenForm) return;
+seenForm = form;
+wire(document.getElementById("feedPageList"), form);
+if (identity()) loadPosts();
+};
+new MutationObserver(tick).observe(document.documentElement, { childList: true, subtree: true });
+tick();
 }
-
 let orbitImportRefreshTimer=0;
 window.addEventListener("biglwa:orbit-imported", event => {
-  if(event.detail?.source==="tiktok"&&event.detail?.state==="draft")draftTrayOpen=true;
-  // OAuth imports may contain 100 videos. Refresh Collective Feed once after
-  // the batch instead of issuing a new Firestore query for every single post.
-  clearTimeout(orbitImportRefreshTimer);
-  orbitImportRefreshTimer=setTimeout(loadPosts,340);
+if(event.detail?.source==="tiktok"&&event.detail?.state==="draft")draftTrayOpen=true;
+// OAuth imports may contain 100 videos. Refresh Collective Feed once after
+// the batch instead of issuing a new Firestore query for every single post.
+clearTimeout(orbitImportRefreshTimer);
+orbitImportRefreshTimer=setTimeout(loadPosts,340);
 });
 document.addEventListener('biglwa:tiktok-collective-synced',()=>{
-  clearTimeout(orbitImportRefreshTimer);
-  loadPosts();
+clearTimeout(orbitImportRefreshTimer);
+loadPosts();
 });
 document.addEventListener('biglwa:tiktok-draft-ready',()=>{draftTrayOpen=true;loadPosts()});
 window.addEventListener("biglwa:instagram-restored", () => { loadPosts(); });
-
 function watch() {
-  const form = document.getElementById("feedComposer");
-  if (form && form !== seenForm) {
-    seenForm = form;
-    wire(document.getElementById("feedPageList"), form);
-  }
-  if (typeof window.BIGLWAFeedMount === "function") {
-    /* Source cards join the same masonry. The marker keeps the shared mount from
-       treating our own cards as a source that failed to render. */
-    window.BIGLWAFeedMount("Feed posts", "biglwa-pin-post", () => renderPosts());
-  }
+const form = document.getElementById("feedComposer");
+if (form && form !== seenForm) {
+seenForm = form;
+wire(document.getElementById("feedPageList"), form);
 }
-
+if (typeof window.BIGLWAFeedMount === "function") {
+/* Source cards join the same masonry. The marker keeps the shared mount from
+       treating our own cards as a source that failed to render. */
+window.BIGLWAFeedMount("Feed posts", "biglwa-pin-post", () => renderPosts());
+}
+}
 /* The composer and the masonry are set up the moment the module evaluates. None of that
    needs an account: a visitor should see the same feed, and waiting on the identity to
    resolve is what previously left the picture picker missing for a signed-out reader.
    Only the parts that read or write posts wait for the account. */
 installStyle();
 observeFeed();
-
 let booted = false;
 export async function startFeed() {
-  /* account-boot also starts this, so starting twice must not leave two observers and
+/* account-boot also starts this, so starting twice must not leave two observers and
      two sets of listeners fighting over the same list. */
-  if (booted) return window.__biglwaFeed;
-  booted = true;
-  // Keep the chosen preview until Studio reloads; failed or removed photos are replaced.
-  startIdentity();
-  onIdentityChange((who) => {
-    watch();
-    if (who) {
-      if(studioOwnerUid!==who.uid){studioOwnerUid='';studioOwnPosts=[];renderHero(true);}
-      loadPosts();
-    } else {
-      studioOwnerUid='';studioOwnPosts=[];
-      posts = [];
-      draftPosts = [];
-      renderPosts(true);
-      renderHero(true);
-    }
-  });
-  watch();
-  if (identity()) await loadPosts();
-  window.__biglwaFeed = { loadPosts, renderPosts, renderHero, refresh: loadPosts, sendBarMarkup, registerSendCard,
-    linkedMedia(raw){
-      const key=value=>{try{const u=new URL(value);return u.hostname.replace(/^www\./,'')+u.pathname.replace(/\/$/,'')+(u.hostname.endsWith('youtube.com')?'?v='+u.searchParams.get('v'):'')}catch{return ''}};
-      const post=[...posts,...draftPosts].find(p=>(p.state==='approved'||p.uid===identity()?.uid)&&p.sourceUrl&&key(p.sourceUrl)===key(raw));
-      if(!post)return null;
-      const video=playableVideo(post);
-      if(video)return {url:video,kind:'video'};
-      if(post.mediaType==='video'||post.videoUrl||post.source==='tiktok')return null;
-      const image=pictureUrls(post)[0];return image?{url:image,kind:'image'}:null;
-    },
-    previewPost(id){const post=posts.find(p=>String(p.id)===String(id));if(post){openLightbox(post,0);return true}return false;}
-  };
-  /* The connected source cards render before this module finishes booting, so they are told
-     the wall is ready and they can add their own + tray then. */
-  document.dispatchEvent(new CustomEvent("biglwa:feed-ready"));
-  return window.__biglwaFeed;
+if (booted) return window.__biglwaFeed;
+booted = true;
+// Keep the chosen preview until Studio reloads; failed or removed photos are replaced.
+startIdentity();
+onIdentityChange((who) => {
+watch();
+if (who) {
+if(studioOwnerUid!==who.uid){studioOwnerUid='';studioOwnPosts=[];renderHero(true);}
+loadPosts();
+} else {
+studioOwnerUid='';studioOwnPosts=[];
+posts = [];
+draftPosts = [];
+renderPosts(true);
+renderHero(true);
 }
-
+});
+watch();
+if (identity()) await loadPosts();
+window.__biglwaFeed = { loadPosts, renderPosts, renderHero, refresh: loadPosts, sendBarMarkup, registerSendCard,
+linkedMedia(raw){
+const key=value=>{try{const u=new URL(value);return u.hostname.replace(/^www\./,'')+u.pathname.replace(/\/$/,'')+(u.hostname.endsWith('youtube.com')?'?v='+u.searchParams.get('v'):'')}catch{return ''}};
+const post=[...posts,...draftPosts].find(p=>(p.state==='approved'||p.uid===identity()?.uid)&&p.sourceUrl&&key(p.sourceUrl)===key(raw));
+if(!post)return null;
+const video=playableVideo(post);
+if(video)return {url:video,kind:'video'};
+if(post.mediaType==='video'||post.videoUrl||post.source==='tiktok')return null;
+const image=pictureUrls(post)[0];return image?{url:image,kind:'image'}:null;
+},
+previewPost(id){const post=posts.find(p=>String(p.id)===String(id));if(post){openLightbox(post,0);return true}return false;}
+};
+/* The connected source cards render before this module finishes booting, so they are told
+     the wall is ready and they can add their own + tray then. */
+document.dispatchEvent(new CustomEvent("biglwa:feed-ready"));
+return window.__biglwaFeed;
+}
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startFeed, { once: true });
 else startFeed();
-
 export default startFeed;
-
 window.addEventListener('biglwa:public-profile-ready',()=>{setTimeout(()=>loadPosts(),100)});

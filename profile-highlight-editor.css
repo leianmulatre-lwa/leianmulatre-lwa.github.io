@@ -1,6 +1,4 @@
-/* BIG LWA | Studio shortcuts and owner highlight editing.
-   Reduce the vertical air BETWEEN the hero widgets and the shortcut shelf
-   by roughly 8px; preserve the shelf's full-width alignment and drag ordering. */
+
 #studioApp:not(.profile-editor-wallpaper) .hero:has(#biglwaAuraAvatarPair){
  row-gap:8px!important;
 }
@@ -48,8 +46,7 @@
 }
 
 
-/* REAL RANK lives in the lower rank row, immediately to the left of
-   the rank title. Never place this badge in the avatar / identity rail. */
+
 #studioApp#studioApp .profile-card .profile-copy>.real-rank .rank-label.biglwa-rank-inline-label{
  display:inline-flex!important;position:static!important;inset:auto!important;
  grid-column:auto!important;grid-row:auto!important;
@@ -83,7 +80,7 @@
  #studioApp#studioApp .profile-card .profile-copy>.real-rank strong{font-size:17px!important}
 }
 
-/* Existing Highlight editor should be unmistakably reachable and usable. */
+
 #studioApp #profileEditorTabs{
  display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;
  scrollbar-width:thin!important;gap:5px!important;
@@ -99,7 +96,7 @@
  width:76px!important;height:76px!important;
 }
 
-/* Highlights are edited in Archive without changing its flat photo gallery. */
+
 #studioApp .profile-picture-pane .highlight-profile-photo{margin:0}
 #studioApp .profile-picture-pane .profile-highlight-archive-link{
  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
@@ -140,7 +137,7 @@ body.night-mode #studioApp #moduleWorkspace[data-module-key="archive"] .archive-
  background:#302a29;color:#f8eee9;border-color:#665953
 }
 
-/* Keep the Archive action row comfortably within compact screens. */
+
 @media(max-width:720px){
  #studioApp #moduleWorkspace[data-module-key="archive"] .archive-toolbar-actions{
   flex-wrap:wrap!important;gap:6px!important
@@ -150,7 +147,7 @@ body.night-mode #studioApp #moduleWorkspace[data-module-key="archive"] .archive-
  }
 }
 
-/* Archive highlights: actual media cards, not anonymous Photo 1 checkboxes. */
+
 #studioApp #archiveHighlightsPanel .highlight-item-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:9px 0 3px}
 #studioApp #archiveHighlightsPanel .highlight-item-card{position:relative;display:grid!important;gap:3px!important;min-width:0;cursor:default;overflow:hidden;border:2px solid rgba(100,74,76,.19);border-radius:10px;background:#fff8f2;padding:5px!important;transition:border-color .16s,box-shadow .16s,opacity .16s}
 #studioApp #archiveHighlightsPanel .highlight-item-card[data-live="true"]{border-color:#96516c;box-shadow:0 0 0 1px #96516c29}
@@ -190,7 +187,7 @@ body.night-mode #studioApp #archiveHighlightsPanel .highlight-item-send summary{
 body.night-mode #studioApp #archiveHighlightsPanel .highlight-item-send-menu button{background:#3a3134;color:#ffe9f1;border-color:#8b6875}
 body.night-mode #studioApp #archiveHighlightsPanel .highlight-item-send-status{color:#f0a8c5}
 
-/* Draggable profile-picture alignment, without a cluttered crop form. */
+
 #studioApp .profile-picture-pane .highlight-profile-photo{display:grid;gap:10px}
 #studioApp .profile-picture-pane .highlight-profile-photo-preview{width:112px;height:112px;border:2px dashed #a67383;border-radius:50%;background-color:#e5d3c9;background-size:cover;background-position:center;box-shadow:0 0 0 4px #fff7f1;margin:7px auto;overflow:hidden}
 #studioApp .profile-picture-pane .highlight-profile-photo-preview:not(.has-photo)::after{content:"Choose a photo";display:grid;place-items:center;width:100%;height:100%;font:600 11px system-ui;text-align:center;color:#684653}
@@ -201,8 +198,7 @@ body.night-mode #studioApp #archiveHighlightsPanel .highlight-item-send-status{c
 #studioApp .profile-picture-pane .highlight-profile-photo-actions button:focus-visible{outline:2px solid #7b476d;outline-offset:2px}
 
 
-/* The existing 4 items remain label → rank name → progress → next.
-   The avatar area does not receive any rank label, at any viewport width. */
+
 #studioApp#studioApp .profile-card .profile-identity-rail>.rank-label{
  display:none!important
 }
@@ -216,11 +212,10 @@ body.night-mode #studioApp #archiveHighlightsPanel .highlight-item-send-status{c
  }
 }
 
-/* Rank wording must be readable against the red curtain wallpaper. */
+
 #studioApp#studioApp .profile-card .profile-copy>.real-rank :is(.rank-label,strong,.rank-next){color:#000!important;opacity:1!important;text-shadow:none!important}
 
-/* The title and crop controls are two separate, real actions. The cover keeps
-   tracking the pointer outside its small circular hit target, including touch. */
+
 #studioApp #archiveHighlightsPanel .highlight-row-head-actions .highlight-title-edit-button{
  min-width:78px!important;padding:8px 11px!important;
  border-color:#a24b67!important;white-space:nowrap!important;

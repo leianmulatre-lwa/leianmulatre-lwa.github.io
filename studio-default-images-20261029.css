@@ -1,4 +1,4 @@
-/* User-supplied Studio photo defaults (Oct 2026) */
+
 #studioApp #archive .archive-photo-preview.biglwa-archive-default-windows img.biglwa-windows-archive-photo{
  display:block!important;position:absolute!important;inset:0!important;
  width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
@@ -48,9 +48,7 @@
 #studioApp #moduleWorkspace .biglwa-map-island-image{max-height:430px}
 @media(max-width:580px){#studioApp #map .studio-map-preview-slot>.biglwa-map-error-fallback{min-height:150px}}
 
-/* Studio Archive: hovering the widget slowly fades ONLY its photo to monochrome.
-   Preserve the original uploaded image, existing click target, and colour
-   when the pointer leaves. Match both default and member-uploaded covers. */
+
 #studioApp #archive .archive-photo-preview img{
   transition:filter 1100ms ease-in-out!important;
 }
@@ -64,7 +62,7 @@
   }
 }
 
-/* Booth uses the same theme state as the rest of Studio. */
+
 #studioApp .photobooth-intro,
 #studioApp #camera .photobooth-reference-preview > img{
  content:url('/assets/booth-light-20261029.webp');
@@ -95,14 +93,12 @@ html.biglwa-preview-mode #studioApp #socialOnlineFriends{display:none!important}
 #studioWeatherDialog p{font:12px/1.5 system-ui}
 @media(max-width:540px){#studioApp .studio-weather{font-size:10px;padding:4px}}
 
-/* Night artwork applies only to the built-in hillside, preserving custom covers.
-   Keep the shared 1100ms grayscale hover transition in both themes. */
+
 body.night-mode #studioApp #archive .archive-photo-preview.biglwa-archive-default-windows img.biglwa-windows-archive-photo[src^="/assets/studio-defaults/archive-windows-hill.webp"]{
  content:url('/assets/studio-defaults/archive-windows-hill-night.webp');
 }
 
-/* A single fixed-height mini-map surface: island while loading or failed,
-   live iframe on readiness, compact retry overlay only on failure. */
+
 #studioApp #map .studio-map-preview-slot[data-map-preview-owner="module-pages"]{
  height:205px!important;min-height:205px!important;max-height:205px!important;
  overflow:hidden!important;
@@ -125,8 +121,7 @@ body.night-mode #studioApp #archive .archive-photo-preview.biglwa-archive-defaul
 #studioApp #map .studio-map-preview-retry:focus-visible{outline:2px solid #2a7187;outline-offset:2px}
 #studioApp #map .studio-map-preview-slot[data-map-preview-owner="module-pages"]>.biglwa-map-error-fallback{display:none!important}
 
-/* 2026-11-28: the map card preview carries the same stitched film-role trim
-   as the full map desk. Only decorative edges change; open controls stay put. */
+
 #studioApp #map.studio-map-card{border-radius:4px;box-shadow:4px 5px 0 #cbb99c}
 #studioApp #map .card-head h2{font:400 22px/1.2 "CS Bergamot Stitched",Georgia,serif}
 #studioApp #map .studio-map-preview-slot{border:1px dashed #a06d7a!important;border-radius:4px!important}
@@ -137,6 +132,6 @@ body.night-mode #studioApp #archive .archive-photo-preview.biglwa-archive-defaul
 #studioApp #map .studio-map-preview-slot::before{top:0}
 #studioApp #map .studio-map-preview-slot::after{bottom:0}
 
-/* Studio map uses identical film stock and cut-outs, with the map still clickable. */
+
 #studioApp #map .studio-map-preview-slot{border:2px solid #35231e!important;border-radius:3px!important}
 #studioApp #map .studio-map-preview-slot::before,#studioApp #map .studio-map-preview-slot::after{height:10px!important;background:repeating-linear-gradient(90deg,transparent 0 7px,#e5c5a0 7px 17px,transparent 17px 25px)!important;opacity:1!important;border-block:2px solid #30201b;box-sizing:border-box;z-index:3;pointer-events:none}

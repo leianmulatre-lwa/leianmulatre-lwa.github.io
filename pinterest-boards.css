@@ -1,5 +1,4 @@
-/* BIG LWA Pinterest Boards — natural-height masonry with red source shadows.
-   Loaded after the legacy Boards sheet; selectors are scoped to the Boards module. */
+
 #pinterestBoards{min-width:0}
 #pinterestBoards .pinterest-board-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:19px;margin:18px 0 25px}
 #pinterestBoards .pinterest-board{height:218px;min-height:218px;border:0;background:#372b2a;border-radius:15px;overflow:visible;box-shadow:5px 6px 0 #c82139,0 15px 25px -16px rgba(159,12,39,.38);transition:transform .18s ease,box-shadow .18s ease;isolation:isolate}
@@ -49,14 +48,13 @@
 @media(max-width:610px){#pinterestBoards .pinterest-board-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#pinterestBoards .pinterest-board{height:190px;min-height:190px}#pinterestBoards .pinterest-pin-grid{columns:2 140px;column-gap:11px}#pinterestBoards .pinterest-pin{margin-bottom:12px}}
 @media(max-width:360px){#pinterestBoards .pinterest-pin-grid{columns:2 118px}#pinterestBoards .pinterest-board-copy strong{font-size:12px}}
 
-/* A locked saved board remains owner-only and cannot publish Pins until unlocked. */
+
 #pinterestBoards .pn-saved-board[data-locked="true"]{border-left:4px solid #b84961;padding-left:12px;background:linear-gradient(100deg,rgba(185,73,97,.055),transparent)}
 #pinterestBoards .pn-board-lock-label{display:inline-block;vertical-align:middle;background:#582a37;color:#fff;border-radius:999px;padding:5px 8px;font:700 10px/1 system-ui}
 #pinterestBoards [data-pn-lock-board][aria-pressed="true"]{background:#5b3140!important;color:#fff!important;border-color:#5b3140!important}
 #pinterestBoards .pn-saved-pin-actions button:disabled{opacity:.42;cursor:not-allowed}
 
-/* Pinterest & uploaded profile Pins: the photo IS the card. Move editing
-   controls over the photo on interaction instead of reserving a white footer. */
+
 #pinterestBoards :is(.pinterest-pin,.pn-saved-pin){
   position:relative!important;display:inline-block!important;vertical-align:top!important;
   width:100%!important;height:auto!important;min-height:0!important;
@@ -142,7 +140,7 @@
   }
 }
 
-/* Publishing a board is explicit. Locked collections cannot publish. */
+
 #pinterestBoards .pn-board-publish-tools{
  display:flex;flex-wrap:wrap;align-items:center;gap:10px;
  margin:12px 0 16px;padding:11px 13px;
@@ -161,8 +159,7 @@
  outline:3px solid #ba4a71!important;outline-offset:3px!important;
 }
 
-/* 2026-10-20 · Unified BIGLWA Board workstation.
-   All private collection actions remain available behind New board ▾. */
+
 #pinterestBoards{position:relative!important}
 #pinterestBoards .pn-primary-head{
  display:flex;align-items:center;justify-content:space-between;gap:10px 15px;
@@ -239,7 +236,7 @@
  #pinterestBoards .pn-saved-popover{top:110px}
 }
 
-/* Owner-only Pin selection & queued Pinterest operations; selection remains enabled while loading. */
+
 #pinterestBoards .pn-import-progress{display:flex;align-items:center;gap:7px;padding:6px 10px;margin:7px 0;
  border:1px solid rgba(163,77,92,.22);border-radius:9px;background:rgba(255,255,255,.42);
  color:#674752;font:700 10px/1.4 system-ui}
@@ -282,8 +279,7 @@
 @media(prefers-reduced-motion:reduce){#pinterestBoards .pn-operation-indicator{animation:none!important}}
 
 
-/* Pin selection is opt-in: a small checkbox appears on hover/focus. When any
-   Pin is checked, all visible Pins expose their own checkbox for multi-select. */
+
 #pinterestBoards .pinterest-pin>.pn-pin-check,
 #pinterestBoards .pn-owned-pin-choice>.pn-pin-check{
   display:inline-flex!important;align-items:center;justify-content:center;
@@ -317,7 +313,7 @@
   #pinterestBoards .pn-pin-check{transition:none!important}
 }
 
-/* Boards browsing: one photo wall, explicit destinations, compact controls. */
+
 html body #studioApp #pinterestBoards :is(.pinterest-pin-grid,.pinterest-owned-grid)[hidden]{display:none!important}
 html body #studioApp #pinterestBoards .pn-pin-check,
 html body #studioApp #pinterestBoards.pn-selection-active .pn-pin-check{
@@ -392,7 +388,7 @@ html body #studioApp #pinterestBoards .pinterest-owned-section>header>p{display:
 .pn-board-destination .pn-destination-status{color:#573e39}
 @media(max-width:650px){.pn-preview-layout{grid-template-columns:1fr}.pn-preview-image>img{max-height:65dvh}.pn-pin-preview{padding:16px}.pn-preview-layout aside{min-width:0}}
 
-/* Pinterest board cover images remain inside the thumbnail face. */
+
 #pinterestBoards .pinterest-board{position:relative!important;isolation:isolate!important}
 #pinterestBoards .pinterest-board-media{box-sizing:border-box!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;overflow:hidden!important}
 #pinterestBoards .pinterest-board-media img.pinterest-board-preview{
@@ -400,7 +396,7 @@ html body #studioApp #pinterestBoards .pinterest-owned-section>header>p{display:
  min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;object-fit:cover!important;
 }
 
-/* Keep the title wash inside its rounded board and actions inside the photo. */
+
 #pinterestBoards .pinterest-board{overflow:hidden!important;isolation:isolate}
 #pinterestBoards .pinterest-board-copy{box-sizing:border-box!important;max-width:100%!important;border-radius:0 0 14px 14px!important}
 #studioApp #pinterestBoards .pn-compact-actions button[data-pn-inline-options]{min-width:28px!important;width:28px!important;height:28px!important;min-height:28px!important;padding:3px!important;font-size:18px!important}
@@ -408,7 +404,7 @@ html body #studioApp #pinterestBoards .pinterest-owned-section>header>p{display:
 #pinterestBoards .pn-inline-destination h2{font-size:14px!important}
 #pinterestBoards .pn-inline-original{display:block;padding:8px;color:#92243c}
 
-/* Image and title wash share one clipping face; the red shadow stays outside. */
+
 #studioApp #pinterestBoards .pinterest-board-face{position:absolute!important;inset:0!important;display:block!important;overflow:hidden!important;border-radius:inherit!important;clip-path:inset(0 round 14px);padding:0!important}
 #studioApp #pinterestBoards .pinterest-board-face .pinterest-board-copy{position:absolute!important;inset:auto 0 0!important;margin:0!important;width:100%!important;box-sizing:border-box!important;border-radius:0!important}
 
@@ -420,7 +416,7 @@ html body #studioApp #pinterestBoards .pinterest-owned-section>header>p{display:
 #studioApp #pinterestBoards .pn-photo-controls [hidden]{display:none!important}
 #studioApp #pinterestBoards .pn-photo-controls input{box-sizing:border-box;width:100%;min-width:0;font:12px system-ui}
 
-/* Fill each row in source order, using the actual available panel width. */
+
 html body #studioApp #pinterestBoards :is(.pinterest-pin-grid,.pinterest-owned-grid):not([hidden]){
  display:grid!important;columns:auto!important;
  grid-template-columns:repeat(auto-fill,minmax(min(100%,164px),1fr))!important;

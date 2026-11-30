@@ -1,7 +1,6 @@
-/* BIG LWA · natural language Studio commands, privacy-aware Maps and tidy vinyl chrome */
 
-/* Weather is the first element in the right-hand action row. Its city is the
-   chosen weather city, never an inferred GPS location. */
+
+
 @media(min-width:1050px){
  #studioApp .topbar{
   grid-template-columns:76px minmax(0,1fr) minmax(380px,490px)!important;
@@ -32,7 +31,7 @@
  #studioApp .topbar .top-actions>.studio-weather{font-size:10px!important}
 }
 
-/* Search bar helper is a real menu with working commands, not decorative copy. */
+
 #studioApp .search-wrap{position:relative!important}
 #studioApp .bl-nav-hints{
  position:absolute!important;top:50%!important;left:35%!important;
@@ -67,8 +66,7 @@ body.night-mode #studioApp .bl-nav-hints-trigger{background:#3d2a32!important;co
 body.night-mode #studioApp .bl-nav-hints-menu{background:#32272d!important;color:#fff3ed!important}
 @media(max-width:1190px){#studioApp .bl-nav-hints{display:none!important}}
 
-/* The album sleeve belongs within a deliberate player-window top rail.
-   Put the window lights on the rail instead of floating over the record. */
+
 #bl-studio-search-results #bl-section-songs .bl-search-card.bl-search-song.bl-search-veve-card{
  background:linear-gradient(to bottom,#29212a 0 34px,#1a151c 34px 100%)!important;
  border:1px solid #65525c!important;
@@ -105,8 +103,7 @@ body.night-mode #studioApp .bl-nav-hints-menu{background:#32272d!important;color
  transform:translateX(8%) rotate(12deg)!important;
 }
 
-/* The ad-like Try Maps ribbon is a first-party feature teaser, not sponsorship.
-   No coordinates or third-party tiles load until Places & Maps is selected. */
+
 #bl-studio-search-results .bl-lwazi-map-promo[hidden]{display:none!important}
 #bl-studio-search-results .bl-lwazi-map-promo{
  display:grid;grid-template-columns:minmax(185px,27%) minmax(0,1fr);
@@ -187,8 +184,7 @@ body.night-mode #bl-studio-search-results .bl-lwazi-map-promo{
  #bl-studio-search-results .bl-lwazi-map-card{grid-column:span 1!important}
 }
 
-/* L'wazi route results remain in the same search card. Give the route
-   enough vertical room after a person submits the directions form. */
+
 #bl-studio-search-results .bl-lwazi-map-stage.bl-lwazi-route-active{
  height:clamp(330px,48vw,510px)!important;
  transition:height .22s ease-out!important;

@@ -76,7 +76,7 @@ test('Widget directory, curated Stream video cards and route planning expose rea
  assert.equal(videos.length,1);
  assert.match(videos[0],/data-bl-watch-stream="markiplier-scary"/);
  assert.match(videos[0],/i\.ytimg\.com\/vi\/abHGyg4LKn4\/hqdefault\.jpg/);
- assert.match(videos[0],/Watch on Stream/);
+ assert.match(videos[0],/Watch [^"]+ on Stream|Watch on Stream/);
  assert.match(api.placeCards()[0],/option value="transit"/);
  assert.match(api.placeCards()[0],/option value="walking"/);
  assert.match(api.placeCards()[0],/bl-lwazi-transit-form/);
