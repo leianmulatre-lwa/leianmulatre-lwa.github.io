@@ -1296,8 +1296,7 @@ return entry.promise;
  const wlaPosterFallback=item=>/^tt\d+$/.test(item.imdb||'')?'https://images.metahub.space/poster/medium/'+item.imdb+'/img':'';
  const wlaCatalogChain=(query,direct)=>[
 {label:'Cinejoy',url:direct||'https://cinejoy.pk/search?q='+query,direct:!!direct},
-{label:'7Movies',url:'https://7movies.ws/?search='+query},
-{label:'External source',url:wlaFmhyDirectory}
+{label:'7Movies',url:'https://7movies.ws/?search='+query}
  ];
  const wlaQuerySources=value=>{
 const title=String(value||'').trim();if(!title)return [];
@@ -1320,7 +1319,7 @@ const type=item.kind==='series'?'series':'movie';
 const data=await wlaJSON('https://v3-cinemeta.strem.io/meta/'+type+'/'+item.imdb+'.json',signal);
 const meta=data?.meta||{};
 const rating=Number(meta.imdbRating);
-if(Number.isFinite(rating)&&rating>0&&rating<=10)item.imdbRating=rating;
+if(Number.isFinite(rating)&&rating>0&&rating<=10){item.imdbRating=rating;item.ratingSource='IMDb';}
 const poster=wlaHttps(meta.poster);if(poster){if(item.image&&item.image!==poster)item.imageFallback=poster;else if(!item.image)item.image=poster}
 if(!item.description&&meta.description)item.description=wlaText(meta.description);
 }));
@@ -1464,7 +1463,7 @@ const norm=v=>String(v||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 const needle=norm(clean);if(!needle)return [];
 return found.rows.filter(item=>{const title=norm(item.title);return title===needle||(' '+title+' ').includes(' '+needle+' ')||(' '+needle+' ').includes(' '+title+' ')&&title.length>=4}).slice(0,12).map(item=>{
 const id=wlaHandleId(item);
-return {id,title:item.title,year:item.year,kind:item.kind,image:item.image,imageFallback:item.imageFallback||wlaPosterFallback(item),catalogLookup:wlaCatalogLookup(item),catalogSources:wlaSearchSources(item),description:item.description,playable:!!item.video,tubi:!!item.tubi,imdb:item.imdb||'',imdbRating:item.imdbRating||0};
+return {id,title:item.title,year:item.year,kind:item.kind,image:item.image,imageFallback:item.imageFallback||wlaPosterFallback(item),catalogLookup:wlaCatalogLookup(item),catalogSources:wlaSearchSources(item),description:item.description,playable:!!item.video,tubi:!!item.tubi,imdb:item.imdb||'',imdbRating:item.ratingSource==='IMDb'?item.imdbRating||0:0};
 });
  }
  function openWlaSearchResult(id){
