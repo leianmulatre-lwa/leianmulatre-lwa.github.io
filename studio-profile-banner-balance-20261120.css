@@ -549,7 +549,7 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-vie
  html body #studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="hidden"] .hero>.profile-card:not(.profile-is-editing){grid-column:1/-1!important;width:100%!important}
 }
 html body #studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"] .hero .profile-card .biglwa-profile-scoreboard{
- height:190px!important;min-height:190px!important;max-height:190px!important;padding-top:9px!important;justify-content:flex-start!important;
+ padding-top:9px!important;justify-content:flex-start!important;
 }
 html body #studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"] .hero .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header{
  flex-basis:22px!important;min-height:22px!important;height:22px!important;
@@ -582,25 +582,46 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-vie
 @media(max-width:560px){html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard>.biglwa-scoreboard-header{font-size:9px!important;letter-spacing:.045em!important;padding-inline:48px!important;}}
 
 
-/* Compact board retains the banner's row and vertical footprint. Its width
-   changes along the right face only, never by inserting a row below. */
-@media(min-width:901px), (orientation:landscape) and (pointer:coarse){
+
+/* Canonical desktop scoreboard geometry. The right track and its cabinet
+   share one explicit length, so nested percentages cannot drift. The yellow
+   button only changes track width; the entire hero keeps the same rows. */
+@media(min-width:901px){
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not([data-scoreboard-view="hidden"]):not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard){
+  --lwa-score-side:clamp(310px,30vw,560px);
+  --lwa-score-gap:16px;
+  --lwa-score-height:246px;
+  display:grid!important;grid-template-columns:minmax(0,1fr) var(--lwa-score-side)!important;
+  grid-template-rows:var(--lwa-score-height) auto auto!important;column-gap:var(--lwa-score-gap)!important;
+  align-items:start!important;overflow:visible!important;
+ }
  html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"]:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard){
-  --lwa-score-side:clamp(310px,38%,460px);display:grid!important;
-  grid-template-columns:minmax(0,1fr) var(--lwa-score-side)!important;grid-template-rows:246px auto auto!important;column-gap:12px!important;
+  --lwa-score-side:clamp(310px,23vw,440px);
  }
- html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"]:not(.profile-editor-wallpaper) .hero>.profile-card:not(.profile-is-editing){
-  grid-column:1!important;grid-row:1!important;height:246px!important;min-height:246px!important;max-height:246px!important;position:relative!important;overflow:visible!important;
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not([data-scoreboard-view="hidden"]):not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)>.profile-card:not(.profile-is-editing){
+  grid-column:1!important;grid-row:1!important;position:relative!important;inset:auto!important;
+  width:100%!important;min-width:0!important;max-width:none!important;
+  height:var(--lwa-score-height)!important;min-height:var(--lwa-score-height)!important;max-height:var(--lwa-score-height)!important;
+  margin:0!important;box-sizing:border-box!important;overflow:visible!important;
  }
- html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"]:not(.profile-editor-wallpaper) .hero .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{
-  position:absolute!important;inset:0 auto auto calc(100% + 12px)!important;width:var(--lwa-score-side)!important;min-width:0!important;max-width:none!important;
-  height:246px!important;min-height:246px!important;max-height:246px!important;margin:0!important;box-sizing:border-box!important;
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not([data-scoreboard-view="hidden"]):not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard) .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{
+  position:absolute!important;inset:0 auto auto calc(100% + var(--lwa-score-gap))!important;
+  width:var(--lwa-score-side)!important;min-width:var(--lwa-score-side)!important;max-width:var(--lwa-score-side)!important;
+  height:var(--lwa-score-height)!important;min-height:var(--lwa-score-height)!important;max-height:var(--lwa-score-height)!important;
+  margin:0!important;box-sizing:border-box!important;display:flex!important;visibility:visible!important;
  }
- html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"] .hero>.hero-widget-rail{grid-column:1/-1!important;grid-row:2!important}
- html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"] .hero>.mobile-dock.hero-action-bar{grid-column:1/-1!important;grid-row:3!important}
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not([data-scoreboard-view="hidden"]):not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)>.hero-widget-rail{grid-column:1/-1!important;grid-row:2!important}
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not([data-scoreboard-view="hidden"]):not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)>.hero-action-bar{grid-column:1/-1!important;grid-row:3!important}
 }
-@media(max-width:900px) and (orientation:portrait){
- html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"] .hero .profile-card .biglwa-profile-scoreboard{
-  position:relative!important;inset:auto!important;width:100%!important;min-width:0!important;max-width:none!important;height:190px!important;min-height:190px!important;max-height:190px!important;
+/* Below desktop widths, do not force a wider side tile into a narrow banner.
+   Keep the existing responsive footprint in both states; no geometry toggle. */
+@media(max-width:900px){
+ html:not(.biglwa-ios) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not([data-scoreboard-view="hidden"]) .hero .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{
+  height:246px!important;min-height:246px!important;max-height:246px!important;
+ }
+}
+@media(max-width:900px) and (orientation:landscape) and (pointer:coarse){
+ html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not([data-scoreboard-view="hidden"]) .hero .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{
+  height:100%!important;min-height:var(--ios-banner-height,228px)!important;max-height:none!important;
  }
 }

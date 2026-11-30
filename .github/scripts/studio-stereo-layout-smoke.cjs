@@ -75,11 +75,18 @@ const {chromium}=require('playwright');
   const assertClockClearance=async()=>{const geometry=await board.evaluate(el=>{const rect=x=>{const r=x.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};const header=el.querySelector('.biglwa-scoreboard-header'),range=document.createRange();range.selectNode(header.firstChild);const title=range.getBoundingClientRect();return {board:rect(el),header:rect(header),title:{left:title.left,right:title.right,top:title.top,bottom:title.bottom},lights:rect(header.querySelector('.biglwa-scoreboard-lights')),clock:rect(el.querySelector('.biglwa-score-clock')),label:rect(el.querySelector('.biglwa-score-clock-label')),face:rect(el.querySelector('.biglwa-score-clock-face')),zone:rect(el.querySelector('.biglwa-score-clock-zone')),stats:rect(el.querySelector('.stats')),metrics:[...el.querySelectorAll('[data-profile-stat]')].map(rect)}});const g=geometry;assert(g.title.bottom<=g.label.top&&g.header.bottom<=g.clock.top&&g.label.bottom<=g.face.top&&g.face.bottom<=g.zone.top&&g.zone.bottom<=g.stats.top,JSON.stringify(g));assert(g.title.right<=g.lights.left+1,JSON.stringify(g));assert(g.metrics.length===5&&g.metrics.every(m=>m.bottom<=g.board.bottom+1),JSON.stringify(g));};
   for(const width of [1600,1200,900,390]){await page.setViewportSize({width,height:900});await assertClockClearance()}
   await page.setViewportSize({width:1600,height:900});
-  const fullHeight=(await board.boundingBox()).height;
+  const fullBox=await board.boundingBox(),fullHeight=fullBox.height;
+  const profile=page.locator('.hero>.profile-card');
+  const fullProfile=await profile.boundingBox();
+  assert(fullBox.x>=fullProfile.x+fullProfile.width+10,'Full scoreboard must be beside profile');
   await board.locator('[data-scoreboard-action="minimize"]').click();
   await page.waitForFunction(()=>document.querySelector('#studioApp').dataset.scoreboardView==='compact');
-  assert(Math.abs((await board.boundingBox()).height-fullHeight)<=1,'Desktop compact must preserve vertical footprint');
-  for(const width of [1600,1200,900,390]){await page.setViewportSize({width,height:900});await assertClockClearance();const b=await board.boundingBox();assert(b.width>b.height*1.15,'Compact scoreboard must stay horizontal: '+JSON.stringify(b));}
+  const compactBox=await board.boundingBox(),compactProfile=await profile.boundingBox();
+  assert(Math.abs(compactBox.height-fullHeight)<=1,'Desktop compact must preserve vertical footprint');
+  assert(Math.abs(compactBox.y-fullBox.y)<=1&&Math.abs(compactProfile.height-fullProfile.height)<=1,'No vertical reflow');
+  assert(compactBox.x>=compactProfile.x+compactProfile.width+10&&compactBox.width<fullBox.width,'Compact stays at right and shrinks horizontally');
+  assert(Math.abs(compactBox.x+compactBox.width-fullBox.x-fullBox.width)<=3,'Right outer edge remains aligned');
+  for(const width of [1600,1200,901,900,390]){await page.setViewportSize({width,height:900});await assertClockClearance();const b=await board.boundingBox();if(width>=901){const p=await profile.boundingBox();assert(b.x>=p.x+p.width+10&&Math.abs(b.y-p.y)<=2&&b.width>b.height*1.2,'Desktop compact must stay beside banner: '+JSON.stringify({b,p}));}}
   await page.setViewportSize({width:1600,height:900});
   await page.waitForFunction(()=>window.savedScoreboard.some(x=>x.appearance?.scoreboardView==='compact'));
   await board.locator('[data-scoreboard-action="minimize"]').click();
