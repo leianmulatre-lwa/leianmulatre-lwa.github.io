@@ -11,7 +11,7 @@ const all=[...(guide?.featured||known),...(guide?.ballroom||[])];const unique=ne
 function wlaCaseFinish(item){const key=[item.imdb||'',item.title||'',item.year||'',item.kind||''].join('|');let hash=2166136261;for(let i=0;i<key.length;i++){hash=Math.imul(hash^key.charCodeAt(i),16777619)}const finishes=['clear','blue','smoke','clear','wine','blue','violet','clear'];return finishes[(hash>>>0)%finishes.length]}
 function wlaCards(items){return(items||[]).map(item=>{
  const rating=Number(item.imdbRating)||0,hasRating=rating>0&&rating<=10;
- const available=item.playable?'Free in WLA':item.tubi?'Tubi · Free with ads':'Title info only';
+ const available=item.playable?'WLA · Free here':item.tubi?'Tubi · Free with ads':'Title info only';
  const label=item.playable?'Watch':item.kind==='series'?'Episodes':'Details';
  const id=esc(item.id),title=esc(item.title),finish=wlaCaseFinish(item);
  const sources=Array.isArray(item.catalogSources)?item.catalogSources:(item.catalogLookup?[{label:'External source',url:item.catalogLookup}]:[]);
