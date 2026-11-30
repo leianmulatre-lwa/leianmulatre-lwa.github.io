@@ -672,3 +672,20 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-vie
   grid-column:span 2!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
  }
 }
+
+/* Vacancy rail: the one remaining face occupies its entire allotted track.
+   The ordinary two-face wrapper retains its saved sizing outside vacancy mode. */
+@media(min-width:901px){
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp .hero.lwa-score-in-upper-rail>#heroWidgetRail.hero-widget-rail[data-lwa-score-pair-span="1"]>#biglwaAuraAvatarPair{
+  grid-template-columns:minmax(0,1fr)!important;gap:0!important;
+ }
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp .hero.lwa-score-in-upper-rail>#heroWidgetRail.hero-widget-rail>:is(.music-card,#biglwaAuraAvatarPair,.guest-check-card),
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp .hero.lwa-score-in-upper-rail>#heroWidgetRail.hero-widget-rail>#biglwaAuraAvatarPair>:is(.aura-card,#studioAvatarCard){
+  width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;justify-self:stretch!important;margin:0!important;
+ }
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp .hero.lwa-score-in-upper-rail>#heroWidgetRail.hero-widget-rail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):is([hidden],.widget-is-minimized,.widget-is-docked),
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp .hero.lwa-score-in-upper-rail>#heroWidgetRail.hero-widget-rail>#biglwaAuraAvatarPair.are-both-hidden,
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp .hero.lwa-score-in-upper-rail>#heroWidgetRail.hero-widget-rail>#biglwaAuraAvatarPair:not(:has(>:is(.aura-card,#studioAvatarCard):not([hidden]):not(.widget-is-docked):not(.widget-is-minimized))){
+  display:none!important;
+ }
+}

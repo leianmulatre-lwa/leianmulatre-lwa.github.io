@@ -90,7 +90,9 @@ function openMilanoteImport(){
  d=document.createElement('dialog');d.id='lwaMilanoteImportDialog';
  d.innerHTML='<form method="dialog"><header><h3>Import Milanote</h3><button value="cancel" aria-label="Close">×</button></header><p>Import your own board or one you have permission to use. A read-only link can provide public metadata; an export is needed for editable board content.</p><label>Read-only board link<input id="lwaMilanoteUrl" type="url" placeholder="https://app.milanote.com/…" autocomplete="off"></label><button type="button" data-milanote-preview>Preview link</button><div id="lwaMilanotePreview" aria-live="polite"></div><button type="button" data-milanote-create hidden>Import as reference project</button><hr><button type="button" data-milanote-file>Import exported file</button><p>Markdown/text: editable notes, links and tasks. PNG: visual reference. ZIP: images. PPTX: visual·slidez. Original positions are not available from text exports.</p><label>Or paste exported Markdown<textarea id="lwaMilanoteText" rows="5" placeholder="Paste your own exported board text"></textarea></label><button type="button" data-milanote-text>Import text as editable cards</button><p id="lwaMilanoteImportStatus" role="status"></p></form>';
  document.body.append(d);let preview=null;const owner=uid(),status=t=>{const e=d.querySelector('#lwaMilanoteImportStatus');if(e)e.textContent=t};
- const input=d.querySelector('#lwaMilanoteUrl');input.addEventListener('input',()=>{preview=null;d.querySelector('[data-milanote-create]').hidden=true;d.querySelector('#lwaMilanotePreview').textContent=''});
+ const input=d.querySelector('#lwaMilanoteUrl');
+ d.addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target===input){event.preventDefault();d.querySelector('[data-milanote-preview]').click()}});
+input.addEventListener('input',()=>{preview=null;d.querySelector('[data-milanote-create]').hidden=true;d.querySelector('#lwaMilanotePreview').textContent=''});
  d.addEventListener('close',()=>d.remove(),{once:true});
  d.addEventListener('click',async event=>{
   const button=event.target.closest('button');if(!button)return;
@@ -106,7 +108,7 @@ function openMilanoteImport(){
      preview={url:u,title:String(data.title||'Milanote board').slice(0,120),description:String(data.description||'').slice(0,1200)};
      d.querySelector('#lwaMilanotePreview').textContent=preview.title+(preview.description?' — '+preview.description:'');
      d.querySelector('[data-milanote-create]').hidden=false;status('Metadata only. Import the export for actual editable board content.');
-    }catch(error){if(d.isConnected&&uid()===owner&&input.value){status(error.message+' You can still import this link as a reference.');preview={url:u,title:'Milanote board',description:''};d.querySelector('[data-milanote-create]').hidden=false}}
+    }catch(error){if(d.isConnected&&uid()===owner&&input.value&&(()=>{try{return milanoteShareUrl(input.value)===u}catch{return false}})()){status(error.message+' You can still import this link as a reference.');preview={url:u,title:'Milanote board',description:''};d.querySelector('[data-milanote-create]').hidden=false}}
     finally{button.disabled=false}
    }
    if(button.hasAttribute('data-milanote-create')&&preview){
