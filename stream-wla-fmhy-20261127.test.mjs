@@ -81,3 +81,19 @@ test('compact media reels and lawful resource intents keep internal routes first
  assert.match(search,/html=section\('L’wazi · free resources',resourceCards/);
  assert.match(search,/wikiCards\.filter\(x=>x\.type==='politics'\)/);
 });
+
+test('WLA cases use stable varied finishes, original pixel spine, and existing actions',()=>{
+ const extras=read('lwazi-discovery-extras.js'),css=read('lwazi-search-ui.css'),ui=read('lwazi-search-ui.js');
+ new vm.Script(extras);new vm.Script(ui);
+ const a=extras.indexOf('function wlaCaseFinish('),b=extras.indexOf('function openWlaFromSearch',a);
+ const context={esc:s=>String(s??'')};vm.runInNewContext(extras.slice(a,b)+';this.render=wlaCards;this.finish=wlaCaseFinish',context);
+ const sample={id:'wla-1',title:'Avatar',year:2009,kind:'movie',image:'https://example.com/poster.jpg',imdbRating:7.8};
+ const markup=context.render([sample])[0];
+ assert.match(markup,/bl-wla-case-spine/);assert.match(markup,/loading-blocks-pixel-20261029\.png/);
+ assert.match(markup,/data-bl-wla-title="wla-1"/);assert.match(markup,/★ 7\.8/);
+ assert.doesNotMatch(markup,/Blu-ray|7Movies|FMHY/);
+ assert.equal(context.finish(sample),context.finish({...sample,id:'wla-999'}));
+ assert(new Set(Array.from({length:32},(_,i)=>context.finish({...sample,title:'Movie '+i}))).size>=4);
+ assert.match(css,/grid-template-rows:repeat\(var\(--wla-shelf-rows,1\)/);
+ assert.match(ui,/reel\.scrollBy\(/);assert.match(ui,/cards\.length%2===0/);
+});

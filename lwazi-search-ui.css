@@ -25,10 +25,65 @@
 #studioApp #bl-studio-search-results#bl-studio-search-results :is(#bl-section-cinema-video,#bl-section-politics-public-life) .bl-search-card-body{min-width:0!important;padding:0!important;gap:4px!important}
 #studioApp #bl-studio-search-results#bl-studio-search-results :is(#bl-section-cinema-video,#bl-section-politics-public-life) h3{font-size:14px!important;line-height:1.15!important;margin:0!important}
 #studioApp #bl-studio-search-results#bl-studio-search-results :is(#bl-section-cinema-video,#bl-section-politics-public-life) .bl-search-card-body p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:10px!important;line-height:1.25!important;margin:0!important}
-#studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-title{display:flex!important;flex-direction:column!important;padding:0 0 29px!important;gap:4px!important;overflow:hidden!important}
-#studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-title .bl-search-card-media{width:100%!important;height:auto!important;min-height:0!important;max-height:230px!important;aspect-ratio:2/3!important;object-fit:cover!important;border-radius:0!important}
-#studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-title .bl-search-card-body{padding:6px!important;min-width:0!important;gap:4px!important}
-#studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-title h3{font-size:14px!important;line-height:1.2!important;margin:0!important}
-#studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-title p{display:none!important}
 #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-politics-public-life .bl-search-card{background:linear-gradient(160deg,rgba(255,245,225,.24),rgba(225,197,167,.16)),url("/assets/politc-wanted-paper.jpg") center/cover!important;color:#721c2a!important;border-radius:3px!important}
 #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-politics-public-life .bl-search-card :is(h3,p,a,button,.bl-search-kicker){color:#721c2a!important}
+
+/* WLA physical movie shelf: actual poster artwork inside one molded case.
+   The spine carries the existing pixel-block artwork; no Blu-ray branding. */
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-wla-movies-series>.bl-search-reel{
+ --wla-case-width:clamp(148px,15vw,210px);--wla-case-height:clamp(250px,24vw,338px);
+ grid-auto-columns:var(--wla-case-width)!important;grid-template-rows:repeat(var(--wla-shelf-rows,1),var(--wla-case-height))!important;
+ gap:12px!important;padding:3px 5px 9px!important;box-sizing:border-box!important;align-items:stretch!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-wla-movies-series .bl-wla-case{
+ --case-rim:#bcb5ae;--case-dark:#625b56;--case-light:#f1e9df;--case-tint:#9d9388;
+ display:block!important;position:relative!important;isolation:isolate;box-sizing:border-box!important;
+ height:var(--wla-case-height)!important;width:100%!important;min-width:0!important;min-height:0!important;max-height:none!important;
+ aspect-ratio:auto!important;padding:0!important;gap:0!important;margin:0!important;
+ border:2px solid var(--case-rim)!important;border-radius:12px 10px 10px 12px!important;overflow:hidden!important;
+ background:linear-gradient(125deg,var(--case-light),var(--case-tint) 18%,var(--case-dark) 52%,var(--case-rim))!important;
+ box-shadow:inset 0 0 0 1px var(--case-dark),inset 0 0 0 3px #ffffff35,2px 3px 0 #100d0c,0 4px 7px #0005!important;
+ color:#fff3e6!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-wla-movies-series .bl-wla-case[data-wla-finish="blue"]{--case-rim:#357dc2;--case-dark:#123b72;--case-light:#8ec2ed;--case-tint:#225ba0}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-wla-movies-series .bl-wla-case[data-wla-finish="smoke"]{--case-rim:#777575;--case-dark:#303034;--case-light:#b8b5b7;--case-tint:#505057}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-wla-movies-series .bl-wla-case[data-wla-finish="wine"]{--case-rim:#a16c6a;--case-dark:#512b30;--case-light:#dcb0a7;--case-tint:#80434e}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-wla-movies-series .bl-wla-case[data-wla-finish="violet"]{--case-rim:#987eb6;--case-dark:#382751;--case-light:#d5bce6;--case-tint:#695084}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-wla-movies-series .bl-wla-case::before{
+ content:""!important;position:absolute!important;display:block!important;inset:3px!important;width:auto!important;height:auto!important;
+ border:1px solid #ffffff45;border-radius:8px;box-shadow:inset 0 0 2px #0009;background:none!important;opacity:1!important;z-index:4;pointer-events:none
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-wla-movies-series .bl-wla-case::after{
+ content:""!important;position:absolute;inset:5px 5px auto 17px;height:48%;border-radius:6px;z-index:2;pointer-events:none;
+ background:linear-gradient(142deg,#ffffff2b 0%,#ffffff08 44%,transparent 45%);opacity:.65
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-case .bl-wla-case-spine{position:absolute;z-index:5;inset:4px auto 4px 3px;width:13px;border-radius:5px 0 0 5px;background:linear-gradient(90deg,#0006,#ffffff40 30%,#0002 58%,#ffffff45 80%,#0006);border-right:1px solid #ffffff45;pointer-events:none}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-case-spine img{position:absolute;top:46%;left:0;width:13px!important;height:13px!important;object-fit:contain!important;image-rendering:pixelated;filter:drop-shadow(0 1px 1px #000)}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-case .bl-wla-case-art{position:absolute;inset:6px 6px 6px 17px;width:auto!important;height:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:5px!important;overflow:hidden;background:#252020;color:#fff3e6;cursor:pointer;display:block!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-case .bl-wla-case-art .bl-search-card-media{
+ position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+ margin:0!important;padding:0!important;aspect-ratio:auto!important;object-fit:cover!important;object-position:center top!important;border-radius:0!important;background:#28221f!important
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-case .bl-wla-case-art .bl-media-placeholder{display:grid!important;place-items:center!important;padding:10px 9px 100px!important;box-sizing:border-box;color:#c8b7aa}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-case>.bl-search-card-body{
+ position:absolute!important;z-index:3;inset:auto 6px 6px 17px!important;width:auto!important;min-width:0!important;max-width:none!important;height:auto!important;
+ display:grid!important;grid-template-rows:auto auto auto auto;gap:5px!important;padding:35px 7px 8px!important;margin:0!important;
+ background:linear-gradient(transparent,#201916e8 28%,#201916 65%)!important;color:#fff3e6!important;pointer-events:none
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-case h3{color:#fff3e6!important;font:600 clamp(14px,1.2vw,19px)/1.1 Georgia,serif!important;margin:0!important;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-shadow:0 1px 3px #000}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-case .bl-search-kicker{color:#e0a49b!important;font:650 9px/1.3 system-ui!important;letter-spacing:.06em!important;margin:0!important;white-space:normal!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-case-status,#studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-case-actions{display:flex!important;align-items:center!important;gap:4px!important;min-width:0}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-case-status{flex-wrap:wrap}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-case-status .bl-wla-source{font:600 9px/1.2 system-ui!important;padding:3px 4px!important;border-radius:3px!important;white-space:normal!important;color:#fff3e6;background:#ffffff0c;border:1px solid #b69e8d66}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-case-status .bl-wla-rating{background:#f5c518!important;color:#191512!important;border-color:#f5c518!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-rating-missing{font:500 9px/1.2 system-ui;color:#c0aea1}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-case-actions button{pointer-events:auto;cursor:pointer;min-height:28px!important;height:28px!important;box-sizing:border-box!important;margin:0!important;padding:4px 6px!important;border-radius:4px!important;border:1px solid #ab9283!important;background:#302523!important;color:#fff3e6!important;font:650 10px/1.1 system-ui!important;white-space:nowrap!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-case-actions .bl-search-primary-action{flex:1 1 auto!important;min-width:0!important;width:auto!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-case-actions .bl-wla-catalog-icon{position:static!important;flex:0 0 28px!important;width:28px!important;min-width:28px!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-case .bl-card-window-controls{top:11px!important;right:10px!important;gap:4px!important;z-index:6!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-case [data-bl-wla-title]:focus-visible{outline:2px solid #fff!important;outline-offset:-3px}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-wla-movies-series{position:relative}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-wla-movies-series .bl-reel-arrows:not([hidden]){position:absolute;right:5px;top:50%;z-index:7;transform:translateY(-50%);pointer-events:none}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-wla-movies-series .bl-reel-arrows button{pointer-events:auto;border-radius:50%;background:#302523ee;color:#fff3e6;border:1px solid #bd988a;box-shadow:0 2px 6px #0006}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-wla-movies-series .bl-reel-arrows button:disabled{opacity:.4}
+@media(max-width:600px){#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-wla-movies-series>.bl-search-reel{--wla-case-width:148px;--wla-case-height:250px}}
