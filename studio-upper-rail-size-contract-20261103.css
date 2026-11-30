@@ -610,7 +610,7 @@ html body #studioApp .music-card.stereo-music-widget .stereo-time-scale>.stereo-
 
 
 html body #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked){
- box-shadow:inset 0 0 0 2px #111314,inset 0 0 0 4px #777c7d77,inset -5px -5px 8px #080a0c99,2px 2px 0 #303437,4px 4px 0 #202325,6px 6px 0 #101214,7px 9px 8px #0005!important;
+ box-shadow:inset 0 0 0 1px #666b6d,inset 0 0 0 3px #25292b,inset 0 -2px 5px #080a0b,2px 3px 0 #222628,3px 5px 0 #111314,4px 6px 7px #0005!important;
 }
 html body #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget .stereo-speaker{overflow:hidden!important}
 html body #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget .stereo-speaker::before{transform:translate(-50%,-50%) scale(var(--stereo-cone-scale,1))!important}
@@ -630,18 +630,23 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-
  min-height:calc(var(--studio-upper-card-height,206px) - var(--stereo-top-clearance))!important;
  max-height:calc(var(--studio-upper-card-height,206px) - var(--stereo-top-clearance))!important;
  padding:21px 9px 8px!important;overflow:hidden!important;
- border-radius:10px!important;
- background:linear-gradient(180deg,#606568 0px,#b5b9ba 2px,#777b7d 4px,#383b3d 9px,#202223 16px,#1a1c1d 21px,#17191a 100%)!important;
+ /* One molded outer silhouette: shallow top corners, continuous side bevel.
+    The highlights follow the same border curve rather than a separate bar. */
+ border:1px solid #171a1b!important;
+ border-radius:8px 8px 14px 14px!important;
+ background:linear-gradient(180deg,#777d80 0px,#a4aaac 1px,#646a6d 3px,#3e4244 6px,#26292b 10px,#202325 15px,#1b1d1e 21px,#17191a 100%) padding-box!important;
+ box-shadow:inset 0 0 0 1px #666b6d,inset 0 0 0 3px #25292b,inset 0 -2px 5px #080a0b,2px 3px 0 #222628,3px 5px 0 #111314,4px 6px 7px #0005!important;
 }
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized):not(.widget-is-expanded):not(:popover-open)::before,html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized):not(.widget-is-expanded):not(:popover-open)::after{border-radius:inherit!important;clip-path:inset(0 round 8px 8px 14px 14px)!important;pointer-events:none!important}
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>.widget-window-controls{
  --stereo-key-size:18px;--stereo-key-gap:4px;
- position:absolute!important;top:1px!important;right:12px!important;left:auto!important;bottom:auto!important;
+ position:absolute!important;top:2px!important;right:12px!important;left:auto!important;bottom:auto!important;
  display:flex!important;justify-content:flex-end!important;align-items:center!important;gap:var(--stereo-key-gap)!important;
  padding:0!important;margin:0!important;width:auto!important;height:var(--stereo-key-size)!important;
  overflow:visible!important;z-index:65!important;border:0!important;background:transparent!important;box-shadow:none!important;pointer-events:none!important;
 }
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>.widget-window-controls::before,html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>.widget-window-controls::after{content:none!important;display:none!important}
-html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>.widget-drag-handle{top:2px!important;background:transparent!important;box-shadow:none!important;border:0!important;height:16px!important;min-height:0!important;padding:0!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>.widget-drag-handle{top:3px!important;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;height:16px!important;min-height:0!important;padding:0!important}
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>.card-kicker{display:none!important}
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>#profileMusicOpen{display:none!important}
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized) .stereo-center .stereo-tuner-label{font-size:clamp(4px,3.5cqi,9px)!important;white-space:nowrap!important}
