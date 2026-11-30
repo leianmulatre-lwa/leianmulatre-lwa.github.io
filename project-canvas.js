@@ -84,6 +84,72 @@ function render(){
  setZoom(zoomLevel);
  document.dispatchEvent(new CustomEvent('biglwa:visualz-render'));
 }
+function openMilanoteImport(){
+ if(window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return;
+ let d=document.getElementById('lwaMilanoteImportDialog');if(d)d.remove();
+ d=document.createElement('dialog');d.id='lwaMilanoteImportDialog';
+ d.innerHTML='<form method="dialog"><header><h3>Import Milanote</h3><button value="cancel" aria-label="Close">×</button></header><p>Import your own board or one you have permission to use. A read-only link can provide public metadata; an export is needed for editable board content.</p><label>Read-only board link<input id="lwaMilanoteUrl" type="url" placeholder="https://app.milanote.com/…" autocomplete="off"></label><button type="button" data-milanote-preview>Preview link</button><div id="lwaMilanotePreview" aria-live="polite"></div><button type="button" data-milanote-create hidden>Import as reference project</button><hr><button type="button" data-milanote-file>Import exported file</button><p>Markdown/text: editable notes, links and tasks. PNG: visual reference. ZIP: images. PPTX: visual·slidez. Original positions are not available from text exports.</p><label>Or paste exported Markdown<textarea id="lwaMilanoteText" rows="5" placeholder="Paste your own exported board text"></textarea></label><button type="button" data-milanote-text>Import text as editable cards</button><p id="lwaMilanoteImportStatus" role="status"></p></form>';
+ document.body.append(d);let preview=null;const owner=uid(),status=t=>{const e=d.querySelector('#lwaMilanoteImportStatus');if(e)e.textContent=t};
+ const input=d.querySelector('#lwaMilanoteUrl');input.addEventListener('input',()=>{preview=null;d.querySelector('[data-milanote-create]').hidden=true;d.querySelector('#lwaMilanotePreview').textContent=''});
+ d.addEventListener('close',()=>d.remove(),{once:true});
+ d.addEventListener('click',async event=>{
+  const button=event.target.closest('button');if(!button)return;
+  try{
+   if(button.hasAttribute('data-milanote-file')){d.close();document.getElementById('lwaMilanoteFile')?.click();return}
+   if(button.hasAttribute('data-milanote-preview')){
+    const u=milanoteShareUrl(input.value);button.disabled=true;status('Reading public metadata…');
+    try{
+     const token=await getProjectImageToken();
+     const response=await fetch('https://biglwa-milanote-import.leianmulatre-284.workers.dev/preview',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({url:u})});
+     const data=await response.json();if(!response.ok)throw Error(data.error||'Metadata unavailable.');
+     if(!d.isConnected||uid()!==owner||milanoteShareUrl(input.value)!==u)return;
+     preview={url:u,title:String(data.title||'Milanote board').slice(0,120),description:String(data.description||'').slice(0,1200)};
+     d.querySelector('#lwaMilanotePreview').textContent=preview.title+(preview.description?' — '+preview.description:'');
+     d.querySelector('[data-milanote-create]').hidden=false;status('Metadata only. Import the export for actual editable board content.');
+    }catch(error){if(d.isConnected&&uid()===owner&&input.value){status(error.message+' You can still import this link as a reference.');preview={url:u,title:'Milanote board',description:''};d.querySelector('[data-milanote-create]').hidden=false}}
+    finally{button.disabled=false}
+   }
+   if(button.hasAttribute('data-milanote-create')&&preview){
+    if(owner!==uid()||preview.url!==milanoteShareUrl(input.value))throw Error('Link or account changed. Preview again.');
+    const next={id:id(),title:preview.title,items:[{id:id(),type:'link',url:preview.url,text:preview.title,x:35,y:65}]};
+    if(preview.description)next.items.push({id:id(),type:'note',text:preview.description,url:'',x:380,y:65});
+    commitImportedBoard(next,owner);d.close();setStatus('Imported Milanote reference metadata. To copy editable board contents, import an export.');return;
+   }
+   if(button.hasAttribute('data-milanote-text')){
+    const content=d.querySelector('#lwaMilanoteText').value;const items=parseMilanoteMarkdown(content);
+    if(!items.length)throw Error('Paste some exported text first.');
+    commitImportedBoard({id:id(),title:'Milanote import',items},owner);d.close();setStatus('Imported '+items.length+' editable cards in a new project.');
+   }
+  }catch(error){status(error.message)}
+ });
+ d.showModal();
+}
+function milanoteShareUrl(value){
+ const u=new URL(String(value||'').trim());
+ if(u.protocol!=='https:'||u.hostname!=='app.milanote.com'||u.username||u.password||u.port||!/^\/[A-Za-z0-9]{6,}(?:\/[^\\s]*)?$/.test(u.pathname)||u.href.length>2048)throw Error('Enter a valid Milanote read-only board link.');
+ u.hash='';return u.href;
+}
+function parseMilanoteMarkdown(content){
+ if(String(content).length>100000)throw Error('Split this export into smaller boards.');
+ const blocks=String(content).replace(/\r\n?/g,'\n').split(/\n\s*\n|(?=^#{1,6}\s)/m).map(x=>x.trim()).filter(Boolean);
+ const cards=[];
+ for(const block of blocks){
+  if(/^\s*[-*+]\s+\[[ xX]\]/.test(block)&&block.split('\n').every(line=>/^\s*[-*+]\s+\[[ xX]\]/.test(line))){
+   cards.push({type:'tasks',text:block.split('\n').map(line=>line.replace(/^\s*[-*+]\s+\[([ xX])\]\s*/,(m,c)=>c.toLowerCase()==='x'?'[x] ':'')).join('\n'),url:''});continue
+  }
+  const link=block.match(/^!?\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)$/)||block.match(/^(https?:\/\/[^\s]+)$/);
+  if(link){const url=link[2]||link[1];try{const parsed=new URL(url);if(['http:','https:'].includes(parsed.protocol)&&!parsed.username&&!parsed.password){cards.push({type:'link',text:link[2]?link[1]:url,url:parsed.href});continue}}catch{}}
+  for(const text of block.match(/[\s\S]{1,4000}/g)||[])cards.push({type:'note',text,url:'',textKind:/^#{1,6}\s/.test(text)?'Title':'Normal'});
+ }
+ if(cards.length>25)throw Error('This export contains more than 25 cards. Split into smaller boards.');
+ return cards.map((c,i)=>({...c,id:id(),x:35+(i%5)*345,y:65+Math.floor(i/5)*220}));
+}
+function commitImportedBoard(next,owner){
+ if(owner!==uid()||owner==='guest'||window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))throw Error('Sign in to your own Studio before importing.');
+ clearTimeout(saveTimer);
+ // Write the full existing collection plus the new board before mutating the canvas.
+ localStorage.setItem(key(),JSON.stringify([...boards,next]));boards.push(next);current=next.id;render();
+}
 function mount(){
  const body=$('#moduleWorkspaceBody');if(!body||!['visualz','visualizr','visualiz/r','visualize/r'].includes($('#moduleRouteName')?.textContent))return;
  load();
@@ -107,9 +173,7 @@ async function importMilanote(file){
  if(/\.pptx$/i.test(file.name)){canvasMode='visualslidez';render();await import('/visualslidez.js?v=20261029-readable-thumbs-1&creative=20261129-1');if(uid()!==account||canvasMode!=='visualslidez')return;const host=$('#lwaVisualSlides');if(!host)return;window.BigLWAVisualSlidez.mount(host);await window.BigLWAVisualSlidez.importFile(file);return}
  const next={id:id(),title:file.name.replace(/\.[^.]+$/,'').slice(0,120)||'Milanote import',items:[]};let images=[];
  if(/\.(md|txt)$/i.test(file.name)){
-  const content=await file.text();const blocks=content.split(/\n\s*\n|(?=^#{1,6}\s)/m).map(x=>x.trim()).filter(Boolean).flatMap(x=>x.match(/[\s\S]{1,4000}/g)||[]).slice(0,80);
-  if(blocks.length>25)throw Error('This export contains more than 25 note blocks. Split into smaller boards to keep all cards on the canvas.');
-  next.items=blocks.map((text,i)=>({id:id(),type:'note',text,url:'',x:35+(i%5)*345,y:65+Math.floor(i/5)*220}));
+  next.items=parseMilanoteMarkdown(await file.text());
   if(!next.items.length)throw Error('No text found in export.');
  }else if(/\.png$/i.test(file.name)){
   if(file.size>8*1024*1024)throw Error('PNG board reference limit is 8 MB.');
@@ -117,7 +181,7 @@ async function importMilanote(file){
   images=await readMilanoteZip(file);
  }else throw Error('Choose a Milanote Markdown, text, PNG export or PowerPoint deck.');
  if(uid()!==account)throw Error('Account changed; import cancelled.');
- boards.push(next);current=next.id;save();render();
+ commitImportedBoard(next,account);
  if(/\.png$/i.test(file.name)){try{await uploadProjectImage(new File([file],file.name,{type:'image/png'}),next);setStatus('Imported board as a visual reference. Original Milanote positions are preserved in the picture, not editable cards.')}catch(e){setStatus('Board created; image upload failed: '+e.message)}}else if(images.length){let count=0;for(const image of images){if(uid()!==account||!boards.includes(next))break;try{await uploadProjectImage(image,next);count++}catch(error){setStatus('Imported '+count+' of '+images.length+' images: '+error.message);return}}setStatus('Imported '+count+' of '+images.length+' asset images. ZIP exports do not contain the original layout.')}else setStatus('Imported '+next.items.length+' editable notes in a new project. Original card positions are not included in text exports.');
 }
 function add(type){
@@ -239,7 +303,7 @@ document.addEventListener('click',e=>{
    else setZoom(zoomLevel+Number(action)*.1);
    return;
  }
- if(b.hasAttribute('data-import-milanote')){$('#lwaMilanoteFile')?.click();return}
+ if(b.hasAttribute('data-import-milanote')){openMilanoteImport();return}
  if(b.hasAttribute('data-open-project-picker')){e.preventDefault();openImagePicker();return}
  if(b.dataset.add){add(b.dataset.add);return}
  if(b.hasAttribute('data-new-board')){const title=prompt('Project title','New project');if(!title?.trim())return;const next={id:id(),title:title.trim(),items:[]};boards.push(next);current=next.id;save();render()}
@@ -382,5 +446,13 @@ const css=document.createElement('style');css.textContent=`
  #lwaProjects .lwa-project-item.lwa-note-dialogue textarea,#lwaProjects .lwa-project-item.lwa-note-parenthetical textarea{font-family:ui-monospace,monospace;text-align:center;padding-left:14%;padding-right:14%}
  #lwaProjects .lwa-project-item.lwa-note-action textarea,#lwaProjects .lwa-project-item.lwa-note-shot textarea{font-family:ui-monospace,monospace}
 `;
-document.head.append(css);
+css.textContent+=`
+#lwaMilanoteImportDialog{width:min(520px,92vw);max-height:85dvh;overflow:auto;box-sizing:border-box;border:1px solid #9f8173;border-radius:9px;padding:18px;background:#fffaf2;color:#38282a;box-shadow:0 20px 80px #0007;font:13px/1.5 system-ui}
+#lwaMilanoteImportDialog::backdrop{background:#1b1118b8}
+#lwaMilanoteImportDialog header{display:flex;align-items:center;justify-content:space-between}#lwaMilanoteImportDialog h3{margin:0;font:24px Georgia,serif}
+#lwaMilanoteImportDialog label{display:grid;gap:4px;margin:12px 0}#lwaMilanoteImportDialog input,#lwaMilanoteImportDialog textarea{font:16px system-ui;padding:9px;border:1px solid #c9b5a7;border-radius:4px;box-sizing:border-box;width:100%}
+#lwaMilanoteImportDialog button{padding:9px 12px;border:1px solid #a78880;background:#f0dfcc;border-radius:4px;color:#38282a;cursor:pointer}
+#lwaMilanoteImportDialog button[data-milanote-create],#lwaMilanoteImportDialog button[data-milanote-text]{background:#732c40;color:#fff}
+#lwaMilanotePreview{margin:8px 0;overflow-wrap:anywhere}
+`;document.head.append(css);
 })();
