@@ -22,25 +22,25 @@
       /* Opt-in finishes. Reflections follow Aura rather than washing out the chosen widget color. */
       #studioApp{--widget-glare-light:color-mix(in srgb,rgb(var(--aura-rgb,216,95,109)) 72%,white);--widget-glare-color:rgb(var(--aura-rgb,216,95,109))}
       #studioApp #widgetFinish{max-width:100%;padding:5px 8px;font:600 11px system-ui;background:var(--widget-bg,#fff);color:var(--widget-ink,#171717);border:1px solid currentColor;border-radius:5px}
-      #studioApp#studioApp[data-widget-finish="liquid"] :is(.profile-card:not(.profile-is-editing),.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card):not(#orbit)),
-      #studioApp#studioApp[data-widget-finish="frosted"] :is(.profile-card:not(.profile-is-editing),.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card):not(#orbit)){
+      #studioApp#studioApp[data-widget-finish="liquid"] :is(.profile-card:not(.profile-is-editing),.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card):not(#orbit),#bl-studio-search-results .bl-widget-result),
+      #studioApp#studioApp[data-widget-finish="frosted"] :is(.profile-card:not(.profile-is-editing),.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card):not(#orbit),#bl-studio-search-results .bl-widget-result){
         backdrop-filter:blur(var(--widget-blur,18px)) saturate(1.35)!important;-webkit-backdrop-filter:blur(var(--widget-blur,18px)) saturate(1.35)!important;
         background:linear-gradient(145deg,color-mix(in srgb,var(--widget-glare-light) 36%,transparent),transparent 43%,rgba(var(--aura-rgb,216,95,109),.08) 76%,color-mix(in srgb,var(--widget-glare-light) 22%,transparent)),var(--widget-bg)!important;
         border-color:color-mix(in srgb,var(--widget-glare-light) 65%,transparent)!important;--widget-finish-shadow:inset 0 1px 2px color-mix(in srgb,var(--widget-glare-light) 68%,transparent),inset 0 -2px 6px rgba(var(--aura-rgb,216,95,109),.15),0 5px 18px #0002;box-shadow:var(--widget-finish-shadow)!important;
       }
-      #studioApp#studioApp[data-widget-finish="frosted"] :is(.profile-card:not(.profile-is-editing),.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card):not(#orbit)){
+      #studioApp#studioApp[data-widget-finish="frosted"] :is(.profile-card:not(.profile-is-editing),.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card):not(#orbit),#bl-studio-search-results .bl-widget-result){
         background:linear-gradient(135deg,color-mix(in srgb,var(--widget-glare-light) 22%,transparent),rgba(var(--aura-rgb,216,95,109),.045)),var(--widget-bg)!important;
         backdrop-filter:blur(calc(var(--widget-blur,18px) + 6px)) saturate(1.08)!important;-webkit-backdrop-filter:blur(calc(var(--widget-blur,18px) + 6px)) saturate(1.08)!important;
       }
-      #studioApp#studioApp[data-widget-finish="frutiger"] :is(.profile-card:not(.profile-is-editing),.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card):not(#orbit)){
+      #studioApp#studioApp[data-widget-finish="frutiger"] :is(.profile-card:not(.profile-is-editing),.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card):not(#orbit),#bl-studio-search-results .bl-widget-result){
         background:linear-gradient(175deg,color-mix(in srgb,var(--widget-glare-light) 54%,transparent) 0%,color-mix(in srgb,var(--widget-glare-light) 20%,transparent) 35%,transparent 48%,rgba(var(--aura-rgb,216,95,109),.17) 78%,color-mix(in srgb,var(--widget-glare-light) 22%,transparent) 100%),var(--widget-bg)!important;
         border-color:color-mix(in srgb,var(--widget-glare-light) 72%,transparent)!important;--widget-finish-shadow:inset 0 2px 2px color-mix(in srgb,var(--widget-glare-light) 78%,transparent),inset 0 -4px 8px #0002,0 5px 14px #0003;box-shadow:var(--widget-finish-shadow)!important;
       }
-      #studioApp#studioApp[data-widget-finish="block"] :is(.profile-card:not(.profile-is-editing),.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card):not(#orbit)){
+      #studioApp#studioApp[data-widget-finish="block"] :is(.profile-card:not(.profile-is-editing),.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card):not(#orbit),#bl-studio-search-results .bl-widget-result){
         background:linear-gradient(140deg,color-mix(in srgb,var(--widget-glare-light) 20%,transparent),transparent 50%,#00000015),var(--widget-bg)!important;
         border-color:color-mix(in srgb,var(--widget-glare-light) 48%,transparent)!important;--widget-finish-shadow:inset 2px 2px 0 color-mix(in srgb,var(--widget-glare-light) 52%,transparent),inset -2px -2px 0 #0003,3px 4px 0 #0003,0 6px 12px #0002;box-shadow:var(--widget-finish-shadow)!important;
       }
-      #studioApp#studioApp[data-widget-depth]:not([data-widget-depth="0"]) :is(.profile-card:not(.profile-is-editing),.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card):not(#orbit)){
+      #studioApp#studioApp[data-widget-depth]:not([data-widget-depth="0"]) :is(.profile-card:not(.profile-is-editing),.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card):not(#orbit),#bl-studio-search-results .bl-widget-result){
         box-shadow:var(--widget-finish-shadow,inset 0 1px 1px color-mix(in srgb,var(--widget-glare-light) 34%,transparent)),var(--widget-depth-edge-x) var(--widget-depth-edge-y) 0 rgba(0,0,0,var(--widget-depth-alpha)),var(--widget-depth-x) var(--widget-depth-y) var(--widget-depth-blur) rgba(0,0,0,var(--widget-depth-alpha))!important;
       }
 
@@ -96,14 +96,14 @@
         background-clip:padding-box!important;
       }
       /* Blur is independent of finish, and 0px really disables it. Preserve bespoke media/player shells. */
-      #studioApp#studioApp :is(.profile-card:not(.profile-is-editing),.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card):not(#orbit):not(.music-card)),
+      #studioApp#studioApp :is(.profile-card:not(.profile-is-editing),.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card):not(#orbit),#bl-studio-search-results .bl-widget-result:not(.music-card)),
       #studioApp#studioApp .module-workspace :is(.module-card:not(.module-game-stage):not(.lounge-im):not(.room-lounge-searches):not(:has(.diary-lined)),.calendar-board,.module-launcher):not(.orbit-main *){
         -webkit-backdrop-filter:blur(var(--widget-blur,18px))!important;backdrop-filter:blur(var(--widget-blur,18px))!important;
       }
-      #studioApp#studioApp[data-widget-finish="liquid"] :is(.profile-card:not(.profile-is-editing),.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card):not(#orbit)){
+      #studioApp#studioApp[data-widget-finish="liquid"] :is(.profile-card:not(.profile-is-editing),.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card):not(#orbit),#bl-studio-search-results .bl-widget-result){
         -webkit-backdrop-filter:blur(var(--widget-blur,18px)) saturate(1.35)!important;backdrop-filter:blur(var(--widget-blur,18px)) saturate(1.35)!important;
       }
-      #studioApp#studioApp[data-widget-finish="frosted"] :is(.profile-card:not(.profile-is-editing),.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card):not(#orbit)){
+      #studioApp#studioApp[data-widget-finish="frosted"] :is(.profile-card:not(.profile-is-editing),.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card):not(#orbit),#bl-studio-search-results .bl-widget-result){
         -webkit-backdrop-filter:blur(var(--widget-blur,18px)) saturate(1.08)!important;backdrop-filter:blur(var(--widget-blur,18px)) saturate(1.08)!important;
       }
       #studioApp .module-workspace{--module-page-blur:0px;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
