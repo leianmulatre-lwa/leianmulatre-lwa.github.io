@@ -1239,6 +1239,31 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
     }));
   }
 
+  // Local-clock positioning: provider instants are converted to the browser timezone.
+  function calendarHourlyItems(key,local,remote){
+    const day=new Date(key+'T00:00:00'),next=new Date(day);next.setDate(next.getDate()+1);
+    const timed=[],allDay=[];
+    const minute=d=>d<=day?0:d>=next?1440:d.getHours()*60+d.getMinutes()+d.getSeconds()/60;
+    for(const e of local.filter(x=>x.date===key)){
+      if(!/^\d{2}:\d{2}$/.test(e.time||'')){allDay.push({title:e.title});continue}
+      const [h,m]=e.time.split(':').map(Number),start=h*60+m;
+      const end=/^\d{2}:\d{2}$/.test(e.endTime||'')?e.endTime.split(':').map(Number).reduce((a,b)=>a*60+b):start+60;
+      timed.push({title:e.title,start,end:Math.min(1440,Math.max(start+15,end)),google:false});
+    }
+    for(const e of remote){
+      if(e.start?.date){if(key>=e.start.date&&key<(e.end?.date||e.start.date+'x'))allDay.push({title:e.summary||'Untitled Google event',google:true});continue}
+      const start=new Date(e.start?.dateTime),end=new Date(e.end?.dateTime||e.start?.dateTime);
+      if(!Number.isFinite(+start)||!Number.isFinite(+end)||start>=next||end<day||(+end===+day&&+start!==+end))continue;
+      const a=minute(start),b=Math.min(1440,Math.max(a+15,minute(end)));
+      timed.push({title:e.summary||'Untitled Google event',start:a,end:b,google:true});
+    }
+    // Allocate overlapping events to independent columns, including transitive groups.
+    timed.sort((a,b)=>a.start-b.start||a.end-b.end);
+    let group=[],groupEnd=-1,lanes=[];
+    const finish=()=>{for(const item of group)item.lanes=lanes.length||1;group=[];lanes=[];groupEnd=-1};
+    for(const item of timed){if(item.start>=groupEnd)finish();let lane=lanes.findIndex(end=>end<=item.start);if(lane<0)lane=lanes.length;lanes[lane]=item.end;item.lane=lane;group.push(item);groupEnd=Math.max(groupEnd,item.end)}
+    finish();return {timed,allDay};
+  }
   function renderCalendar(){
     const instance=++calendarGeneration;
     const calendarContent=document.createElement('div');
@@ -1249,7 +1274,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
     const storage='biglwaCalendarEvents';
     let view=readJSON('biglwaCalendarView',null);if(!view||!Number.isInteger(view.year)||!Number.isInteger(view.month))view={year:new Date().getFullYear(),month:new Date().getMonth()};
     let selected=localStorage.getItem('biglwaCalendarSelected')||dayKey(new Date()),remote=[],syncMessage='',loaded='',requestId=0;
-    let layout=localStorage.getItem('biglwaCalendarLayoutV1')==='day'?'day':'month',popState=window.BigLWAPopCultureCalendar?.state?.(selected)||'idle';
+    let layout=['day','week','month'].includes(localStorage.getItem('biglwaCalendarLayoutV1'))?localStorage.getItem('biglwaCalendarLayoutV1'):'month',popState=window.BigLWAPopCultureCalendar?.state?.(selected)||'idle';
     const geez=window.BigLWAGeezCalendar;
     const geezSupported=Boolean(geez?.supported);
     let calendarMode=geezSupported&&localStorage.getItem('biglwaCalendarSystemV1')==='geez'?'geez':'gregorian';
@@ -1266,7 +1291,11 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
       }
       return {geez:false,grid:null,dates:Array.from({length:42},(_,i)=>calendarGridDate(view.year,view.month,i))};
     };
+    const hourlyDates=()=>{const start=new Date(selected+'T12:00:00');if(layout==='week')start.setDate(start.getDate()-start.getDay());return Array.from({length:layout==='week'?7:1},(_,i)=>{const d=new Date(start);d.setDate(d.getDate()+i);return d})};
+    let hourScroll=null,formDraft={title:'',time:'',endTime:''};
     const draw=()=>{
+      const previousScroll=calendarContent.querySelector('.calendar-hour-scroll');if(previousScroll)hourScroll={top:previousScroll.scrollTop,left:previousScroll.scrollLeft};
+      const previousForm=calendarContent.querySelector('#calendarEventForm');if(previousForm){const data=new FormData(previousForm);formDraft={title:String(data.get('title')||''),time:String(data.get('time')||''),endTime:String(data.get('endTime')||'')}}
       const all=events(),connected=window.__biglwaGoogleOrbit?.state.connected;const unRows=key=>window.BigLWAObservances?.onDay(key)||[];const popRows=key=>window.BigLWAPopCultureCalendar?.onDay(key)||[];
       const monthGrid=calendarGrid(),isGeez=monthGrid.geez;
       workspace.dataset.calendarMode=isGeez?'geez':'gregorian';
@@ -1275,12 +1304,12 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
         const key=dayKey(d),gPart=isGeez?geez.parts(d):null;
         const inMonth=isGeez?(gPart?.month===gMonth?.month&&gPart?.year===gMonth?.year):d.getMonth()===view.month;
         const dateLabel=isGeez?geez.display(d)+' · '+d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
-        const crush=calendarCrushOnDay(key),items=[...all.filter(x=>x.date===key),...googleRows(key),...unRows(key),...popRows(key)];
+        const crush=calendarCrushOnDay(key),items=[...all.filter(x=>x.date===key),...googleRows(key)];
         const limit=crush?2:3;
         return '<button class="calendar-day '+([0,6].includes(d.getDay())?'weekend ':'')+(!inMonth?'other ':'')+(selected===key?'selected ':'')+(key===dayKey(new Date())?'today':'')+'" data-cal-date="'+key+'" type="button" aria-label="'+esc(dateLabel)+'"'+(crush?' data-calendar-crush="'+crush.id+'"':'')+'>'+
           '<span class="calendar-day-num">'+(isGeez?gPart.day:d.getDate())+'</span>'+
           (crush?'<span class="calendar-crush-chip" title="'+esc(crush.title)+'" aria-label="'+esc(crush.title)+'">'+crush.short+'</span>':'')+
-          items.slice(0,limit).map(e=>{const label=e.pop?'Pop · '+e.title:e.google?'G · '+e.title:e.un?'UN · '+e.title:e.title;return '<span class="calendar-event-chip" title="'+esc(label)+'" aria-label="'+esc(label)+'"><span class="calendar-event-chip-label">'+esc(label)+'</span></span>'}).join('')+
+          items.slice(0,limit).map(e=>{const label=e.google?'G · '+e.title:e.title;return '<span class="calendar-event-chip" title="'+esc(label)+'" aria-label="'+esc(label)+'"><span class="calendar-event-chip-label">'+esc(label)+'</span></span>'}).join('')+
           (items.length>limit?'<small>+'+(items.length-limit)+' more</small>':'')+'</button>';
       }).join('');
       const local=all.filter(x=>x.date===selected),readOnlyRows=[...googleRows(selected),...unRows(selected),...popRows(selected)];
@@ -1312,29 +1341,31 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
       const monthLabel=isGeez?geez.label(monthGrid.grid.start):new Date(view.year,view.month,1).toLocaleString(undefined,{month:'long',year:'numeric'});
       const chosenDate=new Date(selected+'T12:00:00');
       const selectedLabel=isGeez?geez.display(chosenDate):chosenDate.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
-      const readerRows=[
-        ...(selectedCrush?[{kind:'Weekly BIG LWA',title:selectedCrush.title,meta:'Weekly · '+selectedCrush.short,description:selectedCrush.detail||''}]:[]),
-        ...local.map(e=>({kind:'Saved in this browser',title:e.title,meta:e.meta||e.time||'Local event',description:''})),
-        ...googleRows(selected).map(e=>({...e,kind:'Google Calendar'})),
-        ...unRows(selected).map(e=>({...e,kind:'United Nations observance'})),
-        ...historyRows.map(e=>({...e,kind:'Pop culture history',description:e.description||''}))
-      ];
-      const dayReaderHtml='<div class="calendar-day-reader" data-calendar-reader="1" role="region" aria-label="Readable contents for '+esc(selectedLabel||selected)+'">'+
-        '<div class="calendar-reader-head"><span class="calendar-reader-kicker">Full day view</span><span class="calendar-reader-date">'+esc(selectedLabel||selected)+'</span></div>'+
-        '<p class="calendar-editorial-note">Every entry for this date, written out in full. Source links stay read-only; saved events remain local to this browser.</p>'+
-        (popState==='loading'?'<p class="calendar-editorial-note" role="status">Checking Writer of Pop Culture for this date…</p>':
-          popState==='error'?'<p class="calendar-editorial-note" role="status">Writer of Pop Culture could not be reached; showing the reviewed fallback when available.</p>':'')+
-        (readerRows.length?'<div class="calendar-reader-list">'+readerRows.map(e=>'<article class="calendar-reader-item" data-calendar-reader-kind="'+esc(e.kind)+'"><span class="calendar-reader-kind">'+esc(e.kind)+'</span><h3>'+esc(e.title)+'</h3>'+(e.meta?'<p class="calendar-reader-meta">'+esc(e.meta)+'</p>':'')+(e.description?'<p class="calendar-reader-description">'+esc(e.description)+'</p>':'')+calendarSourceLinkHtml(e)+'</article>').join('')+'</div>':'<p class="calendar-reader-empty">Nothing is scheduled for this date yet. Pop culture history is checked when a date is selected.</p>')+
-        '</div>';
+      const hourDates=hourlyDates();
+      const hourlyLabel=d=>(isGeez?geez.display(d)+' · ':'')+d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+      const clock=m=>{const date=new Date(2000,0,1,0,Math.min(1439,Math.floor(m)));return date.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
+      const hourlyColumns=hourDates.map(d=>{const key=dayKey(d),items=calendarHourlyItems(key,all,remote),crush=calendarCrushOnDay(key);return {key,d,items,crush}});
+      const weekLabel=hourlyLabel(hourDates[0])+' – '+hourlyLabel(hourDates[hourDates.length-1]);
+      const dayReaderHtml='<div class="calendar-day-reader calendar-hour-reader" data-calendar-reader="1" role="region" aria-label="Hourly personal calendar">'+
+        '<div class="calendar-reader-head"><span class="calendar-reader-kicker">'+(layout==='week'?'Week schedule':'Full day view')+'</span><span class="calendar-reader-date">'+esc(layout==='week'?weekLabel:selectedLabel)+'</span></div>'+
+        '<div class="calendar-hour-scroll" tabindex="0" aria-label="Scrollable hourly calendar"><div class="calendar-hour-grid" style="--calendar-column-count:'+hourlyColumns.length+'">'+
+        '<div class="calendar-hour-corner">All day</div>'+hourlyColumns.map(({key,d,items,crush})=>'<div class="calendar-hour-heading"><button type="button" data-hour-date="'+key+'" aria-pressed="'+(key===selected)+'">'+esc(hourlyLabel(d))+'</button><div class="calendar-hour-allday">'+(crush?'<span class="calendar-hour-crush" data-calendar-crush="'+crush.id+'">'+esc(crush.short)+'</span>':'')+items.allDay.map(e=>'<span class="calendar-hour-all-event" title="'+esc(e.title)+'">'+esc(e.title)+'</span>').join('')+'</div></div>').join('')+
+        '<div class="calendar-hour-labels">'+Array.from({length:24},(_,h)=>'<span>'+esc(clock(h*60))+'</span>').join('')+'</div>'+
+        hourlyColumns.map(({key,items})=>'<div class="calendar-hour-column">'+Array.from({length:48},(_,i)=>'<button type="button" class="calendar-hour-slot" data-hour-date="'+key+'" data-hour-time="'+String(Math.floor(i/2)).padStart(2,'0')+':'+(i%2?'30':'00')+'" aria-label="Add event '+esc(key+' '+clock(i*30))+'"></button>').join('')+
+          items.timed.map(e=>'<button type="button" class="calendar-hour-event'+(e.google?' is-google':'')+'" data-hour-date="'+key+'" title="'+esc(e.title+' · '+clock(e.start)+' – '+clock(e.end))+'" style="--event-top:'+e.start+';--event-length:'+Math.max(15,e.end-e.start)+';--event-lane:'+e.lane+';--event-lanes:'+e.lanes+'"><strong>'+esc(e.title)+'</strong><small>'+esc(clock(e.start)+' – '+clock(e.end))+'</small></button>').join('')+
+          (key===dayKey(new Date())?'<span class="calendar-now-line" style="--now-minute:'+(new Date().getHours()*60+new Date().getMinutes())+'"></span>':'')+'</div>').join('')+'</div></div></div>';
       const calendarWeekdays=isGeez?['እሑ','ሰኞ','ማክ','ረቡ','ሐሙ','ዓር','ቅዳ']:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
       const modeTabs='<nav class="calendar-modes" role="tablist" aria-label="Calendar systems">'+
         '<button type="button" role="tab" data-calendar-mode="gregorian" aria-selected="'+(!isGeez)+'">Gregorian</button>'+
         '<button type="button" role="tab" data-calendar-mode="geez" aria-selected="'+isGeez+'"'+(geezSupported?'':' disabled title="Ge’ez calendar is not supported in this browser"')+'>Pre-colonial</button></nav>';
       const viewTabs='<nav class="calendar-view-tabs" role="tablist" aria-label="Calendar layout">'+
         '<button type="button" role="tab" data-calendar-view="month" aria-selected="'+(layout==='month')+'">Month</button>'+
-        '<button type="button" role="tab" data-calendar-view="day" aria-selected="'+(layout==='day')+'">Read day</button></nav>';
+        '<button type="button" role="tab" data-calendar-view="week" aria-selected="'+(layout==='week')+'">Week</button>'+ 
+        '<button type="button" role="tab" data-calendar-view="day" aria-selected="'+(layout==='day')+'">Day</button></nav>';
       const conversionNote=isGeez?'<p class="calendar-geez-note">Ge’ez Calendar · 13 months · '+esc(chosenDate.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}))+' Gregorian equivalent. Your events and Google sync keep their original dates.</p>':'';
-      calendarContent.innerHTML=heading('calendar')+modeTabs+viewTabs+'<p class="module-status" role="status">'+esc(syncMessage||(connected?'Google Calendar connected through Orbit.':'Connect Google Calendar in Orbit to see your events here.'))+'</p><div class="calendar-shell" data-calendar-layout="'+layout+'"><section class="calendar-board"><div class="calendar-toolbar"><div class="module-actions"><button class="module-action ghost" id="calPrev" aria-label="'+(layout==='day'?'Previous day':'Previous month')+'">←</button><button class="module-action ghost" id="calToday">Today</button><button class="module-action ghost" id="calOrbit" type="button">Manage in Orbit</button></div><h2>'+esc(layout==='day'?selectedLabel:monthLabel)+'</h2><div class="module-actions"><button class="module-action ghost" id="calNext" aria-label="'+(layout==='day'?'Next day':'Next month')+'">→</button>'+(connected?'<button class="module-action ghost" id="calRefresh" type="button">Refresh</button>':'')+'</div></div>'+(layout==='day'?dayReaderHtml:'<div class="calendar-weekdays">'+calendarWeekdays.map((x,i)=>'<span class="'+(i===0||i===6?'weekend':'')+'">'+x+'</span>').join('')+'</div><div class="calendar-days">'+days+'</div>')+'</section><aside class="module-card"><h2>'+esc(selectedLabel)+'</h2>'+conversionNote+'<p>Google events and UN observances are read-only. New events below are saved in this browser.</p><form class="module-form" id="calendarEventForm"><input class="module-input" name="title" placeholder="Event title" required><input class="module-input" type="time" name="time"><button class="module-action" type="submit">Add local event</button></form><div class="module-list" id="calendarSelectedEvents">'+crushAgenda+listHtml(local,'event')+calendarAgendaRows(readOnlyRows).map(e=>'<div class="module-list-item"><div><b>'+esc(e.title)+'</b><small>'+esc(e.meta)+'</small>'+calendarSourceLinkHtml(e)+'</div></div>').join('')+'</div>'+calendarExternalOverviewHtml(readOnlyRows)+popHistoryHtml+newsHtml+'</aside></div>';
+      calendarContent.innerHTML=heading('calendar')+modeTabs+viewTabs+'<p class="module-status" role="status">'+esc(syncMessage||(connected?'Google Calendar connected through Orbit.':'Connect Google Calendar in Orbit to see your events here.'))+'</p><div class="calendar-shell" data-calendar-layout="'+layout+'"><section class="calendar-board"><div class="calendar-toolbar"><div class="module-actions"><button class="module-action ghost" id="calPrev" aria-label="'+(layout==='day'?'Previous day':layout==='week'?'Previous week':'Previous month')+'">←</button><button class="module-action ghost" id="calToday">Today</button><button class="module-action ghost" id="calOrbit" type="button">Manage in Orbit</button></div><h2>'+esc(layout==='day'?selectedLabel:layout==='week'?weekLabel:monthLabel)+'</h2><div class="module-actions"><button class="module-action ghost" id="calNext" aria-label="'+(layout==='day'?'Next day':layout==='week'?'Next week':'Next month')+'">→</button>'+(connected?'<button class="module-action ghost" id="calRefresh" type="button">Refresh</button>':'')+'</div></div>'+(layout!=='month'?dayReaderHtml:'<div class="calendar-weekdays">'+calendarWeekdays.map((x,i)=>'<span class="'+(i===0||i===6?'weekend':'')+'">'+x+'</span>').join('')+'</div><div class="calendar-days">'+days+'</div>')+'</section><aside class="module-card"><h2>'+esc(selectedLabel)+'</h2>'+conversionNote+'<p>Your schedule contains personal and imported events. Cultural history and UN observances stay in this sidebar. Google events are read-only; new local events are saved in this browser.</p><form class="module-form" id="calendarEventForm"><input class="module-input" name="title" placeholder="Event title" required><label>Start <input class="module-input" type="time" name="time"></label><label>End (optional) <input class="module-input" type="time" name="endTime"></label><button class="module-action" type="submit">Add local event</button></form><div class="module-list" id="calendarSelectedEvents">'+crushAgenda+listHtml(local,'event')+calendarAgendaRows(readOnlyRows).map(e=>'<div class="module-list-item"><div><b>'+esc(e.title)+'</b><small>'+esc(e.meta)+'</small>'+calendarSourceLinkHtml(e)+'</div></div>').join('')+'</div>'+calendarExternalOverviewHtml(readOnlyRows)+popHistoryHtml+newsHtml+'</aside></div>';
+      const currentForm=calendarContent.querySelector('#calendarEventForm');for(const [key,value] of Object.entries(formDraft))if(currentForm?.elements[key])currentForm.elements[key].value=value;
+      const scroller=calendarContent.querySelector('.calendar-hour-scroll');if(scroller){scroller.scrollTop=hourScroll?.top??(7*52);scroller.scrollLeft=hourScroll?.left??0}
       // Keep the existing nomination section in the left calendar panel on every redraw.
       calendarContent.querySelector('.calendar-board').append(crushSection);
       if(historyRows.length)window.BigLWASourceBrief?.mount(calendarContent,historyRows.map(e=>({title:e.title,url:e.url,snippet:e.description})), 'Summarize these cultural anniversaries, preserving each event date and original context.');
@@ -1367,15 +1398,15 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
       $$('.calendar-view-tabs [data-calendar-view]',calendarContent).forEach(button=>{
         button.onclick=()=>{
           const requested=button.dataset.calendarView;
-          if(requested===layout||!['month','day'].includes(requested))return;
+          if(requested===layout||!['month','week','day'].includes(requested))return;
           layout=requested;
           try{localStorage.setItem('biglwaCalendarLayoutV1',layout)}catch{}
-          draw();if(layout==='day')loadPop();
+          hourScroll=null;draw();load();if(layout!=='month')loadPop();
         };
       });
       const change=n=>{
-        if(layout==='day'){
-          const d=new Date(selected+'T12:00:00');d.setDate(d.getDate()+n);selected=dayKey(d);
+        if(layout!=='month'){
+          const d=new Date(selected+'T12:00:00');d.setDate(d.getDate()+n*(layout==='week'?7:1));selected=dayKey(d);
           view={year:d.getFullYear(),month:d.getMonth()};writeJSON('biglwaCalendarView',view);
           localStorage.setItem('biglwaCalendarSelected',selected);
           if(calendarMode==='geez'&&geezSupported)geezAnchor=new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);
@@ -1395,12 +1426,14 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
       $('#calOrbit',body).onclick=()=>openModule('orbit');
       const refresh=$('#calRefresh',body);if(refresh)refresh.onclick=()=>{loaded='';load();loadPop()};
       $$('.calendar-day',body).forEach(btn=>btn.onclick=()=>{selected=btn.dataset.calDate;localStorage.setItem('biglwaCalendarSelected',selected);draw();loadPop()});
-      $('#calendarEventForm',body).onsubmit=e=>{e.preventDefault();const fd=new FormData(e.currentTarget),title=String(fd.get('title')||'').trim(),time=fd.get('time')||'';if(!title)return;const cur=events();cur.push({title,date:selected,time,meta:[selected,time].filter(Boolean).join(' · ')});writeJSON(storage,cur);draw()};
+      $('[data-hour-date]',calendarContent).forEach(btn=>btn.onclick=()=>{const date=btn.dataset.hourDate,time=btn.dataset.hourTime;selected=date;localStorage.setItem('biglwaCalendarSelected',selected);if(time){const f=$('#calendarEventForm',body);f.elements.time.value=time;f.elements.endTime.value=''}draw();loadPop();if(time)$('#calendarEventForm',body)?.elements.title.focus({preventScroll:true})});
+      $('#calendarEventForm',body).onsubmit=e=>{e.preventDefault();const fd=new FormData(e.currentTarget),title=String(fd.get('title')||'').trim(),time=fd.get('time')||'',endTime=fd.get('endTime')||'';if(!title)return;if(endTime&&(!time||endTime<=time)){e.currentTarget.elements.endTime.setCustomValidity('End must be after start.');e.currentTarget.elements.endTime.reportValidity();e.currentTarget.elements.endTime.oninput=()=>e.currentTarget.elements.endTime.setCustomValidity('');return}const cur=events();cur.push({title,date:selected,time,endTime,meta:[selected,time+(endTime?' – '+endTime:'')].filter(Boolean).join(' · ')});writeJSON(storage,cur);e.currentTarget.reset();formDraft={title:'',time:'',endTime:''};draw()};
       $('#calendarSelectedEvents',body).onclick=e=>{const b=e.target.closest('[data-remove-item]');if(!b)return;const cur=events(),indexes=cur.map((x,i)=>x.date===selected?i:-1).filter(i=>i>=0),idx=indexes[Number(b.dataset.removeItem)];if(idx!==undefined){cur.splice(idx,1);writeJSON(storage,cur);draw()}};
     };
     async function load(){
       const orbit=window.__biglwaGoogleOrbit;if(!orbit?.state.connected||!orbit.calendarEvents)return;
       const range=calendarGrid();
+      if(layout!=='month')range.dates=hourlyDates().map(d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()));
       const key=calendarMode+':'+dayKey(range.dates[0])+':'+range.dates.length;
       if(loaded===key)return;loaded=key;const id=++requestId;
       syncMessage='Loading Google events…';draw();
