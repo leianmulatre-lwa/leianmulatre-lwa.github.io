@@ -1438,6 +1438,15 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
     ['website','WWW','My website','rgb(var(--aura-rgb,216,95,109))']
   ];
   const ORBIT_OAUTH_PROVIDERS=['x','snapchat','tumblr','threads'];
+  async function unlinkOrbitProvider(k){
+    const clients={instagram:window.__biglwaInstagramOrbit,tiktok:window.__biglwaTikTokOrbit,pinterest:window.__biglwaPinterest,youtube:window.__biglwaGoogleOrbit,calendar:window.__biglwaGoogleOrbit};
+    if(ORBIT_OAUTH_PROVIDERS.includes(k)){if(!window.BigLWAOrbitOAuth?.disconnect)throw Error('Orbit provider is still loading.');await window.BigLWAOrbitOAuth.disconnect(k)}
+    else if(k==='facebook'){if(window.BigLWAFacebookPersonal?.state?.connected)await window.BigLWAFacebookPersonal.disconnect();if(window.__biglwaFacebookOrbit?.state?.connected)await window.__biglwaFacebookOrbit.disconnect()}
+    else if(clients[k]?.disconnect)await clients[k].disconnect();
+    if(!window.__biglwaConnections?.forget)throw Error('Account connection manager is still loading.');
+    await window.__biglwaConnections?.forget?.(k);
+    if(window.BigLWAOrbitAccountLinks?.get?.()?.[k])await window.BigLWAOrbitAccountLinks.save(k,'');
+  }
   // Drive is deliberately link-only. Google Identity now requests only the
   // read-only YouTube and Calendar scopes that back these two live rows.
   const ORBIT_CONNECTED=new Set(['instagram','tiktok','pinterest','facebook','youtube','calendar']);
@@ -1802,11 +1811,7 @@ say('That connection is still loading. Try again in a moment.');return;}
      if(unlink){
        const k=unlink.dataset.orbitUnlink;unlink.disabled=true;say('Unlinking…');
        try{
-         if(ORBIT_OAUTH_PROVIDERS.includes(k))await window.BigLWAOrbitOAuth.disconnect(k);
-         else if(['youtube','calendar'].includes(k))await window.__biglwaGoogleOrbit?.disconnect?.();
-         else if(k==='facebook'&&window.BigLWAFacebookPersonal?.state?.connected)await window.BigLWAFacebookPersonal.disconnect();
-         else if(k==='facebook'&&window.__biglwaFacebookOrbit?.state?.connected)await window.__biglwaFacebookOrbit.disconnect();
-         else await window.__biglwaConnections?.forget?.(k);
+         await unlinkOrbitProvider(k);
          if(workspace.dataset.moduleKey==='orbit'){renderOrbitPage();say(ORBIT_APP_NAMES[k]+' unlinked.');}
        }catch(error){say(error?.message||'Unable to unlink this connection.');unlink.disabled=false}
        return;
@@ -4339,7 +4344,7 @@ say('That connection is still loading. Try again in a moment.');return;}
         if(k==='instagram'){if(clients.instagram?.connect){dismiss();clients.instagram.connect({professional:true})}else {dismiss();openModule('orbit')}return}
         if(clients[k]?.connect)clients[k].connect();else {dismiss();openModule('orbit')}return}
       const unlink=event.target.closest('[data-orbit-unlink]');
-      if(unlink){const k=unlink.dataset.orbitUnlink;unlink.disabled=true;window.__biglwaConnections?.forget?.(k).then(()=>{dismiss();openConnectionsPopup()});return}
+      if(unlink){const k=unlink.dataset.orbitUnlink;unlink.disabled=true;unlinkOrbitProvider(k).then(()=>{dismiss();openConnectionsPopup()}).catch(error=>{unlink.disabled=false;unlink.textContent='Retry unlink';unlink.title=error.message||'Unable to unlink';});return}
       const manage=event.target.closest('[data-orbit-manage]');
       if(manage){dismiss();openModule('orbit');return}
     });

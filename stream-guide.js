@@ -1224,15 +1224,15 @@ if(!valid.length){const hint=document.createElement('small');hint.className='str
 });
  }
  const wlaOpenFilms=[
-{kind:'film',title:'Sintel',year:'2010',description:'A young woman searches for a lost dragon.',source:'https://durian.blender.org/about/',credit:'© Blender Foundation | www.sintel.org · CC BY 3.0',license:'https://creativecommons.org/licenses/by/3.0/',video:'https://archive.org/download/Sintel/sintel-2048-surround.mp4'},
-{kind:'film',title:'Elephants Dream',year:'2006',description:'Two characters explore a surreal mechanical world.',source:'https://orange.blender.org/press/',credit:'© 2006 Blender Foundation / Netherlands Media Art Institute / www.elephantsdream.org · CC BY 2.5',license:'https://creativecommons.org/licenses/by/2.5/',video:'https://archive.org/download/ElephantsDream/ed_1024.mp4'},
-{kind:'film',title:'Tears of Steel',year:'2012',description:'Science-fiction adventure combining live action and visual effects.',source:'https://mango.blender.org/about/',credit:'© Blender Foundation / www.tearsofsteel.org · CC BY 3.0 · original credits retained',license:'https://creativecommons.org/licenses/by/3.0/',video:'https://archive.org/download/Tears-of-Steel/tears_of_steel_720p.mp4'},
-{kind:'film',title:'The General',year:'1926',description:'A silent comedy adventure starring Buster Keaton.',source:'https://archive.org/details/TheGeneral',credit:'The General (1926) · Internet Archive public-domain edition; rights may vary by country.',license:'https://creativecommons.org/publicdomain/mark/1.0/',video:'https://archive.org/download/TheGeneral/The_General_512kb.mp4',usPublicDomain:true}
+{kind:'film',title:'Sintel',image:'https://archive.org/services/img/Sintel',imdb:'tt1727587',year:'2010',description:'A young woman searches for a lost dragon.',source:'https://durian.blender.org/about/',credit:'© Blender Foundation | www.sintel.org · CC BY 3.0',license:'https://creativecommons.org/licenses/by/3.0/',video:'https://archive.org/download/Sintel/sintel-2048-surround.mp4'},
+{kind:'film',title:'Elephants Dream',image:'https://archive.org/services/img/ElephantsDream',imdb:'tt0807840',year:'2006',description:'Two characters explore a surreal mechanical world.',source:'https://orange.blender.org/press/',credit:'© 2006 Blender Foundation / Netherlands Media Art Institute / www.elephantsdream.org · CC BY 2.5',license:'https://creativecommons.org/licenses/by/2.5/',video:'https://archive.org/download/ElephantsDream/ed_1024.mp4'},
+{kind:'film',title:'Tears of Steel',image:'https://archive.org/services/img/Tears-of-Steel',year:'2012',description:'Science-fiction adventure combining live action and visual effects.',source:'https://mango.blender.org/about/',credit:'© Blender Foundation / www.tearsofsteel.org · CC BY 3.0 · original credits retained',license:'https://creativecommons.org/licenses/by/3.0/',video:'https://archive.org/download/Tears-of-Steel/tears_of_steel_720p.mp4'},
+{kind:'film',title:'The General',image:'https://archive.org/services/img/TheGeneral',imdb:'tt0017925',year:'1926',description:'A silent comedy adventure starring Buster Keaton.',source:'https://archive.org/details/TheGeneral',credit:'The General (1926) · Internet Archive public-domain edition; rights may vary by country.',license:'https://creativecommons.org/publicdomain/mark/1.0/',video:'https://archive.org/download/TheGeneral/The_General_512kb.mp4',usPublicDomain:true}
  ];
  const wlaTubiTitles=[
 {kind:'movie',title:'The General',year:'1926',tubi:'https://tubitv.com/movies/100011480/the-general'},
-{kind:'movie',title:'His Girl Friday',year:'1940',description:'A newspaper editor tries to persuade his former reporter to stay.',tubi:'https://tubitv.com/movies/100008716/his-girl-friday'},
-{kind:'movie',title:'Night of the Living Dead',year:'1968',description:'Survivors take shelter as the dead return.',tubi:'https://tubitv.com/movies/675222/night-of-the-living-dead'}
+{kind:'movie',title:'His Girl Friday',imdb:'tt0032599',year:'1940',description:'A newspaper editor tries to persuade his former reporter to stay.',tubi:'https://tubitv.com/movies/100008716/his-girl-friday'},
+{kind:'movie',title:'Night of the Living Dead',imdb:'tt0063350',year:'1968',description:'Survivors take shelter as the dead return.',tubi:'https://tubitv.com/movies/675222/night-of-the-living-dead'}
  ];
  const wlaFmhyDirectory='https://fmhy.net/video';
  const wlaCinejoyMatches={
@@ -1402,8 +1402,10 @@ const close=wlaEl('button','×','wla-access-note-close');close.type='button';clo
 head.append(close);const copy=wlaEl('div','','wla-access-note-copy');for(const paragraph of WLA_ACCESS_NOTE)copy.append(wlaEl('p',paragraph));
 note.append(head,copy);note.addEventListener('close',()=>note.remove(),{once:true});return note;
 }
-function showWlaAccess(){
-document.querySelector('dialog.wla-access-note')?.remove();const note=wlaAccessNote();root.append(note);if(note.showModal)note.showModal();else note.setAttribute('open','');
+function showWlaAccess(proceed){
+document.querySelector('dialog.wla-access-note')?.remove();const note=wlaAccessNote();
+if(proceed){const button=wlaEl('button','Proceed','wla-proceed');button.type='button';button.onclick=()=>{note.close?.();note.remove();proceed()};note.append(button)}
+root.append(note);if(note.showModal)note.showModal();else note.setAttribute('open','');
 }
  function restoreWlaStandby(){
 wlaEmulatorItem=null;
@@ -1413,7 +1415,7 @@ ensureMediaPortal().innerHTML=WLA_STANDBY;
  function openWlaExternal(item,forcedUrl){
 if(item.video&&!forcedUrl){const monitor=root?.querySelector('#streamMonitor');if(monitor)targetMedia(monitor);setPlaying(false);const video=document.createElement('video');video.src=item.video;video.controls=true;video.playsInline=true;video.preload='metadata';video.className='wla-film-player';const credit=wlaEl('small',item.credit||'Original licensed source','wla-player-credit');ensureMediaPortal().replaceChildren(video,credit);showWlaAccess();return true;}
 const sources=wlaSearchSources(item);
-const primary=forcedUrl||sources[0]?.url||'';if(!primary)return false;
+const primary=wlaHttps(forcedUrl||item.official||item.tubi||sources[0]?.url||'');if(!primary)return false;
 wlaEmulatorItem={...item};setPlaying(false);
 const monitor=root?.querySelector('#streamMonitor');if(monitor)targetMedia(monitor);
 let host=primary;try{host=new URL(primary).hostname.replace(/^www\./,'')}catch{}
@@ -1421,15 +1423,16 @@ const surface=ensureMediaPortal(),screen=wlaEl('div','','stream-screen wla-page-
 const chrome=wlaEl('div','','wla-page-chrome');
 const dots=wlaEl('span','','wla-page-dots');dots.setAttribute('aria-hidden','true');dots.innerHTML='<i></i><i></i><i></i>';
 const back=wlaEl('button','← cinema','wla-page-back');back.type='button';back.dataset.wlaPageBack='';back.setAttribute('aria-label','Back to WLA cinema');
-const address=wlaEl('span','','wla-page-address');address.textContent=host+(primary.startsWith('http')?new URL(primary).pathname:'');
+const address=wlaEl('span','','wla-page-address');address.textContent=host;
 chrome.append(dots,address,back);
-const original=wlaAnchor('Open ↗',primary,'wla-page-action');if(original)chrome.append(original);
+const original=wlaAnchor('External provider ↗',primary,'wla-page-action');if(original)chrome.append(original);
 const stage=wlaEl('div','','wla-page-stage');
 if(!wlaFrameBlocked(primary)){
-const frame=document.createElement('iframe');frame.src=primary;frame.className='wla-page-frame';
+const frame=document.createElement('iframe');frame.className='wla-page-frame';
 frame.title=item.title+' · '+host;frame.loading='eager';frame.referrerPolicy='strict-origin-when-cross-origin';
 frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups');
 stage.append(frame);
+const power=wlaEl('button','⏻ Power on','wla-page-primary wla-page-power');power.type='button';power.onclick=()=>showWlaAccess(()=>{frame.src=primary;power.remove()});stage.append(power);
 }else{
 const card=wlaEl('div','','wla-page-card'),art=wlaEl('div','','wla-page-art');
 const poster=item.image||item.imageFallback||wlaPosterFallback(item);
@@ -1443,16 +1446,16 @@ copy.append(wlaEl('span',(item.kind==='series'?'Series':'Film')+' · '+host,'wla
 if(item.imdbRating)copy.append(wlaEl('span','★ '+Number(item.imdbRating).toFixed(1)+' / 10','wla-page-rating'));
 copy.append(wlaEl('p',item.description||'This provider keeps playback on its own site. WLA opens the matched title here and keeps the original link in one place.'));
 const actions=wlaEl('div','','wla-page-actions');
-const primaryLink=wlaAnchor('Open on '+host+' ↗',primary,'wla-page-primary');if(primaryLink)actions.append(primaryLink);
-for(const source of sources.slice(1)){const alt=wlaAnchor(source.label+' ↗',source.url,'wla-page-alternate');if(alt)actions.append(alt)}
+const primaryLink=wlaAnchor('External provider ↗',primary,'wla-page-primary');if(primaryLink)actions.append(primaryLink);
+// One external link is sufficient when the provider disallows embedding.
 copy.append(actions,wlaEl('small','The provider blocks in-page frames. Availability and playback stay with its own site; WLA does not proxy or host this film.'));
 card.append(art,copy);stage.append(card);
 }
 
 const footer=wlaEl('div','','wla-page-footer');
 footer.append(wlaEl('small',item.title+' · external catalog, availability unverified'));
-for(const source of sources.slice(1)){const link=wlaAnchor(source.label+' ↗',source.url,'wla-page-link');if(link)footer.append(link)}
-screen.append(chrome,stage,footer);surface.replaceChildren(screen);showWlaAccess();return true;
+// Keep the provider URL accessible through the labeled hyperlink above.
+screen.append(chrome,stage,footer);surface.replaceChildren(screen);if(wlaFrameBlocked(primary))showWlaAccess();return true;
  }
  function openWlaExternalById(id){const item=wlaSearchHandles.get(id);return item?openWlaExternal(item):false}
  async function wlaGlobalSearch(query){
@@ -1504,12 +1507,12 @@ for(const source of sources)catalogBox.append(link(source.label+' ↗',source.ur
 function renderRows(){
 if(!alive())return;
 results.replaceChildren();results.scrollLeft=0;selection.hidden=true;pickVersion++;
-const visible=rows.filter(item=>filter==='all'||(filter==='tubi'?!!item.tubi:filter===item.kind||(filter==='movie'&&item.kind==='film')));
+const visible=rows.filter(item=>filter==='all'||(filter==='tubi'?!!item.tubi:filter===item.kind||(filter==='movie'&&item.kind==='film'))).sort((a,b)=>Number(!!(b.image||wlaPosterFallback(b)))-Number(!!(a.image||wlaPosterFallback(a))));
 for(const item of visible){
-const card=node('div','','wla-result'),open=node('button','','wla-result-open');open.type='button';
+const card=node('div','','wla-result'),open=node('button','','wla-result-open');open.type='button';card.dataset.posterState='pending';
 const placeholder=()=>node('span',item.title.slice(0,70),'wla-poster-placeholder');
-if(item.image||wlaPosterFallback(item)){const image=node('img');image.alt=item.title+' poster';image.loading='lazy';image.referrerPolicy='no-referrer';image.addEventListener('error',()=>{const fallback=item.imageFallback||wlaPosterFallback(item);if(fallback&&image.src!==fallback&&!image.dataset.fallbackTried){image.dataset.fallbackTried='1';image.src=fallback}else image.replaceWith(placeholder())});image.src=item.image||wlaPosterFallback(item);open.append(image)}
-else open.append(placeholder());
+if(item.image||wlaPosterFallback(item)){const image=node('img');image.alt=item.title+' poster';image.loading='eager';image.referrerPolicy='no-referrer';image.addEventListener('load',()=>{card.dataset.posterState='ready';if(!results.scrollLeft&&!results.contains(document.activeElement)){const first=[...results.children].find(c=>c.dataset.posterState!=='ready');if(first&&first!==card)results.insertBefore(card,first)}updateArrows()});image.addEventListener('error',()=>{const fallback=item.imageFallback||wlaPosterFallback(item);if(fallback&&image.src!==fallback&&!image.dataset.fallbackTried){image.dataset.fallbackTried='1';image.src=fallback}else{card.dataset.posterState='missing';image.replaceWith(placeholder())}});image.src=item.image||wlaPosterFallback(item);open.append(image)}
+else{card.dataset.posterState='missing';open.append(placeholder())}
 const labels=node('span','','wla-result-label');labels.append(node('strong',item.title),node('small',[item.year,item.kind==='series'?'Series':item.kind==='film'?'Full film · watch here':'Movie'].filter(Boolean).join(' · ')));
 const tags=node('span','','wla-source-tags');
 if(item.video){tags.append(node('span','Free · watch here','wla-source-tag wla-source-own'))}
@@ -1531,14 +1534,13 @@ if(item.imdbRating)selection.append(node('small','IMDb ★ '+Number(item.imdbRat
 const back=node('button','Close details','wla-close-details');back.type='button';back.addEventListener('click',()=>{pickVersion++;selection.hidden=true});selection.prepend(back);
 if(item.credit){const credit=node('p',item.credit);const license=link(item.usPublicDomain?'Public-domain information':'License',item.license);if(license)credit.append(' · ',license);selection.append(credit)}
 if(item.video){
-const play=node('button','Play full film here');play.type='button';
-play.addEventListener('click',()=>{
-if(!alive())return;
+// A user selecting the title is already requesting playback; no second play button.
+if(alive()){
 const surface=ensureMediaPortal(),video=node('video');video.src=item.video;video.controls=true;video.playsInline=true;video.preload='metadata';video.className='wla-film-player';
 const credit=node('small',item.credit,'wla-player-credit');surface.replaceChildren(video,credit);
 video.addEventListener('error',()=>{status.textContent='This licensed source could not be played. Use its original source link below.'});
 Promise.resolve(video.play()).catch(()=>{});
-});selection.append(play);
+}
 if(item.usPublicDomain)selection.append(node('small','Public-domain edition in the US; local rights may differ.'));
 }else selection.append(node('p','Full playback is not available in WLA for this title. Choose an original provider if available.'));
 if(item.tubi){const provider=link('Watch free on Tubi ↗',item.tubi);if(provider){provider.className='wla-tubi-watch';selection.append(provider,node('small','Opens Tubi’s own ad-supported player. Availability may vary by region or change over time.'));}}
@@ -1547,7 +1549,7 @@ const official=link('Official show website',item.official);if(official)selection
 if(/^tt\d+$/.test(item.imdb||'')){const imdb=link('IMDb title page ↗','https://www.imdb.com/title/'+item.imdb+'/');if(imdb)selection.append(imdb)}
 
 const catalogSources=item.catalogSources||wlaSearchSources(item);
-if(catalogSources.length){const chain=node('div','','wla-catalog-fallback');chain.append(node('small','If WLA has no authorized stream, search this title elsewhere:'));for(const source of catalogSources)chain.append(link(source.label+' ↗',source.url,'wla-catalog-link'));selection.append(chain)}   const libraryItem=wlaLibraryItem(item),catalog=window.__biglwaLibraryCatalog;
+if(!item.video&&catalogSources.length){const chain=node('div','','wla-catalog-fallback');const external=node('button','⏻ Open provider screen','wla-catalog-link');external.type='button';external.onclick=()=>openWlaExternal(item);chain.append(external);selection.append(chain)}   const libraryItem=wlaLibraryItem(item),catalog=window.__biglwaLibraryCatalog;
 const save=node('button',catalog?.hasTitle?.(libraryItem)?'Saved to Library':'Save to Library','wla-save-library');save.type='button';save.setAttribute('aria-pressed',String(!!catalog?.hasTitle?.(libraryItem)));
 save.addEventListener('click',async()=>{
 if(save.disabled)return;save.disabled=true;
