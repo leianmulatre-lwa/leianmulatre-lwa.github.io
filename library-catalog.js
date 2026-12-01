@@ -116,7 +116,7 @@ document.addEventListener('change',async e=>{
 });
 document.addEventListener('click',e=>{
  if(e.target instanceof Element&&e.target.closest('[data-orbit-save]'))setTimeout(renderOrbit,0);
- if(!(e.target instanceof Element))return;const b=e.target.closest('[data-lib-add],[data-lib-remove],[data-lib-import],[data-lib-cancel],[data-lib-export],[data-lib-open]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();
+ if(!(e.target instanceof Element))return;const b=e.target.closest('[data-lib-add],[data-lib-remove],[data-lib-import],[data-lib-cancel],[data-lib-export],[data-lib-open],[data-lib-book-preview]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();
  try{if(b.hasAttribute('data-lib-book-preview')){const item=[...results,...shelf()].find(x=>x.id===b.dataset.libBookPreview);if(item?.kind==='book')import('/viewer-comments-20261201.js?v=1').then(m=>m.openBookComments({id:item.id,title:item.title,author:item.author,cover:item.image}));return;}if(b.hasAttribute('data-lib-add')){const item=results.find(x=>x.id===b.dataset.libAdd);if(item)addTitle(item)}
  else if(b.hasAttribute('data-lib-remove'))write(shelf().filter(x=>x.id!==b.dataset.libRemove));
  else if(b.hasAttribute('data-lib-import')){const before=shelf();const after=merge(before,pending);write(after);message=(after.length-before.length)+' titles imported. Existing entries kept.';pending=[]}
