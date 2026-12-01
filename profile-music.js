@@ -43,8 +43,78 @@ function savedLinks(){const key=linkKey();if(!key)return [];try{const rows=JSON.
 function saveLinks(rows){const key=linkKey();if(!key)throw Error('Sign in to your own Studio to save links.');localStorage.setItem(key,JSON.stringify(rows.slice(-60)))}
 function linkStatus(message){const node=$('#musicLinkStatus');if(node)node.textContent=message;}
 function clearLinkPreview(){const host=$('#musicLinkPreview');if(!host)return;const audio=host.querySelector('audio');if(audio){audio.pause();audio.removeAttribute('src');audio.load()}host.replaceChildren();host.hidden=true;}
+
+/* Official SoundCloud Widget API: a persistent player mounted in the stereo,
+ * never in the disposable song-library dialog. Times are seconds in Studio. */
+let linkedSound=null,widgetScript=null;
+function loadSoundCloudWidget(){
+ if(window.SC?.Widget)return Promise.resolve(window.SC.Widget);
+ if(widgetScript)return widgetScript;
+ widgetScript=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');script.src='https://w.soundcloud.com/player/api.js';script.async=true;
+  const fail=()=>{script.remove();reject(Error('SoundCloud controls unavailable. Use the embedded play button.'))};
+  const timer=setTimeout(fail,10000);
+  script.onload=()=>{clearTimeout(timer);if(window.SC?.Widget)resolve(window.SC.Widget);else fail()};
+  script.onerror=()=>{clearTimeout(timer);fail()};document.head.append(script);
+ }).catch(error=>{widgetScript=null;throw error});
+ return widgetScript;
+}
+function emitLinked(){window.dispatchEvent(new CustomEvent('biglwa:linked-stereo-state'))}
+function stopLinkedSound(){
+ const old=linkedSound;if(!old)return;linkedSound=null;clearTimeout(old.timer);
+ try{old.widget?.pause()}catch{}
+ old.dock.remove();old.card.classList.remove('has-linked-sound');emitLinked();
+}
+function setLinkedMeta(track){
+ const title=$('#studioMusicTitle'),artist=$('#studioMusicArtist'),art=$('#studioAlbumArt'),image=art?.querySelector('img');
+ if(title)title.textContent=track.title||'SoundCloud track';
+ if(artist)artist.textContent=track.artist||'SoundCloud';
+ if(image){if(/^https:\/\/(?:[a-z0-9-]+\.)*sndcdn\.com\//i.test(track.artwork||'')){image.src=track.artwork;image.hidden=false;art.classList.add('has-cover')}else{image.hidden=true;image.removeAttribute('src');art.classList.remove('has-cover')}}
+}
+function mountSoundCloud(track){
+ const card=$('#studioApp .music-card'),screen=card?.querySelector('.stereo-display'),native=$('#studioAudio');
+ if(!screen||!native)throw Error('Music Box is still loading.');
+ stopLinkedSound();native.pause();native.removeAttribute('src');native.load();
+ const dock=document.createElement('div');dock.className='stereo-linked-provider';dock.setAttribute('aria-label','SoundCloud playback in Music Box');
+ const frame=document.createElement('iframe');frame.title='SoundCloud: '+track.title;frame.allow='autoplay';frame.referrerPolicy='strict-origin-when-cross-origin';
+ const original=document.createElement('a');original.href=track.url;original.target='_blank';original.rel='noopener noreferrer';original.textContent='SoundCloud ↗';original.className='stereo-linked-source';
+ dock.append(frame,original);
+ const current={card,dock,frame,widget:null,ready:false,playing:false,duration:0,position:0,desired:true,timer:0,track};
+ linkedSound=current;card.classList.add('has-linked-sound');setLinkedMeta(track);screen.append(dock);
+ const valid=()=>linkedSound===current&&card.isConnected;
+ // The SDK is bound before navigation when possible; auto_play is also requested
+ // directly in the embed. Provider's own visible button remains the fallback.
+ frame.src=track.embed.replace('auto_play=false','auto_play=true')+'&show_artwork=false&show_user=true&show_reposts=false&show_teaser=false&color=%234e925b';
+ emitLinked();
+ loadSoundCloudWidget().then(Widget=>{
+  if(!valid())return;
+  const player=Widget(frame),events=Widget.Events;current.widget=player;
+  const bind=(event,fn)=>{if(event)player.bind(event,data=>{if(valid())fn(data)})};
+  const duration=()=>player.getDuration(ms=>{if(valid()&&Number.isFinite(ms)){current.duration=ms/1000;emitLinked()}});
+  const metadata=()=>player.getCurrentSound(sound=>{if(!valid()||!sound)return;
+    setLinkedMeta({...track,title:track.customTitle||sound.title||track.title,artist:sound.user?.username||'SoundCloud',artwork:sound.artwork_url||''});
+    if(Number.isFinite(sound.duration))current.duration=sound.duration/1000;emitLinked();
+  });
+  bind(events.READY,()=>{if(current.ready)return;current.ready=true;clearTimeout(current.timer);duration();metadata();if(current.desired)player.play();else player.pause();emitLinked()});
+  bind(events.PLAY,()=>{native.pause();current.playing=true;current.desired=true;duration();metadata();emitLinked()});
+  bind(events.PAUSE,()=>{current.playing=false;current.desired=false;emitLinked()});
+  bind(events.FINISH,()=>{current.playing=false;current.desired=false;current.position=current.duration;emitLinked()});
+  const progress=data=>{if(Number.isFinite(data?.currentPosition)){current.position=data.currentPosition/1000;emitLinked()}};
+  bind(events.PLAY_PROGRESS,progress);bind(events.SEEK,progress);
+  bind(events.ERROR,()=>{current.playing=false;current.desired=false;linkStatus('SoundCloud could not play this track. Check the player in the Music Box.');emitLinked()});
+  current.timer=setTimeout(()=>{if(valid()&&!current.ready){linkStatus('SoundCloud is taking longer than expected. Try its play button in the Music Box.');emitLinked()}},12000);
+ }).catch(error=>{if(valid())linkStatus(error.message)});
+}
+window.BigLWALinkedStereo={
+ state:()=>linkedSound?{playing:linkedSound.playing,position:linkedSound.position,duration:linkedSound.duration,ready:linkedSound.ready}:null,
+ toggle(){const s=linkedSound;if(!s)return false;if(!s.ready){s.desired=true;linkStatus('SoundCloud is loading. Its play button is available in the Music Box.');return true}if(s.playing)s.widget.pause();else s.widget.play();return true},
+ seek(seconds){const s=linkedSound;if(!s)return false;if(s.ready&&s.duration>0&&Number.isFinite(seconds)){s.position=Math.max(0,Math.min(s.duration,seconds));s.widget.seekTo(s.position*1000);emitLinked()}return true},
+ stop:stopLinkedSound
+};
+
 let linkRun=0;
-function resetLinkPlayer(){linkRun++;clearLinkPreview();}
+function resetLinkPlayer(){linkRun++;clearLinkPreview();stopLinkedSound();}
+function closeLinkDialog(){linkRun++;clearLinkPreview();}
 function drawLinks(){const section=$('#musicLinkSection'),list=$('#musicLinkSaved');if(!section||!list)return;section.hidden=!state.owner;list.replaceChildren();if(!state.owner){resetLinkPlayer();const form=$('#musicLinkForm');form?.reset();linkStatus('');return}
  for(const row of savedLinks().reverse()){
   const line=document.createElement('div');line.className='music-link-row';
@@ -57,7 +127,7 @@ function drawLinks(){const section=$('#musicLinkSection'),list=$('#musicLinkSave
 async function playMusicLink(raw,customTitle='',save=false){
  if(!state.owner||!state.dialog?.open)throw Error('Open your own Music Box to play a link.');
  const track=parseMusicLink(raw);if(!track)throw Error('Use a public SoundCloud, Spotify, YouTube, Apple Music track or an HTTPS audio-file link.');
- track.title=String(customTitle||track.title).trim().slice(0,100)||'Linked song';
+ track.customTitle=String(customTitle||'').trim().slice(0,100);track.title=track.customTitle||track.title||'Linked song';
  const owner=state.uid,run=++linkRun,valid=()=>run===linkRun&&state.owner&&state.uid===owner&&state.dialog?.open;
  clearLinkPreview();
  if(save){
@@ -65,6 +135,8 @@ async function playMusicLink(raw,customTitle='',save=false){
   catch{linkStatus('Could not save the link on this browser. Try playing without saving.');return}
  }
  const stereo=$('#studioAudio'),host=$('#musicLinkPreview');
+ if(track.provider==='SoundCloud'){mountSoundCloud(track);linkStatus('SoundCloud is now connected to the Music Box.');state.dialog.close();return;}
+ stopLinkedSound();
  if(track.kind==='audio'){
   linkStatus('Loading audio in the Music Box…');
   try{
@@ -135,6 +207,7 @@ function style(){
  '#profileMusicDialog .music-footer{display:flex;gap:9px;flex-wrap:wrap}',
  '#profileMusicDialog #profileMusicCloudStatus{font:500 12px/1.45 system-ui}',
  '#profileMusicDialog button:focus-visible,#profileMusicOpen:focus-visible{outline:3px solid #b46e89;outline-offset:2px}',
+ '#studioApp .music-card.has-linked-sound .stereo-linked-provider{position:absolute!important;inset:0 0 19px!important;z-index:5!important;display:flex!important;flex-direction:column;min-height:0;overflow:hidden;background:#201b20;border-radius:2px}#studioApp .music-card.has-linked-sound .stereo-linked-provider iframe{display:block;width:100%;height:100%;min-height:0;flex:1;border:0;background:#fff}#studioApp .music-card.has-linked-sound .stereo-linked-source{font:600 8px/1.2 system-ui;color:#b7efbb;background:#201b20;text-align:right;padding:2px 4px;text-decoration:none}#studioApp .music-card.has-linked-sound .stereo-eq{visibility:hidden!important}',
  '#musicLinkSection{border:1px solid #d9bfb5;border-radius:10px;padding:12px;margin:12px 0}',
  '#musicLinkSection h3{font:650 18px Georgia,serif;margin:0 0 8px}',
  '#musicLinkForm{display:grid;gap:7px}#musicLinkForm label{font:600 11px system-ui;display:grid;gap:4px}#musicLinkForm input{box-sizing:border-box;width:100%;min-width:0;padding:9px;border:1px solid #ad8e86;border-radius:5px;background:#fffaf5;color:#302625;font:13px system-ui}#musicLinkForm label.music-link-check{display:flex;align-items:center;gap:6px}#musicLinkForm input[type=checkbox]{width:auto}',
@@ -162,7 +235,7 @@ function ensure(){
    '<button type="button" data-track-action="backup">Back up current device song</button>'+
    '<button type="button" data-track-action="check-save">Check save status</button></div>';
   dialog.addEventListener('click',event=>clickDialog(event).catch(error=>status(error.message)));
-  dialog.addEventListener('close',resetLinkPlayer);
+  dialog.addEventListener('close',closeLinkDialog);
   dialog.querySelector('#musicLinkForm').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector('[type=submit]');if(button.disabled)return;button.disabled=true;try{await playMusicLink(form.elements.url.value,form.elements.title.value,form.elements.save.checked)}catch(e){linkStatus(e.message)}finally{button.disabled=false}});
   document.body.append(dialog);state.dialog=dialog;
  }
@@ -293,7 +366,7 @@ window.addEventListener('biglwa:public-profile-ready',e=>visitor(e.detail).catch
 window.addEventListener('biglwa:music-local-upload',e=>{
  const {file,title,artist}=e.detail||{};
  if(!file)return;
- owner().then(()=>upload(file,title,artist)).catch(err=>status('Saved on this device, but account backup did not finish: '+String(err?.message||err).slice(0,125)));
+ stopLinkedSound();owner().then(()=>upload(file,title,artist)).catch(err=>status('Saved on this device, but account backup did not finish: '+String(err?.message||err).slice(0,125)));
 });
 window.addEventListener('biglwa:session-verified',e=>{
  if(!e.detail?.signedIn){resetLinkPlayer();state.uid='';state.owner=false;state.tracks=[];state.selected='';render()}

@@ -636,6 +636,7 @@
   function formatTime(value){if(!Number.isFinite(value)||value<0)return '0:00';const minutes=Math.floor(value/60),seconds=Math.floor(value%60);return `${minutes}:${String(seconds).padStart(2,'0')}`}
 
   function applyMusicRecord(record){
+    window.BigLWALinkedStereo?.stop();
     const audio=$('#studioAudio'),art=$('#studioAlbumArt'),image=$('img',art),title=$('#studioMusicTitle'),artist=$('#studioMusicArtist');if(!audio||!record)return;
     audio.pause();revokeMusicUrls();audio.removeAttribute('src');audio.load();
     if(record.audioBlob){musicUrl=URL.createObjectURL(record.audioBlob);audio.src=musicUrl}
@@ -657,6 +658,7 @@
       const record=await dbGet('music:'+uid);
       // A delayed IndexedDB response cannot overwrite a different member's player.
       if(verifiedOwner()!==uid)return;
+      if(window.BigLWALinkedStereo?.state?.())return;
       if(record)applyMusicRecord(record);else setMusicStatus('Choose a track or replace the cover.');
       musicRestored=true;musicRestoredFor=uid;
     }catch{setMusicStatus('Music storage is unavailable. Check browser storage and try again.');}
@@ -804,9 +806,12 @@
     progress.insertAdjacentElement('afterend',actions);actions.insertAdjacentElement('afterend',editor);editor.insertAdjacentElement('afterend',status);
     progress.setAttribute('role','slider');progress.tabIndex=0;progress.setAttribute('aria-label','Track position');progress.setAttribute('aria-valuemin','0');progress.setAttribute('aria-valuemax','100');progress.setAttribute('aria-valuenow','0');
     const timeLabel=value=>{const seconds=Number.isFinite(value)&&value>0?Math.floor(value):0;return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')};
-    const sync=()=>{const length=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:0;const current=Number.isFinite(audio.currentTime)?Math.max(0,audio.currentTime):0;const fraction=length?Math.max(0,Math.min(1,current/length)):0;progressBar.style.width=`${fraction*100}%`;progress.setAttribute('aria-valuenow',String(Math.round(fraction*100)));elapsed.textContent=timeLabel(current);durationLabel.textContent=timeLabel(length);progress.setAttribute('aria-valuetext',timeLabel(current)+' of '+timeLabel(length));progress.title=timeLabel(current)+' / '+timeLabel(length)};
-    play.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();if(!audio.src){if(window.BigLWAProfileMusicLibrary?.open){window.BigLWAProfileMusicLibrary.open();setMusicStatus('Choose a song file or paste a link.');}else{$('#studioTrackInput').click();setMusicStatus('Choose an audio file first.');}return}if(audio.paused)audio.play().catch(()=>setMusicStatus('Playback needs another tap.'));else audio.pause()},{capture:true});
-    audio.addEventListener('play',()=>{card.classList.add('is-playing');refreshPortrait(true);play.textContent='❚❚';play.setAttribute('aria-label','Pause track')});audio.addEventListener('pause',()=>{card.classList.remove('is-playing');play.textContent='▶';play.setAttribute('aria-label','Play track')});audio.addEventListener('ended',()=>{card.classList.remove('is-playing');play.textContent='▶';sync()});audio.addEventListener('timeupdate',sync);audio.addEventListener('loadedmetadata',sync);audio.addEventListener('durationchange',sync);audio.addEventListener('emptied',()=>{card.classList.remove('is-playing');sync()});sync();
+    const linkedState=()=>window.BigLWALinkedStereo?.state?.()||null;
+    const sync=()=>{const linked=linkedState();const length=linked?linked.duration:(Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:0);const current=linked?linked.position:(Number.isFinite(audio.currentTime)?Math.max(0,audio.currentTime):0);const fraction=length?Math.max(0,Math.min(1,current/length)):0;progressBar.style.width=`${fraction*100}%`;progress.setAttribute('aria-valuenow',String(Math.round(fraction*100)));elapsed.textContent=timeLabel(current);durationLabel.textContent=timeLabel(length);progress.setAttribute('aria-valuetext',timeLabel(current)+' of '+timeLabel(length));progress.title=timeLabel(current)+' / '+timeLabel(length)};
+    play.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();if(window.BigLWALinkedStereo?.toggle?.())return;if(!audio.src){if(window.BigLWAProfileMusicLibrary?.open){window.BigLWAProfileMusicLibrary.open();setMusicStatus('Choose a song file or paste a link.');}else{$('#studioTrackInput').click();setMusicStatus('Choose an audio file first.');}return}if(audio.paused)audio.play().catch(()=>setMusicStatus('Playback needs another tap.'));else audio.pause()},{capture:true});
+    audio.addEventListener('play',()=>{if(linkedState())return;card.classList.add('is-playing');refreshPortrait(true);play.textContent='❚❚';play.setAttribute('aria-label','Pause track')});audio.addEventListener('pause',()=>{if(linkedState())return;card.classList.remove('is-playing');play.textContent='▶';play.setAttribute('aria-label','Play track')});audio.addEventListener('ended',()=>{if(linkedState())return;card.classList.remove('is-playing');play.textContent='▶';sync()});audio.addEventListener('timeupdate',sync);audio.addEventListener('loadedmetadata',sync);audio.addEventListener('durationchange',sync);audio.addEventListener('emptied',()=>{if(!linkedState())card.classList.remove('is-playing');sync()});
+    const syncLinked=()=>{if(!card.isConnected){window.removeEventListener('biglwa:linked-stereo-state',syncLinked);return}const linked=linkedState();const playing=linked?linked.playing:!audio.paused&&!audio.ended;card.classList.toggle('is-playing',playing);play.textContent=playing?'❚❚':'▶';play.setAttribute('aria-label',playing?'Pause track':'Play track');sync()};
+    window.addEventListener('biglwa:linked-stereo-state',syncLinked);sync();
     // Match the waveform to the actual audio, not a synthetic loop.
     // Source analysis is opt-in for same-origin / uploaded media; cross-origin
     // media without CORS must keep playing directly without a WebAudio redirect.
@@ -938,13 +943,14 @@
     audio.addEventListener('emptied',stopWave);
     audio.addEventListener('seeking',resetBeat);
     flatWave();
-    const seek=clientX=>{if(!audio.duration)return;const rect=progress.getBoundingClientRect();audio.currentTime=Math.max(0,Math.min(1,(clientX-rect.left)/rect.width))*audio.duration};
-    progress.addEventListener('click',event=>seek(event.clientX));progress.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight'].includes(event.key)||!audio.duration)return;event.preventDefault();audio.currentTime=Math.max(0,Math.min(audio.duration,audio.currentTime+(event.key==='ArrowRight'?5:-5)))});
+    const seek=clientX=>{const linked=linkedState(),duration=linked?linked.duration:audio.duration;if(!duration)return;const rect=progress.getBoundingClientRect();const target=Math.max(0,Math.min(1,(clientX-rect.left)/Math.max(1,rect.width)))*duration;if(linked)window.BigLWALinkedStereo.seek(target);else audio.currentTime=target};
+    progress.addEventListener('click',event=>seek(event.clientX));progress.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight'].includes(event.key))return;const linked=linkedState(),duration=linked?linked.duration:audio.duration;if(!duration)return;event.preventDefault();const target=Math.max(0,Math.min(duration,(linked?linked.position:audio.currentTime)+(event.key==='ArrowRight'?5:-5)));if(linked)window.BigLWALinkedStereo.seek(target);else audio.currentTime=target});
     // The rewind / forward keys were decorative spans. They now seek inside
     // the existing audio element, including in the compact stereo layout.
     for(const [button,seconds] of [[rewind,-10],[forward,10]]){
       button.addEventListener('click',event=>{
         event.preventDefault();event.stopPropagation();
+        const linked=linkedState();if(linked){window.BigLWALinkedStereo.seek(linked.position+seconds);return;}
         if(!Number.isFinite(audio.duration)||audio.duration<=0){
           setMusicStatus('Choose a track to use the stereo controls.');return;
         }
@@ -982,7 +988,7 @@
   window.addEventListener('biglwa:account-ready',restoreMusic);
   // Use the same audio element for tracks stored on the account or device.
   window.BigLWAStudioMusic={getLocalRecord:()=>dbGet(musicKey()),playLinkedTrack:async function(track,isCurrent=()=>true){
-    const audio=$('#studioAudio');if(!audio)throw Error('Music Box is not ready.');
+    window.BigLWALinkedStereo?.stop();const audio=$('#studioAudio');if(!audio)throw Error('Music Box is not ready.');
     const url=new URL(track.url);if(url.protocol!=='https:'||url.username||url.password||!isCurrent())throw Error('Invalid audio link.');
     audio.pause();revokeMusicUrls();audio.removeAttribute('src');audio.load();audio.crossOrigin='anonymous';audio.src=url.href;
     const title=$('#studioMusicTitle'),artist=$('#studioMusicArtist'),art=$('#studioAlbumArt'),image=art?.querySelector('img');
@@ -990,7 +996,7 @@
     if(image){image.hidden=true;image.removeAttribute('src');art.classList.remove('has-cover')}
     let timer;try{await Promise.race([audio.play(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('The audio host did not respond.')),10000)})]);if(!isCurrent())throw Error('Playback selection changed.');setMusicStatus('Playing linked audio');}finally{clearTimeout(timer)}
   },playCloudTrack:async function(track,loadPrivate){
-    const audio=$('#studioAudio');if(!audio)return;
+    window.BigLWALinkedStereo?.stop();const audio=$('#studioAudio');if(!audio)return;
     audio.pause();revokeMusicUrls();audio.removeAttribute('src');audio.load();
     const result=loadPrivate?await loadPrivate():track.url;
     if(typeof result==='string'){
