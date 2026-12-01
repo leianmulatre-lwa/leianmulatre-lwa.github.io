@@ -23,6 +23,31 @@ function setZoom(value){
   if(out)out.disabled=zoomLevel<=.4;
   if(inside)inside.disabled=zoomLevel>=1.5;
 }
+
+const projectImageUrls=new Map();
+async function projectImageStore(owner,id,blob){
+ const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('biglwa-visualeyez-media-v1',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('images'))req.result.createObjectStore('images')};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
+ return new Promise((resolve,reject)=>{const tx=db.transaction('images',blob===undefined?'readonly':'readwrite'),store=tx.objectStore('images'),req=blob===undefined?store.get(owner+':'+id):store.put(blob,owner+':'+id);tx.oncomplete=()=>{db.close();resolve(req.result)};tx.onabort=tx.onerror=()=>{db.close();reject(tx.error||Error('Private image storage failed'))}});
+}
+function imageType(file){return /^image\/(jpeg|png|webp|gif)$/i.test(file?.type||'')?file.type.toLowerCase():({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif'})[String(file?.name||'').split('.').pop().toLowerCase()]||''}
+async function localImage(file,account,n){
+ const type=imageType(file);if(!type)throw Error('Choose a JPG, PNG, WebP or GIF image.');
+ if(file.size>40*1024*1024)throw Error('Image limit is 40 MB.');
+ const blob=file.type===type?file:new Blob([file],{type}),url=URL.createObjectURL(blob);
+ try{const im=new Image();im.src=url;await im.decode();if(!im.naturalWidth)throw Error('Empty image')}catch{throw Error('Image could not be decoded. Export as PNG or JPG and retry.')}finally{URL.revokeObjectURL(url)}
+ if(uid()!==account)throw Error('Account changed; import cancelled.');
+ const imageId=id();await projectImageStore(account,imageId,blob);
+ return {id:imageId,localImageId:imageId,type:'image',text:file.name.replace(/\.[^.]+$/,''),x:35+(n%5)*345,y:65+Math.floor(n/5)*270};
+}
+function releaseProjectImages(){for(const url of projectImageUrls.values())URL.revokeObjectURL(url);projectImageUrls.clear()}
+async function hydrateProjectImages(root){
+ const account=uid();
+ for(const img of root.querySelectorAll('img[data-local-image]')){
+  try{const imageId=img.dataset.localImage,blob=await projectImageStore(account,imageId);if(!img.isConnected||uid()!==account)continue;if(!blob)throw Error('Image not on this device');let url=projectImageUrls.get(account+':'+imageId);if(!url){url=URL.createObjectURL(blob);projectImageUrls.set(account+':'+imageId,url)}img.src=url}
+  catch{if(img.isConnected&&uid()===account)img.alt='Private image unavailable on this device'}
+ }
+}
+
 const id=()=>String(Date.now())+Math.random().toString(36).slice(2,7);
 function load(){
  try{boards=JSON.parse(localStorage.getItem(key())||'[]');if(!Array.isArray(boards))boards=[]}catch{boards=[]}
@@ -39,7 +64,7 @@ function setStatus(t){const el=$('#lwaProjectStatus');if(el)el.textContent=t}
 const board=()=>boards.find(b=>b.id===current);
 function card(item){
  let content='';
- if(item.type==='image')content='<img src="'+esc(item.url||'')+'" alt="'+esc(item.text||'Project reference')+'" loading="lazy"><textarea placeholder="Image caption" data-field="text">'+esc(item.text)+'</textarea>';
+ if(item.type==='image')content='<img '+(item.localImageId?'data-local-image="'+esc(item.localImageId)+'"':'src="'+esc(item.url||'')+'"')+' alt="'+esc(item.text||'Project reference')+'" loading="lazy"><textarea placeholder="Image caption" data-field="text">'+esc(item.text)+'</textarea>';
  else if(item.type==='link')content='<input aria-label="Link URL" data-field="url" placeholder="https://…" value="'+esc(item.url)+'"><textarea data-field="text" placeholder="Reference name">'+esc(item.text)+'</textarea><a href="'+esc(/^https?:\/\//i.test(item.url||'')?item.url:'#')+'" target="_blank" rel="noopener noreferrer">Open reference ↗</a>';
  else if(item.type==='board'){
   const m=item.meta||{},host=m.siteName||(()=>{try{return new URL(item.url).hostname}catch{return'Board'}})();
@@ -56,14 +81,15 @@ function card(item){
 }
 function render(){
  const root=$('#lwaProjects');if(!root)return;
+ releaseProjectImages();
  const pageHeading='<div class="module-heading lwa-project-heading"><div class="module-heading-copy"><h1>visualize/r</h1></div><div class="module-heading-bottom"><p>Your visualeyez boards and visualslidez presentations, in one workspace.</p></div></div>';
  const tabBar='<nav class="visualz-tabs" aria-label="Visualz workspaces"><button type="button" data-visualz-mode="visualeyez" aria-pressed="'+(canvasMode==='visualeyez')+'" class="'+(canvasMode==='visualeyez'?'active':'')+'">visual·eyez</button><button type="button" data-visualz-mode="visualslidez" aria-pressed="'+(canvasMode==='visualslidez')+'" class="'+(canvasMode==='visualslidez'?'active':'')+'">visual·slidez</button></nav>';
  if(canvasMode==='visualslidez'){
   root.innerHTML=pageHeading+tabBar+'<section id="lwaVisualSlides" aria-label="Slide canvas"><p>Loading visual·slidez…</p></section>';
   document.dispatchEvent(new CustomEvent('biglwa:visualz-render'));
-  import('/visualslidez.js?v=20261029-readable-thumbs-1&creative=20261129-1').then(()=>window.BigLWAVisualSlidez?.mount(root.querySelector('#lwaVisualSlides'))).catch(()=>{const stage=root.querySelector('#lwaVisualSlides');if(stage)stage.textContent='Slides could not start; the existing boards are safe.'});return;
+  import('/visualslidez.js?v=20261029-readable-thumbs-1&creative=20261129-1&fileimport=20261201-1').then(()=>window.BigLWAVisualSlidez?.mount(root.querySelector('#lwaVisualSlides'))).catch(()=>{const stage=root.querySelector('#lwaVisualSlides');if(stage)stage.textContent='Slides could not start; the existing boards are safe.'});return;
  }
- root.innerHTML=pageHeading+'<div class="visualz-top-row">'+tabBar+'<span id="lwaProjectStatus" role="status">Private account backup · sync status in Settings</span></div><div class="lwa-project-toolbar"><div class="lwa-project-controls"><button data-new-board>+ New project</button><button data-import-file>Import file</button><button data-import-milanote>Import link</button><input type="file" id="lwaMilanoteFile" accept=".pdf,.docx,.md,.markdown,.txt,.png,.jpg,.jpeg,.webp,.gif,.zip,.pptx" hidden><select aria-label="Choose project" id="lwaProjectChoice">'+boards.map(b=>'<option value="'+esc(b.id)+'"'+(b.id===current?' selected':'')+'>'+esc(b.title)+'</option>').join('')+'</select><button data-rename>Rename</button>'+(board()?.sourceUrl?'<a class="lwa-import-source" href="'+esc(board().sourceUrl)+'" target="_blank" rel="noopener noreferrer">Original project ↗</a>':'')+'<button data-remove-board>Delete project</button></div><div class="lwa-project-zoom" role="group" aria-label="Zoom project canvas"><button type="button" id="lwaProjectZoomOut" data-project-zoom="-1" aria-label="Zoom out">−</button><output id="lwaProjectZoomLabel" aria-live="polite">100%</output><button type="button" id="lwaProjectZoomIn" data-project-zoom="1" aria-label="Zoom in">+</button><button type="button" data-project-zoom="fit">Fit</button><button type="button" data-project-zoom="reset">100%</button></div></div><div class="lwa-project-tools"><button data-add="note">+ Note</button><button data-open-project-picker>+ Image</button><button data-add="board">+ Board link</button><button data-add="link">+ Link</button><button data-add="tasks">+ Tasks</button></div><div class="lwa-project-board" id="lwaProjectBoard"><div class="lwa-project-space" id="lwaProjectSpace"><div class="lwa-project-plane" id="lwaProjectPlane"><div class="lwa-project-guide">Drag cards to arrange your workspace · edit cards in place</div>'+(board()?.items||[]).map(card).join('')+'</div></div></div><dialog id="lwaProjectImagePicker" aria-label="Add an image to Projects"><div class="lwa-project-picker-head"><h3>Add an image</h3><button type="button" data-close-project-picker aria-label="Close image picker">×</button></div><p>Choose an image from your connected Orbit library, or drop an image directly into this project.</p><div class="lwa-project-picker-actions"><button type="button" data-choose-orbit>Choose from Orbit</button><label class="lwa-project-file-label">Upload an image<input type="file" id="lwaProjectFileInput" accept="image/jpeg,image/png,image/webp,image/gif" hidden></label></div><div class="lwa-project-drop" id="lwaProjectDrop" tabindex="0" role="button" aria-label="Drop or select an image">Drop image here, or click to browse your files</div><div id="lwaProjectOrbitGallery" class="lwa-project-orbit-gallery" hidden></div><p class="lwa-project-picker-status" id="lwaProjectPickerStatus" role="status"></p></dialog><p class="lwa-project-foot">Project layouts sync privately to your account. Uploaded image files are copied into your account’s BIGLWA R2 media bucket.</p>';
+ root.innerHTML=pageHeading+'<div class="visualz-top-row">'+tabBar+'<span id="lwaProjectStatus" role="status">Private account backup · sync status in Settings</span></div><div class="lwa-project-toolbar"><div class="lwa-project-controls"><button data-new-board>+ New project</button><button data-import-file>Import file</button><button data-import-milanote>Import link</button><input type="file" id="lwaMilanoteFile" accept=".pdf,.docx,.md,.markdown,.txt,.png,.jpg,.jpeg,.webp,.gif,.zip,.pptx,.json" hidden><select aria-label="Choose project" id="lwaProjectChoice">'+boards.map(b=>'<option value="'+esc(b.id)+'"'+(b.id===current?' selected':'')+'>'+esc(b.title)+'</option>').join('')+'</select><button data-rename>Rename</button>'+(board()?.sourceUrl?'<a class="lwa-import-source" href="'+esc(board().sourceUrl)+'" target="_blank" rel="noopener noreferrer">Original project ↗</a>':'')+'<button data-remove-board>Delete project</button></div><div class="lwa-project-zoom" role="group" aria-label="Zoom project canvas"><button type="button" id="lwaProjectZoomOut" data-project-zoom="-1" aria-label="Zoom out">−</button><output id="lwaProjectZoomLabel" aria-live="polite">100%</output><button type="button" id="lwaProjectZoomIn" data-project-zoom="1" aria-label="Zoom in">+</button><button type="button" data-project-zoom="fit">Fit</button><button type="button" data-project-zoom="reset">100%</button></div></div><div class="lwa-project-tools"><button data-add="note">+ Note</button><button data-open-project-picker>+ Image</button><button data-add="board">+ Board link</button><button data-add="link">+ Link</button><button data-add="tasks">+ Tasks</button></div><div class="lwa-project-board" id="lwaProjectBoard"><div class="lwa-project-space" id="lwaProjectSpace"><div class="lwa-project-plane" id="lwaProjectPlane"><div class="lwa-project-guide">Drag cards to arrange your workspace · edit cards in place</div>'+(board()?.items||[]).map(card).join('')+'</div></div></div><dialog id="lwaProjectImagePicker" aria-label="Add an image to Projects"><div class="lwa-project-picker-head"><h3>Add an image</h3><button type="button" data-close-project-picker aria-label="Close image picker">×</button></div><p>Choose an image from your connected Orbit library, or drop an image directly into this project.</p><div class="lwa-project-picker-actions"><button type="button" data-choose-orbit>Choose from Orbit</button><label class="lwa-project-file-label">Upload an image<input type="file" id="lwaProjectFileInput" accept="image/jpeg,image/png,image/webp,image/gif" hidden></label></div><div class="lwa-project-drop" id="lwaProjectDrop" tabindex="0" role="button" aria-label="Drop or select an image">Drop image here, or click to browse your files</div><div id="lwaProjectOrbitGallery" class="lwa-project-orbit-gallery" hidden></div><p class="lwa-project-picker-status" id="lwaProjectPickerStatus" role="status"></p></dialog><p class="lwa-project-foot">Project layouts sync privately to your account. New file imports are private on this device. Existing Orbit images retain their account links.</p>';
  // Keep add actions inside the deck's lower corner, not as a separate
  // full-width toolbar above the canvas. Delegated click handlers remain intact.
  const tools=root.querySelector('.lwa-project-tools');
@@ -86,7 +112,7 @@ function render(){
   deck.addEventListener('pointerup',end);deck.addEventListener('pointercancel',end);
   deck.addEventListener('lostpointercapture',end);
  }
- setZoom(zoomLevel);
+ setZoom(zoomLevel);void hydrateProjectImages(root);
  document.dispatchEvent(new CustomEvent('biglwa:visualz-render'));
 }
 function openMilanoteImport(){
@@ -191,7 +217,7 @@ async function importMilanote(file,sourceUrl=''){
  const limit=/\.zip$/i.test(file.name)?200*1024*1024:40*1024*1024;
  if(file.size>limit)throw Error('Import exceeds '+Math.round(limit/1024/1024)+' MB.');
 
- if(/\.pptx$/i.test(file.name)){canvasMode='visualslidez';render();await import('/visualslidez.js?v=20261029-readable-thumbs-1&creative=20261129-1');if(uid()!==account||canvasMode!=='visualslidez')return;const host=$('#lwaVisualSlides');if(!host)return;window.BigLWAVisualSlidez.mount(host);await window.BigLWAVisualSlidez.importFile(file);return}
+ if(/\.(pptx|json)$/i.test(file.name)){canvasMode='visualslidez';render();await import('/visualslidez.js?v=20261029-readable-thumbs-1&creative=20261129-1&fileimport=20261201-1');if(uid()!==account||canvasMode!=='visualslidez')return;const host=$('#lwaVisualSlides');if(!host)return;window.BigLWAVisualSlidez.mount(host);await window.BigLWAVisualSlidez.importFile(file);return}
  const next={id:id(),title:file.name.replace(/\.[^.]+$/,'').slice(0,120)||'Project import',sourceUrl,items:[]};let images=[];
  if(/\.(md|markdown|txt)$/i.test(file.name)){
   next.items=parseMilanoteMarkdown(await file.text());
@@ -204,13 +230,15 @@ async function importMilanote(file,sourceUrl=''){
   if(!window.JSZip)await new Promise((ok,bad)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';script.onload=ok;script.onerror=()=>bad(Error('Document reader could not load'));document.head.append(script)});
   const zip=await window.JSZip.loadAsync(await file.arrayBuffer());const entry=zip.file('word/document.xml');if(!entry)throw Error('Invalid Word document.');const stream=entry.internalStream('uint8array');const chunks=[];let size=0;await new Promise((ok,bad)=>{stream.on('data',chunk=>{size+=chunk.length;if(size>2*1024*1024){stream.pause();bad(Error('Word text exceeds import limits.'));return}chunks.push(chunk)}).on('error',bad).on('end',ok).resume()});const xml=new DOMParser().parseFromString(await new Blob(chunks).text(),'application/xml');if(xml.querySelector('parsererror'))throw Error('Word document XML could not be read.');const paragraphs=[...xml.getElementsByTagNameNS('*','p')].map(p=>[...p.getElementsByTagNameNS('*','t')].map(t=>t.textContent).join('')).filter(Boolean);next.items=parseMilanoteMarkdown(paragraphs.join('\n\n'));images=await readMilanoteZip(file,true);if(!next.items.length&&!images.length)throw Error('No supported Word contents were found.');
  }else if(/\.(png|jpe?g|webp|gif)$/i.test(file.name)){
-  if(file.size>8*1024*1024)throw Error('Image reference limit is 8 MB.');
+  images=[file];
  }else if(/\.zip$/i.test(file.name)){
   images=await readMilanoteZip(file);
  }else throw Error('Choose PDF, DOCX, Markdown, text, image, ZIP or PPTX.');
  if(uid()!==account)throw Error('Account changed; import cancelled.');
+ if(account==='guest'||window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))throw Error('Sign in to your own Studio before importing.');
+ for(const image of images){if(uid()!==account)throw Error('Account changed; import cancelled.');next.items.push(await localImage(image,account,next.items.length));}
  commitImportedBoard(next,account);
- if(/\.(png|jpe?g|webp|gif)$/i.test(file.name)){try{const ext=file.name.split('.').pop().toLowerCase();await uploadProjectImage(new File([file],file.name,{type:'image/'+(ext==='jpg'?'jpeg':ext)}),next);setStatus('Imported board as a visual reference. Original Milanote positions are preserved in the picture, not editable cards.')}catch(e){setStatus('Board created; image upload failed: '+e.message)}}else if(images.length){let count=0;for(const image of images){if(uid()!==account||!boards.includes(next))break;try{await uploadProjectImage(image,next);count++}catch(error){setStatus('Imported '+count+' of '+images.length+' images: '+error.message);return}}setStatus('Imported '+count+' of '+images.length+' images'+(/\.pdf$/i.test(file.name)?' · PDF pages preserve their visual layout.': ' · Original editable positions are not included.'))}else setStatus('Imported '+next.items.length+' editable notes in a new project. Original card positions are not included in text exports.');
+ setStatus(images.length?'Imported '+images.length+' private image(s) on this device.':'Imported '+next.items.length+' editable notes.');
 }
 function add(type){
  if(!board())return;
@@ -268,21 +296,15 @@ function getProjectImageToken(){
  });
 }
 async function uploadProjectImage(file,target=board()){
- if(projectUploadBusy)throw Error('Another image import is active.');const account=uid();
- if(!file||!/^image\/(jpeg|png|webp|gif)$/.test(file.type))throw Error('Choose a JPG, PNG, WebP, or GIF image.');
- if(file.size>8*1024*1024)throw Error('Images must be 8 MB or smaller.');
- projectUploadBusy=true;pickerStatus('Saving image in your BIGLWA media bucket…');
- try{
-
-  try{const {optimizeUpload}=await import('/media-renditions.js?v=fullsize1');file=await optimizeUpload(file)}catch{}
-    const token=await getProjectImageToken();
-  const response=await fetch('https://biglwa-instagram-api.leianmulatre-284.workers.dev/media/feed-image',{
-   method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':file.type},body:file
-  });
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok||!data.url)throw Error(data.error||'Upload could not be completed.');
-  if(uid()!==account||!boards.includes(target))throw Error('Project changed before upload completed.');
-  if(!/^https:\/\//i.test(data.url))throw Error('Invalid media URL.');const n=target.items.length;target.items.push({id:id(),type:'image',text:file.name.replace(/\.[^.]+$/,''),url:data.url,x:35+(n%5)*345,y:65+Math.floor(n/5)*270});save();if(board()===target&&canvasMode==='visualeyez')render();
+ if(projectUploadBusy)throw Error('Another image import is active.');
+ const account=uid();if(account==='guest'||window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))throw Error('Sign in to your own Studio to import images.');
+ if(!target)throw Error('Create a project first.');
+ projectUploadBusy=true;pickerStatus('Reading private image…');
+ try{const item=await localImage(file,account,target.items.length);
+ if(uid()!==account||!boards.includes(target))throw Error('Project changed before import completed.');
+ target.items.push(item);
+ try{clearTimeout(saveTimer);localStorage.setItem(key(),JSON.stringify(boards))}catch{target.items.pop();throw Error('Board storage is full. Free space and retry.')}
+ if(board()===target&&canvasMode==='visualeyez')render();
  }finally{projectUploadBusy=false}
 }
 async function loadOrbitImagePicker(){
@@ -388,8 +410,8 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('change',async e=>{
  if(e.target.id!=='lwaProjectFileInput')return;
- const file=e.target.files?.[0];if(!file)return;
- try{await uploadProjectImage(file);setStatus('Uploaded image into your project and BIGLWA media storage.')}
+ const file=e.target.files?.[0];e.target.value='';if(!file)return;
+ try{await uploadProjectImage(file);setStatus('Image added to your private project on this device.')}
  catch(error){pickerStatus(error.message);}
 });
 document.addEventListener('dragover',e=>{
@@ -400,16 +422,17 @@ document.addEventListener('dragover',e=>{
 document.addEventListener('dragleave',e=>e.target.closest('#lwaProjectDrop,#lwaProjectBoard')?.classList.remove('is-drag-over'));
 document.addEventListener('drop',async e=>{
  const target=e.target.closest('#lwaProjectDrop,#lwaProjectBoard');if(!target)return;
- const file=[...e.dataTransfer.files].find(f=>f.type.startsWith('image/'));
+ const file=e.dataTransfer.files[0];
  if(!file)return;e.preventDefault();target.classList.remove('is-drag-over');
- try{await uploadProjectImage(file);setStatus('Dropped image saved to BIGLWA media storage.')}
+ if(!imageType(file)){try{await importMilanote(file)}catch(error){setStatus(error.message);pickerStatus(error.message)}return}
+ try{await uploadProjectImage(file);setStatus('Dropped image added to your private project.')}
  catch(error){pickerStatus(error.message);setStatus(error.message);}
 });
 document.addEventListener('paste',async e=>{
  if(!(e.target.closest?.('#lwaProjects,#lwaProjectBoard,#lwaProjectDrop')||$('#moduleWorkspace:not([hidden])[data-module-key="projects"]'))||!board())return;
  if(e.target.closest?.('input,textarea,select,[contenteditable="true"]'))return;
- const file=[...e.clipboardData?.files||[]].find(f=>f.type.startsWith('image/'));
- if(file){e.preventDefault();try{await uploadProjectImage(file);setStatus('Pasted image saved to BIGLWA media storage.')}catch(error){setStatus(error.message)}return}
+ const file=[...e.clipboardData?.files||[]].find(f=>imageType(f));
+ if(file){e.preventDefault();try{await uploadProjectImage(file);setStatus('Pasted image added to your private project.')}catch(error){setStatus(error.message)}return}
  let text=String(e.clipboardData?.getData('text/plain')||'').trim();
  text||(text=String(e.clipboardData?.getData('text/html')||'').match(/<img[^>]+src=["']([^"']+)["']/i)?.[1]?.replace(/&amp;/g,'&')||'');
  const url=text.match(/https?:\/\/[^\s<>"']+/)?.[0];if(!url)return;
