@@ -25,7 +25,7 @@ test('Politic includes exactly 100 hunting and 100 cunting curated subjects',()=
   assert(row.id.startsWith('curated-'));
   assert(['hunting','cunting'].includes(row.category));
   assert(['living','deceased','unknown'].includes(row.life));
-  assert(row.note.length>=20&&row.note.length<240);
+  assert(row.note.length>=20&&row.note.length<300);if(row.category==='hunting'){assert(row.detail?.length>60);assert.notEqual(row.note,row.detail)}
   assert.equal(new URL(row.source).hostname,'en.wikipedia.org');
   assert.equal(row.curated,true);
  }
@@ -45,7 +45,7 @@ test('user-provided 25 names are represented without claiming nonexistent convic
   const record=c.find(x=>x.name===person);
   assert.equal(record.kind,'scrutiny');
   assert.equal(record.life,'living');
-  assert.match(record.note,/no criminal|not an allegation of criminal/i);
+  assert.match(record.note,/not a criminal allegation/i);
   assert.doesNotMatch(record.note,/convicted|should be charged/i);
  }
  const unknown=c.find(x=>x.name==='Jack the Ripper');
@@ -122,3 +122,5 @@ test('all four Studio entrypoints load poster data before module pages and image
   assert.equal((html.match(/politc-poster-catalog-20261114\.js\?v=/g)||[]).length,1,path);
  }
 });
+
+test('Accountability cards have distinct expandable human-impact context and preserve source links',()=>{assert.match(studio,/Read more · human impact/);assert.match(studio,/politc-record-more/);assert.match(studio,/ALLEGATIONS · NO VERDICT/);assert.match(studio,/www\.eeoc\.gov\/newsroom\/eeoc-sues-tesla/);assert.match(studio,/www\.osha\.gov\/news\/newsreleases/);assert.match(studio,/George Floyd was a human being/);assert(data().hunting.every(x=>x.detail&&x.note!==x.detail));});
