@@ -7,7 +7,14 @@ assert.match(search, /bl-lwazi-button/, 'Lwazi assistant button is required');
 assert.match(search, /take me to journal/, 'Journal navigation command is required');
 assert.match(search, /BigLWA users/, 'User result section is required');
 assert.match(search, /Books/, 'Book result section is required');
-assert.match(search, /section\('Herstory',\[\.\.\.people,\.\.\.general\]/, 'Historical results use the Herstory section');
+// Herstory is an editorial feed, not a duplicate of general history or politics.
+assert.match(search, /women=wikiCards\.filter\(x=>x\.woman&&\(x\.type==='person'\|\|x\.type==='politics'\)\)/, 'Herstory biographies must use the women-specific source filter');
+assert.match(search, /var herstory=\[\.\.\.women,\.\.\.\(isSocialGreeting\?\[\]:herstoryYouthStories\(/, 'Herstory must combine filtered biographies with curated youth stories');
+assert.match(search, /BigLWADiscoveryExtras\?\.herstoryCards\(/, 'Herstory must include its dedicated editorial sources');
+assert.match(search, /section\('Herstory',herstory,'herstory'\)/, 'Herstory renders only its dedicated result collection');
+assert.match(search, /section\('Public Figures & Politics',figures,/,'Politics and public figures share their own section');
+assert.match(search, /section\('Research & culture',general,/,'General research stays outside Herstory');
+assert.doesNotMatch(search, /section\('Herstory',\[\.\.\.people,\.\.\.general\]/, 'Never mix unfiltered public figures and general history into Herstory');
 assert.match(search, /Public Sqwidz/, 'Social publishing result section is required');
 assert.match(search, /openlibrary\.org\/search\.json/, 'Book discovery source is required');
 assert.match(search, /en\.wikipedia\.org\/w\/api\.php/, 'History and politics research source is required');
