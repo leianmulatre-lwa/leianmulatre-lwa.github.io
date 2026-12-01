@@ -66,6 +66,7 @@ async function route(request, env) {
   if (url.pathname === '/instagram/profile' && request.method === 'GET') return proxyProfile(request, env);
   if (url.pathname === '/instagram/insights' && request.method === 'GET') return proxyInsights(request, env);
   if (url.pathname === '/instagram/media' && request.method === 'GET') return proxyMedia(request, env);
+  if (url.pathname === '/instagram/comments' && request.method === 'GET') return proxyViewerComments(request, env);
   if (url.pathname === '/instagram/disconnect' && request.method === 'POST') return disconnect(request, env);
   if (url.pathname === '/meta/webhook') return webhook(request, env, url);
   if (url.pathname === '/instagram-deauthorize' && request.method === 'POST') return deauthorize(request, env);
@@ -367,6 +368,34 @@ async function proxyInsights(request, env) {
     metrics:results,unavailable:errors,permission:'instagram_business_manage_insights'},200,request,env);
 }
 
+// Read source comments only for the authenticated member's own imported media.
+async function proxyViewerComments(request,env){
+  requireOrigin(request,env);
+  const token=(request.headers.get('Authorization')||'').replace(/^Bearer /,'');
+  const uid=await firebaseUidFromToken(token,env);
+  if(!uid)return json({error:'Sign in to continue.'},401,request,env);
+  const id=new URL(request.url).searchParams.get('post')||'';
+  if(!/^[A-Za-z0-9_-]{1,160}$/.test(id))return json({error:'Invalid post.'},400,request,env);
+  const base='https://firestore.googleapis.com/v1/projects/biglwa/databases/(default)/documents/';
+  const headers={Authorization:'Bearer '+token};
+  let response=await fetch(base+'users/'+encodeURIComponent(uid)+'/posts/'+encodeURIComponent(id),{headers});
+  if(response.status===404)response=await fetch(base+'posts/'+encodeURIComponent(id),{headers});
+  if(!response.ok)return json({error:'Imported post is unavailable.'},404,request,env);
+  const fields=(await response.json()).fields||{};
+  const mediaId=fields.sourcePostId?.stringValue||'';
+  if(fields.uid?.stringValue!==uid||fields.source?.stringValue?.toLowerCase()!=='instagram'||!/^\d{8,30}$/.test(mediaId))return json({error:'This is not your imported Instagram post.'},403,request,env);
+  const sessionId=await env.OAUTH_SESSIONS.get('firebase:'+uid);
+  const saved=sessionId&&await env.OAUTH_SESSIONS.get('session:'+sessionId,'json');
+  if(!saved||saved.firebaseUid!==uid||saved.expiresAt<Date.now())return json({error:'Reconnect Instagram in Orbit.'},401,request,env);
+  const session=await refreshInstagramSession(env,sessionId,saved);
+  try{
+    const params=new URLSearchParams({fields:'id,text,username,timestamp',limit:'50'});
+    const cursor=new URL(request.url).searchParams.get('cursor')||'';
+    if(cursor&&cursor.length<500)params.set('after',cursor);
+    const data=await graph('/'+mediaId+'/comments?'+params,session);
+    return json({items:(data.data||[]).map(c=>({id:String(c.id||''),username:String(c.username||'Instagram user'),text:String(c.text||''),createdAt:Date.parse(c.timestamp)||0})),cursor:data.paging?.next?data.paging?.cursors?.after||null:null,checkedAt:Date.now()},200,request,env);
+  }catch(error){return json({error:'Instagram comments unavailable. Check instagram_business_manage_comments approval and reconnect with that permission.'},403,request,env)}
+}
 async function proxyMedia(request, env) {
   requireOrigin(request, env);
   const session = await sessionFromRequest(request, env);
