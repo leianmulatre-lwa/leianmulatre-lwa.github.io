@@ -32,6 +32,23 @@ async function resolveGrant(owner,profile){
  }catch{viewerGrant={owner,boo:false,bookini:false}}
  finally{loadingGrant='';if(visitor()&&publicProfile?.uid===owner)previewFaces(publicProfile)}
 }
+// Booth has one public face; the live capture sheet stays private even if late
+// widget CSS or a renderer attempts to show it again.
+const boothPreviewHidden=new Map();
+function hideBoothChild(child){if(!boothPreviewHidden.has(child))boothPreviewHidden.set(child,{hidden:child.hidden,display:child.style.getPropertyValue('display'),priority:child.style.getPropertyPriority('display')});child.hidden=true;child.dataset.privatePreviewHidden='1';if(child.style.getPropertyValue('display')!=='none'||child.style.getPropertyPriority('display')!=='important')child.style.setProperty('display','none','important')}
+function restoreBoothChildren(){for(const [child,prior] of boothPreviewHidden){child.hidden=prior.hidden;delete child.dataset.privatePreviewHidden;if(prior.display)child.style.setProperty('display',prior.display,prior.priority);else child.style.removeProperty('display')}boothPreviewHidden.clear()}
+function paintPublicBooth(card,restricted,access){
+ const head=$('.card-head',card);if(!head)return;
+ let face=$('.public-widget-safe-face',card);
+ for(const child of [...card.children]){if(child===head||child===face||child.matches('.widget-window-controls,[data-studio-drag-handle]'))continue;hideBoothChild(child)}
+ if(!face){face=document.createElement('div');face.className='public-widget-safe-face';card.append(face)}
+ face.hidden=false;face.classList.toggle('public-booth-face',!restricted);
+ if(restricted){const label='🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget');if(face.textContent!==label)face.textContent=label;}
+ else if(!face.querySelector('.public-booth-image')){
+  face.replaceChildren();const image=document.createElement('img');image.className='public-booth-image';image.src='/assets/biglwa-booth-light-20261110.webp';image.alt='Booth filmstrip and curtains';image.decoding='async';face.append(image);
+ }
+ card.dataset.publicFaceSanitized='1';
+}
 function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=profile;const viewedUid=String(profile.uid||'');if(viewedUid&&viewerGrant.owner!==viewedUid&&loadingGrant!==viewedUid)resolveGrant(viewedUid,profile);const grid=$('#studioApp .masonry');if(!grid)return;const personalized=new Set(['boards','orbit','diary','archive','projects','library','closet','trophies','notes','calendar','map','camera','stream']);
  for(const card of grid.querySelectorAll(':scope > .card,:scope > article,:scope > [data-widget-id]')){
   const key=String(card.dataset.widgetId||card.id||'');if(!key)continue;
@@ -39,6 +56,7 @@ function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=prof
   const access=profile.widgetAudience?.[key]||'everyone';card.dataset.widgetAudience=access;
   const restricted=access==='private'||(access==='members'&&!document.documentElement.classList.contains('biglwa-profile-viewer-member'))||(access==='boos'&&!(viewerGrant.owner===viewedUid&&viewerGrant.boo))||(access==='bookiniz'&&!(viewerGrant.owner===viewedUid&&viewerGrant.bookini));
   card.classList.toggle('public-widget-locked',restricted);
+  if(key==='camera'){paintPublicBooth(card,restricted,access);continue}
   if((personalized.has(key)&&card.dataset.publicFaceSanitized!=='1')||restricted||$('.public-widget-safe-face',card)?.textContent.startsWith('🔒')){
   const head=$('.card-head',card);if(!head)continue;
   if(!['boards','orbit','diary'].includes(key)||restricted){
@@ -46,7 +64,6 @@ function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=prof
   let face=$('.public-widget-safe-face',card);if(!face){face=document.createElement('div');face.className='public-widget-safe-face';card.append(face)}face.hidden=false;
   face.textContent=restricted?'🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget'):({notes:'Sqwidz · thoughts, stories & conversations',calendar:'Calendar',projects:'Visualeyez · Visualslidez',archive:'Archive',library:'Library',closet:'Closet',trophies:'Achievements',map:'Shared places'}[key]||'Read-only preview');
   }
-  if(key==='camera'&&!restricted){const face=$('.public-widget-safe-face',card);if(face){face.textContent='';const image=document.createElement('img');image.className='public-booth-image';image.src='/assets/booth-light-20261029.webp';image.alt='Booth curtains';face.append(image)}}
   card.dataset.publicFaceSanitized='1';
   }
  }
@@ -172,7 +189,7 @@ new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.no
 window.addEventListener('pageshow',restoreMountedMedia);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')restoreMountedMedia()});
 window.BigLWAProfileRepair={restoreMedia,request,previewFaces,paintLocks};
-window.addEventListener('biglwa:public-profile-ended',()=>{publicProfile=null;viewerGrant={owner:'',boo:false,bookini:false};for(const el of document.querySelectorAll('[data-private-preview-hidden]')){delete el.dataset.privatePreviewHidden;el.hidden=false}document.querySelectorAll('.public-widget-safe-face').forEach(el=>el.remove());document.querySelectorAll('.public-widget-face').forEach(el=>{el.classList.remove('public-widget-face','public-widget-locked');delete el.dataset.publicFaceSanitized})});
+window.addEventListener('biglwa:public-profile-ended',()=>{publicProfile=null;viewerGrant={owner:'',boo:false,bookini:false};restoreBoothChildren();for(const el of document.querySelectorAll('[data-private-preview-hidden]')){delete el.dataset.privatePreviewHidden;el.hidden=false}document.querySelectorAll('.public-widget-safe-face').forEach(el=>el.remove());document.querySelectorAll('.public-widget-face').forEach(el=>{el.classList.remove('public-widget-face','public-widget-locked');delete el.dataset.publicFaceSanitized})});
 window.addEventListener('biglwa:public-mirror-ready',e=>{previewFaces(e.detail?.profile);run()});
 window.addEventListener('biglwa:identity-updated',()=>{restoreMedia();run()});
 window.addEventListener('biglwa:user-directory-ready',restoreMedia);window.addEventListener('biglwa:profile-metrics',profileGeometry);

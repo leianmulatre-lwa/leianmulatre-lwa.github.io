@@ -297,12 +297,13 @@ if(old!==self){
 window.dispatchEvent(new CustomEvent('biglwa:preview-owner-state',{detail:{active:true,owner:self}}));
 }
 }
-onIdentityChange(()=>synchronizeOwnerPreview());
+onIdentityChange(()=>{preview.signedIn=!!identity()?.uid;synchronizeOwnerPreview();syncPreviewBannerMember();});
 window.addEventListener('biglwa:session-verified',synchronizeOwnerPreview);
 const PREVIEW_CSS = `
 .biglwa-preview-banner{position:sticky;top:0;left:0;right:0;z-index:100000;display:flex;align-items:center;gap:12px;padding:9px 14px;background:rgba(23,23,23,.96);color:#fbf8f2;font:500 12px/1.3 Inter,ui-sans-serif,system-ui,sans-serif;box-shadow:0 10px 30px rgba(20,14,12,.24);backdrop-filter:blur(6px)}
 .biglwa-preview-banner p{margin:0;display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
 .biglwa-preview-banner strong{font-weight:700;font-size:12px}
+.biglwa-preview-banner [hidden]{display:none!important}
 .biglwa-preview-banner p span{color:#c9c2ba;font-size:11px}
 .biglwa-preview-dot{width:9px;height:9px;border-radius:50%;background:#ef5f78;box-shadow:0 0 0 4px rgba(239,95,120,.22);flex:none}
 .biglwa-preview-actions{display:flex;align-items:center;gap:7px;flex:none}
@@ -460,6 +461,13 @@ if(!banner) return;
 const height=Math.round(banner.getBoundingClientRect().height);
 document.documentElement.style.setProperty("--biglwa-preview-banner-h",height+"px");
 }
+function syncPreviewBannerMember(){
+ const banner=$("#biglwaPreviewBanner");if(!banner)return;
+ const member=!!identity()?.uid||preview.signedIn;
+ banner.dataset.viewerMember=String(member);
+ for(const el of banner.querySelectorAll('[data-preview-guest]'))el.hidden=member;
+ measureBanner();
+}
 function buildBanner(){
 ensureStyles();
 let banner=$("#biglwaPreviewBanner");
@@ -470,14 +478,14 @@ banner.id="biglwaPreviewBanner";
 banner.className="biglwa-preview-banner";
 banner.setAttribute("role","status");
 banner.innerHTML='<span class="biglwa-preview-dot" aria-hidden="true"></span>'+
-"<p><strong>Previewing "+handle+"'s studio</strong><span>Look around. Making it yours takes a free BIGLWA account.</span></p>"+
+"<p><strong>Previewing "+handle+"'s studio</strong><span data-preview-guest>Look around. Making it yours takes a free BIGLWA account.</span></p>"+
 '<div class="biglwa-preview-actions">'+
-'<button type="button" class="biglwa-preview-join" data-preview-join>Create account</button>'+
-'<button type="button" data-preview-signin>Sign in</button>'+
+'<button type="button" class="biglwa-preview-join" data-preview-join data-preview-guest>Create account</button>'+
+'<button type="button" data-preview-signin data-preview-guest>Sign in</button>'+
 '<button type="button" class="biglwa-preview-close" data-preview-leave aria-label="Leave preview">×</button>'+
 '</div>';
 document.body.prepend(banner);
-measureBanner();
+syncPreviewBannerMember();
 if(window.ResizeObserver){
 preview.bannerObserver?.disconnect();
 preview.bannerObserver=new ResizeObserver(measureBanner);
@@ -490,7 +498,7 @@ close?.setAttribute('title','Exit owner preview');
 banner.addEventListener("click",event=>{
 const button=event.target.closest("button");
 if(!button) return;
-if(button.hasAttribute("data-preview-leave")&&new URLSearchParams(location.search).has('preview')){
+if(button.hasAttribute("data-preview-leave")&&(!!identity()?.uid||preview.signedIn||new URLSearchParams(location.search).has('preview'))){
 location.assign('/studio');return;
 }
 if(button.hasAttribute("data-preview-join")){ leaveToAuth("create"); return; }
@@ -700,7 +708,7 @@ try{
 const profile=await directory()?.loadProfile?.();
 if(profile){
 const sameProfile=clean(profile.profile?.username||profile.username).toLowerCase()===clean(preview.username).toLowerCase();
-preview.signedIn=true;
+preview.signedIn=true;syncPreviewBannerMember();
 if(sameProfile&&!PREVIEW_REQUESTED) standDown();
 }
 }catch{}
@@ -776,7 +784,7 @@ node.dataset.biglwaPublicVisible=visible.has(key)?'1':'0';
 }
 function enforce(){
 if(!preview.active) return;
-synchronizeOwnerPreview();
+synchronizeOwnerPreview();syncPreviewBannerMember();
 studioApp()?.querySelector('.main')?.classList.remove('module-view');
 if(!document.getElementById('biglwaPreviewBanner'))buildBanner();
 const app=studioApp();
