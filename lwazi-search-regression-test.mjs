@@ -7,7 +7,7 @@ assert.match(search, /bl-lwazi-button/, 'Lwazi assistant button is required');
 assert.match(search, /take me to journal/, 'Journal navigation command is required');
 assert.match(search, /BigLWA users/, 'User result section is required');
 assert.match(search, /Books/, 'Book result section is required');
-assert.match(search, /section\('Herstory',general/, 'Historical results use the Herstory section');
+assert.match(search, /section\('Herstory',\[\.\.\.people,\.\.\.general\]/, 'Historical results use the Herstory section');
 assert.match(search, /Public Sqwidz/, 'Social publishing result section is required');
 assert.match(search, /openlibrary\.org\/search\.json/, 'Book discovery source is required');
 assert.match(search, /en\.wikipedia\.org\/w\/api\.php/, 'History and politics research source is required');
