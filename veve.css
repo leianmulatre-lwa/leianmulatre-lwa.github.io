@@ -284,3 +284,10 @@
 #biglwaVeve .veve-film-case:focus-visible{outline:2px solid #fff;outline-offset:-3px}
 #biglwaVeve .veve-film-case:hover .veve-case-play{background:#8b303b}
 #biglwaVevePreview .veve-trailer-choice{display:block;max-width:100%;margin:7px auto;padding:9px;color:inherit;background:transparent;border:1px solid currentColor;cursor:pointer}
+
+/* Shared BIG LWA movie case geometry. */
+#biglwaVeve .veve-film-case{grid-template-columns:6px minmax(0,1fr);grid-template-rows:29px minmax(0,1fr)}
+#biglwaVeve .veve-case-spine{grid-column:1;grid-row:1/3;padding:0}
+#biglwaVeve .veve-case-cap{grid-column:2;grid-row:1;display:grid;place-items:center;background:linear-gradient(180deg,#171717,#57545b 48%,#222);border-bottom:1px solid #aaa5}
+#biglwaVeve .veve-case-cap img{display:block;width:24px!important;height:24px!important;object-fit:contain;image-rendering:pixelated}
+#biglwaVeve .veve-case-face{grid-column:2;grid-row:2;grid-template-rows:minmax(0,1fr) auto auto;padding:3px 4px 4px}

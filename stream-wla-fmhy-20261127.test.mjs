@@ -89,7 +89,7 @@ test('WLA cases use stable varied finishes, original pixel spine, and existing a
  const context={esc:s=>String(s??'')};vm.runInNewContext(extras.slice(a,b)+';this.render=wlaCards;this.finish=wlaCaseFinish',context);
  const sample={id:'wla-1',title:'Avatar',year:2009,kind:'movie',image:'https://example.com/poster.jpg',imdbRating:7.8};
  const markup=context.render([sample])[0];
- assert.match(markup,/bl-wla-case-spine/);assert.match(markup,/loading-blocks-pixel-20261029\.png/);
+ assert.match(markup,/bl-wla-case-spine/);assert.match(markup,/bl-wla-case-cap[^>]*><img[^>]*loading-blocks-pixel-20261029\.png/);
  assert.match(markup,/data-bl-wla-title="wla-1"/);assert.match(markup,/★ 7\.8/);
  assert.doesNotMatch(markup,/Blu-ray|7Movies|FMHY/);
  assert.equal(context.finish(sample),context.finish({...sample,id:'wla-999'}));

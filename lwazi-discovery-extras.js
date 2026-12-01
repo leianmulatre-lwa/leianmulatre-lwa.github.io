@@ -19,7 +19,7 @@ function wlaCards(items){return(items||[]).map(item=>{
  const hasExternal=sources.some(catalogSources);
  const poster=item.image?'<img class="bl-search-card-media" src="'+esc(item.image)+'" data-bl-image-fallback="'+esc(item.imageFallback||'')+'" alt="'+title+' poster" loading="lazy" decoding="async" referrerpolicy="no-referrer">':'<div class="bl-search-card-media bl-media-placeholder">'+title+'</div>';
  return '<article class="bl-search-card bl-media-card bl-wla-title bl-wla-case" data-wla-finish="'+finish+'" data-bl-destination="wla:'+id+'">'+
- '<span class="bl-wla-case-spine" aria-hidden="true"><img src="/assets/loading-blocks-pixel-20261029.png" alt="" width="15" height="15" decoding="async"></span>'+
+ '<span class="bl-wla-case-spine" aria-hidden="true"></span><span class="bl-wla-case-cap" aria-hidden="true"><img src="/assets/loading-blocks-pixel-20261029.png" alt="" width="24" height="24" decoding="async"></span>'+
  '<button class="bl-wla-case-art" type="button" data-bl-wla-title="'+id+'" aria-label="Open '+title+' in WLA">'+poster+'</button>'+
  '<div class="bl-search-card-body"><h3>'+title+'</h3><span class="bl-search-kicker">WLA · '+(item.kind==='series'?'Series':'Movie')+' · '+esc(item.year||'Year unknown')+'</span>'+
  '<div class="bl-wla-case-status"><span class="bl-wla-source'+(item.tubi?' bl-wla-tubi':item.playable?' bl-wla-own':'')+'">'+available+'</span>'+(hasRating?'<span class="bl-wla-source bl-wla-rating" aria-label="IMDb '+rating.toFixed(1)+' out of 10">★ '+rating.toFixed(1)+'</span>':'<span class="bl-wla-rating-missing" title="IMDb rating unavailable">IMDb —</span>')+'</div>'+
