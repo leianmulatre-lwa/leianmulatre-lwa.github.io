@@ -217,6 +217,7 @@ moneyAction.type='button';moneyCard.append(moneyAction);
 moneyCard.append(link('https://www.whofundedgenocide.com/methodology.html','Method and corrections'),
 link('https://www.fec.gov/data/','Original FEC records'));
 const openInRoom=kind=>{
+body.querySelector('[data-politique-section="reading"]')?.click();
 const room=body.querySelector('#politcResearchDesk');
 const details=room?.querySelector('.politc-research-fold');
 const select=room?.querySelector('select[name="provider"]');
