@@ -100,6 +100,7 @@ async function syncAccountProfile(profile={},options={}){
   const privateMode=previous.accountVisibility==='private';
   tx.set(newRef,{
   accountVisibility:privateMode?'private':'public',
+  publicRoles:!privateMode&&previous.communityProfile?.showRoles!==false&&Array.isArray(previous.communityProfile?.roles)?previous.communityProfile.roles.filter(x=>typeof x==='string').slice(0,3):[],
   username,
   usernameLower:username,
   name:clean(profile.name)||clean(user.displayName),
@@ -521,6 +522,7 @@ export async function searchUsers(rawQuery){
   bannerColor:visible?safeText(x.look?.widgetColor,32):'',
   bannerRadius:visible?safeNumber(x.look?.widgetRadius,12):null,
   accountVisibility:visible?'public':'private',
+  publicRoles:visible&&Array.isArray(x.publicRoles)?x.publicRoles.filter(v=>typeof v==='string').slice(0,3):[],
   profilePhotoPosition:safePhotoPosition(x.profilePhotoPosition),
   chosenImages,
   username:x.username||d.id,name:x.name||"",url:x.url||("/"+encodeURIComponent(x.username||d.id)),bio:x.accountVisibility==='private'?'':x.bio||"",location:x.accountVisibility==='private'?'':x.location||"",website:x.accountVisibility==='private'?'':x.website||"",mood:x.accountVisibility==='private'?'':x.mood||"",moodStyle:x.accountVisibility==='private'?'':x.moodStyle||""};
