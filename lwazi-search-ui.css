@@ -227,3 +227,17 @@
 #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-book-rating{margin:0!important;flex-wrap:wrap!important;line-height:1.2!important}
 #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-search-primary-action{margin-top:auto!important;flex-shrink:0!important}
 @media(max-width:600px){#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books>.bl-search-reel>.bl-search-card.bl-search-book{--book-width:min(300px,calc(100% - 8px));height:238px!important;min-height:238px!important;max-height:238px!important}}
+
+/* Unified public figures and editorial Herstory cards; no empty image track. */
+#studioApp #bl-studio-search-results#bl-studio-search-results :is(#bl-section-public-figures-politics,#bl-section-herstory,#bl-section-research-culture) .bl-public-poster{
+ display:grid!important;grid-template-columns:minmax(0,44%) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;align-items:stretch!important;gap:0!important;padding:0!important;overflow:hidden!important;position:relative!important;height:220px!important;min-height:220px!important;max-height:220px!important;box-sizing:border-box!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results :is(#bl-section-public-figures-politics,#bl-section-herstory,#bl-section-research-culture) .bl-public-poster:not(:has(>img)){grid-template-columns:minmax(0,1fr)!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results :is(#bl-section-public-figures-politics,#bl-section-herstory,#bl-section-research-culture) .bl-public-poster>.bl-search-card-body{
+ display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:5px!important;padding:32px 14px 12px!important;min-width:0!important;width:100%!important;max-width:none!important;min-height:0!important;box-sizing:border-box!important;overflow:hidden!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results :is(#bl-section-public-figures-politics,#bl-section-herstory,#bl-section-research-culture) .bl-public-poster h3{font:700 20px/1.15 Georgia,serif!important;margin:0!important;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden!important;flex:0 1 auto!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results :is(#bl-section-public-figures-politics,#bl-section-herstory,#bl-section-research-culture) .bl-public-poster .bl-search-card-body p{font:500 12px/1.3 system-ui!important;-webkit-line-clamp:3!important;min-height:0!important;flex:0 1 auto!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results :is(#bl-section-public-figures-politics,#bl-section-herstory,#bl-section-research-culture) .bl-public-poster .bl-search-go{flex:0 0 auto!important;max-width:100%!important;white-space:normal!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results :is(#bl-section-public-figures-politics,#bl-section-herstory,#bl-section-research-culture) .bl-public-poster:not(:has(>img))::before{width:4px!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-herstory-empty[hidden]{display:none!important}
