@@ -65,6 +65,31 @@
   {name:'GovInfo',description:'Official federal legal and government publications.',url:'https://www.govinfo.gov/'},
   {name:'Legal Services Corporation',description:'Find civil legal aid and local resources.',url:'https://www.lsc.gov/about-lsc/what-legal-aid/i-need-legal-help'}
  ];
+ const quotes=[
+  {text:'If there is no struggle, there is no progress.',author:'Frederick Douglass',work:'West India Emancipation speech, 1857',url:'https://home.nps.gov/frdo/learn/historyculture/thoughts-for-all-time.htm'},
+  {text:'The problem of the Twentieth Century is the problem of the color-line.',author:'W. E. B. Du Bois',work:'The Souls of Black Folk, 1903',url:'https://avalon.law.yale.edu/20th_century/dubois_01.asp'},
+  {text:'It is time to separate unchangeable morals from local manners.',author:'Mary Wollstonecraft',work:'A Vindication of the Rights of Woman, 1792',url:'https://www.gutenberg.org/cache/epub/3420/pg3420.html'}
+ ];
+ function politiqueTabs(container,desk){
+  const heading=container.querySelector('.module-heading');
+  if(!heading)return;
+  let nav=container.querySelector('.politique-section-tabs');
+  if(!nav){
+   nav=make('nav','politique-section-tabs');nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Politique sections');
+   for(const [key,label] of [['politique','Politique'],['reading','Reading Room']]){
+    const b=make('button','',label);b.type='button';b.dataset.politiqueSection=key;b.setAttribute('role','tab');b.onclick=()=>select(key);nav.append(b);
+   }
+   heading.after(nav);
+  }
+  const select=key=>{const reading=key==='reading';container.dataset.politiqueSection=reading?'reading':'politique';nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.politiqueSection===container.dataset.politiqueSection)));if(reading){desk.querySelector('details').open=true}};
+  select(container.dataset.politiqueSection==='reading'?'reading':'politique');
+  if(!heading.querySelector('.politique-daily-quote')){
+   const q=make('aside','politique-daily-quote');q.setAttribute('aria-label','Daily quote');
+   const d=new Date(),day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000),item=quotes[day%quotes.length];
+   q.append(make('span','politique-quote-kicker','Daily quote'),make('blockquote','','“'+item.text+'”'));
+   const cite=make('a','',item.author+' · '+item.work);cite.href=item.url;cite.target='_blank';cite.rel='noopener noreferrer';q.append(cite);heading.append(q);
+  }
+ }
  function mount(){
   const container=document.querySelector('#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody,#moduleWorkspace[data-module-key="library"] #moduleWorkspaceBody');
   if(!container||container.querySelector('#politcResearchDesk'))return;
@@ -262,6 +287,7 @@
   });
   // First tab always permits immediately opening a source after navigation.
   if(inLibrary)directory('lawbrary','');
+  else politiqueTabs(container,desk);
   return desk;
  }
  window.BigLWAPolitcResearch={mount};
