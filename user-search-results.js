@@ -652,6 +652,7 @@
         }if(window.__biglwaLwaziSearchUi)window.__biglwaLwaziSearchUi.refresh(current);
         activateCategory(activeCategory,false);
         window.__biglwaLwaziSearchUi?.syncReels?.(current);
+        panel.querySelectorAll('.bl-book-jacket').forEach(function(jacket){const open=function(e){e.preventDefault();e.stopPropagation();const c=jacket.closest('.bl-search-book');if(!c)return;import('/viewer-comments-20261201.js?v=1').then(m=>m.openBookComments({id:c.dataset.blBookKey,title:c.dataset.blBookTitle,author:c.dataset.blBookAuthor,cover:c.dataset.blBookCover})).catch(()=>{})};jacket.addEventListener('click',open);jacket.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')open(e)})});
         panel.querySelectorAll('[data-lwazi-route]').forEach(function(button){button.addEventListener('click',function(){
           if(button.dataset.lwaziBookOpen==='1'){
             var card=button.closest('.bl-search-book');
