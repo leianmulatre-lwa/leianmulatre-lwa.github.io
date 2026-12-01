@@ -753,3 +753,7 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-display .stereo-time-scale>:is(span,.progress){grid-row:1!important;position:relative!important;z-index:3!important}
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-display .stereo-time-scale>.progress{cursor:pointer}
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget.studio-upper-square .stereo-display .stereo-time-scale>.stereo-eq{height:clamp(6px,36cqh,42px)!important;bottom:10px!important}
+
+/* Separate measured frequency bands without changing gain or height. */
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-display .stereo-time-scale>.stereo-eq{display:grid!important;grid-template-columns:repeat(10,minmax(0,1fr))!important;gap:0!important;align-items:end!important;justify-items:center!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-display .stereo-time-scale>.stereo-eq>i{width:48%!important;min-width:1px!important;max-width:none!important;flex:none!important;border-radius:1px 1px 0 0!important;box-shadow:0 0 2px rgba(91,255,106,.28)!important}
