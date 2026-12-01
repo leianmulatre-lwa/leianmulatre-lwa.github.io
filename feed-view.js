@@ -1566,6 +1566,7 @@ box.innerHTML =
 "</div>";
 document.body.appendChild(box);
 lightbox = { box, urls, index: 0 };
+import('/viewer-comments-20261201.js?v=1').then(m=>{if(lightbox?.box===box)m.mountViewerComments(box,post,{source:post.uid===identity()?.uid})}).catch(()=>{});
 const img = box.querySelector("img");
 const go = (next) => {
 if (!lightbox) return;
@@ -1740,6 +1741,7 @@ window.__biglwaMenuCloser = true;
 document.addEventListener("keydown", (event) => {
 if (event.key === "Escape") closeLightbox();
 if (!lightbox) return;
+if(event.target?.closest?.('.biglwa-viewer-comments'))return;
 if (event.key === "ArrowLeft") {
 const prev = lightbox.box.querySelector("[data-lightbox-step='-1']");
 if (prev) prev.click();
