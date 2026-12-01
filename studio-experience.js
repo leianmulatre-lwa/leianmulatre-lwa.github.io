@@ -805,7 +805,7 @@
     progress.setAttribute('role','slider');progress.tabIndex=0;progress.setAttribute('aria-label','Track position');progress.setAttribute('aria-valuemin','0');progress.setAttribute('aria-valuemax','100');progress.setAttribute('aria-valuenow','0');
     const timeLabel=value=>{const seconds=Number.isFinite(value)&&value>0?Math.floor(value):0;return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')};
     const sync=()=>{const length=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:0;const current=Number.isFinite(audio.currentTime)?Math.max(0,audio.currentTime):0;const fraction=length?Math.max(0,Math.min(1,current/length)):0;progressBar.style.width=`${fraction*100}%`;progress.setAttribute('aria-valuenow',String(Math.round(fraction*100)));elapsed.textContent=timeLabel(current);durationLabel.textContent=timeLabel(length);progress.setAttribute('aria-valuetext',timeLabel(current)+' of '+timeLabel(length));progress.title=timeLabel(current)+' / '+timeLabel(length)};
-    play.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();if(!audio.src){$('#studioTrackInput').click();setMusicStatus('Choose an audio file first.');return}if(audio.paused)audio.play().catch(()=>setMusicStatus('Playback needs another tap.'));else audio.pause()},{capture:true});
+    play.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();if(!audio.src){if(window.BigLWAProfileMusicLibrary?.open){window.BigLWAProfileMusicLibrary.open();setMusicStatus('Choose a song file or paste a link.');}else{$('#studioTrackInput').click();setMusicStatus('Choose an audio file first.');}return}if(audio.paused)audio.play().catch(()=>setMusicStatus('Playback needs another tap.'));else audio.pause()},{capture:true});
     audio.addEventListener('play',()=>{card.classList.add('is-playing');refreshPortrait(true);play.textContent='❚❚';play.setAttribute('aria-label','Pause track')});audio.addEventListener('pause',()=>{card.classList.remove('is-playing');play.textContent='▶';play.setAttribute('aria-label','Play track')});audio.addEventListener('ended',()=>{card.classList.remove('is-playing');play.textContent='▶';sync()});audio.addEventListener('timeupdate',sync);audio.addEventListener('loadedmetadata',sync);audio.addEventListener('durationchange',sync);audio.addEventListener('emptied',()=>{card.classList.remove('is-playing');sync()});sync();
     // Match the waveform to the actual audio, not a synthetic loop.
     // Source analysis is opt-in for same-origin / uploaded media; cross-origin
@@ -981,7 +981,15 @@
   });
   window.addEventListener('biglwa:account-ready',restoreMusic);
   // Use the same audio element for tracks stored on the account or device.
-  window.BigLWAStudioMusic={getLocalRecord:()=>dbGet(musicKey()),playCloudTrack:async function(track,loadPrivate){
+  window.BigLWAStudioMusic={getLocalRecord:()=>dbGet(musicKey()),playLinkedTrack:async function(track,isCurrent=()=>true){
+    const audio=$('#studioAudio');if(!audio)throw Error('Music Box is not ready.');
+    const url=new URL(track.url);if(url.protocol!=='https:'||url.username||url.password||!isCurrent())throw Error('Invalid audio link.');
+    audio.pause();revokeMusicUrls();audio.removeAttribute('src');audio.load();audio.crossOrigin='anonymous';audio.src=url.href;
+    const title=$('#studioMusicTitle'),artist=$('#studioMusicArtist'),art=$('#studioAlbumArt'),image=art?.querySelector('img');
+    if(title)title.textContent=track.title||'Linked song';if(artist)artist.textContent='Linked audio · '+url.hostname;
+    if(image){image.hidden=true;image.removeAttribute('src');art.classList.remove('has-cover')}
+    let timer;try{await Promise.race([audio.play(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('The audio host did not respond.')),10000)})]);if(!isCurrent())throw Error('Playback selection changed.');setMusicStatus('Playing linked audio');}finally{clearTimeout(timer)}
+  },playCloudTrack:async function(track,loadPrivate){
     const audio=$('#studioAudio');if(!audio)return;
     audio.pause();revokeMusicUrls();audio.removeAttribute('src');audio.load();
     const result=loadPrivate?await loadPrivate():track.url;
