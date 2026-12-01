@@ -76,13 +76,20 @@
   let nav=container.querySelector('.politique-section-tabs');
   if(!nav){
    nav=make('nav','politique-section-tabs');nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Politique sections');
-   for(const [key,label] of [['politique','Politique'],['reading','Reading Room']]){
+   for(const [key,label] of [['politique','Politique'],['reading','Reading Room'],['werk','Werk']]){
     const b=make('button','',label);b.type='button';b.dataset.politiqueSection=key;b.setAttribute('role','tab');b.onclick=()=>select(key);nav.append(b);
    }
    heading.after(nav);
   }
-  const select=key=>{const reading=key==='reading';container.dataset.politiqueSection=reading?'reading':'politique';nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.politiqueSection===container.dataset.politiqueSection)));if(reading){desk.querySelector('details').open=true}};
-  select(container.dataset.politiqueSection==='reading'?'reading':'politique');
+  const select=key=>{
+   const next=['politique','reading','werk'].includes(key)?key:'politique';
+   container.dataset.politiqueSection=next;
+   nav.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-selected',String(b.dataset.politiqueSection===next));b.tabIndex=b.dataset.politiqueSection===next?0:-1;});
+   if(next==='reading'){if(desk.parentElement!==container)container.insertBefore(desk,container.querySelector('.politc-board'));desk.querySelector('details').open=true;}
+   if(next==='werk'){window.BigLWAPolitcWerk?.mount();const panel=container.querySelector('#politcWerk');if(panel)panel.querySelector('details').open=true;}
+  };
+  nav.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;const buttons=[...nav.querySelectorAll('button')],i=buttons.indexOf(event.target);if(i<0)return;event.preventDefault();const j=event.key==='Home'?0:event.key==='End'?buttons.length-1:(i+(event.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;buttons[j].click();buttons[j].focus();});
+  select(container.dataset.politiqueSection||'politique');
   if(!heading.querySelector('.politique-daily-quote')){
    const q=make('aside','politique-daily-quote');q.setAttribute('aria-label','Daily quote');
    const d=new Date(),day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000),item=quotes[day%quotes.length];
