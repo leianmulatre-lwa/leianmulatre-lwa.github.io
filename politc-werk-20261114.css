@@ -144,3 +144,25 @@ body.night-mode #studioApp #moduleWorkspace[data-module-key="politc"] .politc-we
   #studioApp #moduleWorkspace[data-module-key="politc"] .politc-werk-saved-item{width:100%}
   #studioApp #moduleWorkspace[data-module-key="politc"] .politc-werk-saved-name{flex:1}
 }
+
+/* Compact Werk launcher; the two political sections remain independent. */
+#studioApp #moduleWorkspace[data-module-key="politc"] #politcWerk{padding:8px 12px!important;margin:0 0 12px!important;box-shadow:none!important}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-werk-summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none;font:600 12px system-ui}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-werk-summary::-webkit-details-marker{display:none}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-werk-summary-title{font:400 25px/1 "Stars and Stripes",Georgia,serif}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-werk-summary>span:last-child{margin-left:auto;font-size:18px}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-werk-fold[open] .politc-werk-summary>span:last-child{transform:rotate(180deg)}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-werk-fold-body{padding-top:10px}
+#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody[data-politique-section="politique"]>#politcResearchDesk,
+#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody[data-politique-section="reading"]>:is(.politc-board,#politcWerk){display:none!important}
+#moduleWorkspace[data-module-key="politc"] .politique-section-tabs{display:flex;align-items:center;gap:18px;margin:0 0 12px;padding:0 0 2px;border-bottom:1px solid color-mix(in srgb,currentColor 20%,transparent)}
+#moduleWorkspace[data-module-key="politc"] .politique-section-tabs button{border:0;border-bottom:2px solid transparent;background:transparent;color:inherit;padding:9px 1px;font:700 13px system-ui;cursor:pointer}
+#moduleWorkspace[data-module-key="politc"] .politique-section-tabs button[aria-selected="true"]{border-bottom-color:var(--aura-text-ink,currentColor)}
+#studioApp #moduleWorkspace[data-module-key="politc"] .module-heading:has(.politique-daily-quote){grid-template-columns:minmax(0,1fr) minmax(190px,340px)!important;align-items:center!important;column-gap:16px!important;row-gap:5px!important}
+#moduleWorkspace[data-module-key="politc"] .politique-daily-quote{grid-column:2;grid-row:1 / span 2;justify-self:end;width:100%;box-sizing:border-box;max-width:340px;border-left:2px solid currentColor;padding:6px 12px;text-align:left;background:var(--widget-bg,#f8eee1);color:var(--widget-ink,#32272b);border-radius:0 5px 5px 0}
+#moduleWorkspace[data-module-key="politc"] .politique-quote-kicker{font:700 9px system-ui;letter-spacing:.12em;text-transform:uppercase}
+#moduleWorkspace[data-module-key="politc"] .politique-daily-quote blockquote{font:italic 15px/1.3 Georgia,serif;margin:4px 0}
+#moduleWorkspace[data-module-key="politc"] .politique-daily-quote a{font:600 10px/1.35 system-ui;color:inherit;text-decoration:underline}
+#moduleWorkspace[data-module-key="politc"] .module-heading:has(.politique-daily-quote) .module-heading-actions{grid-column:1;grid-row:2;justify-items:start}
+body.night-mode #moduleWorkspace[data-module-key="politc"] .politique-daily-quote{background:#30252b;color:#f8eee8}
+@media(max-width:680px){#studioApp #moduleWorkspace[data-module-key="politc"] .module-heading:has(.politique-daily-quote){grid-template-columns:minmax(0,1fr)!important}.politique-daily-quote{grid-column:1!important;grid-row:auto!important;max-width:none!important;justify-self:stretch!important}#moduleWorkspace[data-module-key="politc"] .module-heading:has(.politique-daily-quote) .module-heading-actions{grid-row:auto}}
