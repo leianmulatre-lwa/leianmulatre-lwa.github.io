@@ -83,6 +83,21 @@
   document.dispatchEvent(new CustomEvent('biglwa:community-profile-updated',
    {detail:{ready:isReady(),cloud:cloudState==='ready'}}));
  };
+ // Publish only selected role labels, never the rest of the private community profile.
+ async function publishRoleDirectory(db,fs,id,account){
+  const name=String(account?.usernameLower||account?.username||'').trim().toLowerCase();
+  if(!/^[a-z0-9._-]{5,24}$/.test(name))return;
+  const privateRef=fs.doc(db,'users',id),publicRef=fs.doc(db,'usernames',name);
+  await fs.runTransaction(db,async tx=>{
+   const privateSnap=await tx.get(privateRef),publicSnap=await tx.get(publicRef);
+   const current=privateSnap.data()||{},pub=publicSnap.data()||{};
+   if(pub.uid!==id||String(current.usernameLower||current.username||'').toLowerCase()!==name)return;
+   const data=normalize(current.communityProfile),visible=current.accountVisibility!=='private'&&data.showRoles;
+   const roles=visible?data.roles:[];
+   if(JSON.stringify(pub.publicRoles||[])===JSON.stringify(roles))return;
+   tx.update(publicRef,{publicRoles:roles,updatedAt:fs.serverTimestamp()});
+  });
+ }
  async function load({force=false}={}){
   const id=syncIdentity();
   if(!id)return null;
@@ -101,6 +116,7 @@
    draft=confirmed?null:legacyDraftFor(id);
    cloudState='ready';cloudError='';
    announce();
+   if(snapshot.exists())await publishRoleDirectory(db,fs,id,snapshot.data()).catch(error=>console.warn('Role directory sync:',error.message));
    return get();
   })().catch(error=>{
    if(token===generation&&syncIdentity()===id){
@@ -144,6 +160,8 @@
     throw Error('Could not verify your saved settings on the server.');
    if(token!==generation||auth.currentUser?.uid!==id||syncIdentity()!==id)
     throw Error('Account changed before save confirmation.');
+   await publishRoleDirectory(db,fs,id,snapshot.data());
+   if(token!==generation||auth.currentUser?.uid!==id||syncIdentity()!==id)throw Error('Account changed before directory confirmation.');
    confirmed=actual;draft=null;cloudState='ready';cloudError='';
    try{
     localStorage.removeItem('biglwaCommunityProfileV2:'+id);
@@ -244,7 +262,7 @@
   locationInput.required=true;locationLabel.append(locationInput);form.append(locationLabel);
   const publicLabel=el('label','biglwa-community-visibility');
   const visible=el('input');visible.type='checkbox';visible.name='showRoles';
-  visible.checked=data.showRoles;publicLabel.append(visible,document.createTextNode(' Show role badges on my profile banner (age and location never appear)'));
+  visible.checked=data.showRoles;publicLabel.append(visible,document.createTextNode(' Show role badges on my profile banner and search results (age and location never appear)'));
   form.append(publicLabel);
   const status=el('p','biglwa-community-status',missing());status.setAttribute('role','status');
   const actions=el('div','biglwa-community-actions');
