@@ -63,8 +63,10 @@
         return /^https:\/\/upload\.wikimedia\.org\//.test(url)?url:'';
       })().catch(()=>{stereoPortraitCache.delete(key);return ''});
       if(stereoPortraitCache.size>=64)stereoPortraitCache.delete(stereoPortraitCache.keys().next().value);
-      stereoPortraitCache.set(key,task);return task;
+      stereoPortraitCache.set(key,task);task.then(url=>{if(!url&&stereoPortraitCache.get(key)===task)stereoPortraitCache.delete(key)});return task;
     };
+    const trackArtCache=new Map();
+    window.BigLWATrackArtwork=async function(artist,title){const normalize=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim(),a=normalize(artist),t=normalize(title);if(!a||!t||/^(unknown artist|add artist)$/.test(a))return '';const key=a+'|'+t;if(trackArtCache.has(key))return trackArtCache.get(key);const data=await fetchJSON('https://itunes.apple.com/search?entity=song&limit=12&term='+encodeURIComponent(artist+' '+title)).catch(()=>({results:[]}));const row=(data.results||[]).find(x=>normalize(x.artistName)===a&&normalize(x.trackName)===t);const url=String(row?.artworkUrl100||'');if(/^https:\/\/[^/]*mzstatic\.com\//i.test(url)){if(trackArtCache.size>=64)trackArtCache.delete(trackArtCache.keys().next().value);trackArtCache.set(key,url);return url}return ''};
     window.dispatchEvent(new Event('biglwa:artist-portrait-ready'));
     var widgetRoutes={
       journal:'diary',diary:'diary',stream:'stream',videos:'stream',calendar:'calendar',orbit:'orbit',feed:'feed','my feed':'feed','myfeed':'feed',
