@@ -203,10 +203,10 @@
   panel=document.createElement('section');
   panel.id='politcWerk';panel.className='politc-panel politc-werk';
   panel.setAttribute('aria-label','Werk job search desk');
-  panel.innerHTML='<header class="politc-werk-header"><div><p class="politc-werk-eyebrow">POLITC · WORK DESK</p><h2>werk</h2><p>Work is political. Search employer names or job titles, save searches, and follow original listings. The local index is a limited snapshot, not every opening.</p></div><span aria-hidden="true">✳</span></header>'+
+  panel.innerHTML='<details class="politc-werk-fold"><summary class="politc-werk-summary"><span class="politc-werk-summary-title">werk</span><span>Search jobs · saved searches</span><span aria-hidden="true">⌄</span></summary><div class="politc-werk-fold-body">'+
    '<form id="politcWerkForm" class="politc-werk-form"><label>Role, employer, field or skill<input name="werkRole" type="search" maxlength="100" placeholder="SKIMS, casting, entertainment law, design…" autocomplete="off" required></label><label>Where?<input name="werkLocation" type="search" maxlength="100" value="United States" placeholder="City, state, or remote" autocomplete="off"></label><div class="politc-werk-actions"><button type="submit" class="politc-werk-find">Search jobs</button><button type="button" data-politc-werk-save>Save search</button><button type="button" data-werk-window-open>Werk Window</button></div></form>'+
    '<p id="politcWerkStatus" class="politc-werk-status" role="status">Search the latest published JobSpy listings by role and location.</p><div id="politcWerkResults" aria-label="JobSpy job search results"></div>'+
-   '<div class="politc-werk-saved"><div><h3>Saved searches</h3><small id="politcWerkPrivacyNote"></small></div><div id="politcWerkSavedList"></div></div>';
+   '<div class="politc-werk-saved"><div><h3>Saved searches</h3><small id="politcWerkPrivacyNote"></small></div><div id="politcWerkSavedList"></div></div></div></details>';
   // The Reading Room is mounted as a sibling before .politc-board.
   // Keep Werk ahead of both that desk and the election/tracker sections.
   moduleBody.insertBefore(panel,moduleBody.querySelector('#politcResearchDesk')||board);
