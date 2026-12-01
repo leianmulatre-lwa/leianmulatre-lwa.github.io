@@ -55,7 +55,10 @@ test('Real frequency data raises the meter smoothly; silence and unsupported ori
  const heights=[...w.eq.children].map(bar=>Number(bar.style.transform.match(/[\d.]+/)[0]));
  assert(Math.max(...heights)<.90&&Math.max(...heights)-Math.min(...heights)>.45,'A loud mixed spectrum has distinct heights and upper headroom');
  assert(heights[0]>heights[1]&&heights[1]>heights[2]&&heights[2]>heights[3],'Strong neighboring bands must not form a flat plateau');
- mixed=false;db=-Infinity;amplitude=0;for(let t=4000;t<6000;t+=16)w.testWave.frameWave(t);assert(level()<.04);
+ mixed=false;db=-Infinity;amplitude=0;
+ for(let t=4000;t<4096;t+=16)w.testWave.frameWave(t);
+ assert(level()<heights[0]*.25,'After roughly 96 ms of silence, the bar loses at least 75% of its height');
+ for(let t=4096;t<4256;t+=16)w.testWave.frameWave(t);assert(level()<.04);
  dom.window.close();
 });
 test('Stream joins catalogs, opens News, searches a creator and keeps radio manual picks distinct',async t=>{

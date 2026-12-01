@@ -861,7 +861,7 @@
         const source=musicAudioCtx.createMediaElementSource(audio);
         musicAnalyser=musicAudioCtx.createAnalyser();
         musicAnalyser.fftSize=2048;
-        musicAnalyser.smoothingTimeConstant=.22;
+        musicAnalyser.smoothingTimeConstant=.10;
         spectrum=new Float32Array(musicAnalyser.frequencyBinCount);
         waveform=new Float32Array(musicAnalyser.fftSize);
         const hzPerBin=musicAudioCtx.sampleRate/musicAnalyser.fftSize;
@@ -887,7 +887,7 @@
       if(audio.paused||audio.ended||!card.isConnected){flatWave();return}
       if(!musicAnalyser){flatWave();return}
       if(document.hidden)return; // Keep the last frame; do not reset or remount.
-      if(lastWaveTime!==undefined&&timestamp-lastWaveTime<30){musicFrame=requestAnimationFrame(frameWave);return}
+      if(lastWaveTime!==undefined&&timestamp-lastWaveTime<15){musicFrame=requestAnimationFrame(frameWave);return}
       const elapsedMs=lastWaveTime===undefined ? 16 : Math.min(50,timestamp-lastWaveTime);
       lastWaveTime=timestamp;
       musicAnalyser.getFloatFrequencyData(spectrum);
@@ -898,7 +898,7 @@
       // Transient peaks (drums, accents, crescendos) get extra visual headroom without changing audio volume.
       const transient=Math.max(0,Math.min(1,(peakAmplitude-.12)/.68));
       const loudness=Math.max(rmsLoudness,transient*.80);
-      loudnessEnvelope+=(loudness-loudnessEnvelope)*(1-Math.exp(-elapsedMs/(loudness>loudnessEnvelope?24:185)));
+      loudnessEnvelope+=(loudness-loudnessEnvelope)*(1-Math.exp(-elapsedMs/(loudness>loudnessEnvelope?24:75)));
       const hzPerBin=musicAudioCtx.sampleRate/musicAnalyser.fftSize;
       let bassPower=0,bassBins=0;
       for(let bin=Math.max(1,Math.ceil(35/hzPerBin));bin<Math.min(spectrum.length,Math.ceil(150/hzPerBin));bin++){
@@ -915,7 +915,8 @@
         const meanDb=10*Math.log10(power/Math.max(1,last-first));
         const bandDb=Number.isFinite(peak)? .70*peak+.30*meanDb : -Infinity;
         const target=meterTarget(bandDb,loudnessEnvelope);
-        const timeConstant=target>waveLevels[i] ? 36 : 145;
+        // Fast release follows the spaces between beats; calibrated target heights stay unchanged.
+        const timeConstant=target>waveLevels[i] ? 28 : 60;
         waveLevels[i]+=(target-waveLevels[i])*(1-Math.exp(-elapsedMs/timeConstant));
         eqBars[i].style.transform='scaleY('+waveLevels[i].toFixed(3)+')';
       }

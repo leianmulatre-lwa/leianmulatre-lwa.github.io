@@ -81,11 +81,11 @@ dom.window.close();
 console.log('PASS actual music rewind/forward/eject, full/square layout selectors and intact player DOM');
 
 const meterSource=readFileSync(new URL('./studio-experience.js',import.meta.url),'utf8');
-assert(meterSource.includes('musicAnalyser.smoothingTimeConstant=.22'));
+assert(meterSource.includes('musicAnalyser.smoothingTimeConstant=.10'));
 assert(meterSource.includes('.70*peak+.30*meanDb'));
-assert(meterSource.includes('target>waveLevels[i] ? 36 : 145'));
+assert(meterSource.includes('target>waveLevels[i] ? 28 : 60'));
 assert(meterSource.includes('getFloatTimeDomainData(waveform)'));assert(meterSource.includes('Math.max(rmsLoudness,transient*.80)'),'Measured transients contribute to loudness');
-assert(meterSource.includes('timestamp-lastWaveTime<30'),'Retain bounded visualizer update rate');
+assert(meterSource.includes('timestamp-lastWaveTime<15'),'Retain bounded visualizer update rate');
 const target=Function('return '+meterSource.match(/const meterTarget=([\s\S]*?\n    });/)[1])();
 assert(target(-28,.95)>target(-28,.3),'Loudness contributes to visible height at the same spectral level');
 assert(target(-28,.7)>.55&&target(-28,.7)<.75,'Normal strong bands retain headroom');
