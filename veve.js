@@ -609,7 +609,7 @@
         '<section id="vevePreviewCaption" aria-label="Full post caption" hidden><span id="vevePreviewProvider"></span><p id="vevePreviewCaptionText"></p></section>'+
         '<a id="vevePreviewOriginal" target="_blank" rel="noopener noreferrer" hidden>View original ↗</a>';
       d.addEventListener('click',ev=>{if(ev.target===d||ev.target.closest('[data-veve-close]'))d.close()});
-      d.addEventListener('close',()=>{d.querySelector('#vevePreviewStage').replaceChildren()});
+      d.addEventListener('close',()=>{d.querySelector('#vevePreviewStage').replaceChildren();d.querySelector('.biglwa-viewer-comments')?.remove();d.classList.remove('biglwa-comment-view')});
       document.body.append(d);
     }
     return d;
@@ -695,6 +695,7 @@
     d.querySelector('#vevePreviewProvider').textContent=String(post.source||'BIG LWA')+' · full caption';
     const original=d.querySelector('#vevePreviewOriginal');original.hidden=!link;if(link)original.href=link;
     d.showModal();
+    import('/viewer-comments-20261201.js?v=1').then(m=>{if(d.open&&target.contains(el))m.mountViewerComments(d,post)}).catch(()=>{});
   }
   function openGame(kind){
     // Use exactly the existing Arcade cabinet emulator, including its controls
@@ -804,7 +805,7 @@
         const frame=document.createElement('iframe');frame.className='veve-reading-frame';frame.title='Public-domain book preview';
         frame.src=b.dataset.veveReader;stage.append(frame);
         d.querySelector('#vevePreviewCaption').hidden=true;
-        const original=d.querySelector('#vevePreviewOriginal');original.hidden=false;original.href=frame.src;d.showModal();return;
+        const original=d.querySelector('#vevePreviewOriginal');original.hidden=false;original.href=frame.src;d.showModal();const id=String(b.dataset.veveReader).match(/(?:ebooks\/|files\/|pg)(\d+)/)?.[1];if(id)import('/viewer-comments-20261201.js?v=1').then(m=>{if(d.open&&stage.contains(frame))m.mountViewerComments(d,{id:'gutenberg:'+id},{kind:'book'})}).catch(()=>{});return;
       }
       if(b.hasAttribute('data-veve-route')){window.openBIGLWAModule?.(b.dataset.veveRoute);return}
       if(b.hasAttribute('data-veve-refresh')){await refresh();return}
