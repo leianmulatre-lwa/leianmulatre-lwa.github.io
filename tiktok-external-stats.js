@@ -19,7 +19,8 @@ const current=()=>{
  const uid=String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'');
  const state=window.__biglwaTikTokOrbit?.state;
  if(!uid||!state?.connected||state.uid!==uid)return null;
- const oauth=String(state.profile?.username||'').replace(/^@/,'').trim();
+ let oauth=String(state.profile?.username||'').replace(/^@/,'').trim();
+ if(!oauth)try{const url=new URL(String(state.profile?.profile_deep_link||''));if(url.protocol==='https:'&&['tiktok.com','www.tiktok.com','m.tiktok.com'].includes(url.hostname)&&!url.port)oauth=decodeURIComponent(url.pathname).match(/^\/@([a-zA-Z0-9._]{2,40})\/?$/)?.[1]||''}catch{}
  let linked='';
  try{
   const url=new URL(String(window.BigLWAOrbitAccountLinks?.get?.()?.tiktok||''));
@@ -51,12 +52,15 @@ const source=()=>{
  const account=current();if(!account||account.mismatch)return null;
  const tracker=withTracker(account),n=numeric(account.profile.follower_count);
  if(n!==null)return {...tracker,uid:account.uid,handle:account.handle,followers:n,
-  following:numeric(account.profile.following_count),likes:tracker.likes??numeric(account.profile.likes_count),
+  following:numeric(account.profile.following_count),likes:numeric(account.profile.likes_count)??tracker.likes??null,
   videoCount:numeric(account.profile.video_count),source:'TikTok authorized user.info.stats',
   verifiedFromProvider:true,checkedAt:new Date().toISOString()};
  const pub=publicSnapshot;
  if(pub&&pub.uid===account.uid&&pub.handle.toLowerCase()===account.handle.toLowerCase()&&numeric(pub.followers)!==null)
-  return {...pub,...tracker,verifiedFromProvider:false,publicSnapshot:true};
+  return {...pub,...tracker,following:numeric(account.profile.following_count)??pub.following,likes:numeric(account.profile.likes_count)??tracker.likes??pub.likes,verifiedFromProvider:false,publicSnapshot:true};
+ // A previously recorded owner-specific snapshot remains useful if the live public lookup fails.
+ const saved=trackerFor(account);
+ if(saved&&String(saved.ownerUid||'')===account.uid&&numeric(saved.followers)!==null)return {...tracker,uid:account.uid,handle:account.handle,followers:numeric(saved.followers),following:numeric(account.profile.following_count)??numeric(saved.following),likes:numeric(account.profile.likes_count)??tracker.likes??null,videoCount:numeric(saved.videos),source:'Last saved public tracker observation',sourceObservedAt:String(saved.observedAt||''),checkedAt:String(saved.observedAt||''),verifiedFromProvider:false,publicSnapshot:true};
  return null;
 };
 async function loadTracker(){
@@ -170,7 +174,10 @@ function queue(){
   const acc=current(),identityKey=acc?.uid+':'+(acc?.handle||'');
   if(identityKey!==lastState){lastState=identityKey;publicSnapshot=null;lastMessage=''}
   paint();
-  if(!acc||acc.mismatch||!acc.handle||numeric(acc.profile.follower_count)!==null)return;
+  if(!acc||acc.mismatch)return;
+  // OAuth stats can arrive without a public username; notify the scoreboard immediately.
+  if(numeric(acc.profile.follower_count)!==null){window.dispatchEvent(new CustomEvent('biglwa:external-stats-updated'));return}
+  if(!acc.handle)return;
   const key=acc.uid+':'+acc.handle.toLowerCase();
   if(lastAttempt===key&&Date.now()-lastAttemptAt<30*60*1000)return;
   lastAttempt=key;lastAttemptAt=Date.now();

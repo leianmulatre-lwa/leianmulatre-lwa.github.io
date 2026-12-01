@@ -90,5 +90,15 @@ data={uid,analyticsMonths:{},connections:{},peopleConnections:{},orbitConnectedP
 await w.BigLWAAccountInsights.refresh();
 assert.equal(w.__biglwaProfileMetrics.likes,null,'Another member never inherits Likes');
 assert.equal(w.__biglwaProfileMetrics.reach,null,'Another member never inherits reach');
+// A connected TikTok profile can supply raw counts before the saved connection is present.
+w.__biglwaTikTokOrbit={state:{connected:true,uid,profile:{open_id:'live-id',follower_count:77,following_count:13,likes_count:123}}};
+w.document.dispatchEvent(new w.CustomEvent('biglwa:tiktok-status'));
+await new Promise(r=>setTimeout(r,20));
+assert.equal(w.__biglwaProfileMetrics.followers,77,'Live OAuth event reaches the scoreboard without a saved row or username');
+assert.equal(w.__biglwaProfileMetrics.following,13,'Raw following_count reaches the scoreboard');
+assert.equal(w.__biglwaProfileMetrics.likes,123,'Raw likes_count reaches the scoreboard');
+w.__biglwaTikTokOrbit.state.uid='different-owner';
+await w.BigLWAAccountInsights.refresh();
+assert.equal(w.__biglwaProfileMetrics.followers,null,'Another member’s live TikTok profile is ignored');
 await new Promise(r=>setTimeout(r,40));
 console.log('PASS banner Likes and monthly reach without Skeleton Key, snapshot persistence, account isolation.');
