@@ -124,3 +124,16 @@ test('all four Studio entrypoints load poster data before module pages and image
 });
 
 test('Accountability cards have distinct expandable human-impact context and preserve source links',()=>{assert.match(studio,/Read more · human impact/);assert.match(studio,/politc-record-more/);assert.match(studio,/ALLEGATIONS · NO VERDICT/);assert.match(studio,/www\.eeoc\.gov\/newsroom\/eeoc-sues-tesla/);assert.match(studio,/www\.osha\.gov\/news\/newsreleases/);assert.match(studio,/George Floyd was a human being/);assert(data().hunting.every(x=>x.detail&&x.note!==x.detail));});
+
+
+test('Accountability context spans institutional and human impact; independent masonry uses measured card height',()=>{
+ assert.match(studio,/Anti-Blackness as a lens, not a limit/);
+ assert.match(studio,/grid-auto-flow:row dense!important/);
+ assert.match(studio,/new ResizeObserver/);
+ assert.match(studio,/Math\.ceil\(\(card\.getBoundingClientRect\(\)\.height\+13\)\/4\)/);
+ assert.match(studio,/politc-case-roster/);
+ assert.match(studio,/named defendant, not a conviction/);
+ assert.match(studio,/www\.sec\.gov\/newsroom\/press-releases\/2018-226/);
+ assert.match(studio,/100-days-doge-lots-chaos-not-so-much-efficiency/);
+ assert(data().hunting.every(x=>x.detail.length>180));
+});
