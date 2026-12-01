@@ -219,7 +219,7 @@
 #studioApp #bl-studio-search-results#bl-studio-search-results .bl-reel-count{font:600 11px/1 system-ui!important;color:var(--widget-ink,inherit);white-space:nowrap;opacity:.85}
 #studioApp #bl-studio-search-results#bl-studio-search-results .bl-reel-arrows button:not(:disabled){cursor:pointer!important;opacity:1!important}
 #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books>.bl-search-reel>.bl-search-card.bl-search-book{--book-width:min(330px,calc(100% - 8px));height:238px!important;min-height:238px!important;max-height:238px!important;grid-template-columns:minmax(0,40%) minmax(0,1fr)!important}
-#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-search-book:is(:hover,:focus-within){grid-template-columns:minmax(0,40%) minmax(0,1fr)!important}
+/* Book motion is defined by the shared spine/cover geometry at the end of this sheet. */
 #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-book-jacket img.bl-search-card-media{object-fit:cover!important}
 #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-book-cover-placeholder{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:7;align-content:center;padding:12px!important}
 #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-search-book>.bl-search-card-body{gap:5px!important;min-width:0!important;min-height:0!important;padding:32px 10px 10px!important}
@@ -241,3 +241,60 @@
 #studioApp #bl-studio-search-results#bl-studio-search-results :is(#bl-section-public-figures-politics,#bl-section-herstory,#bl-section-research-culture) .bl-public-poster .bl-search-go{flex:0 0 auto!important;max-width:100%!important;white-space:normal!important}
 #studioApp #bl-studio-search-results#bl-studio-search-results :is(#bl-section-public-figures-politics,#bl-section-herstory,#bl-section-research-culture) .bl-public-poster:not(:has(>img))::before{width:4px!important}
 #studioApp #bl-studio-search-results#bl-studio-search-results .bl-herstory-empty[hidden]{display:none!important}
+
+/* 20261201 · Book shelf: slim resting spine, one full cover on hover.
+   The jacket clips a fixed-size image rather than stretching the artwork.
+   The information panel retains its own width as the cover pushes it right. */
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books>.bl-search-reel>.bl-search-card.bl-search-book{
+ --book-spine-width:60px;
+ --book-cover-width:146px;
+ --book-detail-width:188px;
+ --book-visible-cover:var(--book-spine-width);
+ --book-width:min(calc(var(--book-visible-cover) + var(--book-detail-width) + 2px),calc(100% - 8px));
+ flex:0 0 var(--book-width)!important;width:var(--book-width)!important;max-width:var(--book-width)!important;
+ grid-template-columns:minmax(0,var(--book-visible-cover)) minmax(0,1fr)!important;
+ grid-template-rows:minmax(0,1fr)!important;
+ transition:flex-basis 340ms cubic-bezier(.22,.7,.24,1),width 340ms cubic-bezier(.22,.7,.24,1),max-width 340ms cubic-bezier(.22,.7,.24,1),grid-template-columns 340ms cubic-bezier(.22,.7,.24,1)!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-search-book .bl-book-jacket{
+ width:100%!important;max-width:none!important;min-width:0!important;overflow:hidden!important;transition:none!important;
+ background:#55343b!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-book-jacket img.bl-search-card-media{
+ width:var(--book-cover-width)!important;min-width:var(--book-cover-width)!important;max-width:none!important;height:100%!important;
+ inset:0 auto 0 0!important;object-fit:contain!important;object-position:left center!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-book-cover-placeholder{
+ width:var(--book-cover-width)!important;max-width:none!important;min-width:0!important;inset:0 auto 0 0!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-book-jacket::after{
+ content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
+ background:linear-gradient(90deg,#160c1266 0,transparent 14%,transparent 72%,#10090c35 94%,#10090c70 100%);
+ opacity:.85;transition:opacity 340ms ease;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-book-spine{
+ width:7px!important;border-right:1px dashed #f4dfc8a0!important;background:linear-gradient(90deg,#39212a,#98646c 52%,#4f2935)!important;opacity:.88!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-search-book>.bl-search-card-body{
+ min-width:0!important;min-height:0!important;box-sizing:border-box!important;overflow:hidden!important;
+}
+@media(hover:hover) and (pointer:fine){
+ #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books>.bl-search-reel>.bl-search-card.bl-search-book:is(:hover,:has(:focus-visible)){
+  --book-visible-cover:var(--book-cover-width);
+ }
+ #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-search-book:is(:hover,:has(:focus-visible)) .bl-book-jacket::after{opacity:0}
+ #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-book-no-cover:not(:hover):not(:has(:focus-visible)) .bl-book-cover-placeholder{
+  width:var(--book-spine-width)!important;display:block!important;writing-mode:vertical-rl;transform:rotate(180deg);
+  padding:12px 14px 12px 8px!important;white-space:nowrap;overflow:hidden!important;text-overflow:ellipsis;text-align:center!important;
+ }
+}
+@media(hover:none),(pointer:coarse){
+ #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books>.bl-search-reel>.bl-search-card.bl-search-book{
+  --book-cover-width:110px;--book-detail-width:188px;--book-visible-cover:var(--book-cover-width);
+ }
+ #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-book-jacket::after{opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+ #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books>.bl-search-reel>.bl-search-card.bl-search-book,
+ #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-book-jacket::after{transition:none!important}
+}
