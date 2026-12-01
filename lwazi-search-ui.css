@@ -155,3 +155,59 @@
 #studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-case>.bl-search-card-body{inset:auto 6px 6px 9px!important}
 #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-wla-movies-series .bl-wla-case::after{inset:34px 6px auto 9px}
 #studioApp #bl-studio-search-results#bl-studio-search-results .bl-wla-case .bl-card-window-controls{top:40px!important;right:10px!important}
+
+/* 20261201 · consistent result rails, full-height book jackets and member actions.
+   Last, tightly scoped overrides; existing vinyl, game and WLA artwork stays intact. */
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-search-section:not(#bl-section-wla-movies-series)>.bl-search-reel{
+ display:flex!important;flex-flow:row nowrap!important;grid-template-columns:none!important;grid-template-rows:none!important;align-items:flex-start!important;justify-content:flex-start!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;gap:14px!important;padding:3px 3px 9px!important;box-sizing:border-box!important;scroll-snap-type:x proximity;overscroll-behavior-inline:contain;scrollbar-width:thin;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-search-section:not(#bl-section-wla-movies-series)>.bl-search-reel>.bl-search-card:not(.bl-search-book):not(.bl-search-song):not(.bl-profile-banner-result):not(.bl-public-poster){
+ flex:0 0 min(320px,calc(100% - 8px))!important;width:min(320px,calc(100% - 8px))!important;max-width:min(320px,calc(100% - 8px))!important;min-width:0!important;scroll-snap-align:start;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-search-section .bl-reel-heading{display:flex!important;align-items:center!important;gap:12px!important;justify-content:space-between!important;min-width:0!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-reel-heading h2{margin:0!important;min-width:0!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-reel-heading .bl-reel-arrows:not([hidden]){display:flex!important;position:static!important;transform:none!important;flex:0 0 auto;gap:6px!important;margin:0 0 5px auto!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-reel-arrows button{display:grid!important;place-items:center!important;width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;border:1px solid currentColor!important;border-radius:6px!important;background:var(--widget-bg,#302523)!important;color:var(--widget-ink,#fff1e5)!important;font:700 24px/1 system-ui!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-reel-arrows button:disabled{opacity:.35!important;cursor:default!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books>.bl-search-reel>.bl-search-card.bl-search-book{
+ --book-width:min(330px,calc(100% - 8px));flex:0 0 var(--book-width)!important;width:var(--book-width)!important;min-width:0!important;max-width:var(--book-width)!important;
+ display:grid!important;grid-template-columns: minmax(0,40%) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;align-items:stretch!important;gap:0!important;position:relative!important;
+ height:238px!important;min-height:238px!important;max-height:238px!important;aspect-ratio:auto!important;padding:0!important;margin:0!important;overflow:hidden!important;border-radius:4px 12px 12px 4px!important;scroll-snap-align:start;box-sizing:border-box!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-search-book:is(:hover,:focus-within){grid-template-columns:minmax(0,45%) minmax(0,1fr)!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-search-book::before{display:none!important;content:none!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-search-book .bl-book-jacket{
+ position:relative!important;display:block!important;width:100%!important;max-width:none!important;min-width:0!important;height:100%!important;min-height:0!important;max-height:none!important;align-self:stretch!important;margin:0!important;padding:0!important;overflow:hidden!important;border-radius:0!important;box-shadow:2px 0 5px #0004!important;box-sizing:border-box!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-book-jacket img.bl-search-card-media{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;object-fit:contain!important;object-position:center!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:#30252a!important;z-index:1;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-book-jacket img[hidden]{display:none!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-book-cover-placeholder{position:absolute!important;inset:0!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;padding:12px 8px 12px 13px!important;box-sizing:border-box!important;overflow:hidden!important;overflow-wrap:anywhere!important;font:700 12px/1.35 Georgia,serif!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-book-spine{position:absolute!important;inset:0 auto 0 0!important;z-index:2;pointer-events:none}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-search-book>.bl-search-card-body{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:6px!important;width:100%!important;max-width:none!important;min-width:0!important;height:100%!important;min-height:0!important;padding:32px 10px 10px!important;margin:0!important;box-sizing:border-box!important;overflow:hidden!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-search-book h3{font:600 clamp(14px,1.2vw,19px)/1.18 Georgia,serif!important;display:-webkit-box!important;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden!important;overflow-wrap:anywhere!important;flex:0 1 auto!important;margin:0!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-search-muted{font:500 11px/1.25 system-ui!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden!important;flex:0 1 auto!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-book-rating{flex:0 0 auto!important;gap:3px!important;font-size:10px!important;max-width:100%!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-search-primary-action{flex:0 0 auto!important;margin:auto 0 0!important;min-height:29px!important;max-width:100%!important;padding:6px 8px!important;white-space:normal!important;overflow-wrap:anywhere!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-songs>.bl-search-reel>.bl-search-song{flex:0 0 min(280px,calc(100% - 8px))!important;width:min(280px,calc(100% - 8px))!important;max-width:280px!important;height:auto!important;aspect-ratio:1/1!important;scroll-snap-align:start}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-search-reel>.bl-public-poster{--bio-width:min(350px,calc(100% - 8px));flex:0 0 var(--bio-width)!important;width:var(--bio-width)!important;max-width:var(--bio-width)!important;min-width:0!important;min-height:220px!important;height:220px!important;max-height:220px!important;aspect-ratio:auto!important;box-sizing:border-box!important;scroll-snap-align:start}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-public-poster>.bl-search-card-body{height:100%!important;box-sizing:border-box!important;justify-content:flex-start!important;align-self:stretch!important;padding:30px 12px 10px!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-public-poster .bl-search-card-body p{-webkit-line-clamp:3!important;flex:0 1 auto!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-public-poster .bl-search-route{background:#f9ead4!important;border:1px solid #721c2a!important;color:#721c2a!important;align-self:flex-start!important;min-height:24px!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-profile-emblem,#studioApp #bl-studio-search-results#bl-studio-search-results .bl-profile-section-emblem{
+ display:block!important;width:30px!important;height:22px!important;background:currentColor!important;-webkit-mask:var(--biglwa-stitched-crest-mask) center/contain no-repeat!important;mask:var(--biglwa-stitched-crest-mask) center/contain no-repeat!important;pointer-events:none;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-profile-emblem{position:absolute!important;left:12px!important;top:6px!important;color:var(--person-aura)!important;z-index:3}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-biglwa-users .bl-profile-banner-result{height:166px!important;min-height:166px!important;max-height:166px!important;padding:29px 12px 10px!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-boo-request{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;min-height:26px!important;padding:3px 7px!important;border:1px solid var(--person-aura)!important;border-radius:4px!important;color:inherit!important;background:transparent!important;font:650 10px/1.2 system-ui!important;cursor:pointer!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-boo-mark{display:grid!important;place-items:center!important;width:16px!important;height:16px!important;line-height:1!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-boo-mark :is(svg,img){width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;object-fit:contain!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-boo-status,#studioApp #bl-studio-search-results#bl-studio-search-results .bl-boo-connected{font:600 10px/1.2 system-ui!important;color:inherit!important;overflow-wrap:anywhere!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-boo-status:empty{display:none!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-boo-request:disabled{opacity:.7!important;cursor:default!important}
+@media(max-width:600px){
+ #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books>.bl-search-reel>.bl-search-card.bl-search-book{--book-width:min(300px,calc(100% - 8px));height:220px!important;min-height:220px!important;max-height:220px!important}
+ #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-songs>.bl-search-reel>.bl-search-song{flex-basis:min(250px,calc(100% - 8px))!important;width:min(250px,calc(100% - 8px))!important;max-width:250px!important}
+}
