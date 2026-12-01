@@ -18,7 +18,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Adolf_Hitler",
     "curated": true,
     "photo": "",
-    "detail": "Nazi dictator responsible for the Holocaust and a war of aggression. Jewish people, Roma, disabled people and other persecuted groups were denied their humanity by a state built around exclusion and violence. Remember the lives destroyed rather than the dictator's mythology."
+    "detail": "Nazi dictator responsible for the Holocaust and a war of aggression. Jewish people, Roma, disabled people and other persecuted groups were denied their humanity by a state built around exclusion and violence. Remember the lives destroyed rather than the dictator's mythology. Racial hierarchy, antisemitism, disability persecution and militarism intersect here with the destruction of democratic institutions; equal citizenship is a material safeguard, not a slogan."
   },
   {
     "id": "curated-h-2",
@@ -31,7 +31,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Bill_Clinton",
     "curated": true,
     "photo": "",
-    "detail": "Former U.S. president; policy and public ethics record for examination, with no criminal charge asserted here. The law was not the sole cause of mass incarceration, but contributed to its expansion. Black families bore disproportionate costs of the broader punitive system. Political popularity does not erase responsibility for policy consequences.",
+    "detail": "Former U.S. president; policy and public ethics record for examination, with no criminal charge asserted here. The law was not the sole cause of mass incarceration, but contributed to its expansion. Black families bore disproportionate costs of the broader punitive system. Political popularity does not erase responsibility for policy consequences. Examine the fiscal cost of incarceration alongside rehabilitation, employment, family separation and unequal policing; public safety cannot be measured by prison capacity alone.",
     "moreSources": [
       [
         "Crime bill policy analysis",
@@ -50,7 +50,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Joseph_Stalin",
     "curated": true,
     "photo": "",
-    "detail": "Soviet ruler whose regime carried out purges, deportations and mass repression. When disagreement can cost a person freedom, home or life, the human cost of state terror cannot be reduced to a story of industrial progress."
+    "detail": "Soviet ruler whose regime carried out purges, deportations and mass repression. When disagreement can cost a person freedom, home or life, the human cost of state terror cannot be reduced to a story of industrial progress. Political repression also undermines independent labor, reliable public information and the ability of families to challenge government decisions."
   },
   {
     "id": "curated-h-4",
@@ -63,7 +63,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Pol_Pot",
     "curated": true,
     "photo": "",
-    "detail": "Khmer Rouge leader during mass killings and forced labor in Cambodia. The pursuit of an ideological project did not justify stripping people of their freedom, food, homes or lives."
+    "detail": "Khmer Rouge leader during mass killings and forced labor in Cambodia. The pursuit of an ideological project did not justify stripping people of their freedom, food, homes or lives. Forced labor and the denial of food and family autonomy demonstrate why economic transformation must remain accountable to human rights."
   },
   {
     "id": "curated-h-5",
@@ -76,7 +76,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Josef_Mengele",
     "curated": true,
     "photo": "",
-    "detail": "Auschwitz physician implicated in lethal selections and human experiments. Medicine exists to protect patients. The betrayal of that obligation under Nazi racial ideology must be remembered through the people subjected to it."
+    "detail": "Auschwitz physician implicated in lethal selections and human experiments. Medicine exists to protect patients. The betrayal of that obligation under Nazi racial ideology must be remembered through the people subjected to it. Informed consent, independent medical ethics and disability rights protect everyone when professional authority becomes concentrated."
   },
   {
     "id": "curated-h-6",
@@ -89,7 +89,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Hillary_Clinton",
     "curated": true,
     "photo": "",
-    "detail": "Former U.S. secretary of state; public policy and accountability record, not an allegation of criminal conduct. That language helped legitimize a climate in which young people, particularly Black youth, could be treated as threats rather than children deserving protection and opportunity.",
+    "detail": "Former U.S. secretary of state; public policy and accountability record, not an allegation of criminal conduct. That language helped legitimize a climate in which young people, particularly Black youth, could be treated as threats rather than children deserving protection and opportunity. Punitive rhetoric shapes school discipline, policing and public investment; children deserve developmental support rather than permanent suspicion.",
     "moreSources": [
       [
         "1996 remarks and subsequent regret",
@@ -108,7 +108,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Saddam_Hussein",
     "curated": true,
     "photo": "",
-    "detail": "Iraqi ruler convicted of crimes against humanity by an Iraqi court. No claim of national security can erase the suffering of families subjected to a government's repression."
+    "detail": "Iraqi ruler convicted of crimes against humanity by an Iraqi court. No claim of national security can erase the suffering of families subjected to a government's repression. Security institutions must answer to civilians, and national identity must not be used to deny minority communities their rights."
   },
   {
     "id": "curated-h-8",
@@ -121,7 +121,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Adolf_Eichmann",
     "curated": true,
     "photo": "",
-    "detail": "Nazi deportation organizer convicted for his role in the Holocaust. The victims were people with homes, families and futures. Administrative work does not absolve responsibility for participating in systematic destruction."
+    "detail": "Nazi deportation organizer convicted for his role in the Holocaust. The victims were people with homes, families and futures. Administrative work does not absolve responsibility for participating in systematic destruction. Administrative systems need independent oversight and individual responsibility, especially where paperwork controls citizenship, movement and safety."
   },
   {
     "id": "curated-h-9",
@@ -134,7 +134,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Charles_Manson",
     "curated": true,
     "photo": "",
-    "detail": "Convicted of murder and conspiracy linked to the Manson Family killings. Public fascination with the perpetrator must never obscure the people who were killed or the lasting grief left with their families."
+    "detail": "Convicted of murder and conspiracy linked to the Manson Family killings. Public fascination with the perpetrator must never obscure the people who were killed or the lasting grief left with their families. Media incentives can turn violent notoriety into a commodity; public remembrance should prioritize survivors, prevention and the autonomy of people vulnerable to coercion."
   },
   {
     "id": "curated-h-10",
@@ -147,7 +147,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Idi_Amin",
     "curated": true,
     "photo": "",
-    "detail": "Ugandan dictator whose rule involved state terror and mass violence. Ugandan lives were not disposable in the pursuit of political control. The fear created by repression reaches far beyond individual victims."
+    "detail": "Ugandan dictator whose rule involved state terror and mass violence. Ugandan lives were not disposable in the pursuit of political control. The fear created by repression reaches far beyond individual victims. State terror also corrodes freedom of expression, economic security and trust in public institutions; those consequences extend beyond the immediate targets."
   },
   {
     "id": "curated-h-11",
@@ -160,7 +160,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Genghis_Khan",
     "curated": true,
     "photo": "",
-    "detail": "Mongol conqueror whose campaigns involved large-scale violence; historical estimates vary. Historical uncertainty about the extent of destruction is not a reason to romanticize conquest or overlook the civilians who bore its cost."
+    "detail": "Mongol conqueror whose campaigns involved large-scale violence; historical estimates vary. Historical uncertainty about the extent of destruction is not a reason to romanticize conquest or overlook the civilians who bore its cost. Historical conquest should be assessed through civilian displacement, economic disruption and the loss of self-determination rather than territory gained."
   },
   {
     "id": "curated-h-12",
@@ -173,7 +173,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Jeffrey_Dahmer",
     "curated": true,
     "photo": "",
-    "detail": "Serial murderer convicted of killing numerous young men and boys. The case demands attention to whose vulnerability is taken seriously, whose absence is noticed and whose families are heard."
+    "detail": "Serial murderer convicted of killing numerous young men and boys. The case demands attention to whose vulnerability is taken seriously, whose absence is noticed and whose families are heard. Racism, homophobia and social stigma can intersect with unequal access to protection; institutions must take every missing person seriously."
   },
   {
     "id": "curated-h-13",
@@ -186,7 +186,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Benito_Mussolini",
     "curated": true,
     "photo": "",
-    "detail": "Italian fascist dictator responsible for repression and aggressive warfare. Nationalist grandeur cannot excuse political repression or the suffering inflicted on people subjected to fascist rule."
+    "detail": "Italian fascist dictator responsible for repression and aggressive warfare. Nationalist grandeur cannot excuse political repression or the suffering inflicted on people subjected to fascist rule. Nationalist promises cannot substitute for independent labor rights, free expression and protection from arbitrary government power."
   },
   {
     "id": "curated-h-14",
@@ -199,7 +199,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Ruhollah_Khomeini",
     "curated": true,
     "photo": "",
-    "detail": "Iranian supreme leader during extensive state repression and political executions. People deserve freedom of conscience and political expression. Religious or revolutionary authority cannot make persecution morally acceptable."
+    "detail": "Iranian supreme leader during extensive state repression and political executions. People deserve freedom of conscience and political expression. Religious or revolutionary authority cannot make persecution morally acceptable. Religious freedom includes the right to dissent or decline belief; political authority must protect women and minorities on equal terms."
   },
   {
     "id": "curated-h-15",
@@ -212,7 +212,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Ted_Bundy",
     "curated": true,
     "photo": "",
-    "detail": "Convicted serial murderer. Refuse the romanticized portrayal of a murderer; the lasting injustice is the lives stolen and the grief borne by those who loved them."
+    "detail": "Convicted serial murderer. Refuse the romanticized portrayal of a murderer; the lasting injustice is the lives stolen and the grief borne by those who loved them. Gendered violence and sensational media coverage raise questions about whose safety is valued and whose suffering becomes entertainment."
   },
   {
     "id": "curated-h-16",
@@ -225,7 +225,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/John_Wayne_Gacy",
     "curated": true,
     "photo": "",
-    "detail": "Convicted serial murderer of young men and boys. No outward appearance of respectability changes the reality of the harm. The people harmed deserve to remain at the center of the record."
+    "detail": "Convicted serial murderer of young men and boys. No outward appearance of respectability changes the reality of the harm. The people harmed deserve to remain at the center of the record. Respectability and social status should never shield someone from scrutiny; safeguarding young people depends on institutions that take concerns seriously."
   },
   {
     "id": "curated-h-17",
@@ -238,7 +238,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Ivan_the_Terrible",
     "curated": true,
     "photo": "",
-    "detail": "Russian tsar associated with the Oprichnina and political terror. Absolute authority allowed ordinary people to bear the consequences of arbitrary violence and fear."
+    "detail": "Russian tsar associated with the Oprichnina and political terror. Absolute authority allowed ordinary people to bear the consequences of arbitrary violence and fear. Concentrated political authority leaves property, livelihood and personal security vulnerable when courts and public accountability are weak."
   },
   {
     "id": "curated-h-18",
@@ -251,7 +251,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Fidel_Castro",
     "curated": true,
     "photo": "",
-    "detail": "Cuban leader whose government imprisoned opponents and restricted political freedoms. Social and political achievements cannot erase the suffering of those denied liberty for dissent. Public power must be answerable to the people it governs."
+    "detail": "Cuban leader whose government imprisoned opponents and restricted political freedoms. Social and political achievements cannot erase the suffering of those denied liberty for dissent. Public power must be answerable to the people it governs. Healthcare, education and other social outcomes can be assessed alongside civil liberties; material achievements do not make political dissent disposable."
   },
   {
     "id": "curated-h-19",
@@ -264,7 +264,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Jim_Jones",
     "curated": true,
     "photo": "",
-    "detail": "Peoples Temple leader responsible for coercion surrounding the Jonestown deaths. The people who died deserve remembrance as individuals, not as a spectacle or a shorthand for a leader's notoriety."
+    "detail": "Peoples Temple leader responsible for coercion surrounding the Jonestown deaths. The people who died deserve remembrance as individuals, not as a spectacle or a shorthand for a leader's notoriety. Coercive leadership raises questions about freedom of association, isolation from support systems and the right to leave a community."
   },
   {
     "id": "curated-h-20",
@@ -277,7 +277,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Vlad_the_Impaler",
     "curated": true,
     "photo": "",
-    "detail": "Wallachian ruler remembered for violent punitive methods; surviving sources vary. Distinguish surviving evidence from legend while recognizing the human cost of punishment wielded as a tool of power."
+    "detail": "Wallachian ruler remembered for violent punitive methods; surviving sources vary. Distinguish surviving evidence from legend while recognizing the human cost of punishment wielded as a tool of power. Historical evidence should be evaluated without converting state brutality into heroic mythology; due process is a protection against arbitrary punishment."
   },
   {
     "id": "curated-h-21",
@@ -290,7 +290,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Timothy_McVeigh",
     "curated": true,
     "photo": "",
-    "detail": "Convicted and executed for the 1995 Oklahoma City bombing. The public record should center the people killed and injured, not reproduce the perpetrator's mythology or tactical details."
+    "detail": "Convicted and executed for the 1995 Oklahoma City bombing. The public record should center the people killed and injured, not reproduce the perpetrator's mythology or tactical details. Domestic terrorism also damages public trust and the sense of safety necessary for civic participation; remembrance should support affected communities rather than glorify violence."
   },
   {
     "id": "curated-h-22",
@@ -303,7 +303,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Slobodan_Milo%C5%A1evi%C4%87",
     "curated": true,
     "photo": "",
-    "detail": "Former Yugoslav leader tried for international crimes; died before a verdict. The absence of a final verdict does not erase the suffering of civilians in those wars. Individual charges must remain distinguished from established historical events."
+    "detail": "Former Yugoslav leader tried for international crimes; died before a verdict. The absence of a final verdict does not erase the suffering of civilians in those wars. Individual charges must remain distinguished from established historical events. Nationalism, displacement and institutional responsibility can be examined independently of an unresolved individual verdict."
   },
   {
     "id": "curated-h-23",
@@ -316,7 +316,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Marquis_de_Sade",
     "curated": true,
     "photo": "",
-    "detail": "French author repeatedly detained amid allegations of sexual violence; review historical case records. Literary notoriety does not make coercion acceptable. Distinguish the evidence in historical proceedings from later mythology."
+    "detail": "French author repeatedly detained amid allegations of sexual violence; review historical case records. Literary notoriety does not make coercion acceptable. Distinguish the evidence in historical proceedings from later mythology. Freedom of artistic expression and bodily autonomy are distinct rights; cultural prestige never removes the obligation to respect consent."
   },
   {
     "id": "curated-h-24",
@@ -329,7 +329,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Muammar_Gaddafi",
     "curated": true,
     "photo": "",
-    "detail": "Libyan dictator accused of state repression and abuses under his rule. People subjected to political violence deserve remembrance independent of competing narratives about the regime."
+    "detail": "Libyan dictator accused of state repression and abuses under his rule. People subjected to political violence deserve remembrance independent of competing narratives about the regime. Natural-resource wealth and political sovereignty do not eliminate the need for independent courts, civic freedom and accountable government."
   },
   {
     "id": "curated-h-25",
@@ -342,7 +342,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Jack_the_Ripper",
     "curated": true,
     "photo": "",
-    "detail": "Unidentified murderer linked to late-Victorian London cases; no verified portrait exists. The women deserve recognition as human beings, not props in a mystery. No supposed portrait or speculative suspect is treated as fact."
+    "detail": "Unidentified murderer linked to late-Victorian London cases; no verified portrait exists. The women deserve recognition as human beings, not props in a mystery. No supposed portrait or speculative suspect is treated as fact. Gender, class and social stigma can shape whose safety receives attention; historical investigation should preserve victims' dignity and avoid speculative accusations."
   },
   {
     "id": "curated-h-26",
@@ -355,7 +355,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Heinrich_Himmler",
     "curated": true,
     "photo": "",
-    "detail": "SS leader and principal organizer of the Holocaust. The victims of racial and political persecution were not statistics. The machinery of the state was used to destroy their lives and communities."
+    "detail": "SS leader and principal organizer of the Holocaust. The victims of racial and political persecution were not statistics. The machinery of the state was used to destroy their lives and communities. Security agencies, bureaucracy and racial ideology illustrate why independent oversight of state coercion is essential to everyone's liberty."
   },
   {
     "id": "curated-h-27",
@@ -368,7 +368,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Hermann_G%C3%B6ring",
     "curated": true,
     "photo": "",
-    "detail": "Nazi leader convicted at Nuremberg of major wartime crimes. Official rank and claims of serving a nation do not excuse participation in a criminal regime."
+    "detail": "Nazi leader convicted at Nuremberg of major wartime crimes. Official rank and claims of serving a nation do not excuse participation in a criminal regime. Political leadership, militarized institutions and elite privilege must be examined together; public office creates obligations rather than exemptions."
   },
   {
     "id": "curated-h-28",
@@ -381,7 +381,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Joseph_Goebbels",
     "curated": true,
     "photo": "",
-    "detail": "Nazi propaganda minister central to antisemitic incitement and dictatorship. Dehumanizing language was part of the political machinery that made persecution possible. Words backed by state power can have catastrophic consequences."
+    "detail": "Nazi propaganda minister central to antisemitic incitement and dictatorship. Dehumanizing language was part of the political machinery that made persecution possible. Words backed by state power can have catastrophic consequences. Control over media and public information undermines informed civic participation; resisting dehumanization requires a free press and equal rights."
   },
   {
     "id": "curated-h-29",
@@ -394,7 +394,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Reinhard_Heydrich",
     "curated": true,
     "photo": "",
-    "detail": "Senior SS officer involved in organizing the Holocaust. The destruction of communities was enabled by decisions made within government institutions. Bureaucratic distance is no moral defense."
+    "detail": "Senior SS officer involved in organizing the Holocaust. The destruction of communities was enabled by decisions made within government institutions. Bureaucratic distance is no moral defense. State records and administrative authority require legal safeguards against discriminatory uses of information and power."
   },
   {
     "id": "curated-h-30",
@@ -407,7 +407,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Rudolf_H%C3%B6ss",
     "curated": true,
     "photo": "",
-    "detail": "Auschwitz commandant convicted for mass murder. The camp was a place where real people were stripped of freedom and life. Their dignity must remain central to the historical record."
+    "detail": "Auschwitz commandant convicted for mass murder. The camp was a place where real people were stripped of freedom and life. Their dignity must remain central to the historical record. Detention systems require independent oversight, basic rights and accountability; the loss of liberty does not erase human personhood."
   },
   {
     "id": "curated-h-31",
@@ -420,7 +420,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Hans_Frank",
     "curated": true,
     "photo": "",
-    "detail": "Nazi governor of occupied Poland convicted at Nuremberg. Occupation brought persecution and devastation to civilians. Administrative authority carried responsibility for the consequences of its exercise."
+    "detail": "Nazi governor of occupied Poland convicted at Nuremberg. Occupation brought persecution and devastation to civilians. Administrative authority carried responsibility for the consequences of its exercise. Occupation also disrupts education, housing, livelihoods and community autonomy, all of which belong in the historical record."
   },
   {
     "id": "curated-h-32",
@@ -433,7 +433,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Julius_Streicher",
     "curated": true,
     "photo": "",
-    "detail": "Nazi antisemitic publisher convicted of crimes against humanity. Public speech that systematically denies a group's humanity can support a wider machinery of violence. The history cannot be reduced to provocative journalism."
+    "detail": "Nazi antisemitic publisher convicted of crimes against humanity. Public speech that systematically denies a group's humanity can support a wider machinery of violence. The history cannot be reduced to provocative journalism. Propaganda can normalize exclusion and destroy public trust; examining its institutional reach is more useful than reproducing its messages."
   },
   {
     "id": "curated-h-33",
@@ -446,7 +446,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Ernst_Kaltenbrunner",
     "curated": true,
     "photo": "",
-    "detail": "Senior Nazi security officer convicted at Nuremberg. Institutions tasked with security were used to enforce persecution. Their victims deserved protection, not the terror inflicted on them."
+    "detail": "Senior Nazi security officer convicted at Nuremberg. Institutions tasked with security were used to enforce persecution. Their victims deserved protection, not the terror inflicted on them. Public security should be judged by whether it protects people, particularly those unable to challenge official power."
   },
   {
     "id": "curated-h-34",
@@ -459,7 +459,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Wilhelm_Keitel",
     "curated": true,
     "photo": "",
-    "detail": "German military commander convicted for war crimes at Nuremberg. A chain of command does not erase responsibility for crimes against civilians and prisoners."
+    "detail": "German military commander convicted for war crimes at Nuremberg. A chain of command does not erase responsibility for crimes against civilians and prisoners. Military discipline cannot supersede legal responsibility or the protection owed to civilians."
   },
   {
     "id": "curated-h-35",
@@ -472,7 +472,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Joachim_von_Ribbentrop",
     "curated": true,
     "photo": "",
-    "detail": "Nazi foreign minister convicted at Nuremberg. Diplomacy and high office do not make participation in aggression and persecution morally neutral."
+    "detail": "Nazi foreign minister convicted at Nuremberg. Diplomacy and high office do not make participation in aggression and persecution morally neutral. Diplomatic authority requires attention to human rights and the real consequences of agreements, not merely state prestige."
   },
   {
     "id": "curated-h-36",
@@ -485,7 +485,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Klaus_Barbie",
     "curated": true,
     "photo": "",
-    "detail": "Gestapo officer convicted of crimes against humanity in France. Survivors and families lived with the consequences long after the occupation ended. The record demands accountability rather than fascination with the perpetrator."
+    "detail": "Gestapo officer convicted of crimes against humanity in France. Survivors and families lived with the consequences long after the occupation ended. The record demands accountability rather than fascination with the perpetrator. Justice must account for the long-term health, family and economic consequences of persecution as well as the legal judgment."
   },
   {
     "id": "curated-h-37",
@@ -498,7 +498,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Amon_G%C3%B6th",
     "curated": true,
     "photo": "",
-    "detail": "Nazi camp commandant convicted for mass crimes. Prisoners were human beings subjected to a regime that denied their dignity and freedom. Their suffering is the center of this history."
+    "detail": "Nazi camp commandant convicted for mass crimes. Prisoners were human beings subjected to a regime that denied their dignity and freedom. Their suffering is the center of this history. Coercive institutions require independent scrutiny and remedies for survivors; official authority never cancels individual dignity."
   },
   {
     "id": "curated-h-38",
@@ -511,7 +511,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Oskar_Dirlewanger",
     "curated": true,
     "photo": "",
-    "detail": "Nazi SS commander associated with massacres of civilians. The destruction of civilian lives is not an achievement of military power; it is a record of human suffering."
+    "detail": "Nazi SS commander associated with massacres of civilians. The destruction of civilian lives is not an achievement of military power; it is a record of human suffering. Civilian protection, military accountability and post-conflict recovery are inseparable from an assessment of armed power."
   },
   {
     "id": "curated-h-39",
@@ -524,7 +524,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Arthur_Seyss-Inquart",
     "curated": true,
     "photo": "",
-    "detail": "Nazi occupation administrator convicted at Nuremberg. An occupation administration is accountable for the persecution it enables, regardless of the official language used to describe its actions."
+    "detail": "Nazi occupation administrator convicted at Nuremberg. An occupation administration is accountable for the persecution it enables, regardless of the official language used to describe its actions. Administrative control over occupied communities implicates housing, livelihoods, equal treatment and self-determination."
   },
   {
     "id": "curated-h-40",
@@ -537,7 +537,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Walter_Rauff",
     "curated": true,
     "photo": "",
-    "detail": "SS official involved in deploying mobile gas vans. The technical and administrative systems of persecution were built by people making decisions; responsibility cannot disappear into the machinery."
+    "detail": "SS official involved in the Nazi machinery of mass murder. The technical and administrative systems of persecution were built by people making decisions; responsibility cannot disappear into the machinery. Technical expertise creates ethical obligations; professionals must assess the human consequences of systems they help build."
   },
   {
     "id": "curated-h-41",
@@ -550,7 +550,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Franz_Stangl",
     "curated": true,
     "photo": "",
-    "detail": "Treblinka and Sobibor commandant convicted for mass murder. Families and communities were destroyed under a system designed to deny people their humanity. The victims, not the commandant, belong at the center."
+    "detail": "Treblinka and Sobibor commandant convicted for mass murder. Families and communities were destroyed under a system designed to deny people their humanity. The victims, not the commandant, belong at the center. The destruction of communities has intergenerational consequences for family continuity, culture and collective memory."
   },
   {
     "id": "curated-h-42",
@@ -563,7 +563,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Odilo_Globocnik",
     "curated": true,
     "photo": "",
-    "detail": "Nazi official who oversaw Operation Reinhard killing centers. Government organization was used to destroy human lives. No administrative euphemism can diminish that reality."
+    "detail": "Nazi official who oversaw Operation Reinhard killing centers. Government organization was used to destroy human lives. No administrative euphemism can diminish that reality. Budgetary and bureaucratic decisions are not morally neutral when they enable systematic persecution; public institutions must answer for their human consequences."
   },
   {
     "id": "curated-h-43",
@@ -576,7 +576,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Albert_Speer",
     "curated": true,
     "photo": "",
-    "detail": "Nazi armaments minister convicted of war crimes and crimes against humanity. Industrial output cannot excuse the coercion and exploitation of people forced to serve a criminal state."
+    "detail": "Nazi armaments minister convicted of war crimes and crimes against humanity. Industrial output cannot excuse the coercion and exploitation of people forced to serve a criminal state. Industrial achievement cannot be assessed apart from labor rights, coercion and the distribution of economic benefits."
   },
   {
     "id": "curated-h-44",
@@ -589,7 +589,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Erich_Koch",
     "curated": true,
     "photo": "",
-    "detail": "Nazi occupation administrator convicted of wartime crimes. The people living under occupation were not resources or obstacles to be managed; they were human beings entitled to safety."
+    "detail": "Nazi occupation administrator convicted of wartime crimes. The people living under occupation were not resources or obstacles to be managed; they were human beings entitled to safety. Occupation policy should be judged through the rights and material conditions of the governed rather than the ambitions of administrators."
   },
   {
     "id": "curated-h-45",
@@ -602,7 +602,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Philipp_Bouhler",
     "curated": true,
     "photo": "",
-    "detail": "Nazi official involved in the Aktion T4 killing program. Disability does not diminish the value of a life. The regime's medical and bureaucratic language concealed an assault on basic human dignity."
+    "detail": "Nazi official involved in the Aktion T4 killing program. Disability does not diminish the value of a life. The regime's medical and bureaucratic language concealed an assault on basic human dignity. Disability rights, medical consent and equal access to care are universal safeguards against the idea that some lives are worth less."
   },
   {
     "id": "curated-h-46",
@@ -615,7 +615,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Viktor_Brack",
     "curated": true,
     "photo": "",
-    "detail": "Nazi official convicted for involvement in medical atrocities. The abuse of medical authority violated the dignity of people who deserved care, autonomy and protection."
+    "detail": "Nazi official convicted for involvement in medical atrocities. The abuse of medical authority violated the dignity of people who deserved care, autonomy and protection. Medical and administrative professionals have independent duties to patients and the public even under political pressure."
   },
   {
     "id": "curated-h-47",
@@ -628,7 +628,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Karl_Brandt",
     "curated": true,
     "photo": "",
-    "detail": "Hitler's physician convicted for Nazi medical atrocities. A physician's status cannot excuse the use of medicine as an instrument of persecution and abuse."
+    "detail": "Hitler's physician convicted for Nazi medical atrocities. A physician's status cannot excuse the use of medicine as an instrument of persecution and abuse. Independent medical ethics, patient consent and disability justice must be defended against state coercion."
   },
   {
     "id": "curated-h-48",
@@ -641,7 +641,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Ferdinand_Marcos",
     "curated": true,
     "photo": "",
-    "detail": "Philippine dictator during martial-law abuses and kleptocracy. A nation is not the private property of its ruler. Families who endured repression deserve recognition beyond the narrative of political power."
+    "detail": "Philippine dictator during martial-law abuses and kleptocracy. A nation is not the private property of its ruler. Families who endured repression deserve recognition beyond the narrative of political power. Corruption and martial law connect public repression to lost resources, economic opportunity and accountability for public wealth."
   },
   {
     "id": "curated-h-49",
@@ -654,7 +654,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Augusto_Pinochet",
     "curated": true,
     "photo": "",
-    "detail": "Chilean dictator whose regime imprisoned, tortured and disappeared opponents. For families denied answers about loved ones, the violence continued long after the immediate abuse. Economic arguments cannot erase these human costs."
+    "detail": "Chilean dictator whose regime imprisoned, tortured and disappeared opponents. For families denied answers about loved ones, the violence continued long after the immediate abuse. Economic arguments cannot erase these human costs. Economic reforms and political repression must be evaluated together without treating civil liberties or victims' lives as expendable costs."
   },
   {
     "id": "curated-h-50",
@@ -667,7 +667,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Francisco_Franco",
     "curated": true,
     "photo": "",
-    "detail": "Spanish dictator associated with civil-war repression and political imprisonment. Political victory did not extinguish the rights of those who opposed the regime or the suffering of their families."
+    "detail": "Spanish dictator associated with civil-war repression and political imprisonment. Political victory did not extinguish the rights of those who opposed the regime or the suffering of their families. Political imprisonment and censorship undermine family stability, labor rights and civic participation beyond the immediate victims."
   },
   {
     "id": "curated-h-51",
@@ -680,7 +680,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Rafael_Trujillo",
     "curated": true,
     "photo": "",
-    "detail": "Dominican dictator whose regime committed the Parsley Massacre. Anti-Haitian racism and the use of state power against Black lives demand direct recognition. National borders do not diminish anyone's humanity."
+    "detail": "Dominican dictator whose regime committed the Parsley Massacre. Anti-Haitian racism and the use of state power against Black lives demand direct recognition. National borders do not diminish anyone's humanity. Anti-Haitian racism also exposes how borders, citizenship and labor vulnerability intersect; migrants and minorities deserve equal protection."
   },
   {
     "id": "curated-h-52",
@@ -693,7 +693,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Jorge_Rafael_Videla",
     "curated": true,
     "photo": "",
-    "detail": "Argentine junta leader convicted for crimes during the Dirty War. Forced disappearance and state repression left families searching for answers. Government secrecy cannot erase responsibility for those lives."
+    "detail": "Argentine junta leader convicted for crimes during the Dirty War. Forced disappearance and state repression left families searching for answers. Government secrecy cannot erase responsibility for those lives. Secrecy surrounding state violence denies families truth, legal remedies and the ability to rebuild their lives."
   },
   {
     "id": "curated-h-53",
@@ -706,7 +706,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Alfredo_Stroessner",
     "curated": true,
     "photo": "",
-    "detail": "Paraguayan dictator whose regime used imprisonment and torture. Freedom from arbitrary state violence is a right, not a privilege granted in exchange for political obedience."
+    "detail": "Paraguayan dictator whose regime used imprisonment and torture. Freedom from arbitrary state violence is a right, not a privilege granted in exchange for political obedience. Political imprisonment threatens the freedom of workers, journalists, organizers and ordinary citizens to participate in public life."
   },
   {
     "id": "curated-h-54",
@@ -719,7 +719,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Efra%C3%ADn_R%C3%ADos_Montt",
     "curated": true,
     "photo": "",
-    "detail": "Guatemalan military ruler linked to mass violence against Indigenous communities; legal proceedings were contested. The legal outcome must be distinguished from the documented suffering of Indigenous communities. Their losses and demands for accountability cannot be dismissed."
+    "detail": "Guatemalan military ruler linked to mass violence against Indigenous communities; legal proceedings were contested. The legal outcome must be distinguished from the documented suffering of Indigenous communities. Their losses and demands for accountability cannot be dismissed. Indigenous sovereignty, land rights and access to justice are integral to understanding the broader institutional consequences."
   },
   {
     "id": "curated-h-55",
@@ -732,7 +732,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Hiss%C3%A8ne_Habr%C3%A9",
     "curated": true,
     "photo": "",
-    "detail": "Chadian ruler convicted of crimes against humanity. The judgment recognizes that African victims' lives and testimony deserve the same seriousness as those of any other community."
+    "detail": "Chadian ruler convicted of crimes against humanity. The judgment recognizes that African victims' lives and testimony deserve the same seriousness as those of any other community. Survivor testimony, access to courts and reparations illustrate why international justice must not depend on a community's geopolitical influence."
   },
   {
     "id": "curated-h-56",
@@ -745,7 +745,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Charles_Taylor_(Liberian_politician)",
     "curated": true,
     "photo": "",
-    "detail": "Former Liberian president convicted by an international tribunal for aiding war crimes. Political power and armed conflict do not excuse the violence borne by civilians or the destruction of community life."
+    "detail": "Former Liberian president convicted by an international tribunal for aiding war crimes. Political power and armed conflict do not excuse the violence borne by civilians or the destruction of community life. War harms education, livelihoods, community safety and future generations; accountability must include recovery as well as legal judgment."
   },
   {
     "id": "curated-h-57",
@@ -758,7 +758,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Jean_Kambanda",
     "curated": true,
     "photo": "",
-    "detail": "Former Rwandan prime minister who pleaded guilty to genocide-related crimes. The genocide destroyed families and communities. Leadership responsibility matters because government power should protect people, not facilitate their persecution."
+    "detail": "Former Rwandan prime minister who pleaded guilty to genocide-related crimes. The genocide destroyed families and communities. Leadership responsibility matters because government power should protect people, not facilitate their persecution. Public leadership carries duties to protect equal citizenship, prevent incitement and support survivors' recovery."
   },
   {
     "id": "curated-h-58",
@@ -771,7 +771,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Th%C3%A9oneste_Bagosora",
     "curated": true,
     "photo": "",
-    "detail": "Rwandan military officer convicted of crimes connected to the genocide. Military rank cannot excuse participation in mass persecution. The people harmed and the survivors' struggle for recognition remain central."
+    "detail": "Rwandan military officer convicted of crimes connected to the genocide. Military rank cannot excuse participation in mass persecution. The people harmed and the survivors' struggle for recognition remain central. Command responsibility and civilian protection matter alongside long-term rebuilding, family reunification and justice."
   },
   {
     "id": "curated-h-59",
@@ -784,7 +784,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Radovan_Karad%C5%BEi%C4%87",
     "curated": true,
     "photo": "",
-    "detail": "Bosnian Serb leader convicted of genocide and other international crimes. Political claims to territory or nationhood cannot justify persecution and destruction of civilian communities."
+    "detail": "Bosnian Serb leader convicted of genocide and other international crimes. Political claims to territory or nationhood cannot justify persecution and destruction of civilian communities. Ethnic exclusion undermines housing, citizenship, livelihoods and the ability to return safely after displacement."
   },
   {
     "id": "curated-h-60",
@@ -797,7 +797,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Ratko_Mladi%C4%87",
     "curated": true,
     "photo": "",
-    "detail": "Bosnian Serb commander convicted of genocide and crimes against humanity. The families and communities devastated by these crimes deserve remembrance and justice beyond any nationalist account of the war."
+    "detail": "Bosnian Serb commander convicted of genocide and crimes against humanity. The families and communities devastated by these crimes deserve remembrance and justice beyond any nationalist account of the war. Justice and remembrance should address survivors' economic and psychological recovery as well as criminal accountability."
   },
   {
     "id": "curated-h-61",
@@ -810,7 +810,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Milan_Luki%C4%87",
     "curated": true,
     "photo": "",
-    "detail": "Bosnian Serb paramilitary leader convicted of war crimes. A civilian's right to life cannot depend on ethnicity or the outcome of a territorial conflict."
+    "detail": "Bosnian Serb paramilitary leader convicted of war crimes. A civilian's right to life cannot depend on ethnicity or the outcome of a territorial conflict. The right to civilian protection does not depend on political identity; rebuilding communities requires equal rights and legal remedies."
   },
   {
     "id": "curated-h-62",
@@ -823,7 +823,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Bosco_Ntaganda",
     "curated": true,
     "photo": "",
-    "detail": "Congolese militia commander convicted by the ICC of war crimes. Congolese survivors deserve recognition, reparations and safety. Their suffering must never be treated as an inevitable background to armed conflict."
+    "detail": "Congolese militia commander convicted by the ICC of war crimes. Congolese survivors deserve recognition, reparations and safety. Their suffering must never be treated as an inevitable background to armed conflict. Conflict recovery requires attention to displacement, community resources, survivor support and accountable institutions."
   },
   {
     "id": "curated-h-63",
@@ -836,7 +836,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Thomas_Lubanga_Dyilo",
     "curated": true,
     "photo": "",
-    "detail": "Congolese militia leader convicted by the ICC for child-soldier recruitment. A child belongs in a community of care and opportunity, not in a war. The loss of childhood is itself a profound injustice."
+    "detail": "Congolese militia leader convicted by the ICC for child-soldier recruitment. A child belongs in a community of care and opportunity, not in a war. The loss of childhood is itself a profound injustice. Children's rights encompass education, development, family life and recovery; recruitment into conflict undermines all of them."
   },
   {
     "id": "curated-h-64",
@@ -849,7 +849,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Dominic_Ongwen",
     "curated": true,
     "photo": "",
-    "detail": "Lord's Resistance Army commander convicted by the ICC. The survivors of violence, including women and children, deserve justice and recovery. The existence of armed conflict does not excuse crimes against them."
+    "detail": "Lord's Resistance Army commander convicted by the ICC. The survivors of violence, including women and children, deserve justice and recovery. The existence of armed conflict does not excuse crimes against them. Accountability can recognize complex histories of coercion without erasing victims' rights to safety, justice and repair."
   },
   {
     "id": "curated-h-65",
@@ -862,7 +862,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Khieu_Samphan",
     "curated": true,
     "photo": "",
-    "detail": "Khmer Rouge leader convicted of genocide and crimes against humanity. Political office in a system that destroyed lives carries responsibility. Cambodia's victims deserve remembrance beyond the ideology imposed on them."
+    "detail": "Khmer Rouge leader convicted of genocide and crimes against humanity. Political office in a system that destroyed lives carries responsibility. Cambodia's victims deserve remembrance beyond the ideology imposed on them. Political leadership must be accountable for the human consequences of economic and social transformation."
   },
   {
     "id": "curated-h-66",
@@ -875,7 +875,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Nuon_Chea",
     "curated": true,
     "photo": "",
-    "detail": "Khmer Rouge official convicted of genocide and crimes against humanity. The pursuit of a revolutionary society cannot justify the denial of people's lives and dignity."
+    "detail": "Khmer Rouge official convicted of genocide and crimes against humanity. The pursuit of a revolutionary society cannot justify the denial of people's lives and dignity. Collective economic projects cannot override bodily autonomy, family life and the right to dissent."
   },
   {
     "id": "curated-h-67",
@@ -888,7 +888,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Kang_Kek_Iew",
     "curated": true,
     "photo": "",
-    "detail": "S-21 prison commander convicted for Khmer Rouge atrocities. People held in detention retained their humanity and rights. The prison's victims deserve remembrance as people, not case files."
+    "detail": "S-21 prison commander convicted for Khmer Rouge atrocities. People held in detention retained their humanity and rights. The prison's victims deserve remembrance as people, not case files. Detention raises fundamental questions about independent courts, humane treatment and the ability to challenge coercive power."
   },
   {
     "id": "curated-h-68",
@@ -901,7 +901,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Ieng_Sary",
     "curated": true,
     "photo": "",
-    "detail": "Khmer Rouge official charged by the tribunal; died before final judgment. The suffering under the regime remains a documented historical reality; the unresolved charges against him are not a conviction."
+    "detail": "Khmer Rouge official charged by the tribunal; died before final judgment. The suffering under the regime remains a documented historical reality; the unresolved charges against him are not a conviction. Historical accountability and fair legal process are complementary; survivors deserve recognition without misrepresenting an unresolved verdict."
   },
   {
     "id": "curated-h-69",
@@ -914,7 +914,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Francisco_Mac%C3%ADas_Nguema",
     "curated": true,
     "photo": "",
-    "detail": "Equatorial Guinea dictator whose rule featured terror and persecution. African lives are not disposable in the consolidation of state power. Communities deserve freedom from political fear."
+    "detail": "Equatorial Guinea dictator whose rule featured terror and persecution. African lives are not disposable in the consolidation of state power. Communities deserve freedom from political fear. Political terror restricts economic opportunity, association and participation in public life; liberty must extend beyond the ruling elite."
   },
   {
     "id": "curated-h-70",
@@ -927,7 +927,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Jean-B%C3%A9del_Bokassa",
     "curated": true,
     "photo": "",
-    "detail": "Central African ruler implicated in major abuses and repression. The spectacle of power cannot obscure the people who endured its coercion and violence."
+    "detail": "Central African ruler implicated in major abuses and repression. The spectacle of power cannot obscure the people who endured its coercion and violence. Personal rule and political spectacle should be examined alongside the use of public wealth and the absence of democratic checks."
   },
   {
     "id": "curated-h-71",
@@ -940,7 +940,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Mobutu_Sese_Seko",
     "curated": true,
     "photo": "",
-    "detail": "Zairian dictator known for kleptocracy and political repression. The resources and futures of a nation belong to its people, not to a ruler's private enrichment."
+    "detail": "Zairian dictator known for kleptocracy and political repression. The resources and futures of a nation belong to its people, not to a ruler's private enrichment. Kleptocracy links political repression with unequal access to education, infrastructure and basic services; national resources are a public trust."
   },
   {
     "id": "curated-h-72",
@@ -953,7 +953,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Mengistu_Haile_Mariam",
     "curated": true,
     "photo": "",
-    "detail": "Ethiopian former ruler convicted in absentia for Red Terror crimes. The families subjected to state violence deserve justice regardless of the political justification offered for repression."
+    "detail": "Ethiopian former ruler convicted in absentia for Red Terror crimes. The families subjected to state violence deserve justice regardless of the political justification offered for repression. Accountability also requires attention to families' search for truth, civic freedom and safeguards against arbitrary state violence."
   },
   {
     "id": "curated-h-73",
@@ -966,7 +966,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Robert_Mugabe",
     "curated": true,
     "photo": "",
-    "detail": "Zimbabwean ruler criticized for state violence and rights violations. Liberation from colonial rule does not grant a leader permission to abuse the people whose freedom was fought for."
+    "detail": "Zimbabwean ruler criticized for state violence and rights violations. Liberation from colonial rule does not grant a leader permission to abuse the people whose freedom was fought for. Anti-colonial liberation and subsequent governance must be assessed distinctly; sovereignty does not cancel the rights of citizens or political opponents."
   },
   {
     "id": "curated-h-74",
@@ -979,7 +979,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Suharto",
     "curated": true,
     "photo": "",
-    "detail": "Indonesian military ruler during mass anti-communist killings and repression. A political label cannot strip a person of the right to live. The victims and their families deserve recognition."
+    "detail": "Indonesian military ruler during mass anti-communist killings and repression. A political label cannot strip a person of the right to live. The victims and their families deserve recognition. Anti-communist repression illustrates how political identity can become a basis for exclusion from work, security and civic life."
   },
   {
     "id": "curated-h-75",
@@ -992,7 +992,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Enver_Hoxha",
     "curated": true,
     "photo": "",
-    "detail": "Albanian dictator who enforced isolation, purges and political imprisonment. The ability to think, dissent and live freely is not something a state should be able to take away at will."
+    "detail": "Albanian dictator who enforced isolation, purges and political imprisonment. The ability to think, dissent and live freely is not something a state should be able to take away at will. Isolation and repression constrain education, economic choice and access to independent information as well as political freedom."
   },
   {
     "id": "curated-h-76",
@@ -1005,7 +1005,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Nicolae_Ceau%C8%99escu",
     "curated": true,
     "photo": "",
-    "detail": "Romanian dictator associated with secret-police repression. Government control imposed costs on ordinary people whose dignity was subordinated to the regime's survival."
+    "detail": "Romanian dictator associated with secret-police repression. Government control imposed costs on ordinary people whose dignity was subordinated to the regime's survival. The concentration of state power can undermine household security, public services and the right to challenge official decisions."
   },
   {
     "id": "curated-h-77",
@@ -1018,7 +1018,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Leopold_II_of_Belgium",
     "curated": true,
     "photo": "",
-    "detail": "Colonial ruler whose Congo Free State regime committed major atrocities. Black African lives were treated as expendable in pursuit of colonial wealth. This history is about the people whose labor, freedom and communities were stolen, not the prestige of a European monarch."
+    "detail": "Colonial ruler whose Congo Free State regime committed major atrocities. Black African lives were treated as expendable in pursuit of colonial wealth. This history is about the people whose labor, freedom and communities were stolen, not the prestige of a European monarch. Colonial extraction links anti-Black violence to labor exploitation, resource ownership and the unequal accumulation of international wealth."
   },
   {
     "id": "curated-h-78",
@@ -1031,7 +1031,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Andrew_Jackson",
     "curated": true,
     "photo": "",
-    "detail": "U.S. president who signed the Indian Removal Act and oversaw removal policy. Forced removal shattered communities and denied Indigenous sovereignty. A presidential legacy cannot be assessed honestly while treating those losses as incidental."
+    "detail": "U.S. president who signed the Indian Removal Act and oversaw removal policy. Forced removal shattered communities and denied Indigenous sovereignty. A presidential legacy cannot be assessed honestly while treating those losses as incidental. Removal policy connects racial hierarchy to land ownership, treaty obligations and the destruction of Indigenous political autonomy."
   },
   {
     "id": "curated-h-79",
@@ -1044,7 +1044,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Hern%C3%A1n_Cort%C3%A9s",
     "curated": true,
     "photo": "",
-    "detail": "Spanish conquistador associated with conquest and devastating colonial violence. Conquest narratives often celebrate the conqueror while erasing people who lost their lives, homes and autonomy. Their history deserves to be centered."
+    "detail": "Spanish conquistador associated with conquest and devastating colonial violence. Conquest narratives often celebrate the conqueror while erasing people who lost their lives, homes and autonomy. Their history deserves to be centered. Conquest should be assessed through Indigenous sovereignty, land dispossession, cultural continuity and the distribution of wealth."
   },
   {
     "id": "curated-h-80",
@@ -1057,7 +1057,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Francisco_Pizarro",
     "curated": true,
     "photo": "",
-    "detail": "Spanish conquistador whose conquest devastated Indigenous Andean society. Colonial expansion cannot be separated from the loss of Indigenous lives, sovereignty and community continuity."
+    "detail": "Spanish conquistador whose conquest devastated Indigenous Andean society. Colonial expansion cannot be separated from the loss of Indigenous lives, sovereignty and community continuity. Colonial extraction and the disruption of Indigenous institutions show how economic power can depend on the denial of self-determination."
   },
   {
     "id": "curated-h-81",
@@ -1070,7 +1070,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Tom%C3%A1s_de_Torquemada",
     "curated": true,
     "photo": "",
-    "detail": "Spanish inquisitor responsible for religious persecution. People's freedom of belief and identity was subordinated to coercive authority. Religious conviction does not justify persecution."
+    "detail": "Spanish inquisitor responsible for religious persecution. People's freedom of belief and identity was subordinated to coercive authority. Religious conviction does not justify persecution. Freedom of conscience also protects access to civic life, economic opportunity and equal citizenship regardless of religious identity."
   },
   {
     "id": "curated-h-82",
@@ -1083,7 +1083,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Cecil_Rhodes",
     "curated": true,
     "photo": "",
-    "detail": "British colonial politician central to settler expansion in southern Africa. Colonial wealth and power came with the dispossession and subordination of African communities. Philanthropic prestige cannot erase that history."
+    "detail": "British colonial politician central to settler expansion in southern Africa. Colonial wealth and power came with the dispossession and subordination of African communities. Philanthropic prestige cannot erase that history. Colonial extraction, land ownership and educational prestige must be assessed together rather than treating philanthropy as a substitute for justice."
   },
   {
     "id": "curated-h-83",
@@ -1096,7 +1096,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Harold_Shipman",
     "curated": true,
     "photo": "",
-    "detail": "British doctor convicted of murdering patients. The betrayal of a relationship built on trust deprived people of their lives and families of their loved ones."
+    "detail": "British doctor convicted of murdering patients. The betrayal of a relationship built on trust deprived people of their lives and families of their loved ones. Patient safety depends on independent oversight, credible reporting and equal respect for people who rely on medical authority."
   },
   {
     "id": "curated-h-84",
@@ -1109,7 +1109,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Dennis_Rader",
     "curated": true,
     "photo": "",
-    "detail": "Serial murderer convicted in the BTK case. The enduring reality is the stolen lives and the grief of families, not the notoriety cultivated around a perpetrator."
+    "detail": "Serial murderer convicted in the BTK case. The enduring reality is the stolen lives and the grief of families, not the notoriety cultivated around a perpetrator. Media fascination can obscure survivor support and prevention; a person's dignity does not depend on their visibility in public coverage."
   },
   {
     "id": "curated-h-85",
@@ -1122,7 +1122,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Gary_Ridgway",
     "curated": true,
     "photo": "",
-    "detail": "Convicted Green River serial murderer. Social stigma must never make a person's disappearance or death less worthy of investigation and remembrance."
+    "detail": "Convicted Green River serial murderer. Social stigma must never make a person's disappearance or death less worthy of investigation and remembrance. Class, gender and stigma can affect whether institutions respond to disappearances; every person deserves equal investigative attention."
   },
   {
     "id": "curated-h-86",
@@ -1135,7 +1135,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Richard_Ramirez",
     "curated": true,
     "photo": "",
-    "detail": "Convicted serial murderer known as the Night Stalker. The victims and survivors lived with the devastation of those crimes. The perpetrator's celebrity is no measure of their importance."
+    "detail": "Convicted serial murderer known as the Night Stalker. The victims and survivors lived with the devastation of those crimes. The perpetrator's celebrity is no measure of their importance. Community safety includes survivor support, access to justice and responsible reporting without amplifying a perpetrator's celebrity."
   },
   {
     "id": "curated-h-87",
@@ -1148,7 +1148,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Andrei_Chikatilo",
     "curated": true,
     "photo": "",
-    "detail": "Soviet serial murderer convicted of numerous murders. The victims deserve recognition as individuals rather than a catalogue of a perpetrator's crimes."
+    "detail": "Soviet serial murderer convicted of numerous murders. The victims deserve recognition as individuals rather than a catalogue of a perpetrator's crimes. Investigative accountability should include the treatment of marginalized victims and the support available to grieving families."
   },
   {
     "id": "curated-h-88",
@@ -1161,7 +1161,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Peter_Sutcliffe",
     "curated": true,
     "photo": "",
-    "detail": "Convicted Yorkshire Ripper serial murderer. The dignity and safety of women must not depend on social status or public sympathy. The lives lost deserve to be remembered."
+    "detail": "Convicted Yorkshire Ripper serial murderer. The dignity and safety of women must not depend on social status or public sympathy. The lives lost deserve to be remembered. Misogyny and stigma can distort whose safety is taken seriously; public institutions owe equal protection to all women."
   },
   {
     "id": "curated-h-89",
@@ -1174,7 +1174,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/H._H._Holmes",
     "curated": true,
     "photo": "",
-    "detail": "Nineteenth-century murderer convicted in Philadelphia; some legends are exaggerated. The proven harm is serious enough without embellishing it for entertainment. The victim deserves truth rather than legend."
+    "detail": "Nineteenth-century murderer convicted in Philadelphia; some legends are exaggerated. The proven harm is serious enough without embellishing it for entertainment. The victim deserves truth rather than legend. Historical accuracy matters for victims and public trust; sensational claims should never replace verified evidence."
   },
   {
     "id": "curated-h-90",
@@ -1187,7 +1187,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Albert_Fish",
     "curated": true,
     "photo": "",
-    "detail": "Convicted murderer and child predator. Children deserve protection and care. Their suffering must not be exploited as lurid entertainment."
+    "detail": "Convicted murderer and child predator. Children deserve protection and care. Their suffering must not be exploited as lurid entertainment. Child protection requires safe reporting, accountable institutions and support for families rather than public spectacle."
   },
   {
     "id": "curated-h-91",
@@ -1200,7 +1200,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/David_Berkowitz",
     "curated": true,
     "photo": "",
-    "detail": "Convicted New York serial murderer called Son of Sam. The people killed or injured deserve recognition beyond the notoriety attached to the perpetrator."
+    "detail": "Convicted New York serial murderer called Son of Sam. The people killed or injured deserve recognition beyond the notoriety attached to the perpetrator. Public safety and responsible media coverage should prioritize affected communities and the long-term consequences for survivors."
   },
   {
     "id": "curated-h-92",
@@ -1213,7 +1213,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Aileen_Wuornos",
     "curated": true,
     "photo": "",
-    "detail": "Convicted serial murderer of men in Florida. A truthful record can acknowledge a person's complex life without erasing the people killed or excusing the harm."
+    "detail": "Convicted serial murderer of men in Florida. A truthful record can acknowledge a person's complex life without erasing the people killed or excusing the harm. Gendered violence, poverty and trauma can be examined without excusing murder or denying the dignity of those killed."
   },
   {
     "id": "curated-h-93",
@@ -1226,7 +1226,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Samuel_Little",
     "curated": true,
     "photo": "",
-    "detail": "Convicted serial murderer who confessed to numerous killings. Women whose lives were taken deserve to be remembered, including those whose cases received inadequate attention or remained unresolved."
+    "detail": "Convicted serial murderer who confessed to numerous killings. Women whose lives were taken deserve to be remembered, including those whose cases received inadequate attention or remained unresolved. Racism, poverty and gendered stigma can intersect with unequal investigative attention; families deserve answers regardless of social status."
   },
   {
     "id": "curated-h-94",
@@ -1239,7 +1239,7 @@ const hunting=[
     "source": "https://en.wikipedia.org/wiki/Joseph_James_DeAngelo",
     "curated": true,
     "photo": "",
-    "detail": "Convicted Golden State Killer who pleaded guilty to numerous crimes. Survivors and grieving families deserve recognition for the lasting harm they endured, not a public narrative centered on a criminal nickname."
+    "detail": "Convicted Golden State Killer who pleaded guilty to numerous crimes. Survivors and grieving families deserve recognition for the lasting harm they endured, not a public narrative centered on a criminal nickname. Long-term justice includes survivor privacy, trauma-informed services and institutional accountability, not merely recognition of a notorious case."
   }
 ];
 const cunting=[
