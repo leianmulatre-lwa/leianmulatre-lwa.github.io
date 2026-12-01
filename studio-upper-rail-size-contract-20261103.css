@@ -741,8 +741,10 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-
 #studioApp .music-card .stereo-panorama-track{display:flex;width:max-content;max-width:none;animation:biglwa-stereo-panorama var(--stereo-panorama-duration,12s) linear infinite;will-change:transform}
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-panorama-copy{display:grid!important;flex:0 0 auto!important;min-width:100cqw!important;width:max-content!important;max-width:none!important;gap:2px!important;padding-right:32px!important;box-sizing:content-box!important}
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-panorama-copy :is(strong,span){display:block!important;width:max-content!important;max-width:none!important;overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important}
-#studioApp .music-card .stereo-panorama-copy strong{color:#aaffab;font:inherit;font-weight:800}
-#studioApp .music-card .stereo-panorama-copy span{color:#79da83;font-size:.8em}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-panorama-copy strong{color:#aaffab!important;font:800 clamp(9px,5.5cqw,15px)/1.12 ui-monospace,SFMono-Regular,Menlo,monospace!important;letter-spacing:.02em!important;margin:0!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-panorama-copy span{color:#79da83!important;font:500 clamp(7px,4cqw,11px)/1.2 ui-monospace,SFMono-Regular,Menlo,monospace!important;letter-spacing:0!important;margin:0!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget.studio-upper-square .stereo-panorama-copy strong{font-size:clamp(7px,5cqw,11px)!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget.studio-upper-square .stereo-panorama-copy span{font-size:clamp(6px,4cqw,9px)!important}
 @keyframes biglwa-stereo-panorama{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 #studioApp .music-card .stereo-panorama:hover .stereo-panorama-track,#studioApp .music-card .music-row:focus-within .stereo-panorama-track{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){#studioApp .music-card .stereo-panorama-track{animation:none!important;transform:none!important}}

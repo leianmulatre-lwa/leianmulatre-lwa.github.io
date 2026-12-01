@@ -720,7 +720,7 @@
     // A continuous two-copy panorama, with the original metadata nodes intact.
     const panorama=document.createElement('div');panorama.className='stereo-panorama';
     const ticker=document.createElement('div');ticker.className='stereo-panorama-track';
-    const repeat=document.createElement('div');repeat.className='stereo-panorama-copy';repeat.setAttribute('aria-hidden','true');
+    const repeat=document.createElement('div');repeat.className='music-copy stereo-panorama-copy';repeat.setAttribute('aria-hidden','true');
     const repeatTitle=document.createElement('strong'),repeatArtist=document.createElement('span');repeat.append(repeatTitle,repeatArtist);
     copy.replaceWith(panorama);copy.classList.add('stereo-panorama-copy');ticker.append(copy,repeat);panorama.append(ticker);
     const syncTicker=()=>{repeatTitle.textContent=title?.textContent||'';repeatArtist.textContent=artist?.textContent||'';ticker.style.setProperty('--stereo-panorama-duration',Math.max(9,Math.min(22,((repeatTitle.textContent.length+repeatArtist.textContent.length)*.17+7)))+'s')};
