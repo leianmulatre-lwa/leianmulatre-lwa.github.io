@@ -33,19 +33,27 @@
     const stereoPortraitCache=new Map();
     window.BigLWAArtistPortrait=async function(name){
       const key=String(name||'').trim().toLowerCase();
-      if(!key||/^(unknown artist|choose a published track|artist|—)$/.test(key))return '';
+      if(!key||/^(add artist|unknown artist|choose a published track|artist|—)$/.test(key))return '';
       if(stereoPortraitCache.has(key))return stereoPortraitCache.get(key);
       const task=(async()=>{
+        const musician=/singer|musician|rapper|songwriter|band|recording artist|composer|music producer|vocalist|musical artist|music group|record producer/i;
+        const normalize=s=>String(s||'').toLowerCase().replace(/\s*\([^)]*\)$/,'').trim();
+        // Resolve stage-name redirects first, and verify the resulting biography.
+        const direct=await fetchJSON('https://en.wikipedia.org/w/api.php?action=query&redirects=1&prop=pageimages%7Cextracts&piprop=thumbnail&pithumbsize=180&exintro=1&explaintext=1&exchars=600&titles='+encodeURIComponent(name)+'&format=json&origin=*').catch(()=>null);
+        for(const p of Object.values(direct?.query?.pages||{})){
+          if(p.thumbnail?.source&&musician.test(p.extract||'')&&/^https:\/\/upload\.wikimedia\.org\//.test(p.thumbnail.source))return p.thumbnail.source;
+        }
         const rows=await searchWikipedia(name+' musician');
-        const hit=rows.find(w=>w.title.toLowerCase().replace(/\s*\([^)]*\)$/,'')===key && /singer|musician|rapper|songwriter|band|recording artist|composer|music producer|vocalist/i.test(w.snippet||''));
+        const hit=rows.find(w=>normalize(w.title)===key&&musician.test(plainSnippet(w.snippet)));
         if(!hit)return '';
-        const images=await wikipediaImages([hit]);
-        const url=images[hit.title]||'';
+        const data=await fetchJSON('https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&piprop=thumbnail&pithumbsize=180&titles='+encodeURIComponent(hit.title)+'&format=json&origin=*');
+        const url=Object.values(data?.query?.pages||{}).find(p=>p.thumbnail)?.thumbnail?.source||'';
         return /^https:\/\/upload\.wikimedia\.org\//.test(url)?url:'';
       })().catch(()=>{stereoPortraitCache.delete(key);return ''});
       if(stereoPortraitCache.size>=64)stereoPortraitCache.delete(stereoPortraitCache.keys().next().value);
       stereoPortraitCache.set(key,task);return task;
     };
+    window.dispatchEvent(new Event('biglwa:artist-portrait-ready'));
     var widgetRoutes={
       journal:'diary',diary:'diary',stream:'stream',videos:'stream',calendar:'calendar',orbit:'orbit',feed:'feed','my feed':'feed','myfeed':'feed',
       connect:'connect',camera:'camera','photo booth':'camera',booth:'camera',archive:'archive',library:'library',

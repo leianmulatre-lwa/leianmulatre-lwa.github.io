@@ -717,25 +717,43 @@
     geometry(tuner,{'padding':'0 3px','overflow':'hidden'});
     art.id='studioAlbumArt';art.innerHTML='<span aria-hidden="true">♪</span><img alt="Album cover" hidden>';
     copy.classList.add('music-copy');const title=$('strong',copy),artist=$('span',copy);if(title)title.id='studioMusicTitle';if(artist)artist.id='studioMusicArtist';
-    const portrait=document.createElement('img');portrait.className='stereo-artist-art';portrait.alt='';portrait.hidden=true;portrait.referrerPolicy='no-referrer';display.prepend(portrait);
-    let lastArtist='',portraitRequest=0,portraitTimer;
+    // A continuous two-copy panorama, with the original metadata nodes intact.
+    const panorama=document.createElement('div');panorama.className='stereo-panorama';
+    const ticker=document.createElement('div');ticker.className='stereo-panorama-track';
+    const repeat=document.createElement('div');repeat.className='stereo-panorama-copy';repeat.setAttribute('aria-hidden','true');
+    const repeatTitle=document.createElement('strong'),repeatArtist=document.createElement('span');repeat.append(repeatTitle,repeatArtist);
+    copy.replaceWith(panorama);copy.classList.add('stereo-panorama-copy');ticker.append(copy,repeat);panorama.append(ticker);
+    const syncTicker=()=>{repeatTitle.textContent=title?.textContent||'';repeatArtist.textContent=artist?.textContent||'';ticker.style.setProperty('--stereo-panorama-duration',Math.max(9,Math.min(22,((repeatTitle.textContent.length+repeatArtist.textContent.length)*.17+7)))+'s')};
+    syncTicker();
+    if(typeof MutationObserver!=='undefined')new MutationObserver(syncTicker).observe(copy,{childList:true,characterData:true,subtree:true});
+    const openSongs=()=>{if(window.BigLWAProfileMusicLibrary?.open){window.BigLWAProfileMusicLibrary.open();return}const button=$('#profileMusicOpen',card);if(button){button.click();return}setMusicStatus('The song library is still loading. Try again.')};
+    row.setAttribute('role','button');row.tabIndex=0;row.setAttribute('aria-label','Open saved songs and profile music library');row.setAttribute('aria-haspopup','dialog');row.title='Open saved songs';
+    row.addEventListener('keydown',event=>{if(event.target===row&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openSongs()}});
+    display.addEventListener('click',event=>{if(event.target.closest('.progress,button,input,select,textarea,a,[role="slider"],.music-file-actions,.music-meta-editor'))return;openSongs()});
+    const portrait=document.createElement('img');portrait.className='stereo-artist-art';portrait.alt='';portrait.hidden=true;portrait.referrerPolicy='no-referrer';portrait.decoding='async';display.prepend(portrait);
+    let lastArtist=null,portraitRequest=0,portraitTimer;
     const refreshPortrait=()=>{
       const name=artist?.textContent.trim()||'';
       if(name===lastArtist)return;
-      if(!window.BigLWAArtistPortrait)return;
-      lastArtist=name;const request=++portraitRequest;portrait.hidden=true;portrait.removeAttribute('src');
+      const request=++portraitRequest;portrait.hidden=true;portrait.removeAttribute('src');delete display.dataset.artistPortrait;
       clearTimeout(portraitTimer);
+      if(!name||/^(add artist|unknown artist|choose a published track|artist|—)$/i.test(name)){lastArtist=name;return}
+      if(!window.BigLWAArtistPortrait)return;
+      lastArtist=name;
       portraitTimer=setTimeout(async()=>{
-        const url=await window.BigLWAArtistPortrait(name);
-        if(request!==portraitRequest||!url||!card.isConnected)return;
-        portrait.onload=()=>{if(request===portraitRequest)portrait.hidden=false};
-        portrait.onerror=()=>{if(request===portraitRequest)portrait.hidden=true};
-        portrait.src=url;
-      },300);
+        try{
+          const url=await window.BigLWAArtistPortrait(name);
+          if(request!==portraitRequest||!url||!card.isConnected)return;
+          portrait.onload=()=>{if(request===portraitRequest){portrait.hidden=false;display.dataset.artistPortrait='ready'}};
+          portrait.onerror=()=>{if(request===portraitRequest){portrait.hidden=true;delete display.dataset.artistPortrait}};
+          portrait.src=url;
+        }catch{}
+      },250);
     };
     if(artist&&typeof MutationObserver!=='undefined'){
       new MutationObserver(refreshPortrait).observe(artist,{childList:true,characterData:true,subtree:true});
       refreshPortrait();window.addEventListener('load',refreshPortrait,{once:true});
+      window.addEventListener('biglwa:artist-portrait-ready',refreshPortrait);
     }
     const audio=document.createElement('audio');audio.id='studioAudio';audio.preload='metadata';card.appendChild(audio);
     // Build only on demand. Radio uses the existing Stream player and catalog;
@@ -796,7 +814,7 @@
     // Source analysis is opt-in for same-origin / uploaded media; cross-origin
     // media without CORS must keep playing directly without a WebAudio redirect.
     let musicAnalyser=null,musicAudioCtx=null,musicFrame=0;
-    let spectrum, bands, lastWaveTime;
+    let spectrum, waveform, bands, lastWaveTime, loudnessEnvelope=0;
     const eqBars=[...eq.querySelectorAll('i')];
     const waveLevels=new Float32Array(eqBars.length);
     // Estimate tempo from observed low-frequency onsets, not a synthetic loop.
@@ -805,7 +823,7 @@
       card.style.setProperty('--stereo-cone-scale',(1+value*.12).toFixed(3));
       card.style.setProperty('--stereo-cap-scale',(1+value*.19).toFixed(3));
     };
-    const resetBeat=()=>{bassAverage=previousBass=punch=cone=0;lastBeat=-Infinity;beatPeriod=500;beatIntervals=[];delete card.dataset.detectedBpm;paintCone(0)};
+    const resetBeat=()=>{loudnessEnvelope=0;bassAverage=previousBass=punch=cone=0;lastBeat=-Infinity;beatPeriod=500;beatIntervals=[];delete card.dataset.detectedBpm;paintCone(0)};
     const flatWave=()=>{eqBars.forEach((bar,i)=>{waveLevels[i]=.04;bar.style.transform='scaleY(.04)'});resetBeat()};
     const reactToBass=(timestamp,dt,bass)=>{
       const baseline=bassAverage;
@@ -843,8 +861,9 @@
         const source=musicAudioCtx.createMediaElementSource(audio);
         musicAnalyser=musicAudioCtx.createAnalyser();
         musicAnalyser.fftSize=2048;
-        musicAnalyser.smoothingTimeConstant=.48;
+        musicAnalyser.smoothingTimeConstant=.30;
         spectrum=new Float32Array(musicAnalyser.frequencyBinCount);
+        waveform=new Float32Array(musicAnalyser.fftSize);
         const hzPerBin=musicAudioCtx.sampleRate/musicAnalyser.fftSize;
         const edges=[40,80,140,240,400,700,1200,2100,3600,6200,10500];
         bands=edges.slice(0,-1).map((hz,i)=>[
@@ -867,6 +886,11 @@
       const elapsedMs=lastWaveTime===undefined ? 16 : Math.min(50,timestamp-lastWaveTime);
       lastWaveTime=timestamp;
       musicAnalyser.getFloatFrequencyData(spectrum);
+      musicAnalyser.getFloatTimeDomainData(waveform);
+      let sum=0;for(let i=0;i<waveform.length;i+=2)sum+=waveform[i]*waveform[i];
+      const rms=Math.sqrt(sum/Math.ceil(waveform.length/2));
+      const loudness=Math.max(0,Math.min(1,(20*Math.log10(Math.max(rms,1e-7))+48)/39));
+      loudnessEnvelope+=(loudness-loudnessEnvelope)*(1-Math.exp(-elapsedMs/(loudness>loudnessEnvelope?42:210)));
       const hzPerBin=musicAudioCtx.sampleRate/musicAnalyser.fftSize;
       let bassPower=0,bassBins=0;
       for(let bin=Math.max(1,Math.ceil(35/hzPerBin));bin<Math.min(spectrum.length,Math.ceil(150/hzPerBin));bin++){
@@ -878,10 +902,11 @@
         const [first,last]=bands[i];
         let peak=-Infinity;
         for(let bin=first;bin<last;bin++)peak=Math.max(peak,spectrum[bin]);
-        // Visual-only sensitivity: gently lift quieter mids and treble, with quicker attack.
-        const level=Math.max(0,Math.min(1,(peak+79+Math.min(4,i*.45))/64));
-        const target=.025+.925*level**1.15;
-        const timeConstant=target>waveLevels[i] ? 105 : 260;
+        // Absolute spectral level + measured track loudness, not auto-normalization:
+        // crescendos can reach the top without flattening quieter passages.
+        const level=Math.max(0,Math.min(1,(peak+85+Math.min(6,i*.65))/60));
+        const target=Math.min(1,.018+level**1.08*(.68+.46*loudnessEnvelope)+.12*loudnessEnvelope*level);
+        const timeConstant=target>waveLevels[i] ? 55 : 240;
         waveLevels[i]+=(target-waveLevels[i])*(1-Math.exp(-elapsedMs/timeConstant));
         eqBars[i].style.transform='scaleY('+waveLevels[i].toFixed(3)+')';
       }

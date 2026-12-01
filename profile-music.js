@@ -103,7 +103,8 @@ function render(){
   li.append(label,actions);list.append(li);
  }
 }
-function open(){if(!ensure())return;render();if(!state.dialog.open)state.dialog.showModal();}
+function open(){if(!ensure())return;render();if(!state.dialog.open)state.dialog.showModal();if(!state.loading&&state.uid)refresh().catch(error=>status(error.message));}
+window.BigLWAProfileMusicLibrary=Object.freeze({open});
 function selectPublic(track){
  const audio=$('#studioAudio');if(!audio)return;
  audio.pause();audio.src=track.url;audio.load();state.selected=track.id;
