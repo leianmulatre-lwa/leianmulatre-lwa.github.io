@@ -72,11 +72,12 @@ export async function socialRoute(request,env,{user,json,preflight,allowed}){
      const headers={Authorization:request.headers.get('Authorization')||''};
      const base='https://firestore.googleapis.com/v1/projects/biglwa/databases/(default)/documents/';
      let response=await fetch(base+'posts/'+segment(id),{headers});
+     const canonical=response.ok;
      if(response.status===403||response.status===404)response=await fetch(base+'users/'+segment(uid)+'/posts/'+segment(id),{headers});
      if(!response.ok)fail('This post is unavailable for comments.',response.status===429?503:404);
      const fields=(await response.json()).fields||{};
      const owner=fields.uid?.stringValue;
-     const shared=fields.state?.stringValue==='approved'&&fields.visibility?.stringValue!=='private'&&fields.veveFeatured?.booleanValue===true&&fields.veveOptOut?.booleanValue===false;
+     const shared=canonical&&!!owner&&fields.state?.stringValue==='approved'&&fields.visibility?.stringValue!=='private'&&fields.veveFeatured?.booleanValue===true&&fields.veveOptOut?.booleanValue===false;
      if(!shared&&owner!==uid)fail('This post is private.',403);
      visibility=shared?'public':'private';
      prefix=shared?'viewer-comments/posts/'+segment(owner)+'/'+segment(id)+'/':own+'viewer-comments/'+segment(id)+'/';
