@@ -28,12 +28,13 @@ const current=()=>{
    linked=decodeURIComponent(url.pathname).match(/^\/@([a-zA-Z0-9._]{2,40})\/?$/)?.[1]||'';
   }
  }catch{}
- if(oauth&&linked&&oauth.toLowerCase()!==linked.toLowerCase())return {uid,handle:'',profile:state.profile||{},mismatch:true};
+ // The OAuth identity is authoritative. A different manually saved shortcut is never a reason to discard authenticated counts.
+ const mismatch=!!(oauth&&linked&&oauth.toLowerCase()!==linked.toLowerCase());
  const prior=window.__biglwaConnections?.connections?.()?.tiktok;
  const same=!!state.profile?.open_id&&state.profile.open_id===prior?.sourceUserId;
  const savedHandle=same?String(prior.username||'').replace(/^@/,'').trim():'';
  const handle=oauth||linked||savedHandle;
- return {uid,handle:VALID.test(handle)?handle:'',profile:state.profile||{},sourceUserId:String(state.profile?.open_id||''),matchedToOAuth:!!oauth};
+ return {uid,handle:VALID.test(handle)?handle:'',profile:state.profile||{},sourceUserId:String(state.profile?.open_id||''),matchedToOAuth:!!oauth,linked,mismatch};
 };
 const trackerFor=account=>{
  if(!trackerSummary||!account?.handle)return null;
@@ -52,14 +53,14 @@ const withTracker=account=>{
  return extra;
 };
 const source=()=>{
- const account=current();if(!account||account.mismatch)return null;
+ const account=current();if(!account)return null;
  const tracker=withTracker(account),n=numeric(account.profile.follower_count);
  if(n!==null)return {...tracker,uid:account.uid,handle:account.handle,sourceUserId:account.sourceUserId,followers:n,
   following:numeric(account.profile.following_count),likes:numeric(account.profile.likes_count)??tracker.likes??null,
   videoCount:numeric(account.profile.video_count),source:'TikTok authorized user.info.stats',
   verifiedFromProvider:true,checkedAt:new Date().toISOString()};
  const pub=publicSnapshot;
- if(pub&&pub.uid===account.uid&&pub.handle.toLowerCase()===account.handle.toLowerCase()&&numeric(pub.followers)!==null)
+ if(pub&&pub.uid===account.uid&&pub.sourceUserId===account.sourceUserId&&pub.handle.toLowerCase()===account.handle.toLowerCase()&&numeric(pub.followers)!==null)
   return {...pub,...tracker,sourceUserId:account.sourceUserId,following:numeric(account.profile.following_count)??pub.following,likes:numeric(account.profile.likes_count)??tracker.likes??pub.likes,verifiedFromProvider:false,publicSnapshot:true};
  // A previously recorded owner-specific snapshot remains useful if the live public lookup fails.
  const saved=trackerFor(account);
@@ -102,7 +103,7 @@ function paint(){
  const member=current(),stats=source();
  help.replaceChildren();
  if(!member){help.textContent='Connect TikTok to check your account.';return}
- if(member.mismatch){help.textContent='Linked TikTok username differs from the OAuth username. Correct the link before syncing.';return}
+ // Keep the mismatch informational, and display only metrics for the authorized username.
  if(stats){
   const label=stats.verifiedFromProvider?'TikTok-reported':'Public @'+stats.handle+' · '+stats.source;
   help.textContent=label+' · '+stats.followers.toLocaleString()+' followers';
@@ -116,12 +117,14 @@ function paint(){
    help.textContent+=' · external observation, not ownership verification';
    if(stats.sourceObservedAt)help.textContent+=' · source date '+stats.sourceObservedAt;
   }
+  if(member.mismatch)help.append(document.createTextNode(' · Using authorized @'+member.handle+' instead of saved @'+member.linked));
   return;
  }
  help.append(document.createTextNode(lastMessage||(
   member.handle?'No readable public snapshot yet. TikTok authorized stats are unavailable.':
   'TikTok basic login does not provide @username. Link your public TikTok profile in Orbit to enable username-matched lookup.'
  )));
+ if(member.mismatch)help.append(document.createTextNode(' · Using authorized @'+member.handle+' instead of saved @'+member.linked));
  if(member.handle){
   const a=document.createElement('a');
   a.href='https://www.tokportal.com/tool/tiktok-profile-analytics-checker/'+encodeURIComponent(member.handle);
@@ -135,7 +138,7 @@ async function checkPublic(account){
  const response=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store'});
  if(!response.ok)throw Error('Public TikTok snapshot service is unavailable ('+response.status+').');
  const data=await response.json();
- if(!current()||current().uid!==account.uid)throw Error('TikTok connection changed during refresh.');
+ const now=current();if(!now||now.uid!==account.uid||now.sourceUserId!==account.sourceUserId||now.handle.toLowerCase()!==account.handle.toLowerCase())throw Error('TikTok connection changed during refresh.');
  if(data?.handle?.toLowerCase()!==account.handle.toLowerCase())throw Error('Public username did not match the connected account link.');
  if(!data.available||!data.matchedHandle||numeric(data.followers)===null)
   throw Error('No indexed public TikTok statistics for @'+account.handle+' yet.');
@@ -152,7 +155,6 @@ async function refresh(manual=false){
  if(busy)return;
  const before=current();
  if(!before){lastMessage='Connect TikTok first.';paint();return}
- if(before.mismatch){lastMessage='TikTok usernames do not match.';paint();return}
  busy=true;lastMessage='Checking connected profile…';paint();
  try{
   if(manual)await window.__biglwaTikTokOrbit?.restore?.();
@@ -174,14 +176,14 @@ async function refresh(manual=false){
 let timer;
 function queue(){
  clearTimeout(timer);timer=setTimeout(()=>{
-  const acc=current(),identityKey=acc?.uid+':'+(acc?.handle||'');
+  const acc=current(),identityKey=acc?.uid+':'+(acc?.sourceUserId||'')+':'+(acc?.handle||'').toLowerCase();
   if(identityKey!==lastState){lastState=identityKey;publicSnapshot=null;lastMessage=''}
   paint();
-  if(!acc||acc.mismatch)return;
+  if(!acc)return;
   // OAuth stats can arrive without a public username; notify the scoreboard immediately.
   if(numeric(acc.profile.follower_count)!==null){window.dispatchEvent(new CustomEvent('biglwa:external-stats-updated'));return}
   if(!acc.handle)return;
-  const key=acc.uid+':'+acc.handle.toLowerCase();
+  const key=acc.uid+':'+acc.sourceUserId+':'+acc.handle.toLowerCase();
   if(lastAttempt===key&&Date.now()-lastAttemptAt<30*60*1000)return;
   lastAttempt=key;lastAttemptAt=Date.now();
   refresh(false);

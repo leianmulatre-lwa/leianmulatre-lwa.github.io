@@ -248,11 +248,15 @@
     }));
   }
 
+  function authorizedTikTokHandle(p){const raw=String(p?.username||'').trim().replace(/^@/,'');return /^[A-Za-z0-9._]{2,40}$/.test(raw)?raw:profileFromLink(p?.profile_deep_link||'')||''}
+  let profileLinkSaving=false;
+  async function syncAuthorizedProfileLink(){const owner=authUid,authorizedHandle=authorizedTikTokHandle(profile),linked=window.BigLWAOrbitAccountLinks;if(!connected||!owner||!authorizedHandle||!linked?.ready?.()||linked.owner?.()!==owner||profileLinkSaving)return;const canonical='https://www.tiktok.com/@'+authorizedHandle;if(String(linked.get?.()?.tiktok||'')===canonical)return;profileLinkSaving=true;try{await linked.save('tiktok',canonical);if(authUid===owner)window.dispatchEvent(new CustomEvent('biglwa:tiktok-creator-link-saved',{detail:{handle:authorizedHandle,verifiedFromProvider:true}}))}catch(err){console.info('TikTok verified profile-link sync deferred:',err?.message||err)}finally{profileLinkSaving=false}}
+  window.addEventListener('biglwa:orbit-links-synced',()=>{void syncAuthorizedProfileLink()});
   let lastPublicLookup='',publicLookupAt=0;
   async function syncPublicTikTokPosts(force=false){
     const owner=authUid;
     if(!connected||!owner)return;
-    const claimed=String(profile.username||'').replace(/^@/,'').trim();
+    const claimed=authorizedTikTokHandle(profile);
     let linked='';
     try{
       const url=new URL(String(window.BigLWAOrbitAccountLinks?.get?.()?.tiktok||''));
@@ -260,10 +264,7 @@
         linked=decodeURIComponent(url.pathname).match(/^\/@([a-zA-Z0-9._]{2,40})\/?$/)?.[1]||'';
       }
     }catch{}
-    if(claimed&&linked&&claimed.toLowerCase()!==linked.toLowerCase()){
-      videoLoadError='Saved profile link differs from TikTok OAuth username; public media sync paused.';
-      return;
-    }
+    // Only discover posts for the authenticated handle when one is available.
     const handle=claimed||linked;
     if(!/^[A-Za-z0-9._]{2,40}$/.test(handle)){
       videoLoadError='TikTok connected. Link your public TikTok profile in Orbit to discover its videos.';
@@ -337,20 +338,7 @@
       // Persist the profile immediately, independently of optional video imports.
       window.__biglwaConnections?.refreshSource?.('tiktok',authUid)?.catch?.(()=>{});
       if(newlyConnected)privateTikTokLog('TikTok account authenticated and connected to Orbit.','TikTok connection');
-      const authorizedHandle=String(profile.username||'').replace(/^@/,'').trim();
-      if(/^[A-Za-z0-9._]{2,40}$/.test(authorizedHandle)){
-        const canonical='https://www.tiktok.com/@'+authorizedHandle;
-        const linked=window.BigLWAOrbitAccountLinks;
-        if(linked?.ready?.()){
-          try{
-            const existing=String(linked.get?.()?.tiktok||'');
-            if(existing!==canonical){
-              await linked.save('tiktok',canonical);
-              window.dispatchEvent(new CustomEvent('biglwa:tiktok-creator-link-saved',{detail:{handle:authorizedHandle,verifiedFromProvider:true}}));
-            }
-          }catch(err){console.info('TikTok verified profile-link sync deferred:',err?.message||err)}
-        }
-      }
+      void syncAuthorizedProfileLink();
       try{
         const result=await api('videos');
         videos=Array.isArray(result.videos)?result.videos:[];

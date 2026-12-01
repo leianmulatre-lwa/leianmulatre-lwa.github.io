@@ -37,3 +37,15 @@ body.night-mode .sqz-compose{background:#223e2d55}body.night-mode .sqz-root inpu
 .logs-connect-rail nav{flex-wrap:wrap;margin-bottom:8px}.logs-connect-rail nav button{font-size:12px!important;padding:7px 10px!important}
 .social-mail [hidden]{display:none!important}
 @media(max-width:720px){.social-mail:has(.logs-connect-rail){grid-template-columns:minmax(120px,32%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);max-height:72vh}.social-mail:has(.logs-connect-rail)>aside{grid-column:1;grid-row:1 / 3}.logs-connect-rail{grid-column:2;grid-row:1;border-left:0;border-bottom:1px solid #82766b30;padding:8px;max-height:175px}.social-mail:has(.logs-connect-rail) .social-conversation{grid-column:2;grid-row:2;padding:8px;min-height:0}.social-conversation [data-social-chat]{max-height:35vh}.logs-connect-rail .social-person{padding:5px!important}.logs-column-title{font-size:14px;margin:0 0 5px}.logs-column-title img{width:18px;height:18px}}
+
+/* Connect title and mode selector belong to the Logs header, not the roster body. */
+#studioLogsDialog .visitor-dialog-head .logs-connect-heading{margin-left:auto;min-width:0;display:flex;align-items:center;gap:12px;align-self:center}
+#studioLogsDialog:has([data-studio-mail-pane="messages"][hidden]) .visitor-dialog-head .logs-connect-heading{display:none!important}
+#studioLogsDialog .logs-connect-heading .logs-column-title{margin:0;white-space:nowrap}
+.logs-connect-mark{display:inline-grid;place-items:center;width:24px;height:24px;flex:none;color:inherit;font:700 20px/1 Georgia,serif}
+.logs-connect-mark :is(.card-icon,.studio-symbol-mark){display:grid!important;place-items:center!important;width:24px!important;height:24px!important;min-width:0!important;margin:0!important;padding:0!important;background:none!important;border:0!important}
+.logs-connect-mark :is(img,svg){display:block!important;width:24px!important;height:24px!important;object-fit:contain!important;filter:brightness(0)}
+body.night-mode .logs-connect-mark :is(img,svg){filter:brightness(0) invert(1)}
+#studioLogsDialog .logs-connect-heading nav{display:flex;gap:5px;flex-wrap:wrap}
+#studioLogsDialog .logs-connect-heading nav button[aria-pressed=true]{background:#235e40!important;color:#fff!important}
+@media(max-width:600px){#studioLogsDialog .visitor-dialog-head .logs-connect-heading{gap:4px;flex-direction:column;align-items:flex-end}#studioLogsDialog .logs-connect-heading nav button{padding:5px!important;font-size:10px!important}.logs-connect-mark,.logs-connect-mark :is(img,svg){width:18px!important;height:18px!important}}
