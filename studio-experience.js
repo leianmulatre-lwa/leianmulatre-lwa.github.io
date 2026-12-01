@@ -729,7 +729,7 @@
     const openSongs=()=>{if(window.BigLWAProfileMusicLibrary?.open){window.BigLWAProfileMusicLibrary.open();return}const button=$('#profileMusicOpen',card);if(button){button.click();return}setMusicStatus('The song library is still loading. Try again.')};
     row.setAttribute('role','button');row.tabIndex=0;row.setAttribute('aria-label','Open saved songs and profile music library');row.setAttribute('aria-haspopup','dialog');row.title='Open saved songs';
     row.addEventListener('keydown',event=>{if(event.target===row&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openSongs()}});
-    display.addEventListener('click',event=>{if(event.target.closest('.progress,button,input,select,textarea,a,[role="slider"],.music-file-actions,.music-meta-editor'))return;openSongs()});
+    shell.addEventListener('click',event=>{if(event.defaultPrevented||event.target.closest('.progress,button,input,select,textarea,a,[role="slider"],.music-file-actions,.music-meta-editor,.widget-drag-handle'))return;openSongs()});
     const portrait=document.createElement('img');portrait.className='stereo-artist-art';portrait.alt='';portrait.hidden=true;portrait.referrerPolicy='no-referrer';portrait.decoding='async';display.prepend(portrait);
     let lastArtist=null,portraitRequest=0,portraitTimer;
     const refreshPortrait=()=>{
@@ -861,7 +861,7 @@
         const source=musicAudioCtx.createMediaElementSource(audio);
         musicAnalyser=musicAudioCtx.createAnalyser();
         musicAnalyser.fftSize=2048;
-        musicAnalyser.smoothingTimeConstant=.30;
+        musicAnalyser.smoothingTimeConstant=.20;
         spectrum=new Float32Array(musicAnalyser.frequencyBinCount);
         waveform=new Float32Array(musicAnalyser.fftSize);
         const hzPerBin=musicAudioCtx.sampleRate/musicAnalyser.fftSize;
@@ -887,10 +887,13 @@
       lastWaveTime=timestamp;
       musicAnalyser.getFloatFrequencyData(spectrum);
       musicAnalyser.getFloatTimeDomainData(waveform);
-      let sum=0;for(let i=0;i<waveform.length;i+=2)sum+=waveform[i]*waveform[i];
-      const rms=Math.sqrt(sum/Math.ceil(waveform.length/2));
-      const loudness=Math.max(0,Math.min(1,(20*Math.log10(Math.max(rms,1e-7))+48)/39));
-      loudnessEnvelope+=(loudness-loudnessEnvelope)*(1-Math.exp(-elapsedMs/(loudness>loudnessEnvelope?42:210)));
+      let sum=0,peakAmplitude=0;for(let i=0;i<waveform.length;i++){const sample=waveform[i];sum+=sample*sample;peakAmplitude=Math.max(peakAmplitude,Math.abs(sample))}
+      const rms=Math.sqrt(sum/waveform.length);
+      const rmsLoudness=Math.max(0,Math.min(1,(20*Math.log10(Math.max(rms,1e-7))+48)/39));
+      // Transient peaks (drums, accents, crescendos) get extra visual headroom without changing audio volume.
+      const transient=Math.max(0,Math.min(1,(peakAmplitude-.12)/.68));
+      const loudness=Math.max(rmsLoudness,transient*.80);
+      loudnessEnvelope+=(loudness-loudnessEnvelope)*(1-Math.exp(-elapsedMs/(loudness>loudnessEnvelope?24:185)));
       const hzPerBin=musicAudioCtx.sampleRate/musicAnalyser.fftSize;
       let bassPower=0,bassBins=0;
       for(let bin=Math.max(1,Math.ceil(35/hzPerBin));bin<Math.min(spectrum.length,Math.ceil(150/hzPerBin));bin++){
@@ -905,8 +908,8 @@
         // Absolute spectral level + measured track loudness, not auto-normalization:
         // crescendos can reach the top without flattening quieter passages.
         const level=Math.max(0,Math.min(1,(peak+85+Math.min(6,i*.65))/60));
-        const target=Math.min(1,.018+level**1.08*(.68+.46*loudnessEnvelope)+.12*loudnessEnvelope*level);
-        const timeConstant=target>waveLevels[i] ? 55 : 240;
+        const target=Math.min(1,.018+level**1.02*(.72+.54*loudnessEnvelope)+.14*loudnessEnvelope*level);
+        const timeConstant=target>waveLevels[i] ? 24 : 185;
         waveLevels[i]+=(target-waveLevels[i])*(1-Math.exp(-elapsedMs/timeConstant));
         eqBars[i].style.transform='scaleY('+waveLevels[i].toFixed(3)+')';
       }
