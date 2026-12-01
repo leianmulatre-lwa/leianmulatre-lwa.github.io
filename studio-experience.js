@@ -861,7 +861,7 @@
         const source=musicAudioCtx.createMediaElementSource(audio);
         musicAnalyser=musicAudioCtx.createAnalyser();
         musicAnalyser.fftSize=2048;
-        musicAnalyser.smoothingTimeConstant=.20;
+        musicAnalyser.smoothingTimeConstant=.22;
         spectrum=new Float32Array(musicAnalyser.frequencyBinCount);
         waveform=new Float32Array(musicAnalyser.fftSize);
         const hzPerBin=musicAudioCtx.sampleRate/musicAnalyser.fftSize;
@@ -876,6 +876,11 @@
         console.info('[BIG LWA] Audio-reactive meter unavailable:',error?.message||error);
         flatWave();return false;
       }
+    };
+    // Soft-knee display transfer: preserve differences between loud bands instead of hard-clipping them.
+    const meterTarget=(bandDb,loudness)=>{
+      const level=Math.max(0,(bandDb+88)/78);
+      return .018+.962*(-Math.expm1(-1.65*level**1.65*(.82+.38*loudness)));
     };
     const frameWave=timestamp=>{
       musicFrame=0;
@@ -903,13 +908,14 @@
       reactToBass(timestamp,elapsedMs,bass);
       for(let i=0;i<eqBars.length;i++){
         const [first,last]=bands[i];
-        let peak=-Infinity;
-        for(let bin=first;bin<last;bin++)peak=Math.max(peak,spectrum[bin]);
-        // Absolute spectral level + measured track loudness, not auto-normalization:
-        // crescendos can reach the top without flattening quieter passages.
-        const level=Math.max(0,Math.min(1,(peak+85+Math.min(6,i*.65))/60));
-        const target=Math.min(1,.018+level**1.02*(.72+.54*loudnessEnvelope)+.14*loudnessEnvelope*level);
-        const timeConstant=target>waveLevels[i] ? 24 : 185;
+        let peak=-Infinity,power=0;
+        for(let bin=first;bin<last;bin++){const db=spectrum[bin];if(Number.isFinite(db)){peak=Math.max(peak,db);power+=10**(db/10)}}
+        // A blend of the strongest bin and average band energy keeps narrow tones
+        // from falsely lighting an entire band. No per-band cosmetic boost or random motion.
+        const meanDb=10*Math.log10(power/Math.max(1,last-first));
+        const bandDb=Number.isFinite(peak)? .70*peak+.30*meanDb : -Infinity;
+        const target=meterTarget(bandDb,loudnessEnvelope);
+        const timeConstant=target>waveLevels[i] ? 36 : 145;
         waveLevels[i]+=(target-waveLevels[i])*(1-Math.exp(-elapsedMs/timeConstant));
         eqBars[i].style.transform='scaleY('+waveLevels[i].toFixed(3)+')';
       }

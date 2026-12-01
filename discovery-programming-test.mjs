@@ -37,8 +37,8 @@ test('Source snapshot uses actual video IDs, dates, secure streams and all 50 st
 });
 test('Real frequency data raises the meter smoothly; silence and unsupported origins stay flat',()=>{
  const dom=new JSDOM('<article><div id="eq">'+Array(10).fill('<i></i>').join('')+'</div><audio></audio></article>',{url:'https://biglwa.com/',runScripts:'outside-only',pretendToBeVisual:true});
- const w=dom.window;let db=-Infinity,amplitude=0,created=0;
- w.AudioContext=class{sampleRate=48000;destination={};createMediaElementSource(){created++;return {connect(){}}}createAnalyser(){return {fftSize:2048,frequencyBinCount:1024,connect(){},getFloatFrequencyData(a){a.fill(db)},getFloatTimeDomainData(a){for(let i=0;i<a.length;i++)a[i]=(i%2?1:-1)*amplitude}}}resume(){return Promise.resolve()}};
+ const w=dom.window;let db=-Infinity,amplitude=0,created=0,mixed=false;
+ w.AudioContext=class{sampleRate=48000;destination={};createMediaElementSource(){created++;return {connect(){}}}createAnalyser(){return {fftSize:2048,frequencyBinCount:1024,connect(){},getFloatFrequencyData(a){a.fill(db);if(mixed){const edges=[40,80,140,240,400,700,1200,2100,3600,6200,10500],values=[-12,-18,-23,-28,-35,-41,-48,-54,-60,-68];for(let i=0;i<values.length;i++)a.fill(values[i],Math.ceil(edges[i]*2048/48000),Math.ceil(edges[i+1]*2048/48000))}},getFloatTimeDomainData(a){for(let i=0;i<a.length;i++)a[i]=(i%2?1:-1)*amplitude}}}resume(){return Promise.resolve()}};
  w.requestAnimationFrame=()=>1;w.cancelAnimationFrame=()=>{};
  const audio=w.document.querySelector('audio');audio.src='https://biglwa.com/tone.wav';Object.defineProperty(audio,'paused',{value:false});
  w.eq=w.document.querySelector('#eq');w.card=w.document.querySelector('article');w.audio=audio;
@@ -50,8 +50,12 @@ test('Real frequency data raises the meter smoothly; silence and unsupported ori
  db=-65;amplitude=.025;for(let t=1000;t<2000;t+=16)w.testWave.frameWave(t);
  const quiet=level();assert(quiet>.05&&quiet<.45,'A quiet signal uses only the lower canvas');
  db=-14;amplitude=.65;for(let t=2000;t<3000;t+=16)w.testWave.frameWave(t);
- assert(level()>.85&&level()<=1&&level()>quiet+.4,'Peaks visibly use the taller canvas without overshoot');
- db=-Infinity;amplitude=0;for(let t=3000;t<5000;t+=16)w.testWave.frameWave(t);assert(level()<.04);
+ assert(level()>.75&&level()<.90&&level()>quiet+.4,'Loud sections rise without hitting the ceiling');
+ mixed=true;amplitude=.35;for(let t=3000;t<4000;t+=16)w.testWave.frameWave(t);
+ const heights=[...w.eq.children].map(bar=>Number(bar.style.transform.match(/[\d.]+/)[0]));
+ assert(Math.max(...heights)<.90&&Math.max(...heights)-Math.min(...heights)>.45,'A loud mixed spectrum has distinct heights and upper headroom');
+ assert(heights[0]>heights[1]&&heights[1]>heights[2]&&heights[2]>heights[3],'Strong neighboring bands must not form a flat plateau');
+ mixed=false;db=-Infinity;amplitude=0;for(let t=4000;t<6000;t+=16)w.testWave.frameWave(t);assert(level()<.04);
  dom.window.close();
 });
 test('Stream joins catalogs, opens News, searches a creator and keeps radio manual picks distinct',async t=>{
