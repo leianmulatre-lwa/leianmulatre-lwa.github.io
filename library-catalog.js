@@ -14,7 +14,7 @@ function statusOptions(value){return ['Want to read/watch','In progress','Finish
 function sourceLink(item){const u=safeUrl(item.url);return u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(item.source||'Source')+'</a>':''}
 function card(item,saved=false){
  const image=safeUrl(item.image,'openlibrary.org');
- return '<article class="lib-item">'+(image?'<img loading="lazy" src="'+esc(image)+'" alt="Cover of '+esc(item.title)+'">':'')+'<div class="lib-item-body"><small>'+esc(item.kind==='book'?'Book':'Movie')+(item.year?' · '+esc(item.year):'')+'</small><h3>'+esc(item.title)+'</h3><p>'+esc(item.author||item.description||'')+'</p><div class="lib-links">'+sourceLink(item)+(item.imdb&&/^tt\d+$/.test(item.imdb)?'<a href="https://www.imdb.com/title/'+item.imdb+'/" target="_blank" rel="noopener noreferrer">IMDb</a>':'')+'</div>'+
+ return '<article class="lib-item">'+(image?'<button type="button" data-lib-book-preview="'+esc(item.id)+'" aria-label="Preview '+esc(item.title)+'" style="background:transparent;border:0;padding:0;cursor:pointer"><img loading="lazy" src="'+esc(image)+'" alt="Cover of '+esc(item.title)+'"></button>':'')+'<div class="lib-item-body"><small>'+esc(item.kind==='book'?'Book':'Movie')+(item.year?' · '+esc(item.year):'')+'</small><h3>'+esc(item.title)+'</h3><p>'+esc(item.author||item.description||'')+'</p><div class="lib-links">'+sourceLink(item)+(item.imdb&&/^tt\d+$/.test(item.imdb)?'<a href="https://www.imdb.com/title/'+item.imdb+'/" target="_blank" rel="noopener noreferrer">IMDb</a>':'')+'</div>'+
  (saved?'<label>Your rating<select data-lib-rating="'+esc(item.id)+'">'+rateOptions(item.rating)+'</select></label><label>Shelf status<select data-lib-status="'+esc(item.id)+'">'+statusOptions(item.status)+'</select></label><button type="button" data-lib-remove="'+esc(item.id)+'">Remove</button>':'<button type="button" data-lib-add="'+esc(item.id)+'"'+(shelf().some(s=>s.id===item.id)?' disabled':'')+'>'+(shelf().some(s=>s.id===item.id)?'Saved':'Add to Library')+'</button>')+'</div></article>';
 }
 function render(){
@@ -117,7 +117,7 @@ document.addEventListener('change',async e=>{
 document.addEventListener('click',e=>{
  if(e.target instanceof Element&&e.target.closest('[data-orbit-save]'))setTimeout(renderOrbit,0);
  if(!(e.target instanceof Element))return;const b=e.target.closest('[data-lib-add],[data-lib-remove],[data-lib-import],[data-lib-cancel],[data-lib-export],[data-lib-open]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();
- try{if(b.hasAttribute('data-lib-add')){const item=results.find(x=>x.id===b.dataset.libAdd);if(item)addTitle(item)}
+ try{if(b.hasAttribute('data-lib-book-preview')){const item=[...results,...shelf()].find(x=>x.id===b.dataset.libBookPreview);if(item?.kind==='book')import('/viewer-comments-20261201.js?v=1').then(m=>m.openBookComments({id:item.id,title:item.title,author:item.author,cover:item.image}));return;}if(b.hasAttribute('data-lib-add')){const item=results.find(x=>x.id===b.dataset.libAdd);if(item)addTitle(item)}
  else if(b.hasAttribute('data-lib-remove'))write(shelf().filter(x=>x.id!==b.dataset.libRemove));
  else if(b.hasAttribute('data-lib-import')){const before=shelf();const after=merge(before,pending);write(after);message=(after.length-before.length)+' titles imported. Existing entries kept.';pending=[]}
  else if(b.hasAttribute('data-lib-cancel'))pending=[];
