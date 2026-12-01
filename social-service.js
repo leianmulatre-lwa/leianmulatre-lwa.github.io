@@ -61,6 +61,43 @@ export async function socialRoute(request,env,{user,json,preflight,allowed}){
  const input=request.method==='POST'?await body(request):{};
  const reply=v=>json({ok:true,...v},200,request,env);
  const requirePost=()=>{if(request.method!=='POST')fail('Use POST.',405)};
+ // Viewer comments: public discovery threads and account-only private media stay separate.
+ if(path==='viewer-comments'){
+   const kind=clean(request.method==='POST'?input.kind:url.searchParams.get('kind'),20);
+   const id=clean(request.method==='POST'?input.id:url.searchParams.get('id'),160);
+   let prefix,visibility='public';
+   if(kind==='book'&&/^(?:OL[0-9]+[WM]|gutenberg:[0-9]{1,9})$/.test(id)){
+     prefix='viewer-comments/books/'+segment(id)+'/';
+   }else if(kind==='post'&&/^[A-Za-z0-9_-]{1,160}$/.test(id)){
+     const headers={Authorization:request.headers.get('Authorization')||''};
+     const base='https://firestore.googleapis.com/v1/projects/biglwa/databases/(default)/documents/';
+     let response=await fetch(base+'posts/'+segment(id),{headers});
+     if(response.status===403||response.status===404)response=await fetch(base+'users/'+segment(uid)+'/posts/'+segment(id),{headers});
+     if(!response.ok)fail('This post is unavailable for comments.',response.status===429?503:404);
+     const fields=(await response.json()).fields||{};
+     const owner=fields.uid?.stringValue;
+     const shared=fields.state?.stringValue==='approved'&&fields.visibility?.stringValue!=='private'&&fields.veveFeatured?.booleanValue===true&&fields.veveOptOut?.booleanValue===false;
+     if(!shared&&owner!==uid)fail('This post is private.',403);
+     visibility=shared?'public':'private';
+     prefix=shared?'viewer-comments/posts/'+segment(owner)+'/'+segment(id)+'/':own+'viewer-comments/'+segment(id)+'/';
+   }else fail('This item has no supported discussion identifier.',400);
+   if(request.method==='GET'){
+     const page=await list(b,prefix,50,url.searchParams.get('cursor')||undefined);
+     return reply({items:page.items, cursor:page.cursor,visibility,viewerUid:uid});
+   }
+   if(input.action==='delete'){
+     const commentId=clean(input.commentId,100);
+     if(!/^\d{13}_[0-9a-f-]{36}$/.test(commentId))fail('Invalid comment.');
+     const key=prefix+commentId+'.json',comment=await get(b,key);
+     if(!comment||comment.uid!==uid)fail('Only the author can remove this comment.',403);
+     await b.delete(ROOT+key);return reply({});
+   }
+   const text=clean(input.text,1000);if(!text)fail('Write a comment first.');
+   const profile=await meProfile(request,uid),username=profile.username?.stringValue||'';
+   if(!username)fail('Set your BIG LWA username before commenting.');
+   const commentId=reverse(),comment={id:commentId,uid,username,text,createdAt:Date.now()};
+   await put(b,prefix+commentId+'.json',comment);return reply({comment,visibility});
+ }
  if(path==='presence'){
   requirePost();await put(b,own+'presence.json',{at:Date.now(),online:input.online!==false});
   const profile=await meProfile(request,uid),connections=profile.peopleConnections?.mapValue?.fields||{};
