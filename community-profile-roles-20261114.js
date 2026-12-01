@@ -149,8 +149,21 @@
    await auth.authStateReady();
    if(auth.currentUser?.uid!==id||syncIdentity()!==id)throw Error('The signed-in account changed.');
    const ref=fs.doc(db,'users',id);
-   await fs.setDoc(ref,{communityProfile:{...payload,updatedAt:fs.serverTimestamp()},
-    updatedAt:fs.serverTimestamp()},{merge:true});
+   const before=await fs.getDocFromServer(ref),account=before.data()||{};
+   const name=String(account.usernameLower||account.username||'').trim().toLowerCase();
+   if(/^[a-z0-9._-]{5,24}$/.test(name)){
+    const publicRef=fs.doc(db,'usernames',name);
+    await fs.runTransaction(db,async tx=>{
+     const ownerSnap=await tx.get(ref),publicSnap=await tx.get(publicRef),current=ownerSnap.data()||{};
+     if(auth.currentUser?.uid!==id||String(current.usernameLower||current.username||'').trim().toLowerCase()!==name)throw Error('Profile changed. Try saving again.');
+     if(publicSnap.exists()&&publicSnap.data()?.uid!==id)throw Error('Username ownership could not be verified.');
+     tx.set(ref,{communityProfile:{...payload,updatedAt:fs.serverTimestamp()},updatedAt:fs.serverTimestamp()},{merge:true});
+     if(publicSnap.exists())tx.update(publicRef,{publicRoles:current.accountVisibility!=='private'&&payload.showRoles?roles:[],updatedAt:fs.serverTimestamp()});
+    });
+   }else{
+    await fs.setDoc(ref,{communityProfile:{...payload,updatedAt:fs.serverTimestamp()},
+     updatedAt:fs.serverTimestamp()},{merge:true});
+   }
    // Only server-acknowledged content gets the "saved" label. No success on
    // local cache write, offline queue, or a rejected permission.
    const snapshot=await fs.getDocFromServer(ref);
@@ -160,7 +173,6 @@
     throw Error('Could not verify your saved settings on the server.');
    if(token!==generation||auth.currentUser?.uid!==id||syncIdentity()!==id)
     throw Error('Account changed before save confirmation.');
-   await publishRoleDirectory(db,fs,id,snapshot.data());
    if(token!==generation||auth.currentUser?.uid!==id||syncIdentity()!==id)throw Error('Account changed before directory confirmation.');
    confirmed=actual;draft=null;cloudState='ready';cloudError='';
    try{
