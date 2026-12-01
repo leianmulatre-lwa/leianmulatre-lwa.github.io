@@ -55,11 +55,13 @@
         for(const p of Object.values(direct?.query?.pages||{})){
           if(p.thumbnail?.source&&musician.test(p.extract||'')&&/^https:\/\/upload\.wikimedia\.org\//.test(p.thumbnail.source))return p.thumbnail.source;
         }
+        const summary=await fetchJSON('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(String(name).trim().replace(/ /g,'_'))).catch(()=>null);
+        if(summary?.type!=='disambiguation'&&musician.test([summary?.description,summary?.extract].join(' '))&&/^https:\/\/upload\.wikimedia\.org\//.test(summary?.thumbnail?.source||''))return summary.thumbnail.source;
         const rows=await searchWikipedia(name+' musician');
-        const hit=rows.find(w=>normalize(w.title)===key&&musician.test(plainSnippet(w.snippet)));
+        const hit=rows.find(w=>normalize(w.title)===key);
         if(!hit)return '';
-        const data=await fetchJSON('https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&piprop=thumbnail&pithumbsize=180&titles='+encodeURIComponent(hit.title)+'&format=json&origin=*');
-        const url=Object.values(data?.query?.pages||{}).find(p=>p.thumbnail)?.thumbnail?.source||'';
+        const data=await fetchJSON('https://en.wikipedia.org/w/api.php?action=query&prop=pageimages%7Cextracts&piprop=thumbnail&pithumbsize=180&exintro=1&explaintext=1&exchars=600&titles='+encodeURIComponent(hit.title)+'&format=json&origin=*');
+        const url=Object.values(data?.query?.pages||{}).find(p=>p.thumbnail&&musician.test(p.extract||''))?.thumbnail?.source||'';
         return /^https:\/\/upload\.wikimedia\.org\//.test(url)?url:'';
       })().catch(()=>{stereoPortraitCache.delete(key);return ''});
       if(stereoPortraitCache.size>=64)stereoPortraitCache.delete(stereoPortraitCache.keys().next().value);

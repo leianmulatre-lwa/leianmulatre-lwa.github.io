@@ -735,7 +735,7 @@
     const refreshPortrait=(force=false)=>{
       const name=artist?.textContent.trim()||'',song=title?.textContent.trim()||'',cover=art.querySelector('img'),coverSrc=cover&&!cover.hidden?cover.getAttribute('src')||'':'';
       const key=[name,song,coverSrc].join('|');
-      if(key===lastArtworkKey&&force!==true)return;
+      if(key===lastArtworkKey&&force!==true&&force?.type!=='biglwa:artist-portrait-ready')return;
       lastArtworkKey=key;lastArtist=name;const request=++portraitRequest;clearTimeout(portraitTimer);
       portrait.hidden=true;portrait.removeAttribute('src');delete display.dataset.artistPortrait;
       const valid=()=>request===portraitRequest&&card.isConnected;
