@@ -211,3 +211,19 @@
  #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books>.bl-search-reel>.bl-search-card.bl-search-book{--book-width:min(300px,calc(100% - 8px));height:220px!important;min-height:220px!important;max-height:220px!important}
  #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-songs>.bl-search-reel>.bl-search-song{flex-basis:min(250px,calc(100% - 8px))!important;width:min(250px,calc(100% - 8px))!important;max-width:250px!important}
 }
+
+/* Search rail polish: keep controls in the visible header and preserve full-height jackets. */
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-search-section{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-reel-heading{width:100%!important;box-sizing:border-box!important;padding:0 4px 0 0!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-reel-heading .bl-reel-arrows{display:flex!important;position:static!important;pointer-events:auto!important;align-items:center!important;flex-shrink:0!important;transform:none!important;visibility:visible!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-reel-count{font:600 11px/1 system-ui!important;color:var(--widget-ink,inherit);white-space:nowrap;opacity:.85}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-reel-arrows button:not(:disabled){cursor:pointer!important;opacity:1!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books>.bl-search-reel>.bl-search-card.bl-search-book{--book-width:min(330px,calc(100% - 8px));height:238px!important;min-height:238px!important;max-height:238px!important;grid-template-columns:minmax(0,40%) minmax(0,1fr)!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-search-book:is(:hover,:focus-within){grid-template-columns:minmax(0,40%) minmax(0,1fr)!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-book-jacket img.bl-search-card-media{object-fit:cover!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-book-cover-placeholder{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:7;align-content:center;padding:12px!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-search-book>.bl-search-card-body{gap:5px!important;min-width:0!important;min-height:0!important;padding:32px 10px 10px!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-search-book h3{min-height:0!important;-webkit-line-clamp:3!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-book-rating{margin:0!important;flex-wrap:wrap!important;line-height:1.2!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books .bl-search-primary-action{margin-top:auto!important;flex-shrink:0!important}
+@media(max-width:600px){#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-books>.bl-search-reel>.bl-search-card.bl-search-book{--book-width:min(300px,calc(100% - 8px));height:238px!important;min-height:238px!important;max-height:238px!important}}
