@@ -121,3 +121,12 @@
 #studioApp #bl-studio-search-results#bl-studio-search-results .bl-profile-banner-result>.bl-card-window-controls{top:8px!important;right:10px!important;gap:5px!important}
 #studioApp #bl-studio-search-results#bl-studio-search-results .bl-profile-banner-result[hidden]{display:none!important}
 @media(max-width:600px){#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-biglwa-users .bl-profile-banner-result{--person-width:min(300px,calc(100vw - 54px));height:138px!important;min-height:138px!important;max-height:138px!important}}
+
+/* Public figures use Politic's actual paper; member profile banners stay independent. */
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-search-card.bl-public-poster{background:linear-gradient(rgba(252,243,224,.52),rgba(232,208,176,.27)),url("/assets/politc-wanted-paper.jpg?v=20261015-parchment-1") center/cover!important;color:#721c2a!important;border:1px solid #9f7371!important;border-radius:3px!important;box-shadow:2px 3px 0 rgba(93,43,34,.16)!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-public-poster :is(h3,p,a,button,.bl-search-kicker){color:#721c2a!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-public-poster>.bl-search-card-media{object-fit:contain!important;background:#dac5a6!important;border-radius:1px!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-search-book .bl-book-cover-placeholder{position:absolute;inset:0;display:grid;place-content:center;padding:10px;background:linear-gradient(90deg,#4e2c34,#8d5660 13%,#6e3b45 15%,#85535b);color:#f5e5c5;font:700 12px/1.3 Georgia,serif;overflow-wrap:anywhere;text-align:center}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-search-book.bl-book-no-cover .bl-book-jacket{display:block!important;flex:0 0 34%!important;min-height:220px!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-search-book.bl-book-no-cover:is(:hover,:focus-within) .bl-book-jacket{flex-basis:46%!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-search-book.bl-book-no-cover::before{display:none!important;content:none!important}

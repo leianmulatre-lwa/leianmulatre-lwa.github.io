@@ -56,14 +56,24 @@
   a.rel='noopener noreferrer';return a;
  }
  let generation=0;
+ const LEGAL=[
+  {name:'Lawbrary · CourtListener',description:'Search U.S. court opinions and federal dockets.',url:'https://www.courtlistener.com/'},
+  {name:'Legal Information Institute',description:'U.S. Constitution, statutes, regulations and legal explanations.',url:'https://www.law.cornell.edu/'},
+  {name:'U.S. Supreme Court opinions',description:'Original opinions, orders and case materials.',url:'https://www.supremecourt.gov/opinions/opinions.aspx'},
+  {name:'Congress.gov',description:'Federal bills, statutes and legislative history.',url:'https://www.congress.gov/'},
+  {name:'Electronic Code of Federal Regulations',description:'Current federal regulations.',url:'https://www.ecfr.gov/'},
+  {name:'GovInfo',description:'Official federal legal and government publications.',url:'https://www.govinfo.gov/'},
+  {name:'Legal Services Corporation',description:'Find civil legal aid and local resources.',url:'https://www.lsc.gov/about-lsc/what-legal-aid/i-need-legal-help'}
+ ];
  function mount(){
-  const container=document.querySelector('#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody');
+  const container=document.querySelector('#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody,#moduleWorkspace[data-module-key="library"] #moduleWorkspaceBody');
   if(!container||container.querySelector('#politcResearchDesk'))return;
   const desk=make('section','politc-research-desk');
   desk.id='politcResearchDesk';
-  desk.setAttribute('aria-label','Politic research desk');
+  const inLibrary=!!container.closest('[data-module-key="library"]');
+  desk.setAttribute('aria-label',inLibrary?'Reading Room and Lawbrary':'Politic research desk');
   const intro=make('div','politc-research-head');
-  intro.append(make('div','politc-research-kicker','POLITIC · OPEN ARCHIVES'),
+  intro.append(make('div','politc-research-kicker',inLibrary?'LIBRARY · LAWBRARY · OPEN ARCHIVES':'POLITIC · OPEN ARCHIVES'),
    make('h2','', 'The Reading Room'),
    make('p','','Search, examine, and compare source material without leaving BIG LWA. Claims are not facts merely because they appear in an archive.'));
   const form=make('form','politc-research-form');
@@ -80,6 +90,7 @@
    ['wikileaks','Leaked archives · WikiLeaks index'],
    ['archivegenocide','ArchiveGenocide · record search (text only)'],
    ['whofundedgenocide','WhoFundedGenocide · funding datasets'],
+   ['lawbrary','Lawbrary · legal research'],
    ['official','Official source directory']
   ].forEach(([value,labelText])=>{const o=make('option','',labelText);o.value=value;select.append(o);});
   picker.append(select);
@@ -101,6 +112,7 @@
   foldBody.append(form,state,results,viewer);
   fold.append(foldSummary,foldBody);
   desk.append(fold);
+  if(inLibrary){fold.open=true;select.value='lawbrary';input.required=false;}
   const first=container.querySelector('.politc-board');
   if(first)container.insertBefore(desk,first);
   else container.insertBefore(desk,container.firstChild?.nextSibling||null);
@@ -209,14 +221,15 @@
   }
   function directory(kind,q){
    ++generation;resetReader();results.replaceChildren();
-   const pool=kind==='wikileaks'?LEAKS:kind==='whofundedgenocide'?ACCOUNTABILITY:OFFICIAL;
+   const pool=kind==='lawbrary'?LEGAL:kind==='wikileaks'?LEAKS:kind==='whofundedgenocide'?ACCOUNTABILITY:OFFICIAL;
+   if(kind==='lawbrary'&&q){const search=sourceLink('Search court opinions for '+q,'https://www.courtlistener.com/?q='+encodeURIComponent(q)+'&type=o');results.append(search)}
    const matches=pool.filter(x=>!q||[x.name,x.description].join(' ').toLowerCase().includes(q.toLowerCase()));
    const chosen=matches.length?matches:pool;
    const note=make('p','politc-research-note',kind==='wikileaks'?
     'WikiLeaks: browse collection names here. Full-text search remains on its original website; this is not an unverified copy or an iframe bypass.':
     kind==='whofundedgenocide'?
     'WhoFundedGenocide is a third-party campaign-finance compilation, not a verdict about an individual or a religious group. These are dataset entry points, not invented live API results. Check FEC originals and the corrections policy.':
-    'These official institutions operate their own catalogs. Choose a source for original records.');
+    kind==='lawbrary'?'Lawbrary: primary legal sources and legal research directories. Verify jurisdiction, date and later treatment of cases. This directory is not legal advice.':'These official institutions operate their own catalogs. Choose a source for original records.');
    results.append(note);
    const list=make('div','politc-research-list');
    chosen.forEach(entry=>{
@@ -231,14 +244,14 @@
   form.addEventListener('submit',event=>{
    event.preventDefault();
    const kind=select.value,q=input.value.trim().slice(0,150);
-   if(!q)return;
+   if(!q&&kind!=='lawbrary')return;
    if(kind in SOURCES)wikiSearch(kind,q);
    else if(kind==='archivegenocide')archiveSearch(q);
    else directory(kind,q);
   });
   select.addEventListener('change',()=>{
    resetReader();results.replaceChildren();
-   if(['wikileaks','official','whofundedgenocide'].includes(select.value)){
+   if(['wikileaks','official','whofundedgenocide','lawbrary'].includes(select.value)){
     input.required=false;directory(select.value,input.value.trim());}
    else if(select.value==='archivegenocide'){
     input.required=true;
@@ -248,10 +261,11 @@
    }
   });
   // First tab always permits immediately opening a source after navigation.
+  if(inLibrary)directory('lawbrary','');
   return desk;
  }
  window.BigLWAPolitcResearch={mount};
  document.addEventListener('biglwa:module-open',event=>{
-  if(event.detail?.key==='politc')mount();
+  if(['politc','library'].includes(event.detail?.key))mount();
  });
 })();
