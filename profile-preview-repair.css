@@ -131,3 +131,22 @@ body.night-mode #studioBugDialog{background:#242229;color:#f8f4ef}
 #studioBugDialog img{max-width:100%;max-height:9rem;object-fit:contain}
 #studioBugDialog footer{display:flex;gap:10px;justify-content:flex-end}
 #studioBugDialog button{padding:6px 12px;cursor:pointer}
+
+/* Compact, adjacent to the bug button; the expanded mixer floats over content. */
+html #studioApp .topbar.profile-header-repaired:has(#studioAudioMixer).topbar{grid-template-columns:clamp(44px,6vw,76px) minmax(0,1fr) auto auto auto max-content max-content!important;gap:8px!important}
+#studioApp .topbar #studioAudioMixer{grid-column:4!important;grid-row:1;display:flex;align-items:center;gap:4px;position:relative;min-width:0;color:inherit}
+#studioApp .topbar.profile-header-repaired:has(#studioAudioMixer) #lwaProfileLoading{grid-column:5!important}
+#studioApp .topbar.profile-header-repaired:has(#studioAudioMixer) #studioWeather{grid-column:6!important}
+#studioApp .topbar.profile-header-repaired:has(#studioAudioMixer) .top-actions{grid-column:7!important}
+#studioAudioMixer .studio-audio-toggle,#studioAudioMixer select{font:600 11px/1 system-ui;background:transparent;color:inherit;border:1px solid currentColor;border-radius:4px;padding:4px;cursor:pointer}
+#studioAudioMixer>.studio-audio-toggle{width:24px;height:24px}
+#studioAudioMixer>input{width:clamp(32px,5vw,76px);min-width:0;margin:0;accent-color:var(--aura-color,#8d4b62);cursor:pointer}
+#studioAudioMixer .studio-audio-panel{position:absolute;z-index:10000;top:calc(100% + 9px);right:0;width:min(280px,84vw);box-sizing:border-box;padding:12px;background:#fffbf3;color:#2c2326;border:1px solid #8a7771;border-radius:5px;box-shadow:0 8px 24px #0005}
+#studioAudioMixer .studio-audio-panel[hidden]{display:none!important}
+#studioAudioMixer .studio-audio-panel strong{font:700 14px/1.4 system-ui}
+#studioAudioMixer .studio-audio-rows{display:grid;gap:10px;margin:12px 0}
+#studioAudioMixer .studio-audio-row{display:grid;grid-template-columns:minmax(0,1fr) 85px 35px;align-items:center;gap:5px;font:12px/1.2 system-ui}
+#studioAudioMixer .studio-audio-row input{width:100%;accent-color:var(--aura-color,#8d4b62)}
+#studioAudioMixer .studio-audio-note{font:11px/1.4 system-ui;display:block}
+body.night-mode #studioAudioMixer .studio-audio-panel{background:#242229;color:#f8f4ef}
+@media(max-width:620px){#studioAudioMixer>input,#studioAudioMixer>select{display:none!important}html #studioApp .topbar.profile-header-repaired:has(#studioAudioMixer).topbar{gap:5px!important}}

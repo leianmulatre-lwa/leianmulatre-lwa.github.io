@@ -84,6 +84,7 @@ test('Stream joins catalogs, opens News, searches a creator and keeps radio manu
  assert.equal(w.document.querySelector('#streamRadioAudio').paused,false,'Scheduled listening resumes at the next hour');
  w.document.querySelector('[data-stream-station]').click();
  const manualTitle=w.BigLWAStreamGuide.lastWatchedTitle;
+ const activeAudio=w.document.querySelector('#streamRadioAudio');await activeAudio.play();w.BigLWAStreamGuide.setVolume(.35);assert.equal(activeAudio.volume,.35);const portal=w.document.querySelector('#biglwaPersistentStreamPlayer');assert(w.BigLWAStreamGuide.parkInStudio());assert.equal(portal.parentElement.className,'stream-dock-stage');assert.equal(w.document.querySelector('#streamRadioAudio'),activeAudio,'Dock moves the actual player, not a new instance');assert(!w.document.querySelector('#biglwaStreamDock').hidden);w.BigLWAStreamGuide.mount(w.document.querySelector('#streamTest'));assert.equal(w.document.querySelector('#streamRadioAudio'),activeAudio);assert(w.document.querySelector('#biglwaStreamDock').hidden);
  clock+=3600000;hourly.forEach(callback=>callback());
  assert.equal(w.BigLWAStreamGuide.lastWatchedTitle,manualTitle,'Manual selection remains on the chosen station');
  w.document.querySelector('[data-stream-tab="lwa-tv"]').click();
