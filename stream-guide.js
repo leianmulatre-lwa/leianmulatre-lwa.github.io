@@ -108,6 +108,8 @@ if(root?.isConnected){renderGrid();if(state.category==='lwa-tv'&&state.tvSection
 ["The Candid Candidate (1937)","https://archive.org/download/BettyBoopCartoons/The_Candid_Candidate_1937_512kb.mp4"]
  ];
  const featured=[
+{id:'dubois-kongo',category:'lwa-tv',section:'news',title:'Religion, the Kingdom of Kongo and the Slave Trade',creator:'Harvard Hutchins Center · John Thornton',subtitle:'W. E. B. Du Bois lecture series · archive',videoId:'arANJmBdy5s',url:'https://www.youtube.com/watch?v=arANJmBdy5s',source:'University lecture · archive',provider:'youtube',editorialPriority:true,tags:'religion African history political systems W E B Du Bois'},
+{id:'dubois-wells',category:'lwa-tv',section:'news',title:'The Generative Sociology of Ida B. Wells',creator:'Harvard Hutchins Center · Jeffrey C. Stewart',subtitle:'W. E. B. Du Bois lecture series · archive',videoId:'l8hU8d-FtBk',url:'https://www.youtube.com/watch?v=l8hU8d-FtBk',source:'University lecture · archive',provider:'youtube',editorialPriority:true,tags:'Black women history sociology W E B Du Bois government'},
 {id:'community-live-01',category:'lwa-tv',title:'Community live selection 01',creator:'Original YouTube uploader',subtitle:'Submitted live stream · availability determined by YouTube',videoId:'Q0zx1vpTghg',url:'https://www.youtube.com/watch?v=Q0zx1vpTghg',source:'Member-curated YouTube stream',provider:'youtube',chatEligible:true},
 {id:'courage-live',category:'lwa-tv',title:'Courage the Cowardly Dog · YouTube stream',creator:'Original YouTube uploader',subtitle:'Cartoon stream · availability not guaranteed',videoId:'_RdBYV6TLV0',url:'https://www.youtube.com/watch?v=_RdBYV6TLV0',source:'Member-curated cartoon stream',provider:'youtube',chatEligible:true},
 {id:'gravity-falls-live',category:'lwa-tv',title:'Gravity Falls · YouTube stream',creator:'Original YouTube uploader',subtitle:'Animation stream · availability not guaranteed',videoId:'eE1L08hNdW8',url:'https://www.youtube.com/watch?v=eE1L08hNdW8',source:'Member-curated cartoon stream',provider:'youtube',chatEligible:true},
@@ -152,6 +154,7 @@ if(root?.isConnected){renderGrid();if(state.category==='lwa-tv'&&state.tvSection
  {id:'ballroom-kendrick-prison-break',category:'lwa-tv',title:'FENDI WEST THE PRISON BREAK BALL',creator:'Kendrick TV',videoId:'QboVgjqnY_o',tags:'ballroom vogue dance Paris Kendrick Mugler ball',source:'Kendrick TV · YouTube',provider:'youtube',url:'https://www.youtube.com/watch?v=QboVgjqnY_o'}
  ];
  const youtubeLive=[
+{id:'tfg-sound-bath',category:'live',title:'Healing Through Sound Meditation & Breathwork',creator:'Therapy for Black Girls',subtitle:'Dr. Joy Harden Bradford with LeNaya Smith Crawford · sound bath and conversation',videoId:'r7RXlxhNS74',url:'https://www.youtube.com/watch?v=r7RXlxhNS74',source:'Original podcast · recording',provider:'youtube',recording:true,editorialPriority:true,tags:'Black women meditation sound bath breathwork rest'},
 {id:'lofi-girl-live',category:'live',title:'Lofi Girl · synthwave radio',creator:'Lofi Girl',subtitle:'Synthwave beats · original Lofi Girl stream',videoId:'MVPTGNGiI-4',url:'https://www.youtube.com/watch?v=MVPTGNGiI-4',source:'YouTube continuous music',provider:'youtube'},
 {id:'asmr-rain',category:'live',title:'Rain & thunder ASMR',creator:'Danny Louis',subtitle:'24/7-style rain and thunder ambience',videoId:'kBNaBktShA4',url:'https://www.youtube.com/watch?v=kBNaBktShA4',source:'ASMR · YouTube',provider:'youtube'},
 {"id":"rain-field","category":"live","title":"Heavy rain at night · 10 hours","creator":"The Relaxed Guy","videoId":"9QneqUhCVtU","subtitle":"Field-recorded rain · sleep, nature","tags":"rain thunder sleep nature field recording","source":"YouTube · recording","provider":"youtube","url":"https://www.youtube.com/watch?v=9QneqUhCVtU","recording":true},
@@ -680,9 +683,11 @@ return results;
 return Boolean(item&&(item.provider==='archive-video'&&Array.isArray(item.episodes)&&item.episodes.length||
 item.videoId&&/^[A-Za-z0-9_-]{11}$/.test(item.videoId)));
  }
+ const editorialCreators=new Set(['coryxkenshin','larray','quenlin blackwell','olandria carthen','stei campbell','therapy for black girls']);
+ function editorialWeight(item){return item?.editorialPriority||editorialCreators.has(String(item?.creator||'').toLowerCase())?2:0}
  function discoveryPreference(items,category){
 if(category==='podcast')return items;
-if(state.discoveryMood==='all'){const interests=window.BigLWAVeve?.interests?.()||[];if(!interests.length)return items;const score=window.BigLWADiscoveryCatalog?.score;if(!score)return items;return items.slice().sort((a,b)=>score(b,interests.join(' '))-score(a,interests.join(' ')));}
+if(state.discoveryMood==='all'){const interests=window.BigLWAVeve?.interests?.()||[];const score=window.BigLWADiscoveryCatalog?.score||(()=>0);const sources=[...tvSources(),...youtubeLive];const priority=p=>editorialWeight(sources.find(x=>x.id===p.id));return items.slice().sort((a,b)=>priority(b)-priority(a)||score(b,interests.join(' '))-score(a,interests.join(' ')));}
 if(state.discoveryMood==='surprise')return items.filter((_,index)=>index%3===0);
 const matches={
 gaming:/markiplier|cory|dream|games|gaming|jacksepticeye|cupquake|pokimane|kaicenat|fuslie/i,
@@ -802,7 +807,7 @@ const queue=discoveryItems();
 if(!queue.length){panel.hidden=true;panel.replaceChildren();return;}
 panel.hidden=false;
 const key=state.category;
-const start=((discoveryCursor[key]??(state.day===localDay()?new Date().getHours():0))%queue.length+queue.length)%queue.length;
+const start=((discoveryCursor[key]??0)%queue.length+queue.length)%queue.length;
 discoveryCursor[key]=start;
 const picks=Array.from({length:Math.min(3,queue.length)},(_,index)=>queue[(start+index)%queue.length]);
 const cards=picks.map((pick,index)=>{
@@ -1681,7 +1686,7 @@ detail.innerHTML='<div class="stream-section-head"><div><span class="stream-eyeb
 }else if(state.category==='sqwibz'){
 detail.replaceChildren();
 }else{
-detail.innerHTML='<div class="stream-section-head"><div><span class="stream-eyebrow">LIVE / YOUTUBE + TWITCH</span><h3>relax, listen & watch</h3><p>Lofi Girl, rain ASMR, frequency-based music and Twitch broadcasts can play inside the monitor. Recordings are labeled separately. Offline and unverified broadcasts are excluded.</p></div></div><p class="stream-directory-note">Original players retain publisher attribution and their own embed restrictions.</p>';
+detail.innerHTML='<div class="stream-section-head"><div><span class="stream-eyebrow">LIVE / YOUTUBE + TWITCH</span><h3>rest, culture & live conversations</h3><p>Black community-centered creator selections, sound baths, music, interviews and confirmed live broadcasts. Recordings are labeled separately; unverified broadcasts do not enter the live rotation.</p></div></div><p class="stream-directory-note">Original players retain publisher attribution and their own embed restrictions.</p>';
 }
 renderFeaturedSlots();
 renderProgramReel();
@@ -1907,6 +1912,25 @@ if(button.matches('[data-stream-program]')){state.followGuide=false;selectProgra
   paintCategories();renderGrid();renderCategory();selectStation(index);state.followGuide=false;
   return {ok:true};
  }
+ const discoveryVideoCache=new Map(),discoveryQueryCache=new Map();
+ async function searchDiscoveryVideos(query){
+   const q=String(query||'').trim().slice(0,120);if(q.length<2)return [];
+   const key=q.toLowerCase(),cached=discoveryQueryCache.get(key);if(cached&&Date.now()-cached.time<300000)return cached.rows;
+   let rows=[];try{rows=(await authRequest('search?q='+encodeURIComponent(q),null,'GET')).items||[]}catch{}
+   if(!rows.some(x=>x.provider==='youtube')&&window.__biglwaGoogleOrbit?.hasActiveToken?.())try{rows=await window.__biglwaGoogleOrbit.searchVideos(q)}catch{}
+   const picks=rows.filter(x=>x.provider==='youtube'&&/^[\w-]{11}$/.test(x.videoId||'')&&x.title).slice(0,12).map(x=>({...x,id:'discovery-'+x.videoId,url:'https://www.youtube.com/watch?v='+x.videoId,category:'lwa-tv',source:'YouTube · original publisher'}));
+   for(const item of picks)discoveryVideoCache.set(item.videoId,item);
+   while(discoveryVideoCache.size>150)discoveryVideoCache.delete(discoveryVideoCache.keys().next().value);
+   discoveryQueryCache.set(key,{time:Date.now(),rows:picks});while(discoveryQueryCache.size>40)discoveryQueryCache.delete(discoveryQueryCache.keys().next().value);
+   return picks;
+ }
+ function openDiscoveryVideo(videoId){
+   if(!root?.isConnected||!/^[\w-]{11}$/.test(videoId))return false;
+   const item=discoveryVideoCache.get(videoId)||[...tvSources(),...featured,...youtubeLive,...ballroomVideos].find(x=>x.videoId===videoId);
+   if(!item)return false;
+   state.category=item.category==='live'?'live':'lwa-tv';state.tvSection=item.section||'entertainment';state.followGuide=false;paintCategories();renderGrid();renderCategory();
+   showSource({...item,category:state.category,recording:item.live!==true,searchResult:true,checkedAt:Date.now(),chatEligible:false});return true;
+ }
  async function findTrailerCandidates(title,year){
   const norm=v=>String(v||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();const needle=norm(title);if(!needle)return [];
   const query=String(title).slice(0,150)+' '+String(year||'').slice(0,4)+' official trailer';
@@ -1914,7 +1938,7 @@ if(button.matches('[data-stream-program]')){state.followGuide=false;selectProgra
   if(!rows.length&&window.__biglwaGoogleOrbit?.hasActiveToken?.())try{rows=await window.__biglwaGoogleOrbit.searchVideos(query)}catch{}
   return rows.filter(x=>x.provider==='youtube'&&/^[\w-]{11}$/.test(x.videoId||'')&&/\bofficial\b.*\btrailer\b|\btrailer\b.*\bofficial\b/i.test(x.title||'')&&(' '+norm(x.title)+' ').includes(' '+needle+' ')).slice(0,5).map(x=>({videoId:x.videoId,title:x.title,creator:x.creator||'YouTube publisher'}));
  }
- window.BigLWAStreamGuide={mount,findTrailerCandidates,get radioStations(){return radioStationRows()},refreshRadioStations,openRadioStation,searchWla:wlaGlobalSearch,openWlaSearchResult,openWlaExternal:openWlaExternalById,async openFeature(id){await loadCatalog();const source=[...tvSources(),...featured,...youtubeLive].find(item=>item.id===id);if(!source||!root||!eligibleSource(source))return false;state.category=source.category;state.tvSection=source.section||'entertainment';if(state.category==='podcast')state.radioSection='podcast';paintCategories();renderGrid();renderCategory();state.followGuide=false;selectFeature(id);return true;},parkInStudio,dock:dockStream,undock:undockStream,showNoSignal,prefillRequest,get broadcastStatus(){return verifiedLive(state.selected)?'LIVE NOW':playing?'PLAYING':state.selected?'READY':'STANDBY'},get lastWatchedTitle(){return state.selected?.title||''},get stations(){return stations.map(s=>({name:s[0],school:s[1],state:s[2],url:s[3]}))},get featured(){return [...recentVideos(),...featured].map(f=>({...f}))},get ballroom(){return ballroomChannels.map(item=>({...item}))},get guideSlots(){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour))}))},get twitch(){return twitchChannels.map(x=>({...x}))},get playlist(){return programmedCategories().map(([category])=>({category,slots:dailyPlaylist(category).map(x=>({...x}))}))},getDailyGuide(day,offset=0){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour,day,offset))}))}};})();
+ window.BigLWAStreamGuide={mount,findTrailerCandidates,searchDiscoveryVideos,openDiscoveryVideo,get radioStations(){return radioStationRows()},refreshRadioStations,openRadioStation,searchWla:wlaGlobalSearch,openWlaSearchResult,openWlaExternal:openWlaExternalById,async openFeature(id){await loadCatalog();const source=[...tvSources(),...featured,...youtubeLive].find(item=>item.id===id);if(!source||!root||!eligibleSource(source))return false;state.category=source.category;state.tvSection=source.section||'entertainment';if(state.category==='podcast')state.radioSection='podcast';paintCategories();renderGrid();renderCategory();state.followGuide=false;selectFeature(id);return true;},parkInStudio,dock:dockStream,undock:undockStream,showNoSignal,prefillRequest,get broadcastStatus(){return verifiedLive(state.selected)?'LIVE NOW':playing?'PLAYING':state.selected?'READY':'STANDBY'},get lastWatchedTitle(){return state.selected?.title||''},get stations(){return stations.map(s=>({name:s[0],school:s[1],state:s[2],url:s[3]}))},get featured(){return [...recentVideos(),...featured].map(f=>({...f}))},get ballroom(){return ballroomChannels.map(item=>({...item}))},get guideSlots(){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour))}))},get twitch(){return twitchChannels.map(x=>({...x}))},get playlist(){return programmedCategories().map(([category])=>({category,slots:dailyPlaylist(category).map(x=>({...x}))}))},getDailyGuide(day,offset=0){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour,day,offset))}))}};})();
 
 /* The approved illustration is reserved for the movable Dock.
 Do not re-skin, resize or replace the Studio preview. The real player

@@ -6,7 +6,13 @@
       "id": "gt6-live",
       "label": "GT6 / GTA VI live viewing",
       "guide": "/gt6-live-preview/",
-      "sourceIds": ["markiplier", "cory", "jacksepticeye", "dream", "cupquake"],
+      "sourceIds": [
+        "markiplier",
+        "cory",
+        "jacksepticeye",
+        "dream",
+        "cupquake"
+      ],
       "terms": [
         "\\bgt6\\b",
         "\\bgta\\s*(?:6|vi)\\b",
@@ -18,7 +24,13 @@
       "id": "live-gaming",
       "label": "Live gaming and playthroughs",
       "guide": "/live-shows/",
-      "sourceIds": ["markiplier", "cory", "jacksepticeye", "dream", "cupquake"],
+      "sourceIds": [
+        "markiplier",
+        "cory",
+        "jacksepticeye",
+        "dream",
+        "cupquake"
+      ],
       "terms": [
         "\\blive\\s+stream\\b",
         "\\blive\\s+gameplay\\b",
@@ -31,7 +43,9 @@
       "id": "storage-transfer",
       "label": "Storage transfer and file movement",
       "guide": "/free-tools/",
-      "sourceIds": ["*"],
+      "sourceIds": [
+        "*"
+      ],
       "terms": [
         "\\bstorage\\s+transfer\\b",
         "\\btransfer\\s+(?:files?|data)\\b",
@@ -44,7 +58,9 @@
       "id": "file-type-changers",
       "label": "File type changes and converters",
       "guide": "/free-tools/",
-      "sourceIds": ["*"],
+      "sourceIds": [
+        "*"
+      ],
       "terms": [
         "\\bfile\\s+(?:type\\s+)?changer\\b",
         "\\bfile\\s+converter\\b",
@@ -56,13 +72,76 @@
       "id": "online-video-editors",
       "label": "Online video editors and clipped video work",
       "guide": "/free-tools/",
-      "sourceIds": ["*"],
+      "sourceIds": [
+        "*"
+      ],
       "terms": [
         "\\bonline\\s+video\\s+editor\\b",
         "\\bvideo\\s+editor\\b",
         "\\bvideo\\s+editing\\b",
         "\\bclip\\s+editor\\b",
         "\\bkeyframe(?:s|r)?\\b"
+      ]
+    },
+    {
+      "id": "black-culture",
+      "label": "Black culture, entertainment & creators",
+      "guide": "/live-shows/",
+      "sourceIds": [
+        "*"
+      ],
+      "terms": [
+        "black culture",
+        "ballroom",
+        "hip.hop",
+        "black women",
+        "pop culture"
+      ]
+    },
+    {
+      "id": "sports-tech",
+      "label": "Sports, UCLA & technology",
+      "guide": "/live-shows/",
+      "sourceIds": [
+        "*"
+      ],
+      "terms": [
+        "UCLA",
+        "sports",
+        "basketball",
+        "cybersecurity",
+        "technology"
+      ]
+    },
+    {
+      "id": "ideas-history",
+      "label": "Ideas, religion & political systems",
+      "guide": "/live-shows/",
+      "sourceIds": [
+        "*"
+      ],
+      "terms": [
+        "W\\.?\\s*E\\.?\\s*B\\.?\\s*Du Bois",
+        "Karl Marx",
+        "game theory",
+        "religion",
+        "political systems",
+        "Angela Bassett"
+      ]
+    },
+    {
+      "id": "screen-culture",
+      "label": "Film & streaming conversations",
+      "guide": "/live-shows/",
+      "sourceIds": [
+        "*"
+      ],
+      "terms": [
+        "Netflix",
+        "film",
+        "television",
+        "series",
+        "trailer"
       ]
     }
   ]
