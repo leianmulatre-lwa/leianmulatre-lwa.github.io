@@ -518,6 +518,9 @@ export async function searchUsers(rawQuery){
   return {
   profilePhotoUrl:visible?x.profilePhotoUrl||'':'',
   auraColor:visible?x.look?.auraColor||'':'',
+  bannerColor:visible?safeText(x.look?.widgetColor,32):'',
+  bannerRadius:visible?safeNumber(x.look?.widgetRadius,12):null,
+  accountVisibility:visible?'public':'private',
   profilePhotoPosition:safePhotoPosition(x.profilePhotoPosition),
   chosenImages,
   username:x.username||d.id,name:x.name||"",url:x.url||("/"+encodeURIComponent(x.username||d.id)),bio:x.accountVisibility==='private'?'':x.bio||"",location:x.accountVisibility==='private'?'':x.location||"",website:x.accountVisibility==='private'?'':x.website||"",mood:x.accountVisibility==='private'?'':x.mood||"",moodStyle:x.accountVisibility==='private'?'':x.moodStyle||""};

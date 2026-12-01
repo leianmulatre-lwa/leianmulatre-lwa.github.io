@@ -87,3 +87,37 @@
 #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-wla-movies-series .bl-reel-arrows button{pointer-events:auto;border-radius:50%;background:#302523ee;color:#fff3e6;border:1px solid #bd988a;box-shadow:0 2px 6px #0006}
 #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-wla-movies-series .bl-reel-arrows button:disabled{opacity:.4}
 @media(max-width:600px){#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-wla-movies-series>.bl-search-reel{--wla-case-width:148px;--wla-case-height:250px}}
+
+/* People: compact Studio profile banners, never a full-canvas single result.
+   Use only public directory appearance fields, no embedded profile or wallpaper. */
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-biglwa-users>.bl-search-reel{
+ display:flex!important;flex-flow:row nowrap!important;justify-content:flex-start!important;align-items:flex-start!important;
+ gap:12px!important;min-height:0!important;height:auto!important;max-height:none!important;max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;padding:4px 3px 8px!important;box-sizing:border-box!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-biglwa-users .bl-profile-banner-result{
+ --person-width:min(340px,calc(100vw - 48px));
+ flex:0 0 var(--person-width)!important;width:var(--person-width)!important;min-width:0!important;max-width:var(--person-width)!important;
+ height:146px!important;min-height:146px!important;max-height:146px!important;aspect-ratio:auto!important;box-sizing:border-box!important;
+ display:grid!important;grid-template-columns:76px minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;align-items:center!important;
+ padding:23px 12px 12px!important;gap:12px!important;margin:0!important;overflow:hidden!important;position:relative!important;
+ border:1px solid color-mix(in srgb,var(--person-aura) 68%,transparent)!important;border-radius:var(--person-radius,12px)!important;
+ background:linear-gradient(132deg,color-mix(in srgb,var(--person-aura) 23%,transparent),transparent 70%),var(--person-plate,var(--widget-bg,#f5ece5))!important;
+ color:var(--person-ink,var(--widget-ink,#201817))!important;box-shadow:inset 0 1px 0 #ffffff22,0 2px 4px #0002!important;
+ scroll-snap-align:start;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-biglwa-users .bl-profile-banner-result::before{display:none!important;content:none!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-profile-banner-result>.bl-person-photo{
+ position:relative!important;display:grid!important;place-items:center!important;align-self:center!important;width:76px!important;min-width:76px!important;max-width:76px!important;height:94px!important;min-height:94px!important;max-height:94px!important;margin:0!important;padding:0!important;
+ border:2px solid var(--person-aura)!important;border-radius:0!important;background:color-mix(in srgb,var(--person-aura) 30%,transparent)!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-profile-banner-result>.bl-search-card-body{
+ display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:flex-start!important;min-width:0!important;max-width:100%!important;width:100%!important;gap:4px!important;overflow:hidden!important;margin:0!important;padding:0!important;color:inherit!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-profile-banner-result h3{font:600 20px/1.1 Georgia,serif!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:100%!important;color:inherit!important;margin:0!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-profile-banner-result p{font:500 12px/1.25 system-ui!important;margin:0!important;color:inherit!important;opacity:.85;overflow:hidden!important;max-width:100%!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-profile-result-name{white-space:nowrap!important;text-overflow:ellipsis!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-profile-result-bio{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-profile-result-link{display:inline-flex!important;align-items:center!important;min-height:24px!important;margin:2px 0 0!important;padding:2px 7px!important;border:1px solid var(--person-aura)!important;border-radius:4px!important;text-decoration:none!important;color:inherit!important;font:650 10px/1.25 system-ui!important;background:transparent!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-profile-banner-result>.bl-card-window-controls{top:8px!important;right:10px!important;gap:5px!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-profile-banner-result[hidden]{display:none!important}
+@media(max-width:600px){#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-biglwa-users .bl-profile-banner-result{--person-width:min(300px,calc(100vw - 54px));height:138px!important;min-height:138px!important;max-height:138px!important}}
