@@ -155,7 +155,7 @@ async function startOAuth(url, env) {
   authorization.searchParams.set('redirect_uri', redirectUri(env));
   authorization.searchParams.set('response_type', 'code');
   authorization.searchParams.set('state', state);
-  authorization.searchParams.set('scope', OAUTH_SCOPES);
+  authorization.searchParams.set('scope', OAUTH_SCOPES+(firebaseUid&&url.searchParams.get('comments')==='1'?',instagram_business_manage_comments':''));
   // Do not force the user to log in to Instagram on every Orbit reconnection.
   return Response.redirect(authorization.toString(), 302);
 }
