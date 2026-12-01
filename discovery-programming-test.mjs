@@ -36,9 +36,9 @@ test('Source snapshot uses actual video IDs, dates, secure streams and all 50 st
  assert(data.stories.some(x=>x.sourceId==='aises'));
 });
 test('Real frequency data raises the meter smoothly; silence and unsupported origins stay flat',()=>{
- const dom=new JSDOM('<article><div id="eq">'+Array(10).fill('<i></i>').join('')+'</div><audio></audio></article>',{url:'https://biglwa.com/',runScripts:'outside-only'});
- const w=dom.window;let db=-Infinity,created=0;
- w.AudioContext=class{sampleRate=48000;destination={};createMediaElementSource(){created++;return {connect(){}}}createAnalyser(){return {fftSize:2048,frequencyBinCount:1024,connect(){},getFloatFrequencyData(a){a.fill(db)}}}resume(){return Promise.resolve()}};
+ const dom=new JSDOM('<article><div id="eq">'+Array(10).fill('<i></i>').join('')+'</div><audio></audio></article>',{url:'https://biglwa.com/',runScripts:'outside-only',pretendToBeVisual:true});
+ const w=dom.window;let db=-Infinity,amplitude=0,created=0;
+ w.AudioContext=class{sampleRate=48000;destination={};createMediaElementSource(){created++;return {connect(){}}}createAnalyser(){return {fftSize:2048,frequencyBinCount:1024,connect(){},getFloatFrequencyData(a){a.fill(db)},getFloatTimeDomainData(a){for(let i=0;i<a.length;i++)a[i]=(i%2?1:-1)*amplitude}}}resume(){return Promise.resolve()}};
  w.requestAnimationFrame=()=>1;w.cancelAnimationFrame=()=>{};
  const audio=w.document.querySelector('audio');audio.src='https://biglwa.com/tone.wav';Object.defineProperty(audio,'paused',{value:false});
  w.eq=w.document.querySelector('#eq');w.card=w.document.querySelector('article');w.audio=audio;
@@ -47,9 +47,11 @@ test('Real frequency data raises the meter smoothly; silence and unsupported ori
  w.testWave.startWave();assert.equal(created,1);
  for(let t=0;t<1000;t+=16)w.testWave.frameWave(t);
  const level=()=>Number(w.eq.firstElementChild.style.transform.match(/[\d.]+/)[0]);assert(level()<.05);
- db=-14;for(let t=1000;t<2000;t+=16)w.testWave.frameWave(t);
- assert(level()>.85&&level()<1,'Peaks visibly use the taller canvas without overshoot');
- db=-Infinity;for(let t=2000;t<4000;t+=16)w.testWave.frameWave(t);assert(level()<.04);
+ db=-65;amplitude=.025;for(let t=1000;t<2000;t+=16)w.testWave.frameWave(t);
+ const quiet=level();assert(quiet>.05&&quiet<.45,'A quiet signal uses only the lower canvas');
+ db=-14;amplitude=.65;for(let t=2000;t<3000;t+=16)w.testWave.frameWave(t);
+ assert(level()>.85&&level()<=1&&level()>quiet+.4,'Peaks visibly use the taller canvas without overshoot');
+ db=-Infinity;amplitude=0;for(let t=3000;t<5000;t+=16)w.testWave.frameWave(t);assert(level()<.04);
  dom.window.close();
 });
 test('Stream joins catalogs, opens News, searches a creator and keeps radio manual picks distinct',async t=>{
