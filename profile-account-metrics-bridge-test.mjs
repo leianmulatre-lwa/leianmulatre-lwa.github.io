@@ -92,11 +92,15 @@ assert.equal(w.__biglwaProfileMetrics.likes,null,'Another member never inherits 
 assert.equal(w.__biglwaProfileMetrics.reach,null,'Another member never inherits reach');
 // A connected TikTok profile can supply raw counts before the saved connection is present.
 w.__biglwaTikTokOrbit={state:{connected:true,uid,profile:{open_id:'live-id',follower_count:77,following_count:13,likes_count:123}}};
+let releaseRead;const realRead=w.BigLWAUserDirectory.getAccountOverview;w.BigLWAUserDirectory.getAccountOverview=()=>new Promise(resolve=>{releaseRead=()=>resolve(JSON.parse(JSON.stringify(data)))});
 w.document.dispatchEvent(new w.CustomEvent('biglwa:tiktok-status'));
+assert.equal(w.__biglwaProfileMetrics.followers,77,'Available OAuth counts paint synchronously before a delayed account read');
+releaseRead?.();w.BigLWAUserDirectory.getAccountOverview=realRead;
 await new Promise(r=>setTimeout(r,20));
 assert.equal(w.__biglwaProfileMetrics.followers,77,'Live OAuth event reaches the scoreboard without a saved row or username');
 assert.equal(w.__biglwaProfileMetrics.following,13,'Raw following_count reaches the scoreboard');
 assert.equal(w.__biglwaProfileMetrics.likes,123,'Raw likes_count reaches the scoreboard');
+assert.equal(persisted.at(-1).snapshot.sources.find(s=>s.id==='tiktok').following,13,'Following is included in saved monthly observations');
 w.__biglwaTikTokOrbit.state.uid='different-owner';
 await w.BigLWAAccountInsights.refresh();
 assert.equal(w.__biglwaProfileMetrics.followers,null,'Another member’s live TikTok profile is ignored');

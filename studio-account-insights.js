@@ -40,6 +40,7 @@
    return linkHandle(record.link,'facebook.com')||linkHandle(record.link);
  };
  const cacheKey=accountUid=>'biglwaFollowerObservationsV2:'+accountUid;
+ const matchesAccount=(row,old)=>!!old&&!!row&&row.id===old.id&&(row.accountKey&&old.accountKey?row.accountKey===old.accountKey:!!(row.accountKey&&old.handle&&String(old.handle)===row.accountKey||row.handle&&old.handle&&row.handle.toLowerCase()===String(old.handle).toLowerCase()));
  function previousCounts(accountUid){
    if(!accountUid)return {};
    try{const data=JSON.parse(localStorage.getItem(cacheKey(accountUid))||'{}');
@@ -58,7 +59,7 @@
     const accountKey=sourceUserId||username;
     const fresh=number(count),prev=last[id];
     const external=id==='tiktok'&&window.BigLWAExternalTiktok?.snapshot?.();
-    const externalMine=!!external&&external.uid===accountUid;
+    const externalMine=!!external&&external.uid===accountUid&&(!external.sourceUserId||!sourceUserId||external.sourceUserId===sourceUserId);
     const externalCount=externalMine?number(external.followers):null;
     const priorKey=prev?.accountKey||prev?.sourceUserId||'';
     const stableId=sourceUserId||'';
@@ -68,17 +69,18 @@
     const sameHandle=!differsStable&&!!handle&&!!prev?.handle&&String(prev.handle).toLowerCase()===handle.toLowerCase();
     const sameAccount=!!prev&&(sameStable||sameHandle);
     const checked=String(checkedAt||record.countCheckedAt||'');
-    const fallback=sameAccount&&prev?.provenance!=='external'?number(prev.followers):null;
+    const fallback=sameAccount?number(prev.followers):null;
     const recoveredByProvider=fresh===null&&externalCount!==null&&external?.verifiedFromProvider===true;
     const externalVerified=fresh===null&&!recoveredByProvider&&externalCount!==null;
     const value=fresh??externalCount??fallback;
     const observedAt=recoveredByProvider?new Date().toISOString():externalVerified?String(external.checkedAt||''):
       fresh!==null?(sameAccount&&prev.followers===fresh&&prev.observedAt?prev.observedAt:(checked||new Date().toISOString())):sameAccount?prev.observedAt||'':'';
-    if(fresh!==null)updates[id]={followers:fresh,handle,accountKey,sourceUserId,observedAt,metric,provenance:'provider'};
+    if(fresh!==null||externalCount!==null)updates[id]={followers:fresh??externalCount,handle,accountKey,sourceUserId,observedAt,metric,provenance:fresh!==null||recoveredByProvider?'provider':'external'};
     const providerLikes=record.verifiedFromProvider===false?null:number(record.stats?.likes??record.likes);
     const externalLikes=externalMine?number(external.likes):null;
     const receivedLikes=providerLikes??externalLikes;
-    const following=number(record.stats?.following??record.following??record.following_count)??(externalMine?number(external.following):null);
+    const following=number(record.stats?.following??record.following??record.following_count)??(externalMine?number(external.following):null)??(sameAccount?number(prev.following):null);
+    if(id==='tiktok'&&(fresh!==null||externalCount!==null||following!==null))updates[id]={...(sameAccount?prev:{}),...updates[id],handle,accountKey,sourceUserId,following};
     const monthlyReach=record.stats?.monthlyReach??record.monthlyReach??record.reach??null;
     const monthlyViews=number(record.stats?.monthlyViews??record.monthlyViews);
     const monthlyInteractions=number(record.stats?.monthlyInteractions??record.monthlyInteractions);
@@ -119,7 +121,7 @@
     merged.tiktok={...existing,...(tikProfile||{}),username:switched?(cleanHandle(tikProfile?.username)||linkHandle(tikProfile?.profile_deep_link,'tiktok.com')):tikHandle,stats,
       link:String(tikProfile?.profile_deep_link||tikProfile?.link||(switched?'':tikLink||existing.link)||''),
       sourceUserId:String(tikProfile?.open_id||existing.sourceUserId||''),
-      countCheckedAt:number(tikProfile?.follower_count)!==null?new Date().toISOString():existing.countCheckedAt||''};
+      countCheckedAt:number(tikProfile?.follower_count)!==null?(tiktok?.profileCheckedAt||existing.countCheckedAt||last.tiktok?.observedAt||new Date().toISOString()):existing.countCheckedAt||''};
   }
   const personal=window.BigLWAFacebookPersonal?.get?.();
   const business=window.__biglwaFacebookOrbit?.state;
@@ -185,12 +187,10 @@
   const accountUid=uid(),known=!!accountUid;
   const currentMonth=monthOf(Date.now());
   const rows=known?sources():[];
-  const current=summarize(rows,currentMonth);
   const saved=overview?.uid===accountUid?overview.analyticsMonths?.[currentMonth]:null;
-  const matchedSaved=(saved?.sources||[]).filter(old=>old&&rows.some(row=>
-    row.id===old.id&&((row.accountKey&&old.accountKey&&row.accountKey===old.accountKey)||
-      (row.accountKey&&old.handle&&String(old.handle)===row.accountKey)||
-      (row.handle&&old.handle&&row.handle.toLowerCase()===String(old.handle).toLowerCase()))));
+  for(const row of rows){if(row.id!=='tiktok')continue;const prior=(saved?.sources||[]).find(old=>matchesAccount(row,old));if(prior){row.followers??=number(prior.followers);row.following??=number(prior.following);row.likes??=number(prior.likes);}}
+  const current=summarize(rows,currentMonth);
+  const matchedSaved=(saved?.sources||[]).filter(old=>rows.some(row=>matchesAccount(row,old)));
   const savedSummary=matchedSaved.length?summarize(matchedSaved,currentMonth):{likes:null,reach:null};
   const followers=current.followers;
   window.__biglwaProfileMetrics={
@@ -296,19 +296,19 @@
   attachSearch();
   const api=window.__biglwaConnections;if(api&&connectionAPI!==api){connectionAPI=api;api.onConnectionsChange(()=>{refresh()})}
   if(owner!==uid()){owner=uid();overview=null;lastSnapshot=''}
+  // Paint available live provider metrics before any network read.
+  publishProfileMetrics();
   if(owner&&!pending&&window.BigLWAUserDirectory?.getAccountOverview){pending=true;const expected=owner;try{const data=await window.BigLWAUserDirectory.getAccountOverview();if(uid()===expected&&data.uid===expected)overview=data}catch{}finally{pending=false}}
   render();saveObservation();
  }
  async function saveObservation(){
   if(!overview||overview.uid!==uid()||!window.BigLWAUserDirectory?.recordAnalyticsMonth)return;
   const month=monthOf(Date.now()),previous=overview.analyticsMonths?.[month]?.sources||[];
-  const snapshot={sources:sources().map(({id,handle,displayName,username,accountKey,sourceUserId,followers,likes,monthlyViews,monthlyInteractions,monthlyStat,monthlyStatLabel,lastCheckedAt,reach})=>{
-    const old=previous.find(item=>item.id===id&&(
-      (accountKey&&item.accountKey&&accountKey===item.accountKey)||
-      (handle&&item.handle&&String(item.handle).toLowerCase()===handle.toLowerCase())));
+  const snapshot={sources:sources().map(({id,handle,displayName,username,accountKey,sourceUserId,followers,following,likes,monthlyViews,monthlyInteractions,monthlyStat,monthlyStatLabel,lastCheckedAt,reach})=>{
+    const old=previous.find(item=>matchesAccount({id,accountKey,handle},item));
     const validReach=value=>value?.month===month&&value.metric==='reach'&&number(value.value)!=null
       ?{month,metric:'reach',value:Number(value.value)}:null;
-    return {id,handle,displayName,accountKey,username:username||cleanHandle(old?.username)||handle,followers,
+    return {id,handle,displayName,accountKey,username:username||cleanHandle(old?.username)||handle,followers:followers??number(old?.followers),following:following??number(old?.following),
       likes:likes??number(old?.likes),monthlyViews:monthlyViews??number(old?.monthlyViews),
       monthlyInteractions:monthlyInteractions??number(old?.monthlyInteractions),
       monthlyStat:monthlyStat??number(old?.monthlyStat),monthlyStatLabel:monthlyStatLabel||old?.monthlyStatLabel||'',lastCheckedAt,
@@ -334,6 +334,7 @@
  window.addEventListener('biglwa:instagram-restored',refresh);
  for(const event of ['biglwa:identity-updated','biglwa:user-directory-ready','biglwa:session-verified','biglwa:external-stats-updated'])window.addEventListener(event,refresh);
  document.addEventListener('biglwa:tiktok-status',refresh);
+ window.addEventListener('online',refresh);
  window.addEventListener('biglwa:orbit-links-synced',refresh);
  document.addEventListener('biglwa:module-open',refresh);document.addEventListener('biglwa:new-orbit-status',refresh);document.addEventListener('biglwa:google-state',refresh);document.addEventListener('biglwa:facebook-personal-status',refresh);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refresh,{once:true});else refresh();

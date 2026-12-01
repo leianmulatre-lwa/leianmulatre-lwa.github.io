@@ -29,8 +29,11 @@ const current=()=>{
   }
  }catch{}
  if(oauth&&linked&&oauth.toLowerCase()!==linked.toLowerCase())return {uid,handle:'',profile:state.profile||{},mismatch:true};
- const handle=oauth||linked;
- return {uid,handle:VALID.test(handle)?handle:'',profile:state.profile||{},matchedToOAuth:!!oauth};
+ const prior=window.__biglwaConnections?.connections?.()?.tiktok;
+ const same=!!state.profile?.open_id&&state.profile.open_id===prior?.sourceUserId;
+ const savedHandle=same?String(prior.username||'').replace(/^@/,'').trim():'';
+ const handle=oauth||linked||savedHandle;
+ return {uid,handle:VALID.test(handle)?handle:'',profile:state.profile||{},sourceUserId:String(state.profile?.open_id||''),matchedToOAuth:!!oauth};
 };
 const trackerFor=account=>{
  if(!trackerSummary||!account?.handle)return null;
@@ -51,16 +54,16 @@ const withTracker=account=>{
 const source=()=>{
  const account=current();if(!account||account.mismatch)return null;
  const tracker=withTracker(account),n=numeric(account.profile.follower_count);
- if(n!==null)return {...tracker,uid:account.uid,handle:account.handle,followers:n,
+ if(n!==null)return {...tracker,uid:account.uid,handle:account.handle,sourceUserId:account.sourceUserId,followers:n,
   following:numeric(account.profile.following_count),likes:numeric(account.profile.likes_count)??tracker.likes??null,
   videoCount:numeric(account.profile.video_count),source:'TikTok authorized user.info.stats',
   verifiedFromProvider:true,checkedAt:new Date().toISOString()};
  const pub=publicSnapshot;
  if(pub&&pub.uid===account.uid&&pub.handle.toLowerCase()===account.handle.toLowerCase()&&numeric(pub.followers)!==null)
-  return {...pub,...tracker,following:numeric(account.profile.following_count)??pub.following,likes:numeric(account.profile.likes_count)??tracker.likes??pub.likes,verifiedFromProvider:false,publicSnapshot:true};
+  return {...pub,...tracker,sourceUserId:account.sourceUserId,following:numeric(account.profile.following_count)??pub.following,likes:numeric(account.profile.likes_count)??tracker.likes??pub.likes,verifiedFromProvider:false,publicSnapshot:true};
  // A previously recorded owner-specific snapshot remains useful if the live public lookup fails.
  const saved=trackerFor(account);
- if(saved&&String(saved.ownerUid||'')===account.uid&&numeric(saved.followers)!==null)return {...tracker,uid:account.uid,handle:account.handle,followers:numeric(saved.followers),following:numeric(account.profile.following_count)??numeric(saved.following),likes:numeric(account.profile.likes_count)??tracker.likes??null,videoCount:numeric(saved.videos),source:'Last saved public tracker observation',sourceObservedAt:String(saved.observedAt||''),checkedAt:String(saved.observedAt||''),verifiedFromProvider:false,publicSnapshot:true};
+ if(saved&&String(saved.ownerUid||'')===account.uid&&numeric(saved.followers)!==null)return {...tracker,uid:account.uid,handle:account.handle,sourceUserId:account.sourceUserId,followers:numeric(saved.followers),following:numeric(account.profile.following_count)??numeric(saved.following),likes:numeric(account.profile.likes_count)??tracker.likes??null,videoCount:numeric(saved.videos),source:'Last saved public tracker observation',sourceObservedAt:String(saved.observedAt||''),checkedAt:String(saved.observedAt||''),verifiedFromProvider:false,publicSnapshot:true};
  return null;
 };
 async function loadTracker(){
@@ -137,7 +140,7 @@ async function checkPublic(account){
  if(!data.available||!data.matchedHandle||numeric(data.followers)===null)
   throw Error('No indexed public TikTok statistics for @'+account.handle+' yet.');
  publicSnapshot={
-  uid:account.uid,handle:account.handle,followers:numeric(data.followers),
+  uid:account.uid,handle:account.handle,sourceUserId:account.sourceUserId,followers:numeric(data.followers),
   following:numeric(data.following),videoCount:numeric(data.videoCount),likes:null,
   engagementRate:typeof data.engagementRate==='number'?data.engagementRate:null,
   sourceObservedAt:String(data.sourceObservedAt||''),source:'TokPortal public snapshot',

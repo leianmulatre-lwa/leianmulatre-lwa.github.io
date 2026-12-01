@@ -45,6 +45,8 @@ const SOURCES = [
       name: p.display_name,
       avatarUrl: p.avatar_url,
       followers: p.follower_count,
+      following: p.following_count,
+      mediaCount: p.video_count,
       likes: p.likes_count,
       link: p.username ? "https://www.tiktok.com/@" + encodeURIComponent(p.username) : "https://www.tiktok.com/"
     })
@@ -250,6 +252,7 @@ async function syncSource(source, uid) {
   const preserved=sameAccount?count(old.stats?.followers):null;
   const stats = {
     followers: followers ?? preserved,
+    following: count(details.following)??(sameAccount?count(old.stats?.following):null),
     mediaCount: count(details.mediaCount)??(sameAccount?count(old.stats?.mediaCount):null),
     likes: count(details.likes)??(sameAccount?count(old.stats?.likes):null),
     monthlyViews: source.id==='pinterest'?(count(details.monthlyViews)??(sameAccount?count(old.stats?.monthlyViews):null)):null,

@@ -34,6 +34,7 @@
       return auth.currentUser ? auth.currentUser.getIdToken() : '';
     } catch { authUid = ''; return ''; }
   }
+  let profileCheckedAt='';
   function statusUpdate() {
     document.dispatchEvent(new CustomEvent('biglwa:tiktok-status', {
       detail:{ connected, uid:authUid, profile:connected?{...profile}:{} }
@@ -331,6 +332,11 @@
       }
       if(!profile?.open_id)throw new Error('TikTok profile authorization could not be verified.');
       lastError='';
+      const newlyConnected=!connected;
+      profileCheckedAt=new Date().toISOString();connected=true;render();statusUpdate();
+      // Persist the profile immediately, independently of optional video imports.
+      window.__biglwaConnections?.refreshSource?.('tiktok',authUid)?.catch?.(()=>{});
+      if(newlyConnected)privateTikTokLog('TikTok account authenticated and connected to Orbit.','TikTok connection');
       const authorizedHandle=String(profile.username||'').replace(/^@/,'').trim();
       if(/^[A-Za-z0-9._]{2,40}$/.test(authorizedHandle)){
         const canonical='https://www.tiktok.com/@'+authorizedHandle;
@@ -345,9 +351,6 @@
           }catch(err){console.info('TikTok verified profile-link sync deferred:',err?.message||err)}
         }
       }
-      const newlyConnected=!connected;
-      connected=true;render();statusUpdate();
-      if(newlyConnected)privateTikTokLog('TikTok account authenticated and connected to Orbit.','TikTok connection');
       try{
         const result=await api('videos');
         videos=Array.isArray(result.videos)?result.videos:[];
@@ -364,7 +367,6 @@
         console.warn('TikTok optional video listing:',e.message);
       }
       render();statusUpdate();
-      window.__biglwaConnections?.refreshSource?.('tiktok',authUid)?.catch?.(()=>{});
     }catch(e){connected=false;profile={};videos=[];videoPermissionPending=false;videoLoadError='';render();statusUpdate();notice(e.message);}
     finally{restoreBusy=false;}
   }
@@ -671,6 +673,6 @@
   new MutationObserver(records=>{if(records.some(r=>Array.from(r.addedNodes).some(n=>n.nodeType===1&&(n.matches?.('[data-orbit-row="tiktok"]')||n.querySelector?.('[data-orbit-row="tiktok"]')))))secondarySchedule()}).observe(document.documentElement,{childList:true,subtree:true});
 
   window.__biglwaTikTokOrbit={connect,restore,disconnect,render,publicVideo,renderTikTokFeedImporter,
-    get state(){return {connected,uid:authUid,profile:connected?{...profile}:{},lastError,videoPermissionPending,videoLoadError,videoCount:videos.length,lastCollectiveSync}}};
+    get state(){return {connected,uid:authUid,profileCheckedAt,profile:connected?{...profile}:{},lastError,videoPermissionPending,videoLoadError,videoCount:videos.length,lastCollectiveSync}}};
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init,{once:true}); else init();
 }());
