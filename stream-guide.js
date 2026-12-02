@@ -1976,10 +1976,11 @@ if(button.matches('[data-stream-program]')){state.followGuide=false;selectProgra
  async function searchMusicVideos(query){
    const q=String(query||'').trim().slice(0,120);if(q.length<2)return {rows:[],available:false};
    let rows=[],available=false;
-   try{const data=await authRequest('search?q='+encodeURIComponent(q),null,'GET');rows=Array.isArray(data.items)?data.items:[];available=data.providers?.youtube==='available'||rows.some(x=>x.provider==='youtube');}catch{}
+   try{const data=await authRequest('search?kind=music&q='+encodeURIComponent(q),null,'GET');rows=Array.isArray(data.items)?data.items:[];available=['available','public search'].includes(data.providers?.youtube)||rows.some(x=>x.provider==='youtube');}catch{}
    if(!rows.some(x=>x.provider==='youtube')&&window.__biglwaGoogleOrbit?.hasActiveToken?.()){
     try{const found=await window.__biglwaGoogleOrbit.searchVideos(q);if(Array.isArray(found)){rows.push(...found);available=true;}}catch{}
    }
+   if(!rows.some(x=>x.provider==='youtube')){try{rows.push(...[...tvSources(),...featured,...youtubeLive,...ballroomVideos].filter(x=>x.provider==='youtube'&&frequencyMatch(x,q)));}catch{}}
    const picks=rows.filter(x=>x.provider==='youtube'&&/^[A-Za-z0-9_-]{11}$/.test(x.videoId||'')&&x.title).map(x=>({...x,id:'discovery-'+x.videoId,url:'https://www.youtube.com/watch?v='+x.videoId,category:'lwa-tv',source:'YouTube · original publisher'}));
    for(const item of picks)discoveryVideoCache.set(item.videoId,item);
    while(discoveryVideoCache.size>150)discoveryVideoCache.delete(discoveryVideoCache.keys().next().value);
