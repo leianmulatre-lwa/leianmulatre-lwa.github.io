@@ -1,12 +1,12 @@
 (()=>{
  'use strict';
  const q=(s,r=document)=>r.querySelector(s),uid=()=>window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid||'';
- const monthOf=date=>{const d=new Date(date);return Number.isFinite(+d)?d.toISOString().slice(0,7):''};
+ const monthOf=date=>{if(date==null||date==='')return '';const d=new Date(date);return Number.isFinite(+d)?d.toISOString().slice(0,7):''};
  const dated=value=>value&&Number.isFinite(Date.parse(value))?new Date(value).toISOString():'';
  // A check timestamp is not a measurement timestamp for third-party cached data.
  function observedMonthRows(rows,month){
   return rows.map(row=>{
-   const audience=dated(row.audienceObservedAt||row.lastCheckedAt),likes=dated(row.likesObservedAt||row.lastCheckedAt),tracker=dated(row.monthlyStatObservedAt),views=dated(row.monthlyViewsObservedAt||row.lastCheckedAt);
+   const audience=dated(row.audienceObservedAt??row.lastCheckedAt),likes=dated(row.likesObservedAt??row.lastCheckedAt),tracker=dated(row.monthlyStatObservedAt),views=dated(row.monthlyViewsObservedAt??row.lastCheckedAt);
    const audienceOK=!!audience&&monthOf(audience)===month,likesOK=!!likes&&monthOf(likes)===month,trackerOK=!!tracker&&monthOf(tracker)===month,viewsOK=!!views&&monthOf(views)===month;
    return {...row,followers:audienceOK?row.followers:null,following:audienceOK?row.following:null,likes:likesOK?row.likes:null,
     monthlyStat:trackerOK?row.monthlyStat:null,monthlyViews:viewsOK?row.monthlyViews:null,monthlyInteractions:viewsOK?row.monthlyInteractions:null,
@@ -152,6 +152,7 @@
   if(insta?.connected&&insta.uid===accountUid&&insta.profile){
     const profile=insta.profile,old=merged.instagram||{},prev=(profile.id&&old.sourceUserId&&String(profile.id)!==String(old.sourceUserId))||(profile.username&&old.username&&String(profile.username).toLowerCase()!==String(old.username).toLowerCase()&&!profile.id)?{}:old;
     merged.instagram={...prev,...profile,
+      countCheckedAt:number(profile.followers_count)!==null?(insta.profileCheckedAt||prev.countCheckedAt||''):prev.countCheckedAt||'',insightsCheckedAt:insta.insightsCheckedAt||prev.insightsCheckedAt||'',
       sourceUserId:String(profile.id||prev.sourceUserId||''),
       username:cleanHandle(profile.username)||prev.username,
       stats:{...(prev.stats||{}),...(profile.stats||{}),
@@ -323,7 +324,7 @@
   if(owner&&!pending&&window.BigLWAUserDirectory?.getAccountOverview){pending=true;const expected=owner;try{const data=await window.BigLWAUserDirectory.getAccountOverview();if(uid()===expected&&data.uid===expected)overview=data}catch{}finally{pending=false}}
   render();saveObservation();
  }
- let savingHistory=false,historyAgain=false;
+ let savingHistory=false,historyAgain=false;const historySignatures=new Map();
  async function saveObservation(){
   if(!overview||overview.uid!==uid()||!window.BigLWAUserDirectory?.recordAnalyticsMonth)return;
   if(savingHistory){historyAgain=true;return}savingHistory=true;
@@ -341,9 +342,10 @@
     const snapshot={sources:unique,connections:key===month&&overview.peopleConnections?Object.keys(overview.peopleConnections).length:null};
     const prior=overview.analyticsMonths?.[key];
     const same=prior&&unique.every(row=>prior.sources?.some(old=>old.id===row.id&&old.accountKey===row.accountKey&&['followers','following','likes','monthlyViews','monthlyInteractions','monthlyStat','audienceObservedAt','likesObservedAt','monthlyStatObservedAt','monthlyViewsObservedAt'].every(k=>(old[k]??null)===(row[k]??null))&&JSON.stringify(old.reach||null)===JSON.stringify(row.reach||null)))&&(snapshot.connections===null||snapshot.connections===prior.connections);
-    if(same||(!unique.length&&snapshot.connections===null))continue;
+    const signature=JSON.stringify(snapshot),signatureKey=expected+':'+key;
+    if(same||historySignatures.get(signatureKey)===signature||(!unique.length&&snapshot.connections===null))continue;
     const saved=await window.BigLWAUserDirectory.recordAnalyticsMonth(key,snapshot);
-    if(uid()===expected&&overview?.uid===expected){overview.analyticsMonths[key]=saved;render()}
+    if(uid()===expected&&overview?.uid===expected){historySignatures.set(signatureKey,signature);overview.analyticsMonths[key]=saved;render()}
    }
   }catch{const status=q('#skeletonAnalytics .analytics-status');if(status)status.textContent='Current data shown; monthly observation could not be saved.'}
   finally{savingHistory=false;if(historyAgain){historyAgain=false;void saveObservation()}}
