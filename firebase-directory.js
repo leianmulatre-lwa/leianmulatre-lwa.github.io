@@ -591,18 +591,16 @@ async function ownAccountContext(){
 async function getAccountOverview(){
  const c=await ownAccountContext(),snapshot=await c.fire.getDoc(c.ref);
  if(c.auth.currentUser?.uid!==c.owner)throw Error('Account changed. Try again.');
- const data=snapshot.data()||{};
- return {uid:c.owner,peopleConnections:data.peopleConnections||{},analyticsMonths:data.analyticsMonths||{},connections:data.connections||{},orbitConnectedProfiles:data.orbitConnectedProfiles||{},realRank:data.realRank||null};
+ const data=snapshot.data()||{};let roster=null;
+ try{const token=await c.auth.currentUser.getIdToken();const response=await fetch('https://biglwa-instagram-api.leianmulatre-284.workers.dev/social/friends',{headers:{Authorization:'Bearer '+token},cache:'no-store'});if(response.ok){const value=await response.json();if(Array.isArray(value.people)&&Array.isArray(value.incoming)&&Array.isArray(value.outgoing))roster=value}}catch{}
+ if(c.auth.currentUser?.uid!==c.owner)throw Error('Account changed. Try again.');
+ return {uid:c.owner,peopleConnections:roster?Object.fromEntries(roster.people.map(p=>[p.uid,p])):null,friendRequests:roster?{incoming:roster.incoming,outgoing:roster.outgoing}:null,analyticsMonths:data.analyticsMonths||{},connections:data.connections||{},orbitConnectedProfiles:data.orbitConnectedProfiles||{},realRank:data.realRank||null};
 }
 async function addPerson(username){
- const c=await ownAccountContext(),name=normalize(username);
- if(!/^[a-z0-9._-]{1,30}$/.test(name))throw Error('Invalid username.');
- const target=await c.fire.getDoc(c.fire.doc(c.db,'usernames',name)),person=target.data();
- if(!target.exists()||!person?.uid)throw Error('This account could not be found.');
- if(person.uid===c.owner)throw Error('This is your own account.');
- if(c.auth.currentUser?.uid!==c.owner)throw Error('Account changed. Try again.');
- await c.fire.setDoc(c.ref,{peopleConnections:{[person.uid]:{uid:person.uid,username:person.username||name,name:String(person.name||'').slice(0,100),addedAt:new Date().toISOString()}}},{merge:true});
- return getAccountOverview();
+ const c=await ownAccountContext(),name=normalize(username);if(!/^[a-z0-9._-]{1,30}$/.test(name))throw Error('Invalid username.');
+ const token=await c.auth.currentUser.getIdToken();const response=await fetch('https://biglwa-instagram-api.leianmulatre-284.workers.dev/social/friends',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({username:name})});
+ const result=await response.json();if(!response.ok||!['accepted','outgoing','incoming'].includes(result.status))throw Error(result.error||'Friend request service is updating. Try again.');
+ if(c.auth.currentUser?.uid!==c.owner)throw Error('Account changed. Try again.');return {...await getAccountOverview(),requestStatus:result.status};
 }
 async function recordAnalyticsMonth(month,snapshot){
  if(!/^\d{4}-\d{2}$/.test(month))throw Error('Invalid analytics month.');

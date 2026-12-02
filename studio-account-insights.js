@@ -204,7 +204,7 @@
     likesSource:current.likes!==null?'connected providers':savedSummary.likes!==null?'last saved observation':'unavailable',
     reachSource:current.reach!==null?'connected providers':savedSummary.reach!==null?'last saved observation':'unavailable',
     sources:rows,
-    connections:overview?.uid===accountUid?Object.keys(overview.peopleConnections||{}).length:null
+    connections:overview?.uid===accountUid&&overview.peopleConnections?Object.keys(overview.peopleConnections).length:null
   };
   window.dispatchEvent(new Event('biglwa:profile-metrics'));
  }
@@ -253,13 +253,13 @@
   const rank=q('#studioApp .profile-card .real-rank')||q('#skeletonRankMount .real-rank');if(rank){const label=typeof overview?.realRank==='string'?overview.realRank:'Chopped';const strong=q('strong',rank);if(strong&&strong.textContent!==label)strong.textContent=label;rank.setAttribute('aria-label','Real Rank: '+label);}
   const host=q('#skeletonAnalytics');if(!host)return;
   if(!q('.skeleton-analytics-grid',host)){
-   host.innerHTML='<label>Account analytics <select aria-label="Analytics month"></select></label><div class="skeleton-analytics-grid"><div><strong data-metric="accounts">—</strong>Synced accounts</div><div><strong data-metric="followers">—</strong>Followers · snapshot</div><div><strong data-metric="likes">—</strong>Likes received · snapshot</div><div><strong data-metric="reach">—</strong>Monthly reach</div><div><strong data-metric="people">—</strong>People added</div></div><p class="analytics-coverage"></p><section class="skeleton-provider-breakdown" aria-label="Audience by connected platform"><h3>By connected app</h3><div class="analytics-sources"></div></section><p class="analytics-status" role="status"></p>';
+   host.innerHTML='<label>Account analytics <select aria-label="Analytics month"></select></label><div class="skeleton-analytics-grid"><div><strong data-metric="accounts">—</strong>Synced accounts</div><div><strong data-metric="followers">—</strong>Followers · snapshot</div><div><strong data-metric="likes">—</strong>Likes received · snapshot</div><div><strong data-metric="reach">—</strong>Monthly reach</div><div><strong data-metric="people">—</strong>Accepted connections</div></div><p class="analytics-coverage"></p><section class="skeleton-provider-breakdown" aria-label="Audience by connected platform"><h3>By connected app</h3><div class="analytics-sources"></div></section><p class="analytics-status" role="status"></p>';
    const select=q('select',host);for(let i=0;i<12;i++){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);const o=document.createElement('option');o.value=monthOf(d);o.textContent=d.toLocaleDateString(undefined,{month:'short',year:'numeric'});select.append(o)}select.value=selected;select.onchange=()=>{selected=select.value;render()};
   }
   const current=selected===monthOf(Date.now()),saved=overview?.analyticsMonths?.[selected];
   const rows=current?sources():(saved?.sources||[]),stats=summarize(rows,selected);
   const known=!!overview&&owner===uid();
-  const values={accounts:known&&(current||saved)?rows.length:null,followers:stats.followers,likes:stats.likes,reach:stats.reach,people:known?(current?Object.keys(overview.peopleConnections).length:saved?.connections??null):null};
+  const values={accounts:known&&(current||saved)?rows.length:null,followers:stats.followers,likes:stats.likes,reach:stats.reach,people:known?(current?(overview.peopleConnections?Object.keys(overview.peopleConnections).length:null):saved?.connections??null):null};
   const metricKinds={accounts:'count',followers:'followers',likes:'likes',reach:'reach',people:'count'};
   for(const [key,value]of Object.entries(values)){const node=q('[data-metric="'+key+'"]',host);const text=value==null?'Not supplied':metricFormat(metricKinds[key],value);if(node.textContent!==text)node.textContent=text}
   const coverage=q('.analytics-coverage',host);coverage.textContent=stats.coverage+' of '+rows.length+' connected sources have reported audience counts (provider or externally sourced). Likes are cumulative provider counts. Reach includes an explicit monthly reach metric, monthly views, and the TikTok monthly tracker statistic; other per-video views and engagement estimates are not treated as monthly reach. Other sources are unavailable, not zero.';
@@ -302,7 +302,7 @@
   render();saveObservation();
  }
  async function saveObservation(){
-  if(!overview||overview.uid!==uid()||!window.BigLWAUserDirectory?.recordAnalyticsMonth)return;
+  if(!overview||overview.uid!==uid()||!overview.peopleConnections||!window.BigLWAUserDirectory?.recordAnalyticsMonth)return;
   const month=monthOf(Date.now()),previous=overview.analyticsMonths?.[month]?.sources||[];
   const snapshot={sources:sources().map(({id,handle,displayName,username,accountKey,sourceUserId,followers,following,likes,monthlyViews,monthlyInteractions,monthlyStat,monthlyStatLabel,lastCheckedAt,reach})=>{
     const old=previous.find(item=>matchesAccount({id,accountKey,handle},item));
@@ -325,7 +325,7 @@
    const box=document.createElement('form');box.className='connect-user-search';box.setAttribute('role','search');box.innerHTML='<input type="search" placeholder="Find user" aria-label="Find user" autocomplete="off"><div class="connect-user-results" aria-live="polite"></div>';
    const header=q('.card-head,.module-heading',mount);if(header)header.after(box);else mount.prepend(box);
    let timer,sequence=0;const input=q('input',box),list=q('.connect-user-results',box);
-   async function search(){const term=input.value.trim(),request=++sequence;list.replaceChildren();if(term.length<2)return;list.textContent='Searching…';try{const api=window.BigLWAUserDirectory;if(!api?.searchUsers)throw Error('User search is loading. Try again.');const found=await api.searchUsers(term);if(request!==sequence||input.value.trim()!==term||!box.isConnected)return;list.replaceChildren();if(!found.length){list.textContent='No matching users.';return}for(const person of found){const row=document.createElement('div'),link=document.createElement('a'),button=document.createElement('button');link.href='/'+encodeURIComponent(person.username);link.textContent=person.name?person.name+' · @'+person.username:'@'+person.username;button.type='button';const added=Object.values(overview?.peopleConnections||{}).some(p=>p.username===person.username);button.textContent=added?'Added':'Add';button.disabled=added;button.onclick=async()=>{button.disabled=true;try{const data=await api.addPerson(person.username);if(data.uid!==uid())return;overview=data;owner=data.uid;button.textContent='Added';render();saveObservation()}catch(error){button.disabled=false;button.textContent='Add';let notice=q('.connect-search-status',box);if(!notice){notice=document.createElement('p');notice.className='connect-search-status';notice.role='status';box.append(notice)}notice.textContent=error.message}};row.append(link,button);list.append(row)}}catch(error){if(request===sequence)list.textContent=error.message}}
+   async function search(){const term=input.value.trim(),request=++sequence;list.replaceChildren();if(term.length<2)return;list.textContent='Searching…';try{const api=window.BigLWAUserDirectory;if(!api?.searchUsers)throw Error('User search is loading. Try again.');const found=await api.searchUsers(term);if(request!==sequence||input.value.trim()!==term||!box.isConnected)return;list.replaceChildren();if(!found.length){list.textContent='No matching users.';return}for(const person of found){const row=document.createElement('div'),link=document.createElement('a'),button=document.createElement('button');link.href='/'+encodeURIComponent(person.username);link.textContent=person.name?person.name+' · @'+person.username:'@'+person.username;button.type='button';const added=Object.values(overview?.peopleConnections||{}).some(p=>p.username===person.username);const pending=overview?.friendRequests?.outgoing?.some(p=>p.username===person.username),received=overview?.friendRequests?.incoming?.some(p=>p.username===person.username);button.textContent=added?'Connected':pending?'Requested':received?'Respond in Connect':'Connect';button.disabled=added||pending||received;button.onclick=async()=>{button.disabled=true;try{const data=await api.addPerson(person.username);if(data.uid!==uid())return;overview=data;owner=data.uid;button.textContent=data.requestStatus==='accepted'?'Connected':data.requestStatus==='incoming'?'Respond in Connect':'Requested';render();saveObservation();window.BigLWASocial?.refresh?.()}catch(error){button.disabled=false;button.textContent='Connect';let notice=q('.connect-search-status',box);if(!notice){notice=document.createElement('p');notice.className='connect-search-status';notice.role='status';box.append(notice)}notice.textContent=error.message}};row.append(link,button);list.append(row)}}catch(error){if(request===sequence)list.textContent=error.message}}
    input.addEventListener('input',()=>{clearTimeout(timer);sequence++;timer=setTimeout(search,250)});box.onsubmit=event=>{event.preventDefault();clearTimeout(timer);search()};
   }
  }
@@ -336,6 +336,7 @@
  document.addEventListener('biglwa:tiktok-status',refresh);
  window.addEventListener('online',refresh);
  window.addEventListener('biglwa:orbit-links-synced',refresh);
+ let rosterSignature='';window.addEventListener('biglwa:social-roster-updated',()=>{const key=uid()+':'+JSON.stringify((window.BigLWASocial?.people||[]).map(p=>p.uid).sort());if(key===rosterSignature)return;rosterSignature=key;publicPublishAt=0;refresh()});
  document.addEventListener('biglwa:module-open',refresh);document.addEventListener('biglwa:new-orbit-status',refresh);document.addEventListener('biglwa:google-state',refresh);document.addEventListener('biglwa:facebook-personal-status',refresh);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refresh,{once:true});else refresh();
  setTimeout(refresh,1200);

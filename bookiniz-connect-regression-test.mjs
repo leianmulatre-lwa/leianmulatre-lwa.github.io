@@ -9,7 +9,7 @@ w.BigLWASocial={get people(){return people},refresh:async()=>{},request:async(pa
  calls.push([path,body]);
  if(path==='bookiniz'){if(body){kin=body.enabled?[...new Set([...kin,body.uid])]:kin.filter(id=>id!==body.uid)}return {uids:[...kin]}}
  if(path==='kin-sqwibs')return {items:[]};
- if(path==='friends'){people.push({uid:'charlie',username:'charlie',name:'Charlie'});return {person:people.at(-1)}}
+ if(path==='friends'){return {person:{uid:'charlie',username:'charlie',name:'Charlie'},status:'outgoing'}}
  if(path.startsWith('find?'))return {items:[{uid:'charlie',username:'charlie',name:'Charlie'}]};
  return {items:[]};
 }};
@@ -45,7 +45,7 @@ search.dispatchEvent(new w.Event('submit',{cancelable:true,bubbles:true}));
 await pause(20);
 const add=family.querySelector('.bookiniz-add-result');assert(add);
 add.click();await pause(30);
-assert(kin.includes('charlie'),'Search can add a connection to Bookiniz');
+assert(!kin.includes('charlie'),'Pending requests cannot become Bookiniz');
 assert(calls.some(([path])=>path==='friends'),'A new Bookini is first added as a Boo');
 const toggle=[...family.querySelectorAll('[role="switch"]')].find(el=>el.getAttribute('aria-label')==='Bookini for @bob');
 assert(toggle);toggle.click();await pause(25);assert(!kin.includes('bob'),'Toggle removes chosen family membership');
