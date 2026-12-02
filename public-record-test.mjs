@@ -226,6 +226,21 @@ try {
   assert.equal(JSON.parse(files.get('profile-media-state/uid-a.json').value).publicRecordPushedAt, null);
   console.log('PASS Public record: unpublish removes the public doc, records an audit and updates R2');
 
+  // Never publish a restricted chosen name, even when requested directly.
+  docs.set('users/uid-a', {name:'Prior name',chosenName:'Aster',chosenNameAudience:'private'});
+  await call('/draft', {method:'POST',body:{username:'alice',fields:{name:'public'},images:[],nameSource:'chosen'}});
+  await assert.rejects(call('/push', {method:'POST',body:{username:'alice'}}), /Choose Everyone/);
+  assert.ok(!docs.has('publicRecords/alice'));
+  docs.get('users/uid-a').chosenNameAudience='selected';
+  await assert.rejects(call('/push', {method:'POST',body:{username:'alice'}}), /Choose Everyone/);
+  assert.ok(!docs.has('publicRecords/alice'));
+  docs.get('users/uid-a').chosenNameAudience='public';
+  await call('/push', {method:'POST',body:{username:'alice'}});
+  assert.equal(docs.get('publicRecords/alice').fields.name,'Aster');
+  assert.ok(!JSON.stringify(docs.get('publicRecords/alice')).includes('Prior name'));
+  await call('/unpublish',{method:'POST',body:{username:'alice'}});
+  console.log('PASS Chosen-name publication consent');
+
   uid = 'uid-b';
   await assert.rejects(call('/push', { method: 'POST', body: { username: 'alice' } }), /another account/);
   await assert.rejects(call('/draft', {

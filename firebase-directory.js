@@ -103,7 +103,7 @@ async function syncAccountProfile(profile={},options={}){
   const chosenName=safeText(explicit?profile.chosenName:previous.chosenName,60);
   const requestedAudience=explicit?profile.chosenNameAudience:previous.chosenNameAudience;
   const chosenNameAudience=chosenName&&['private','selected','public'].includes(requestedAudience)?requestedAudience:'private';
-  const names=chosenNameAudience==='selected'?[...new Set((explicit?profile.chosenNamePeople:previous.chosenNamePeople||[]).map(normalize).filter(Boolean))]:[];
+  const names=chosenNameAudience==='selected'?[...new Set((Array.isArray(explicit?profile.chosenNamePeople:previous.chosenNamePeople)?(explicit?profile.chosenNamePeople:previous.chosenNamePeople):[]).map(normalize).filter(Boolean))]:[];
   if(names.length>20||names.some(name=>!validUsername(name)))throw Error('Choose up to 20 valid BIG LWA usernames.');
   const selected=[];for(const name of names){const person=await tx.get(doc(db,'usernames',name));const id=person.data()?.uid;if(!id)throw Error('A selected account could not be found: @'+name);if(id!==user.uid&&!selected.includes(id))selected.push(id)}
   const previousIds=Array.isArray(previous.chosenNameViewerIds)?previous.chosenNameViewerIds.filter(id=>typeof id==='string'):[];
