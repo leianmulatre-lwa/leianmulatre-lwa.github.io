@@ -69,7 +69,7 @@ const {chromium}=require('playwright');
   }
   console.log('PASS long and square hidden, docked, minimized and restored states');
   // Exercise the actual stylesheet cascade, including a stale green LED value.
-  const scoreboardCSS=['profile-stats-row-20261116.css','profile-scoreboard-compact-20261118.css','studio-profile-banner-balance-20261120.css'].map(p=>fs.readFileSync(p,'utf8')).join('\n');
+  const scoreboardCSS=['profile-stats-row-20261116.css','profile-scoreboard-compact-20261118.css','studio-profile-banner-balance-20261120.css','studio-myfeed-filmstrip-20261029.css'].map(p=>fs.readFileSync(p,'utf8')).join('\n');
   await page.setContent('<style>'+scoreboardCSS+'</style><main id="studioApp" style="--aura-rgb:239,148,45;--biglwa-score-ink:#58aa70"><div class="hero biglwa-scoreboard-ready"><div class="profile-card" style="--aura-rgb:88,170,112"><div class="biglwa-profile-role-statline"><div class="biglwa-profile-scoreboard" data-scoreboard-plate="maroon"><div class="biglwa-scoreboard-header">REAL ★ RANKINGS</div><div class="stats"><span data-profile-stat="followers">Followers<b>123</b></span><span data-profile-stat="connections">Connections<b>0</b></span><span data-profile-stat="reach">Reach<b>1.3K</b></span><span data-profile-stat="following">Following<b>—</b></span><span data-profile-stat="likes">Likes<b>0</b></span></div><button class="biglwa-score-clock"><span class="biglwa-score-clock-label">TIME</span><span class="biglwa-score-clock-face"><b>12:28</b><small>AM</small></span><span class="biglwa-score-clock-zone">CST</span></button></div></div></div></div></main>');
   for(const [mode,expected] of [['aura','rgb(239, 148, 45)'],['white','rgb(255, 255, 255)']]){
    await page.locator('#studioApp').evaluate((el,mode)=>{el.dataset.scoreboardInkMode=mode},mode);
@@ -78,8 +78,12 @@ const {chromium}=require('playwright');
   }
   await page.locator('#studioApp').evaluate(el=>{el.dataset.scoreboardInkMode='aura';el.style.setProperty('--aura-rgb','120,80,210')});
   assert((await page.locator('[data-profile-stat] b').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).color))).every(color=>color==='rgb(120, 80, 210)'));
-  assert.match(await page.locator('.biglwa-profile-scoreboard').evaluate(el=>getComputedStyle(el).backgroundImage),/rgb\(112, 38, 43\)/);
-  console.log('PASS scoreboard live Aura, white, stale green rejection and muted maroon finish');
+  await page.evaluate(()=>{const m=document.createElement('div');m.className='masonry';m.innerHTML='<article class="card" id="feed">MyFeed</article>';document.querySelector('#studioApp').append(m)});
+  const paint=await page.evaluate(()=>{const score=document.querySelector('.biglwa-profile-scoreboard'),feed=document.querySelector('#feed'),s=getComputedStyle(score),f=getComputedStyle(feed);return {score:s.backgroundImage,feed:f.backgroundImage,size:s.backgroundSize,feedSize:f.backgroundSize}});
+  assert.match(paint.score,/repeating-linear-gradient/);assert.equal(paint.score,paint.feed);assert.equal(paint.size,paint.feedSize);
+  await page.locator('.biglwa-profile-scoreboard').evaluate(el=>{el.dataset.scoreboardPlate='clear'});assert.notEqual(await page.locator('.biglwa-profile-scoreboard').evaluate(el=>getComputedStyle(el).backgroundImage),paint.feed);
+  await page.locator('.biglwa-profile-scoreboard').evaluate(el=>{el.dataset.scoreboardPlate='maroon'});await page.locator('.masonry').evaluate(el=>el.remove());
+  console.log('PASS scoreboard live Aura, white, stale green rejection, shared gingham and clear plate');
   await page.setViewportSize({width:1600,height:900});
   await page.locator('.biglwa-scoreboard-header').evaluate(el=>{
    const lights=document.createElement('span');lights.className='biglwa-scoreboard-lights';
