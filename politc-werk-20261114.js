@@ -227,18 +227,18 @@
   if(!board)return;
   const moduleBody=board.parentElement;
   let panel=$('#politcWerk',moduleBody);
-  if(panel){synchronize(panel);return;}
+  if(panel){if(panel.previousElementSibling!==board)board.after(panel);synchronize(panel);return;}
   panel=document.createElement('section');
   panel.id='politcWerk';panel.className='politc-panel politc-werk';
   panel.setAttribute('aria-label','Werk careers and creative research');
-  panel.innerHTML='<details class="politc-werk-fold" open><summary class="politc-werk-summary"><span class="politc-werk-summary-title">werk</span><span>Careers · saved searches</span><span aria-hidden="true">⌄</span></summary><div class="politc-werk-fold-body">'+
+  panel.innerHTML='<details class="politc-werk-fold"><summary class="politc-werk-summary"><span class="politc-werk-summary-title">werk</span><span>Careers · saved searches</span><span aria-hidden="true">⌄</span></summary><div class="politc-werk-fold-body">'+
    '<form id="politcWerkForm" class="politc-werk-form"><label>Role, employer, field or skill<input name="werkRole" type="search" maxlength="100" placeholder="SKIMS, casting, entertainment law, design…" autocomplete="off" required></label><label>Where?<input name="werkLocation" type="search" maxlength="100" value="United States" placeholder="City, state, or remote" autocomplete="off"></label><div class="politc-werk-actions"><button type="submit" class="politc-werk-find">Search jobs</button><button type="button" data-politc-werk-save>Save search</button><button type="button" data-werk-window-open>Werk Window</button></div></form>'+
    '<p id="politcWerkStatus" class="politc-werk-status" role="status">Search the latest published JobSpy listings by role and location.</p><div id="politcWerkResults" aria-label="JobSpy job search results"></div>'+
    '<div class="politc-werk-saved"><div><h3>Saved searches</h3><small id="politcWerkPrivacyNote"></small></div><div id="politcWerkSavedList"></div></div></div></details>'+
    '<section id="werkArchive" class="werk-archive"><header><span class="politc-werk-eyebrow">Werk · creative research</span><h2>ARCHIVE.pdf</h2><p>Fashion scans, designer collections and editorial references. Search indexed titles here, then open the original record for the full material.</p></header><nav class="werk-archive-links" aria-label="Archive PDF collections"><a href="https://www.archivepdf.net/scans" target="_blank" rel="noopener noreferrer">Fashion scans ↗</a><a href="https://www.archivepdf.net/archives" target="_blank" rel="noopener noreferrer">Designer archives ↗</a><a href="https://www.archivepdf.net/articles" target="_blank" rel="noopener noreferrer">Articles ↗</a></nav><form id="werkArchiveForm" class="werk-archive-form"><label>Search references<input name="archiveQuery" type="search" maxlength="120" placeholder="Gucci, Margiela, lookbooks, 2000…" autocomplete="off"></label><label>Collection<select name="archiveKind"><option>All</option><option>Scans</option><option>Archives</option><option>Articles</option></select></label><button type="submit">Search archive</button></form><p id="werkArchiveStatus" role="status"></p><div id="werkArchiveResults" class="politc-werk-source-grid"></div><small>Source-linked starter index, not a live mirror or PDF download service.</small></section>';
   // The Reading Room is mounted as a sibling before .politc-board.
   // Keep Werk ahead of both that desk and the election/tracker sections.
-  moduleBody.insertBefore(panel,moduleBody.querySelector('#politcResearchDesk')||board);
+  board.after(panel);
   panel.dataset.werkOwner=owner();renderSaved(panel);mountArchive(panel);
   $('#politcWerkForm',panel).addEventListener('submit',event=>{event.preventDefault();void search(panel);});
   panel.addEventListener('click',event=>{
