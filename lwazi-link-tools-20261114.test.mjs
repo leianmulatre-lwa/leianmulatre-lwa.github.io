@@ -256,3 +256,10 @@ test('media search normalizes title and ranks likely mashups ahead of partial ma
  const ranked=api.rankMusicVideos([{videoId:'123456789ab',title:'Swimming Pools (Drank)',durationSeconds:232},{videoId:'abcdefghijk',title:'purple x swimming pools (drank) but make it full vers',durationSeconds:219},{videoId:'zzzzzzzzzzz',title:'Unrelated video'}],'purple x swimming pools (drank)',218);
  assert.equal(ranked[0].videoId,'abcdefghijk');assert(!ranked.some(x=>x.videoId==='zzzzzzzzzzz'));
 });
+
+test('URL title searches YouTube before oEmbed and retries alternate queries after empty results',async()=>{
+ const {api,doc,window}=setup(()=>{throw Error('oEmbed unavailable')});
+ const queries=[];window.BigLWAStreamGuide={searchMusicVideos:async q=>{queries.push(q);return {available:false,rows:queries.length===1?[]:[{videoId:'123456789ab',title:'Purple x Swimming Pools',creator:'Example'}]}}};
+ const panel=doc.createElement('aside');api.renderForQuery(panel,'https://soundcloud.com/artist/purple-x-swimming-pools');await tick();await tick();
+ assert(queries.length>=2);assert.equal(queries[0],'purple x swimming pools');assert.equal(panel.children[0].children.find(x=>x.className==='bl-link-related').children[1].children.length,1);
+});
