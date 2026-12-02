@@ -231,7 +231,7 @@ test('digital console quick countdown runs from wall time without deleting saved
 test('clock console matches the crimson scoreboard and square hardware controls',()=>{
  const css=read('studio-profile-banner-balance-20261120.css'),board=read('profile-scoreboard-compact-20261118.css'),script=read('profile-scoreboard-compact-20261118.js');
  const cabinet='linear-gradient(145deg,#70262b 0%,#59151c 26%,#471017 68%,#31090e 100%)';
- assert(css.includes(cabinet)&&board.includes(cabinet));
+ assert(css.includes(cabinet));assert.match(board,/background-image:var\(--biglwa-red-pixel-cloth,repeating-linear-gradient/);
  for(const selector of ['#biglwaScoreClockDialog','#biglwaScoreClockDialog button','#biglwaScoreClockDialog [data-clock-display]','#biglwaScoreClockDialog [data-world-zone]','#biglwaScoreClockDialog :is(select,input)']){
   const start=css.indexOf(selector+'{');assert(start>=0,selector);assert(css.slice(start,css.indexOf('}',start)).includes('border-radius:0'),selector);
  }
