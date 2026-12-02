@@ -266,7 +266,8 @@ async function draftSave(request, env, json, uid) {
   await requireOwner(env, uid, username);
   const fields = validFields(input.fields);
   const images = await validImages(input.images, env, uid);
-  const draft = { username, fields, images, updatedAt: Date.now() };
+  const nameSource=input.nameSource==='chosen'?'chosen':'profile';
+  const draft = { username, fields, images, nameSource, updatedAt: Date.now() };
   const state = await updateMediaState(recordBucket(env), uid, {
     publicRecordDraft: draft, publicRecordDraftChangedAt: Date.now()
   });
@@ -280,6 +281,12 @@ async function push(request, env, json, uid) {
   if (!draft || typeof draft !== 'object') fail('Save a public record draft first.');
   if (draft.username && draft.username !== username) fail('Draft is for another username.');
   const fields = {}, publicFieldKeys = [];
+  let chosenPublicName='';
+  if(draft.nameSource==='chosen'){
+    const owner=await firestoreGet(env,'users/'+uid);
+    if(owner?.chosenNameAudience!=='public'||profile.accountVisibility==='private'||!text(owner?.chosenName)||draft.fields?.name!=='public')fail('Choose Everyone in Edit profile and mark Name Public before pushing a chosen name.',403);
+    chosenPublicName=text(owner.chosenName).slice(0,60);
+  }
   const chosenImages = (Array.isArray(draft.images) ? draft.images : [])
     .filter(image => image && image.public === true)
     .map(image => ({ url: String(image.url || ''), caption: text(image.caption).slice(0, 80) }));
@@ -289,7 +296,7 @@ async function push(request, env, json, uid) {
       if (!chosenImages.length) continue;
       fields.images = chosenImages;
     } else {
-      const source = text(key === 'photo' ? profile.profilePhotoUrl : profile[key]);
+      const source = text(key === 'name' && chosenPublicName ? chosenPublicName : key === 'photo' ? profile.profilePhotoUrl : profile[key]);
       if (!source) continue;
       fields[key] = source;
     }

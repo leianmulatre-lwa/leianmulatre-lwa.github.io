@@ -738,7 +738,7 @@ const rows=PR_FIELDS.map(([key,label])=>'<div class="pr-row"><label for="pr-'+ke
 return '<details class="skeleton-public-record" open><summary>Public record · big law</summary>'+
 '<p>Choose what BIG LWA may show when someone looks up your name. Nothing is public until you push.</p>'+
 '<div class="pr-head"><span class="pr-avatar" aria-hidden="true">?</span><span class="pr-identity"><b class="pr-name">Your name</b><small class="pr-handle">@— · 0 chosen images</small></span></div>'+
-'<div class="pr-rows">'+rows+'</div>'+
+'<label class="pr-row" for="pr-name-source">Publish as <select id="pr-name-source"><option value="profile">Public profile name</option><option value="chosen">Chosen name</option></select></label><p class="pr-note">A Push is public and can be indexed by search engines. To use your chosen name, first set its audience to Everyone in Edit profile and mark Name Public below.</p><div class="pr-rows">'+rows+'</div>'+
 '<div class="pr-images" aria-label="Chosen images with per-image permissions"></div>'+
 '<p class="pr-status" role="status">Not pushed yet</p>'+
 '<div class="pr-actions"><button type="button" data-pr-action="preview">Preview public card</button><button type="button" class="pr-primary" data-pr-action="push">Push my record</button><button type="button" data-pr-action="unpublish">Unpublish</button></div>'+
@@ -769,8 +769,8 @@ const section=$('.skeleton-public-record',hub);
 const status=$('.pr-status',section),avatar=$('.pr-avatar',section),name=$('.pr-name',section),handle=$('.pr-handle',section);
 const selects=[...section.querySelectorAll('[data-pr-field]')],images=$('.pr-images',section);
 const preview=$('[data-pr-action="preview"]',section),push=$('[data-pr-action="push"]',section),unpublish=$('[data-pr-action="unpublish"]',section);
-const buttons=[preview,push,unpublish];
-const blank=()=>({owner:uid(),username:'',name:'',photo:'',fields:Object.fromEntries(PR_FIELDS.map(([key])=>[key,'private'])),images:[],available:[],published:false,pushedAt:'',dirty:false,busy:'',loaded:false});
+const buttons=[preview,push,unpublish];const nameSource=$('#pr-name-source',section);
+const blank=()=>({owner:uid(),username:'',name:'',chosenName:'',chosenNameAudience:'private',nameSource:'profile',photo:'',fields:Object.fromEntries(PR_FIELDS.map(([key])=>[key,'private'])),images:[],available:[],published:false,pushedAt:'',dirty:false,busy:'',loaded:false});
 let state=blank(),saveTimer=0,saving=null;
 const stale=(owner,generation)=>owner!==uid()||generation!==prGeneration;
 const message=()=>{
@@ -787,9 +787,10 @@ const render=()=>{
 const ready=uid()!=='guest'&&!!state.username;
 selects.forEach(select=>{select.disabled=!ready;select.value=PR_VOCAB.some(([value])=>value===state.fields[select.dataset.prField])?state.fields[select.dataset.prField]:'private'});
 buttons.forEach(button=>button.disabled=!ready||!!state.busy);
-name.textContent=state.name||'Your name';
+nameSource.disabled=!ready||!!state.busy;nameSource.querySelector('[value="chosen"]').disabled=!state.chosenName||state.chosenNameAudience!=='public';nameSource.value=state.nameSource;
+const publicName=state.nameSource==='chosen'?state.chosenName:state.name;name.textContent=state.fields.name==='public'?(publicName||'@'+state.username):'@'+(state.username||'—');
 handle.textContent='@'+(state.username||'—')+' · '+state.images.filter(image=>image.public).length+' chosen images';
-const initial=((state.name||'?').trim().charAt(0).toUpperCase()||'?');
+const initial=((name.textContent||'?').trim().charAt(0).toUpperCase()||'?');
 avatar.textContent=state.photo?'':initial;
 avatar.style.backgroundImage=state.photo?'url("'+state.photo.replace(/["']/g,'')+'")':'';
 images.replaceChildren();
@@ -822,7 +823,7 @@ if(!state.username||uid()==='guest')return;
 if(saving)return saving;
 const owner=state.owner,generation=prGeneration;
 state.busy='Saving draft…';state.error='';render();
-saving=prRequest('/draft',{username:state.username,fields:state.fields,images:state.images}).then(()=>{
+saving=prRequest('/draft',{username:state.username,fields:state.fields,images:state.images,nameSource:state.nameSource}).then(()=>{
 if(stale(owner,generation))return;
 state.busy='';
 }).catch(error=>{
@@ -845,7 +846,7 @@ if(stale(owner,generation))return;
 const detail=profile?.profile||{};
 const username=String(detail.username||window.__biglwaIdentity?.username||'').replace(/^@/,'').toLowerCase();
 state.username=/^[a-z0-9._-]{5,24}$/.test(username)?username:'';
-state.name=String(detail.name||window.__biglwaIdentity?.name||'').slice(0,80);
+state.chosenName=String(detail.chosenName||'').slice(0,60);state.chosenNameAudience=detail.chosenNameAudience||'private';state.name=state.chosenName?(state.chosenNameAudience==='public'?state.chosenName:''):String(detail.name||'').slice(0,80);
 const photo=prSafeUrl(window.__biglwaIdentity?.avatarUrl);
 state.photo=/^https:\/\/(?:biglwa-instagram-api\.leianmulatre-284\.workers\.dev\/media\/(?:profile-photo|feed-image)\/|(?:www\.)?360sona\.com\/)/.test(photo)?photo:'';
 if(!state.username){state.busy='';render();return}
@@ -853,7 +854,7 @@ const data=await prRequest('/draft?username='+encodeURIComponent(state.username)
 if(stale(owner,generation))return;
 const draft=data?.draft||{},fields=Object.fromEntries(PR_FIELDS.map(([key])=>[key,'private']));
 for(const [key] of PR_FIELDS)if(PR_VOCAB.some(([value])=>value===draft.fields?.[key]))fields[key]=draft.fields[key];
-state.fields=fields;
+state.fields=fields;state.nameSource=draft.nameSource==='chosen'&&state.chosenNameAudience==='public'&&state.chosenName?'chosen':'profile';
 state.available=(Array.isArray(data?.availableImages)?data.availableImages:[]).slice(0,12).map(prImage).filter(image=>image.url);
 const saved=(Array.isArray(draft.images)?draft.images:[]).slice(0,12).map(prImage);
 state.images=state.available.map(image=>{const match=saved.find(entry=>entry.url===image.url);return match?{...image,public:match.public===true}:image});
@@ -863,6 +864,7 @@ state.dirty=false;state.busy='';state.error='';
 }catch(error){if(stale(owner,generation))return;state.busy='';state.error='Save failed · please retry'}
 render();
 };
+nameSource.addEventListener('change',()=>{state.nameSource=nameSource.value;state.dirty=true;state.error='';render();scheduleSave()});
 selects.forEach(select=>select.addEventListener('change',()=>{
 if(select.disabled)return;
 state.fields[select.dataset.prField]=select.value;state.dirty=true;state.error='';
@@ -875,7 +877,8 @@ if(!opened){state.error='Preview was blocked by your browser.';setStatus()}
 });
 push.addEventListener('click',async()=>{
 if(state.busy||!state.username)return;
-if(state.published&&!window.confirm('Update your public record? Only fields marked Public will be shown.'))return;
+if(state.nameSource==='chosen'&&(state.chosenNameAudience!=='public'||!state.chosenName||state.fields.name!=='public')){state.error='Set your chosen name to Everyone and Name to Public before pushing.';setStatus();return}
+if(!window.confirm('Publish your public record? Only fields marked Public will be shown and may be indexed by search engines.'))return;
 const owner=state.owner,generation=prGeneration;
 state.busy='Pushing your record…';state.error='';render();
 try{
@@ -900,10 +903,7 @@ state.published=false;state.dirty=false;state.pushedAt='';state.busy='';
 render();
 });
 section.addEventListener('toggle',event=>{if(event.target.open&&!state.loaded&&uid()!=='guest')load()});
-window.addEventListener('biglwa:identity-updated',()=>{
-clearTimeout(saveTimer);prGeneration++;state=blank();render();
-if(uid()!=='guest')load();
-});
+const reloadIdentity=()=>{clearTimeout(saveTimer);prGeneration++;state=blank();render();if(uid()!=='guest')load()};window.addEventListener('biglwa:identity-updated',reloadIdentity);window.addEventListener('biglwa:chosen-name-updated',reloadIdentity);
 render();
 if(uid()!=='guest')load();
 }

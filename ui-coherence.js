@@ -1471,7 +1471,7 @@
   const card=$('#studioApp .profile-card');if(!card)return false;
   const data=payload&&typeof payload==='object'?payload:null;if(!data)return false;
     const display=$('.profile-display-name',card),handle=$('.profile-name-line h1',card),bio=$('.bio',card),meta=$('.meta-row',card),moodCard=$('#weeklyMoodCard',card);
-    if(display&&data.name!=null)display.textContent=data.name||'Your Name';
+    if(display&&data.name!=null)display.textContent=(!window.__biglwaPublicStorageView&&data.chosenName)||data.name||'Your Name';
     if(handle&&data.username!=null)handle.textContent='@'+String(data.username).replace(/^@/,'');
     if(bio&&data.bio!=null)bio.textContent=data.bio;
     if(data.representing!=null)paintRepresenting(card,data.representing);
@@ -1643,7 +1643,7 @@
     let saved=readOwnProfile();
     if(saved){
     const present={};
-    ['name','username','bio','location','website','auraText'].forEach(key=>{if(saved[key])present[key]=saved[key]});
+    ['name','chosenName','username','bio','location','website','auraText'].forEach(key=>{if(saved[key])present[key]=saved[key]});
     present.mood=saved.mood;present.moodStyle=saved.moodStyle;present.representing=saved.representing||'';
     applyProfilePayload(present);
     }
@@ -1657,7 +1657,7 @@
     let profileSection=$('#profileDetailsEditor',panel);
     if(!profileSection){
     profileSection=document.createElement('div');profileSection.className='customize-section profile-details-section';profileSection.id='profileDetailsEditor';
-    profileSection.innerHTML='<h3>Profile details</h3><p>Edit the identity and biography shown on your card.</p><div class="profile-editor-grid"><label>Display name<input id="profileNameInput" maxlength="60" autocomplete="name"></label><label>Username<input id="profileUsernameInput" maxlength="30" autocomplete="username"></label><label class="full">Bio<textarea id="profileBioEditor" rows="3" maxlength="300"></textarea></label><label>Location<input id="profileLocationInput" maxlength="80"></label><label>Website<input id="profileWebsiteInput" maxlength="160" inputmode="url"></label><input type="hidden" id="profileMoodInput"><input type="hidden" id="profileMoodStyle"></div>';
+    profileSection.innerHTML='<h3>Profile details</h3><p>Edit the identity and biography shown on your card.</p><div class="profile-editor-grid"><label>Display name<input id="profileNameInput" maxlength="60" autocomplete="off"></label><label>Chosen name (optional)<input id="profileChosenNameInput" maxlength="60" autocomplete="off" placeholder="The name you choose"></label><label>Who can see your chosen name?<select id="profileChosenNameAudience"><option value="private">Only me</option><option value="selected">Selected accounts</option><option value="public">Everyone</option></select></label><label class="full" id="profileChosenNamePeopleRow" hidden>Selected accounts (usernames, separated by commas)<input id="profileChosenNamePeople" maxlength="600" autocomplete="off" placeholder="@friend, @another"><small>Only these signed-in accounts can see your chosen name on your profile. Other visitors see your handle, not your other name.</small></label><p class="full">Your chosen name stays private unless you share it. When a chosen name is set, your other display name is not shown on your public profile. Public Push is a separate choice.</p><label>Username<input id="profileUsernameInput" maxlength="30" autocomplete="username"></label><label class="full">Bio<textarea id="profileBioEditor" rows="3" maxlength="300"></textarea></label><label>Location<input id="profileLocationInput" maxlength="80"></label><label>Website<input id="profileWebsiteInput" maxlength="160" inputmode="url"></label><input type="hidden" id="profileMoodInput"><input type="hidden" id="profileMoodStyle"></div>';
     if(panelTitle)panelTitle.insertAdjacentElement('afterend',profileSection);else panel.prepend(profileSection);
     }
     $('#profileMoodPreview',profileSection)?.remove();
@@ -1717,10 +1717,11 @@
     profileSection.addEventListener('input',event=>{if(event.target.matches('#profileMoodInput,#profileMoodStyle'))syncMoodPreview()});
     profileSection.addEventListener('change',event=>{if(event.target.matches('#profileMoodInput,#profileMoodStyle'))syncMoodPreview()});
     }
-    const editorDetails=()=>({name:$('#profileNameInput',panel).value.trim(),username:$('#profileUsernameInput',panel).value.trim().replace(/^@/,''),bio:$('#profileBioEditor',panel).value.trim(),representing:$('#profileRepresentingInput',panel)?.value.trim()||'',location:$('#profileLocationInput',panel).value.trim(),website:$('#profileWebsiteInput',panel).value.trim(),mood:$('#profileMoodInput',panel).value.trim(),moodStyle:$('#profileMoodStyle',panel).value,auraText:$('#profileAuraTextInput',panel).value.trim()});
+    const editorDetails=()=>({name:$('#profileNameInput',panel).value.trim(),chosenName:$('#profileChosenNameInput',panel).value.trim(),chosenNameAudience:$('#profileChosenNameAudience',panel).value,chosenNamePeople:$('#profileChosenNamePeople',panel).value.split(',').map(v=>v.trim().replace(/^@/,'').toLowerCase()).filter(Boolean),username:$('#profileUsernameInput',panel).value.trim().replace(/^@/,''),bio:$('#profileBioEditor',panel).value.trim(),representing:$('#profileRepresentingInput',panel)?.value.trim()||'',location:$('#profileLocationInput',panel).value.trim(),website:$('#profileWebsiteInput',panel).value.trim(),mood:$('#profileMoodInput',panel).value.trim(),moodStyle:$('#profileMoodStyle',panel).value,auraText:$('#profileAuraTextInput',panel).value.trim()});
+    const audienceSelect=$('#profileChosenNameAudience',panel);if(audienceSelect&&!audienceSelect.dataset.bound){audienceSelect.dataset.bound='1';audienceSelect.addEventListener('change',()=>{$('#profileChosenNamePeopleRow',panel).hidden=audienceSelect.value!=='selected'})}
     const fillEditor=()=>{
     const silent=$('#profileSilentUpdate',panel);if(silent)silent.checked=true;
-    $('#profileNameInput',panel).value=display?display.textContent.trim():'';
+    const own=readOwnProfile()||{};$('#profileNameInput',panel).value=own.name??(display?display.textContent.trim():'');$('#profileChosenNameInput',panel).value=own.chosenName||'';$('#profileChosenNameAudience',panel).value=['private','selected','public'].includes(own.chosenNameAudience)?own.chosenNameAudience:'private';$('#profileChosenNamePeople',panel).value=(own.chosenNamePeople||[]).map(v=>'@'+v).join(', ');$('#profileChosenNamePeopleRow',panel).hidden=$('#profileChosenNameAudience',panel).value!=='selected';
     $('#profileUsernameInput',panel).value=window.__biglwaIdentity?.username||readOwnProfile()?.username||handle?.textContent.trim().replace(/^@/,'')||'';
     $('#profileBioEditor',panel).value=bio?bio.textContent.trim():'';
     $('#profileRepresentingInput',panel).value=$('.profile-representing',card)?.textContent||readOwnProfile()?.representing||'';
@@ -1752,7 +1753,7 @@
     const changed=JSON.stringify(details)!==panel.dataset.openedDetails;
     if(changed){
     if(!await window.BigLWAUserDirectory?.saveProfile?.(details,{throwErrors:true}))throw Error('Your account is still connecting. Try Save changes again.');
-    try{writeOwnProfile(details);if(details.username){const directory=JSON.parse(localStorage.getItem('biglwaUserDirectory')||'[]');const next=Array.isArray(directory)?directory.filter(user=>String(user?.username||'').toLowerCase()!==details.username.toLowerCase()):[];next.push({username:details.username,name:details.name||'',url:'/'+encodeURIComponent(details.username)});localStorage.setItem('biglwaUserDirectory',JSON.stringify(next))}}catch{}
+    try{writeOwnProfile(details);if(details.username){const directory=JSON.parse(localStorage.getItem('biglwaUserDirectory')||'[]');const next=Array.isArray(directory)?directory.filter(user=>String(user?.username||'').toLowerCase()!==details.username.toLowerCase()):[];next.push({username:details.username,name:details.chosenName?(details.chosenNameAudience==='public'?details.chosenName:''):details.name||'',url:'/'+encodeURIComponent(details.username)});localStorage.setItem('biglwaUserDirectory',JSON.stringify(next))}}catch{}
     panel.dataset.openedDetails=JSON.stringify(details);
     }
     const readJson=key=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}};
@@ -1762,7 +1763,7 @@
     const lookSaved=await window.BigLWAUserDirectory?.saveCustomizations?.({appearance:snapshot.appearance,wallpaper:snapshot.wallpaper});
     if(!lookSaved)throw Error('Appearance could not be saved to your account. Please retry.');
     window.BIGLWAStudioAppearance?.save?.();
-    if(changed)applyProfilePayload(details);moodBeforeEdit=null;$('#saveStudioMusicMeta',panel)?.click();
+    if(changed){applyProfilePayload(details);window.dispatchEvent(new CustomEvent('biglwa:chosen-name-updated'))}moodBeforeEdit=null;$('#saveStudioMusicMeta',panel)?.click();
     window.dispatchEvent(new CustomEvent('biglwa:studio-update',{detail:{title:'Profile updated',source:'Profile',detail:'Identity, mood, song, Aura, and profile formatting changed',notified:!$('#profileSilentUpdate',panel)?.checked}}));
     endEdit();
     }catch(error){let status=$('#profileSaveStatus',panel);if(!status){status=document.createElement('p');status.id='profileSaveStatus';status.setAttribute('role','alert');saveButton.after(status)}status.textContent=/quota|resource-exhausted/i.test(error.code+" "+error.message)?"Account quota reached. Keep this editor open and retry Save changes when quota is available.":error.message;}finally{saveButton.disabled=false;saveButton.textContent='Save changes';}

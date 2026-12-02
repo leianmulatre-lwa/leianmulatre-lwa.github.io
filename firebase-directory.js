@@ -99,12 +99,25 @@ async function syncAccountProfile(profile={},options={}){
   throw new Error("That username is already taken.");
   }
   const privateMode=previous.accountVisibility==='private';
+  const explicit=Object.prototype.hasOwnProperty.call(profile,'chosenName');
+  const chosenName=safeText(explicit?profile.chosenName:previous.chosenName,60);
+  const requestedAudience=explicit?profile.chosenNameAudience:previous.chosenNameAudience;
+  const chosenNameAudience=chosenName&&['private','selected','public'].includes(requestedAudience)?requestedAudience:'private';
+  const names=chosenNameAudience==='selected'?[...new Set((explicit?profile.chosenNamePeople:previous.chosenNamePeople||[]).map(normalize).filter(Boolean))]:[];
+  if(names.length>20||names.some(name=>!validUsername(name)))throw Error('Choose up to 20 valid BIG LWA usernames.');
+  const selected=[];for(const name of names){const person=await tx.get(doc(db,'usernames',name));const id=person.data()?.uid;if(!id)throw Error('A selected account could not be found: @'+name);if(id!==user.uid&&!selected.includes(id))selected.push(id)}
+  const previousIds=Array.isArray(previous.chosenNameViewerIds)?previous.chosenNameViewerIds.filter(id=>typeof id==='string'):[];
+  const ordinaryName=clean(profile.name)||clean(previous.name)||clean(user.displayName);
+  const publicName=chosenName?(!privateMode&&chosenNameAudience==='public'?chosenName:''):ordinaryName;
+  if(existing.data()?.publicRecordPublished&&existing.data()?.publicRecordFields?.includes('name')&&((existing.data()?.name||'')!==publicName||previous.chosenName!==chosenName&&!!chosenName))throw Error('Unpublish your existing public record in Skeleton Key before changing your name or name audience.');
+  for(const id of previousIds)if(!selected.includes(id))tx.delete(doc(db,'users',user.uid,'chosenNameViewers',id));
+  for(const id of selected)tx.set(doc(db,'users',user.uid,'chosenNameViewers',id),{name:chosenName});
   tx.set(newRef,{
   accountVisibility:privateMode?'private':'public',
   publicRoles:!privateMode&&previous.communityProfile?.showRoles!==false&&Array.isArray(previous.communityProfile?.roles)?previous.communityProfile.roles.filter(x=>typeof x==='string').slice(0,3):[],
   username,
   usernameLower:username,
-  name:clean(profile.name)||clean(user.displayName),
+  name:publicName,
   uid:user.uid,
   url:"/"+encodeURIComponent(username),
   bio:privateMode?deleteField():clean(profile.bio),
@@ -120,7 +133,8 @@ async function syncAccountProfile(profile={},options={}){
   uid:user.uid,
   usernameLower:username,
   email:user.email||"",
-  name:clean(profile.name)||clean(user.displayName),
+  name:ordinaryName,
+  chosenName,chosenNameAudience,chosenNamePeople:names,chosenNameViewerIds:selected,
   username,
   bio:clean(profile.bio),
   representing:cleanFlags(profile.representing??previous.representing),
@@ -378,13 +392,15 @@ async function loadPublicProfile(rawUsername){
   const username=normalize(rawUsername);
   if(!validUsername(username))return null;
   try{
-  const {db}=await getFirebase();
+  const {db,auth}=await getFirebase();
   const {doc,getDoc}=await import("https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js");
   const snap=await getDoc(doc(db,"usernames",username));
   if(!snap.exists())return null;
   const data={...(snap.data()||{})};
   await mergePublicMedia(data);
   applyPublicRecordVisibility(data);
+  // The grant is a separate per-viewer document, never part of public directory data.
+  try{await auth.authStateReady();const viewer=auth.currentUser;if(viewer&&data.uid&&viewer.uid!==data.uid){const grant=await getDoc(doc(db,'users',data.uid,'chosenNameViewers',viewer.uid));if(grant.exists()&&auth.currentUser?.uid===viewer.uid)data.name=safeText(grant.data()?.name,60)||data.name}}catch{}
   const chosenImages=chosenPublicRecordImages(data);
   const look=data.look&&typeof data.look==="object"?data.look:null;
   return {
@@ -476,6 +492,7 @@ async function loadProfile(){
   profile:{
   representing:cleanFlags(data.representing),
   name:clean(data.name),
+  chosenName:safeText(data.chosenName,60),chosenNameAudience:['public','selected','private'].includes(data.chosenNameAudience)?data.chosenNameAudience:'private',chosenNamePeople:Array.isArray(data.chosenNamePeople)?data.chosenNamePeople:[],
   username:clean(data.usernameLower||data.username),
   bio:clean(data.bio),
   location:clean(data.location),

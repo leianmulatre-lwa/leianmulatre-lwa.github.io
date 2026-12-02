@@ -56,6 +56,14 @@ service cloud.firestore {
             || request.resource.data.wallpaper.state == 'approved'));
     }
 
+    // Per-recipient chosen-name grants. Never list or read another recipient's grant.
+    match /users/{userId}/chosenNameViewers/{viewerId} {
+      allow get: if isOwner(userId) || isOwner(viewerId);
+      allow list: if isOwner(userId);
+      allow create, update: if isOwner(userId) && request.resource.data.keys().hasOnly(['name']) && request.resource.data.name is string && request.resource.data.name.size() <= 60 && request.resource.data.name.size() > 0;
+      allow delete: if isOwner(userId);
+    }
+
     function validStudioState() {
       let value=request.resource.data;
       return value.keys().hasAll(['value','revision','editId','updatedAt'])
