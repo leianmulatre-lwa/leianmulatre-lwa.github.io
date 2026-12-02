@@ -17,8 +17,8 @@ assert.ok(stream.includes('syncYouTubeOrbitButton'),'YouTube button tracks actua
 assert.ok(style.includes('.stream-nav-actions .stream-media-link-form'),'Top tuner has responsive styles');
 assert.ok(!stream.includes("screen.dataset.biglwaFrameReady='1'"),'Studio thumbnail never activates the retired ornate skin');
 assert.ok(!style.includes('data-biglwa-frame-ready'),'Old Stream overlay selectors no longer resize the Studio player');
-assert.ok(style.includes('#biglwaStreamDock.stream-ornate-dock'),'Ornate frame belongs exclusively to Stream Dock');
-assert.ok(style.includes('aspect-ratio:4/3!important')&&style.includes('stream-night.avif'),'Dock artwork retains its natural proportions and dark-mode frame');
+assert.ok(!style.includes('#biglwaStreamDock.stream-ornate-dock'),'Floating dock has no collectible frames');
+assert.ok(!style.includes('stream-night.avif'),'Collectible frame artwork is removed from the dock stylesheet');
 assert.ok(index.includes('stream-guide.css?v=20261111-dock-frame-1')&&index.includes('stream-guide.js?v=20261111-dock-frame-1'),'Dock-only frame resources are cache-busted');
 const bucketRecords=new Map();
 const fakeR2={

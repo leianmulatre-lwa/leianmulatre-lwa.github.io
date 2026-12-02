@@ -673,51 +673,9 @@ background:#151217!important;box-shadow:none!important;
 }
 .biglwa-persistent-stream-player.is-studio-preview .stream-preview-return{display:none!important}
 
-#biglwaStreamDock.stream-ornate-dock{
-width:min(520px,calc(100vw - 30px))!important;
-height:auto!important;max-height:calc(100dvh - 24px)!important;
-border:0!important;border-radius:0!important;
-background:transparent!important;box-shadow:none!important;
-overflow:visible!important;
-}
-#biglwaStreamDock.stream-ornate-dock .stream-dock-title{
-flex:0 0 36px;min-height:36px;
-border:1px solid rgba(147,96,83,.8);border-radius:9px;
-background:rgba(42,23,32,.96);box-shadow:0 3px 12px #0005;
-}
-#biglwaStreamDock.stream-ornate-dock .stream-dock-stage{
-position:relative!important;flex:0 0 auto!important;
-aspect-ratio:4/3!important;width:100%!important;height:auto!important;
-background:transparent!important;overflow:visible!important;isolation:isolate;
-}
-#biglwaStreamDock.stream-ornate-dock .stream-dock-stage::after{
-content:'';position:absolute;inset:0;
-z-index:15;pointer-events:none;
-background:url('/assets/stream/stream-day.avif') center/100% 100% no-repeat;
-opacity:.94;filter:grayscale(1) contrast(.86) brightness(1.06);
-}
-body.night-mode #biglwaStreamDock.stream-ornate-dock .stream-dock-stage::after,
-html.night-mode #biglwaStreamDock.stream-ornate-dock .stream-dock-stage::after{
-background-image:url('/assets/stream/stream-night.avif');
-}
-#biglwaStreamDock.stream-ornate-dock .stream-dock-stage>.biglwa-persistent-stream-player{
-inset:35.5% auto auto 24.3%!important;
-width:51.4%!important;height:36.4%!important;
-max-width:none!important;min-height:0!important;
-overflow:hidden!important;border-radius:0!important;z-index:2!important;
-}
-body.night-mode #biglwaStreamDock.stream-ornate-dock .stream-dock-stage>.biglwa-persistent-stream-player,
-html.night-mode #biglwaStreamDock.stream-ornate-dock .stream-dock-stage>.biglwa-persistent-stream-player{
-inset:41.4% auto auto 19.5%!important;
-width:61%!important;height:43%!important;
-}
-@media(max-width:600px){
-#biglwaStreamDock.stream-ornate-dock{
-width:min(340px,calc(100vw - 22px))!important;
-height:auto!important;
-}
-}
-
+/* Plain floating dock: no decorative artwork, no reduced player aperture. */
+#biglwaStreamDock .stream-dock-stage::after{content:none!important;display:none!important}
+#biglwaStreamDock .stream-dock-stage>.biglwa-persistent-stream-player{inset:0!important;width:100%!important;height:100%!important;max-width:100%!important}
 
 .biglwa-stream .stream-chat-controls{
 z-index:3;position:relative;display:flex;align-items:center;justify-content:flex-start;

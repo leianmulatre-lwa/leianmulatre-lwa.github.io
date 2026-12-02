@@ -330,7 +330,7 @@ syncFullPlayerControls();
  function dockHost(){
 if(dockShell?.isConnected)return dockShell;
 dockShell=document.createElement('section');dockShell.id='biglwaStreamDock';
-dockShell.classList.toggle('stream-ornate-dock',!!window.__biglwaStreamFrameAssetsReady);
+// The floating dock is always plain. Decorative frames are locked Trophy Case collectibles.
 dockShell.setAttribute('aria-label','Movable LWA TV mini player');
 dockShell.innerHTML='<header class="stream-dock-title" data-stream-dock-drag>'+
 '<span aria-hidden="true">⋮⋮</span><strong>BIG LWA · ON AIR</strong>'+
