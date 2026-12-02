@@ -212,6 +212,8 @@ test('scoreboard minimizes by width and swaps only into a compatible live slot',
  assert(!match({width:240,height:246},{width:480,height:206}));
  assert(!match({width:150,height:246},{width:150,height:206}));
  assert(!match({width:240,height:246},{width:240,height:100}));
+});
+
 test('digital console quick countdown runs from wall time without deleting saved presets',()=>{
  const source=read('profile-scoreboard-compact-20261118.js');
  const a=source.indexOf(' const CLOCK_MODES='),b=source.indexOf(' function renderClock()',a);
