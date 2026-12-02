@@ -10,7 +10,7 @@
    const audienceOK=!!audience&&monthOf(audience)===month,likesOK=!!likes&&monthOf(likes)===month,trackerOK=!!tracker&&monthOf(tracker)===month,viewsOK=!!views&&monthOf(views)===month;
    return {...row,followers:audienceOK?row.followers:null,following:audienceOK?row.following:null,likes:likesOK?row.likes:null,
     monthlyStat:trackerOK?row.monthlyStat:null,monthlyViews:viewsOK?row.monthlyViews:null,monthlyInteractions:viewsOK?row.monthlyInteractions:null,
-    reach:row.reach?.month===month?row.reach:null,audienceObservedAt:audience,likesObservedAt:likes,monthlyStatObservedAt:tracker,monthlyViewsObservedAt:views};
+    reach:row.reach?.month===month?row.reach:null,lastCheckedAt:[audienceOK?audience:'',likesOK?likes:'',trackerOK?tracker:'',viewsOK?views:''].sort().at(-1)||'',audienceObservedAt:audience,likesObservedAt:likes,monthlyStatObservedAt:tracker,monthlyViewsObservedAt:views};
   }).filter(row=>[row.followers,row.following,row.likes,row.monthlyStat,row.monthlyViews,row.monthlyInteractions,row.reach?.value].some(v=>v!=null));
  }
  let overview=null,owner='',selected=monthOf(Date.now()),pending=false,lastSnapshot='',connectionAPI=null;
@@ -308,6 +308,7 @@
         segments.push(metricFormat('reach',row.monthlyStat)+' monthly reach ('+label+')');
       }
       if(row.reach?.month===selected&&row.reach.metric==='reach'&&number(row.reach.value)!=null)segments.push(metricFormat('reach',row.reach.value)+' reported reach');
+      if(row.audienceObservedAt&&row.followers!=null)segments.push('followers observed '+new Date(row.audienceObservedAt).toLocaleDateString());
       meta.textContent=segments.join(' · ')+(row.lastCheckedAt?' · observed '+new Date(row.lastCheckedAt).toLocaleDateString():' · observation date unavailable')+(row.isLastKnown||row.lastCheckedAt&&monthOf(row.lastCheckedAt)!==monthOf(Date.now())&&current?' · last known':'');
       copy.append(title,meta);entry.append(icon,copy);list.append(entry);
     }
