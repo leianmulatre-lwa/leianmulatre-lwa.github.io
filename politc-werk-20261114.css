@@ -203,3 +203,28 @@ html body #studioApp #moduleWorkspace[data-module-key="politc"] .politique-secti
  background:rgba(var(--section-rgb,var(--aura-rgb,216,95,109)),.82)!important;color:#fffaf2!important;
 }
 @media(max-width:420px){html body #studioApp #moduleWorkspace[data-module-key="politc"] .politique-section-tabs button{padding:9px 12px!important}}
+
+#studioApp #moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody[data-politique-section="reading"]>#politiqueLocalDesk{display:none!important}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politique-local-desk{
+ box-sizing:border-box;min-width:0;margin:0 0 12px;padding:12px 14px;
+ border:1px dashed rgba(var(--section-rgb,var(--aura-rgb,216,95,109)),.6);
+ border-radius:10px;background:var(--widget-bg,#fff8ef);color:var(--widget-ink,#392d2b);
+ display:grid;gap:7px;font:500 12px/1.45 system-ui;
+}
+#studioApp .politique-local-desk h3{margin:0;font:400 23px/1.15 "CS Bergamot Stitched",Georgia,serif}
+#studioApp .politique-local-desk p{margin:0!important;overflow-wrap:anywhere}
+#studioApp .politique-local-form{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}
+#studioApp .politique-local-form label{display:grid;gap:3px;min-width:0;flex:1;max-width:360px;font-weight:650}
+#studioApp .politique-local-form input{box-sizing:border-box;width:100%;min-width:0;padding:8px;border:1px solid #ad9188;border-radius:6px;background:#fff9f3;color:#37282c;font:inherit}
+#studioApp .politique-local-form button{padding:8px 12px;border:1px solid rgba(var(--section-rgb,var(--aura-rgb,216,95,109)),.65);border-radius:6px;background:rgba(var(--section-rgb,var(--aura-rgb,216,95,109)),.19);color:inherit;font:700 12px system-ui;cursor:pointer}
+#studioApp .politique-local-consent{display:flex;align-items:center;gap:6px;font-size:11px}
+#studioApp .politique-local-results{display:grid;gap:5px}
+#studioApp .politique-local-results a,#studioApp .politique-studio-pulse a{color:inherit;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+#studioApp .politique-local-item{display:grid;gap:2px;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);padding-top:5px}
+#studioApp .politique-local-item small,#studioApp .politique-local-desk>small{font-size:10px;opacity:.8}
+#studioApp .politique-local-status:empty,#studioApp .politique-local-results:empty{display:none}
+#studioApp #politc .politique-studio-pulse{display:grid!important;gap:4px;min-width:0;max-width:100%;padding:8px;margin:4px 0 8px;border:1px dashed rgba(var(--aura-rgb,216,95,109),.65);border-radius:7px;background:rgba(var(--aura-rgb,216,95,109),.09);color:var(--widget-ink,currentColor);font:600 10px/1.4 system-ui;overflow-wrap:anywhere}
+#studioApp #politc .politique-studio-pulse small{font-size:9px;font-weight:500;opacity:.86}
+#studioApp #politc .politique-studio-pulse strong{font:400 14px/1.2 "CS Bergamot Stitched",Georgia,serif}
+#studioApp #politc .politique-studio-pulse details summary{cursor:pointer;font-weight:600}
+#studioApp #politc .politique-studio-pulse details a{display:block;margin-top:4px}
