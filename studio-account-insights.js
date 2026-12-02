@@ -59,7 +59,7 @@
     const accountKey=sourceUserId||username;
     const fresh=number(count),prev=last[id];
     const external=id==='tiktok'&&window.BigLWAExternalTiktok?.snapshot?.();
-    const externalMine=!!external&&external.uid===accountUid&&(!external.sourceUserId||!sourceUserId||external.sourceUserId===sourceUserId);
+    const externalMine=!!external&&external.uid===accountUid&&(!external.sourceUserId||!sourceUserId||external.sourceUserId===sourceUserId)&&(!username||!external.handle||username.toLowerCase()===String(external.handle).toLowerCase());
     const externalCount=externalMine?number(external.followers):null;
     const priorKey=prev?.accountKey||prev?.sourceUserId||'';
     const stableId=sourceUserId||'';
@@ -91,7 +91,7 @@
       handle,username,accountKey,sourceUserId,link:record.link||'',metric,
       displayName:id==='facebook'?String(record.name||record.displayName||'').trim().slice(0,75):'',
       isLastKnown:fresh===null&&externalCount===null&&fallback!==null,verified:(fresh!==null&&!!checked)||recoveredByProvider,
-       externalVerified,source:externalVerified?'External public source':recoveredByProvider?'TikTok OAuth user.info.stats':null});
+       externalVerified,source:externalVerified?(external.source||'External public source'):recoveredByProvider?'TikTok OAuth user.info.stats':null});
   };
   const merged={...(activeOverview.connections||{})};
   for(const [id,row]of Object.entries(activeOverview.orbitConnectedProfiles||{})){
@@ -107,9 +107,9 @@
   const publicTiktok=window.BigLWAExternalTiktok?.snapshot?.();
   const publicHandle=publicTiktok?.uid===accountUid&&(merged.tiktok||tikProfile||tikLink)?cleanHandle(publicTiktok.handle):'';
   const tikHandle=cleanHandle(tikProfile?.username)||linkHandle(tikProfile?.profile_deep_link,'tiktok.com')||
-    linkHandle(tikProfile?.link,'tiktok.com')||linkHandle(tikLink,'tiktok.com')||
+    linkHandle(tikProfile?.link,'tiktok.com')||cleanHandle(merged.tiktok?.username)||linkHandle(tikLink,'tiktok.com')||
     linkHandle(merged.tiktok?.link,'tiktok.com')||publicHandle;
-  if(tikProfile||tikHandle){
+  if(tikProfile||merged.tiktok){
     const prior=merged.tiktok||{};
     const switched=!!tikProfile?.open_id&&!!prior.sourceUserId&&String(tikProfile.open_id)!==String(prior.sourceUserId);
     const existing=switched?{}:prior;
@@ -137,8 +137,8 @@
       link:fbProfile.link||linked.facebook||base.link||''};
   }
   const insta=window.__biglwaInstagramOrbit?.state;
-  if(insta?.connected&&insta.profile){
-    const prev=merged.instagram||{},profile=insta.profile;
+  if(insta?.connected&&insta.uid===accountUid&&insta.profile){
+    const profile=insta.profile,old=merged.instagram||{},prev=(profile.id&&old.sourceUserId&&String(profile.id)!==String(old.sourceUserId))||(profile.username&&old.username&&String(profile.username).toLowerCase()!==String(old.username).toLowerCase()&&!profile.id)?{}:old;
     merged.instagram={...prev,...profile,
       sourceUserId:String(profile.id||prev.sourceUserId||''),
       username:cleanHandle(profile.username)||prev.username,
@@ -198,6 +198,8 @@
     followers,
     following:current.following,
     followersDisplay:metricFormat('followers',followers),
+    followerCoverage:current.coverage,followerSourceCount:rows.length,
+    followersIncomplete:current.coverage<rows.length,
     likes:current.likes??savedSummary.likes,
     reach:current.reach??savedSummary.reach,
     reachMonth:currentMonth,
