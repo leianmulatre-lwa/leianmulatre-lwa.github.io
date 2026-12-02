@@ -76,17 +76,17 @@
   let nav=container.querySelector('.politique-section-tabs');
   if(!nav){
    nav=make('nav','politique-section-tabs');nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Politique sections');
-   for(const [key,label] of [['politique','Politique'],['reading','Reading Room'],['werk','Werk']]){
+   for(const [key,label] of [['politique','Politique'],['reading','Reading Room']]){
     const b=make('button','',label);b.type='button';b.dataset.politiqueSection=key;b.setAttribute('role','tab');b.onclick=()=>select(key);nav.append(b);
    }
    heading.after(nav);
   }
   const select=key=>{
-   const next=['politique','reading','werk'].includes(key)?key:'politique';
+   const next=['politique','reading'].includes(key)?key:'politique';
    container.dataset.politiqueSection=next;
    nav.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-selected',String(b.dataset.politiqueSection===next));b.tabIndex=b.dataset.politiqueSection===next?0:-1;});
    if(next==='reading'){if(desk.parentElement!==container)container.insertBefore(desk,container.querySelector('.politc-board'));desk.querySelector('details').open=true;}
-   if(next==='werk'){window.BigLWAPolitcWerk?.mount();const panel=container.querySelector('#politcWerk');if(panel)panel.querySelector('details').open=true;}
+   if(next==='politique')window.BigLWAPolitcWerk?.mount();
   };
   nav.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;const buttons=[...nav.querySelectorAll('button')],i=buttons.indexOf(event.target);if(i<0)return;event.preventDefault();const j=event.key==='Home'?0:event.key==='End'?buttons.length-1:(i+(event.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;buttons[j].click();buttons[j].focus();});
   select(container.dataset.politiqueSection||'politique');
