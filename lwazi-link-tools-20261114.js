@@ -189,7 +189,7 @@
   alternateGo.addEventListener('click',()=>{
    const next=parse(alternateField.value);
    if(!next||soundcloudSource(next)||classify(next).kind!=='audio'){verdict.textContent='Enter a direct authorized audio file URL, not another streaming page.';return;}
-   close.click();renderForQuery(panel,next.href,options);
+   activeTransfer?.abort();releaseReady();renderForQuery(panel,next.href,options);
   });alternate.append(alternateField,alternateGo);card.append(alternate);
   localAudio.addEventListener('change',()=>{
    const file=localAudio.files?.[0];if(!file)return;
@@ -224,11 +224,11 @@
     const endpoint=new URL('https://soundcloud.com/oembed');endpoint.searchParams.set('format','json');endpoint.searchParams.set('url',soundcloud.href);
     const response=await fetch(endpoint.href,{credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
     if(!response.ok)throw Error('Metadata unavailable');
-    const metadata=await response.json();if(!card.isConnected||kind!=='stream')return;
+    const metadata=await response.json();if(!card.isConnected||kind!=='stream'||localAudio.files?.length)return;
     if(metadata.provider_name&&String(metadata.provider_name).toLowerCase()!=='soundcloud')throw Error('Unexpected provider');
     if(typeof metadata.title==='string'&&metadata.title.trim())heading.textContent=metadata.title.trim().slice(0,240);
     verdict.textContent='SoundCloud · official audio player. If the creator offers a download, use the player’s download control; otherwise import an authorized original file to convert.';
-   }catch{if(card.isConnected)verdict.textContent='SoundCloud · metadata unavailable. Official player and local audio conversion are still available.'}
+   }catch{if(card.isConnected&&!localAudio.files?.length)verdict.textContent='SoundCloud · metadata unavailable. Official player and local audio conversion are still available.'}
    finally{clearTimeout(timer)}
   }
   const openCraft=(route,label)=>{
