@@ -1,5 +1,11 @@
-#biglwaStartupScreen{isolation:isolate!important;overflow:hidden!important;background-image:var(--biglwa-curtain-gif,url('/assets/login-curtain-film-grain-v2.webp'))!important}
+#biglwaStartupScreen{isolation:isolate!important;overflow:hidden!important;background-image:var(--biglwa-curtain-gif,url('/assets/login-curtain-film-grain-v2.webp')),url('/assets/login-curtain-film-grain-v2.webp')!important}
 #biglwaStartupScreen>.biglwa-startup-inner{z-index:2!important}
 #biglwaStartupScreen>.biglwa-startup-inner{position:relative}
 
 .biglwa-super8-overlay{display:none!important;visibility:hidden!important}
+
+/* Keep the original pixel loader scene and still fallback; animate only active page curtains. */
+html body #studioApp .module-shell.lwa-curtain-loading>.lwa-curtain[data-lwa-curtain="module"][style*="--biglwa-curtain-gif"]{
+ background-image:linear-gradient(rgba(14,3,9,.36),rgba(25,4,11,.53)),var(--biglwa-curtain-gif),url('/assets/login-curtain-film-grain-v2.webp')!important;
+ background-size:100% 100%,cover,cover!important;background-position:center!important;background-repeat:no-repeat!important;
+}
