@@ -732,22 +732,83 @@
     row.setAttribute('role','button');row.tabIndex=0;row.setAttribute('aria-label','Open saved songs and profile music library');row.setAttribute('aria-haspopup','dialog');row.title='Open saved songs';
     row.addEventListener('keydown',event=>{if(event.target===row&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openSongs()}});
     shell.addEventListener('click',event=>{if(event.defaultPrevented||event.target.closest('.progress,button,input,select,textarea,a,[role="slider"],.music-file-actions,.music-meta-editor,.widget-drag-handle'))return;openSongs()});
-    const portrait=document.createElement('img');portrait.className='stereo-artist-art';portrait.alt='';portrait.hidden=true;portrait.referrerPolicy='no-referrer';portrait.decoding='async';display.prepend(portrait);
-    let lastArtist='',lastArtworkKey='',portraitRequest=0,portraitTimer;
+    // Decode the next artwork off-screen, then crossfade without disturbing the
+    // stereo transport, pixel treatment, or the current image during lookup.
+    const ART_FADE_MS=650;
+    let activePortrait=null,lastArtworkKey='',portraitRequest=0,portraitTimer,portraitScope='';
+    const portraitLayers=new Set();
+    const artworkScope=()=>String(window.__biglwaViewedProfile?.uid||verifiedOwner()||'guest')+'|'+String(viewingOwnProfile());
+    const reducedArtworkMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
+    const retirePortrait=(node,immediate=false)=>{
+      if(!node)return;
+      if(immediate||reducedArtworkMotion()){node.remove();portraitLayers.delete(node);return;}
+      node.style.setProperty('opacity','0','important');
+      setTimeout(()=>{if(node!==activePortrait){node.remove();portraitLayers.delete(node)}},ART_FADE_MS+80);
+    };
+    const clearPortrait=(immediate=false)=>{
+      const previous=activePortrait;activePortrait=null;delete display.dataset.artistPortrait;
+      if(immediate){for(const node of portraitLayers)node.remove();portraitLayers.clear();}
+      else retirePortrait(previous);
+    };
+    const revealPortrait=(node,url,kind,valid)=>{
+      if(!valid())return;
+      if(activePortrait?.dataset.artworkUrl===url){display.dataset.artistPortrait=kind;return;}
+      // Two visible layers during a normal transition; stale fading layers are bounded.
+      for(const layer of portraitLayers)if(layer!==activePortrait){layer.remove();portraitLayers.delete(layer);}
+      const previous=activePortrait;
+      node.className='stereo-artist-art';node.alt=kind==='artist'?'Artist portrait':'Track cover artwork';node.dataset.artworkUrl=url;
+      node.style.setProperty('transition',reducedArtworkMotion()?'none':'opacity '+ART_FADE_MS+'ms ease-in-out','important');
+      node.style.setProperty('opacity','0','important');
+      if(previous)previous.after(node);else display.prepend(node);
+      portraitLayers.add(node);activePortrait=node;display.dataset.artistPortrait=kind;
+      // Establish the transparent starting frame before revealing the decoded image.
+      void node.offsetWidth;
+      node.style.setProperty('opacity','.88','important');
+      retirePortrait(previous);
+    };
     const refreshPortrait=(force=false)=>{
+      const scope=artworkScope();
+      if(scope!==portraitScope){portraitScope=scope;lastArtworkKey='';clearPortrait(true);}
       const name=artist?.textContent.trim()||'',song=title?.textContent.trim()||'',cover=art.querySelector('img'),coverSrc=cover&&!cover.hidden?cover.getAttribute('src')||'':'';
       const key=[name,song,coverSrc].join('|');
       if(key===lastArtworkKey&&force!==true&&force?.type!=='biglwa:artist-portrait-ready')return;
-      lastArtworkKey=key;lastArtist=name;const request=++portraitRequest;clearTimeout(portraitTimer);
-      portrait.hidden=true;portrait.removeAttribute('src');delete display.dataset.artistPortrait;
-      const valid=()=>request===portraitRequest&&card.isConnected;
-      const show=(url,kind,next)=>{if(!valid())return;if(!url){next?.();return}portrait.onload=()=>{if(valid()){portrait.hidden=false;display.dataset.artistPortrait=kind;portrait.alt=kind==='artist'?'Artist portrait':'Track cover artwork'}};portrait.onerror=()=>{if(valid()){portrait.hidden=true;delete display.dataset.artistPortrait;next?.()}};portrait.src=url;};
-      const coverFallback=()=>{if(coverSrc)show(coverSrc,'cover');else if(window.BigLWATrackArtwork)window.BigLWATrackArtwork(name,song).then(url=>show(url,'cover')).catch(()=>{})};
-      // Immediately show an already selected cover, then upgrade to a verified portrait.
-      if(coverSrc)show(coverSrc,'cover');
-      if(!name||/^(add artist|unknown artist|choose a published track|artist|—)$/i.test(name)){coverFallback();return}
-      portraitTimer=setTimeout(async()=>{try{const url=await window.BigLWAArtistPortrait?.(name);if(valid())show(url,'artist',coverFallback)}catch{coverFallback()}},120);
+      lastArtworkKey=key;const request=++portraitRequest;clearTimeout(portraitTimer);
+      const valid=()=>request===portraitRequest&&scope===artworkScope()&&card.isConnected;
+      let preferredShown=false;
+      const show=async(url,kind)=>{
+        if(!valid()||!url)return false;
+        if(kind==='cover'&&preferredShown)return true;
+        if(activePortrait?.dataset.artworkUrl===url){if(kind==='artist')preferredShown=true;display.dataset.artistPortrait=kind;return true;}
+        const node=document.createElement('img');node.referrerPolicy='no-referrer';node.decoding='async';
+        try{
+          await new Promise((resolve,reject)=>{node.onload=resolve;node.onerror=reject;node.src=url;});
+          if(node.decode)await node.decode();
+          if(!valid()||(kind==='cover'&&preferredShown))return false;
+          if(kind==='artist')preferredShown=true;
+          revealPortrait(node,url,kind,valid);return true;
+        }catch{return false}
+      };
+      const coverFallback=async()=>{
+        if(coverSrc&&await show(coverSrc,'cover'))return true;
+        if(!valid()||preferredShown)return false;
+        try{const url=await window.BigLWATrackArtwork?.(name,song);return await show(url,'cover')}catch{return false}
+      };
+      const missingName=!name||/^(add artist|unknown artist|choose a published track|artist|—)$/i.test(name);
+      const emptyTrack=/^(choose a track|profile songs|your track)$/i.test(song)||!song;
+      if(missingName&&!coverSrc&&emptyTrack){clearPortrait();return;}
+      // Prefer an actual artist portrait; keep the last image until a replacement
+      // is decoded. A cover is the fallback, not a brief intermediate flash.
+      portraitTimer=setTimeout(async()=>{
+        if(!valid())return;
+        let found=false;
+        if(!missingName){try{const url=await window.BigLWAArtistPortrait?.(name);found=await show(url,'artist')}catch{}}
+        if(!found&&valid())found=await coverFallback();
+        if(!found&&valid())clearPortrait();
+      },missingName?0:120);
     };
+    const resetPortraitPrivacy=()=>{++portraitRequest;clearTimeout(portraitTimer);lastArtworkKey='';clearPortrait(true);};
+    window.addEventListener('biglwa:session-verified',event=>{if(!event.detail?.signedIn)resetPortraitPrivacy();});
+    window.addEventListener('biglwa:public-profile-ready',resetPortraitPrivacy);
     if(typeof MutationObserver!=='undefined'){
       new MutationObserver(()=>refreshPortrait()).observe(copy,{childList:true,characterData:true,subtree:true});
       new MutationObserver(()=>refreshPortrait()).observe(art,{attributes:true,subtree:true,attributeFilter:['src','hidden']});
