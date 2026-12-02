@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "BIG LWA",
-  "short_name": "BIG LWA",
+  "name": "lwa",
+  "short_name": "lwa",
   "description": "A bigger you, on your terms.",
   "start_url": "/studio",
   "scope": "/",

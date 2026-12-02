@@ -50,7 +50,7 @@
   '</div>'+
   '<p id="mapNavStatus" role="status">Explore a real road route first to enable Go. No GPS tracking until you press Go.</p>'+
   '<div class="map-nav-next" hidden><span class="map-nav-distance" id="mapNavDistance"></span>'+
-   '<strong id="mapNavNextText"></strong></div>'+
+   '<span id="mapNavArrow" aria-hidden="true">↑</span><strong id="mapNavNextText"></strong></div>'+
   '<label class="map-nav-street-toggle"><input type="checkbox" id="mapNavLearnStreets"> Learn street names as I navigate</label>'+
   '<p id="mapNavStreetGuide" class="map-nav-street-guide" hidden></p>'+
   '<ol class="map-nav-turns" id="mapNavTurns" hidden></ol>'+
@@ -178,6 +178,7 @@
   const meters=Math.round(metersBetween(where,target));
   const instruction=String(turn.instruction||'Continue along the route.');
   nextBox.hidden=false;nextText.textContent=instruction;
+  const arrow=get('mapNavArrow');if(arrow)arrow.textContent=/^(?:make|take|perform) (?:a )?u[- ]?turn/i.test(instruction)?'↶':/^(?:turn|bear|keep|stay|slight(?:ly)?|sharp(?:ly)?)\s+(?:(?:slight|sharp)(?:ly)?\s+)?left\b/i.test(instruction)?'←':/^(?:turn|bear|keep|stay|slight(?:ly)?|sharp(?:ly)?)\s+(?:(?:slight|sharp)(?:ly)?\s+)?right\b/i.test(instruction)?'→':/^(?:continue|go straight|head straight)/i.test(instruction)?'↑':'•';
   if(streetGuide){
    const named=instruction.match(/(?:onto|along|towards?|via|on)\s+([A-Za-z0-9À-ÿ][\wÀ-ÿ .'-]{2,65})/i);
    const road=named?.[1]?.replace(/\s+(?:in|after|before|for)\s+.*$/i,'').trim();

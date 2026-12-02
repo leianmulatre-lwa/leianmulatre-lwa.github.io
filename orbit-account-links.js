@@ -57,7 +57,7 @@ async function firebase(){
 }
 async function load(nextUid){
   const g=++generation;
-  uid=nextUid||'';links={};extraLinks=[];ready=false;
+  const member=nextUid||'';if(member!==uid){links={};extraLinks=[];ready=false}uid=member;
   if(!uid){broadcast();return;}
   try{
     const f=await firebase();await f.auth.authStateReady();
@@ -70,7 +70,7 @@ async function load(nextUid){
       .slice(0,25);
     ready=true;broadcast();
   }catch(err){
-    if(g===generation){ready=false;links={};console.warn('Orbit account links:',err)}
+    if(g===generation){console.warn('Orbit account links:',err)}
   }
 }
 const normalizedDestination=(value)=>{
@@ -96,8 +96,9 @@ async function save(id,value){
       throw Error('You already saved that destination under another Orbit planet.');
     // Do not create a manually saved duplicate of a live provider's URL.
     // Existing Firestore links stay untouched, even when their display is hidden.
-    const connected=Object.values(window.__biglwaConnections?.connections?.()||{});
-    if(connected.some(row=>row?.link&&normalizedDestination(row.link)===destination))
+    const connected=Object.entries(window.__biglwaConnections?.connections?.()||{});
+    // A provider may mirror its own verified canonical URL, but cannot duplicate another provider.
+    if(connected.some(([provider,row])=>provider!==id&&row?.link&&normalizedDestination(row.link)===destination))
       throw Error('This destination is already connected in Orbit.');
     next[id]=parsed[id];
   }else delete next[id];
@@ -154,10 +155,12 @@ async function importLocalLinks(){
 }
 export function startOrbitAccountLinks(){
   if(window.BigLWAOrbitAccountLinks)return;
-  const api={get:()=>({...links}),getExtra:()=>extraLinks.map(x=>({...x})),addExtra,removeExtra,save,ready:()=>ready,owner:()=>uid,localPending:()=>Object.keys(localLegacy).filter(k=>!links[k]),importLocalLinks};
+  const api={get:()=>({...links}),getExtra:()=>extraLinks.map(x=>({...x})),addExtra,removeExtra,save,ready:()=>ready,owner:()=>uid,refresh:()=>load(identity()?.uid||''),localPending:()=>Object.keys(localLegacy).filter(k=>!links[k]),importLocalLinks};
   window.BigLWAOrbitAccountLinks=api;
   startIdentity();onIdentityChange(who=>load(who?.uid||''));
   load(identity()?.uid||'');
+  window.addEventListener('biglwa:session-verified',()=>api.refresh());
+  window.addEventListener('pageshow',event=>{if(event.persisted)api.refresh()});
   return api;
 }
 startOrbitAccountLinks();

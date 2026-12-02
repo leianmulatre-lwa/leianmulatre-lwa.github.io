@@ -72,7 +72,8 @@ for (const shell of ['settings/index.html', 'map-app.html']) {
 
 assert.ok(storage.includes("window.BigLWAAccountSync"), 'account storage reaches the fallback');
 assert.ok(storage.includes("scope:'studioState'"), 'private collections use revisioned backup writes');
-assert.ok(storage.includes("result.ok||result.queued"), 'a queued private write is durable');
+assert.ok(storage.includes("if(result.ok){") && storage.includes("if(result.queued){"),
+  'a queued private write is durable');
 assert.ok(connections.includes("scope: \"user\", path: \"users/\" + uid"),
   'Orbit records use the owner-only account fallback');
 assert.ok(connections.includes("scope: \"public\",\n      path: \"usernames/\" + username"),

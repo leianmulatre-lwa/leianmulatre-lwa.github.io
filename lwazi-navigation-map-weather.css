@@ -1,7 +1,6 @@
-/* BIG LWA · natural language Studio commands, privacy-aware Maps and tidy vinyl chrome */
 
-/* Weather is the first element in the right-hand action row. Its city is the
-   chosen weather city, never an inferred GPS location. */
+
+
 @media(min-width:1050px){
  #studioApp .topbar{
   grid-template-columns:76px minmax(0,1fr) minmax(380px,490px)!important;
@@ -32,7 +31,7 @@
  #studioApp .topbar .top-actions>.studio-weather{font-size:10px!important}
 }
 
-/* Search bar helper is a real menu with working commands, not decorative copy. */
+
 #studioApp .search-wrap{position:relative!important}
 #studioApp .bl-nav-hints{
  position:absolute!important;top:50%!important;left:35%!important;
@@ -67,8 +66,7 @@ body.night-mode #studioApp .bl-nav-hints-trigger{background:#3d2a32!important;co
 body.night-mode #studioApp .bl-nav-hints-menu{background:#32272d!important;color:#fff3ed!important}
 @media(max-width:1190px){#studioApp .bl-nav-hints{display:none!important}}
 
-/* The album sleeve belongs within a deliberate player-window top rail.
-   Put the window lights on the rail instead of floating over the record. */
+
 #bl-studio-search-results #bl-section-songs .bl-search-card.bl-search-song.bl-search-veve-card{
  background:linear-gradient(to bottom,#29212a 0 34px,#1a151c 34px 100%)!important;
  border:1px solid #65525c!important;
@@ -105,8 +103,7 @@ body.night-mode #studioApp .bl-nav-hints-menu{background:#32272d!important;color
  transform:translateX(8%) rotate(12deg)!important;
 }
 
-/* The ad-like Try Maps ribbon is a first-party feature teaser, not sponsorship.
-   No coordinates or third-party tiles load until Places & Maps is selected. */
+
 #bl-studio-search-results .bl-lwazi-map-promo[hidden]{display:none!important}
 #bl-studio-search-results .bl-lwazi-map-promo{
  display:grid;grid-template-columns:minmax(185px,27%) minmax(0,1fr);
@@ -187,8 +184,7 @@ body.night-mode #bl-studio-search-results .bl-lwazi-map-promo{
  #bl-studio-search-results .bl-lwazi-map-card{grid-column:span 1!important}
 }
 
-/* L'wazi route results remain in the same search card. Give the route
-   enough vertical room after a person submits the directions form. */
+
 #bl-studio-search-results .bl-lwazi-map-stage.bl-lwazi-route-active{
  height:clamp(330px,48vw,510px)!important;
  transition:height .22s ease-out!important;
@@ -199,3 +195,22 @@ body.night-mode #bl-studio-search-results .bl-lwazi-map-promo{
 @media(max-width:650px){
  #bl-studio-search-results .bl-lwazi-map-stage.bl-lwazi-route-active{height:330px!important}
 }
+
+/* Flush the sleeve and its caption to the lower edge of the song tile.
+   Preserve the original horizontal width, record reveal, hover transforms,
+   transition timings and reduced-motion behavior. */
+#studioApp #bl-studio-search-results #bl-section-songs .bl-search-card.bl-search-song.bl-search-veve-card .bl-search-card-media{
+ inset:11% auto 0 3%!important;
+ width:78%!important;max-width:78%!important;
+ height:89%!important;max-height:none!important;
+ aspect-ratio:auto!important;object-fit:cover!important;
+ border-radius:3px 3px 0 0!important;
+}
+#studioApp #bl-studio-search-results #bl-section-songs .bl-search-card.bl-search-song.bl-search-veve-card .bl-search-card-body{
+ left:3%!important;bottom:0!important;
+ width:78%!important;max-width:78%!important;
+}
+
+/* Center the existing song mark on the same top rail as window controls. */
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-search-card.bl-search-song.bl-search-veve-card::after{left:50%!important;right:auto!important;top:8px!important;transform:translateX(-50%)!important;text-align:center!important;white-space:nowrap!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-search-song .bl-vinyl-record{top:-6%!important;left:30%!important}

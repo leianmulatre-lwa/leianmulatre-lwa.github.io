@@ -14,19 +14,17 @@
  const status=document.createElement('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  const setStatus=value=>{status.textContent=value;};
  const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b;};
- // A physical-device preference: the same account may have a different
- // dock preference on another phone. No change to saved desktop shortcuts.
  const dockKey='biglwaIosBottomDockModeV1';
- const readDockMode=()=>{try{return localStorage.getItem(dockKey)==='touch'?'touch':'always'}catch{return 'always'}};
+ const readDockMode=()=>{try{const value=localStorage.getItem(dockKey);return ['always','touch','side'].includes(value)?value:'side'}catch{return 'side'}};
  function dockPreference(){
   const wrap=document.createElement('label');wrap.className='biglwa-ios-dock-preference';
   const title=document.createElement('strong');title.textContent='Skeleton Key · bottom dock';
   const select=document.createElement('select');select.setAttribute('aria-label','Bottom dock visibility');
-  for(const [value,label] of [['always','Always on bottom'],['touch','Reveal when bottom edge is touched']]){
+  for(const [value,label] of [['side','Right side toolbar'],['always','Always on bottom'],['touch','Reveal when bottom edge is touched']]){
    const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option);
   }
   select.value=readDockMode();
-  const hint=document.createElement('small');hint.textContent='Applies to this device in portrait and landscape. Touch just above the iOS home indicator to reveal a hidden dock.';
+  const hint=document.createElement('small');hint.textContent='Applies to this device in portrait and landscape. Tap the small handle just above the iOS home indicator to reveal a hidden dock.';
   select.addEventListener('change',()=>{try{localStorage.setItem(dockKey,select.value)}catch{}window.dispatchEvent(new Event('biglwa:ios-dock-mode'))});
   window.addEventListener('biglwa:ios-dock-mode',()=>{if(select.isConnected)select.value=readDockMode()});
   wrap.append(title,select,hint);return wrap;
@@ -34,30 +32,60 @@
  function mountBottomDock(){
   if(!ios()||!document.getElementById('studioApp')||document.documentElement.classList.contains('biglwa-preview-mode')||window.__biglwaPublicStorageView)return;
   const root=document.documentElement;
-  if(root.classList.contains('biglwa-ios-bottom-dock'))return;
-  root.classList.add('biglwa-ios-bottom-dock');
+  if(root.dataset.biglwaIosDockMounted==='1')return;
+  root.dataset.biglwaIosDockMounted='1';
   const appOnly=standalone();root.classList.toggle('biglwa-ios-shortcuts-readonly',appOnly);
   const edge=button('Show bottom dock',()=>reveal());edge.id='biglwaIosDockEdge';edge.setAttribute('aria-controls','biglwaIosDockRail');edge.setAttribute('aria-expanded','false');
   edge.innerHTML='<span aria-hidden="true"></span><span class="biglwa-dock-sr">Show bottom dock</span>';
   document.body.append(edge);
-  let open=false,managing=false;
+  let open=false,managing=false,pullFrame=0,wireFrame=0;
   const rail=()=>document.querySelector('#studioApp aside.sidebar');
   const touchMode=()=>readDockMode()==='touch';
+  function viewportBottom(){
+   const v=window.visualViewport;
+   const h=document.documentElement.clientHeight||innerHeight;
+   const bottom=v?Math.max(0,Math.round(h-v.height-v.offsetTop)):0;
+   const value=bottom+'px';
+   if(root.style.getPropertyValue('--ios-viewport-bottom')!==value)root.style.setProperty('--ios-viewport-bottom',value);
+  }
+  function positionPull(){
+   if(pullFrame)return;
+   pullFrame=requestAnimationFrame(()=>{
+    pullFrame=0;
+    const dock=rail(),toggle=document.getElementById('sidebarCollapse'),quick=document.getElementById('biglwaSkeletonQuickActions');
+    if(!dock||!toggle||!quick)return;
+    const side=readDockMode()==='side'&&!managing&&!root.classList.contains('biglwa-preview-mode');
+    const app=document.getElementById('studioApp');
+    if(!app)return;
+    const active=side&&appOnly;
+    app.classList.toggle('lwa-ios-hide-protrudes',active);
+    if(!active)return;
+    const q=quick.getBoundingClientRect(),r=dock.getBoundingClientRect();
+    const top=Math.round(Math.max(r.top+4,q.bottom+5));
+    const width=Math.max(28,Math.round(r.width-6+7));
+    for(const [name,value] of [['--lwa-hide-top',top+'px'],['--lwa-hide-width',width+'px']])
+     if(app.style.getPropertyValue(name)!==value)app.style.setProperty(name,value);
+   });
+  }
+  function viewportChanged(){viewportBottom();positionPull()}
   function sync(){
-   root.dataset.biglwaDockMode=readDockMode();
+   const mode=readDockMode();const bottom=mode!=='side'||managing;
+   root.classList.toggle('biglwa-ios-bottom-dock',bottom);
+   root.dataset.biglwaDockMode=mode;
    root.classList.toggle('biglwa-ios-dock-revealed',open||managing);
    root.classList.toggle('biglwa-ios-dock-managing',managing);
-   const hidden=touchMode()&&!open&&!managing;
+   const hidden=bottom&&touchMode()&&!open&&!managing;
    edge.hidden=!hidden;edge.setAttribute('aria-expanded',String(!hidden));
-   const dock=rail();if(dock){dock.id='biglwaIosDockRail';dock.inert=hidden;dock.setAttribute('aria-hidden',String(hidden))}
+   const dock=rail();if(dock){dock.id='biglwaIosDockRail';dock.inert=hidden;dock.setAttribute('aria-hidden',String(hidden))}viewportChanged();
   }
-  function reveal(){open=true;sync()}
+  function reveal(){if(open&&!managing)return;open=true;sync()}
   function close(){open=false;managing=false;sync()}
-  function manage(){managing=true;open=true;sync();rail()?.querySelector('.biglwa-ios-dock-close')?.focus()}
+  function manage(){managing=true;open=true;sync();const dock=rail();(appOnly?dock?.querySelector('[data-restore-widget], [data-avatar-restore], .sidebar-shortcut-action'):dock?.querySelector('.biglwa-ios-dock-close'))?.focus()}
   function wire(){
    const dock=rail();
-   if(dock&&!dock.querySelector('.biglwa-ios-dock-close')){
-    const done=button(appOnly?'Done restoring widgets':'Done editing shortcuts',close);done.className='biglwa-ios-dock-close';dock.prepend(done);
+   if(appOnly)dock?.querySelector('.biglwa-ios-dock-close')?.remove();
+   else if(dock&&!dock.querySelector('.biglwa-ios-dock-close')){
+    const done=button('Done editing shortcuts',close);done.className='biglwa-ios-dock-close';dock.prepend(done);
    }
    const hub=document.querySelector('#biglwaSkeletonHub');
    if(hub&&!hub.querySelector('.biglwa-ios-dock-preference')){
@@ -69,30 +97,40 @@
     }else panel.append(button('Manage shortcuts & closed widgets',manage));
     hub.querySelector('.skeleton-quick-actions')?.after(panel);
    }
-   // Only change state if needed: observers must not create a render loop.
-   if(dock&&dock.id!=='biglwaIosDockRail')sync();
+   if(dock&&dock.id!=='biglwaIosDockRail')sync();else positionPull();
   }
   wire();sync();
   const app=document.getElementById('studioApp');
-  new MutationObserver(wire).observe(app,{childList:true,subtree:true});
-  edge.addEventListener('pointerdown',reveal);
+  const watched='#biglwaSkeletonHub,#biglwaIosDockRail,#sidebarCollapse,.sidebar,.skeleton-quick-actions';
+  const queueWire=()=>{if(!wireFrame)wireFrame=requestAnimationFrame(()=>{wireFrame=0;wire()})};
+  new MutationObserver(records=>{
+   if(records.some(r=>r.target.closest?.(watched)||[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&(n.matches?.(watched)||n.querySelector?.(watched)))))queueWire();
+  }).observe(app,{childList:true,subtree:true});
+  new MutationObserver(positionPull).observe(document.body,{attributes:true,attributeFilter:['class']});
+  window.addEventListener('resize',viewportChanged,{passive:true});
+  window.visualViewport?.addEventListener('resize',viewportChanged,{passive:true});
+  window.visualViewport?.addEventListener('scroll',viewportChanged,{passive:true});
+  // Reveal only from the trusted click; hiding the handle on pointerdown
+  // discarded the pending click on iOS and could activate the page behind it.
+  edge.addEventListener('pointerdown',event=>event.stopPropagation());
   document.addEventListener('pointerdown',event=>{
-   if(!touchMode()||managing)return;
    if(event.target.closest?.('#biglwaIosDockEdge,#biglwaIosDockRail'))return;
-   if(open)close();
+   if(managing&&appOnly){close();return}
+   if(touchMode()&&!managing&&open)close();
   },true);
   document.addEventListener('click',event=>{
    const key=event.target.closest?.('#skeletonKeyLauncher');
-   // The original Key is a Studio card, so return from a module before opening it.
    if(key&&rail()?.contains(key)&&document.querySelector('#home.module-view'))document.getElementById('moduleBack')?.click();
   },true);
   window.addEventListener('click',event=>{
-   if(touchMode()&&!managing&&event.target.closest?.('#biglwaIosDockRail :is([data-sidebar-route],#skeletonKeyLauncher,#skeletonVeveLauncher)'))setTimeout(close,0);
+   if(appOnly&&managing&&event.target.closest?.('#biglwaIosDockRail :is([data-restore-widget],[data-avatar-restore],.is-minimized .sidebar-shortcut-action,.is-widget-removed .sidebar-shortcut-action)'))setTimeout(close,0);
+   else if(touchMode()&&!managing&&event.target.closest?.('#biglwaIosDockRail :is([data-sidebar-route],#skeletonKeyLauncher,#skeletonVeveLauncher)'))setTimeout(close,0);
   },true);
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&(open||managing)){close();if(touchMode())edge.focus()}});
   window.addEventListener('biglwa:ios-dock-mode',close);
   window.addEventListener('storage',event=>{if(event.key===dockKey)close()});
   matchMedia('(orientation: portrait)').addEventListener('change',close);
+  window.addEventListener('orientationchange',viewportChanged,{passive:true});
  }
  const cfg=async()=>{
   if(window.BIGLWA_PUSH_CONFIG)return window.BIGLWA_PUSH_CONFIG;
@@ -133,7 +171,6 @@
     if(!registration){setStatus('The app is still preparing. Try again once the notification service is ready.');return;}
     enable.disabled=true;
     try{
-     // Request permission directly from this trusted tap, before awaiting any network request.
      const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
      if(permission!=='granted'){setStatus('Notifications are off. You can change them in device settings.');return;}
      await registration.showNotification('BIG LWA',{body:'Your test notification is working.',icon:'/apple-touch-icon.png',tag:'biglwa-local-test',data:{url:'/studio'}});
@@ -147,8 +184,6 @@
     remote.disabled=true;
     const {endpoint,user,expected}=prepared;
     try{
-     // Invoke subscribe directly from this trusted click; all configuration,
-     // service-worker setup and account discovery have already completed.
      const sub=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:expected});
      await refreshSubscription();
      await sendRemoteTest(endpoint,user,sub);

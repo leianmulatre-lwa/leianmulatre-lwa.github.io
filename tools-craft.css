@@ -1,5 +1,5 @@
 @font-face{font-family:"BIG LWA Stitched";src:url("/assets/fonts/cs-bergamot-stitched.otf") format("opentype");font-display:swap}
-/* Big LWA Tools / ArtCraft open-source creative lab */
+
 #craftSuite{--craft-ink:#302524;--craft-cream:#fff7eb;--craft-edge:#b5a18d;color:var(--craft-ink);margin:20px 0;padding:0!important;overflow:hidden;border:1px solid var(--craft-edge);border-radius:16px;background:#eee2d3}
 #craftSuite *{box-sizing:border-box}
 #craftSuite .craft-head{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:16px;padding:25px clamp(14px,3vw,32px) 16px;background:linear-gradient(116deg,#e8d4c6,#fff4e6)}
@@ -41,7 +41,7 @@
 }
 @media(max-width:420px){#craftSuite .craft-directory{grid-template-columns:1fr}}
 
-/* BIG LWA Workshop: original creative desk and attributed advanced source engines */
+
 #craftSuite.craft-workshop{--craft-ink:#321f29;--craft-red:#bd4d62;--craft-gold:#dfbd74;--craft-paper:#fcefe4;--craft-green:#408963;margin-top:20px;border:2px solid #936e66;background:#f2e5da;box-shadow:5px 6px 0 rgba(120,58,63,.23)}
 #craftSuite.craft-workshop .craft-head{position:relative;display:flex;align-items:center;justify-content:space-between;padding:26px clamp(16px,3.5vw,37px);background:repeating-linear-gradient(115deg,rgba(88,27,47,.06) 0 2px,transparent 2px 24px),linear-gradient(118deg,#ffebdf,#f5d5ce 55%,#fcefe5);border-bottom:2px solid #cfa8a1}
 #craftSuite.craft-workshop .craft-head h2{font:400 clamp(35px,5vw,57px)/1 "CS Bergamot Stitched",Georgia,serif;letter-spacing:.015em;margin:8px 0 12px;color:#401e2b}
@@ -82,8 +82,7 @@
 @media(max-width:460px){#craftSuite .craft-directory{grid-template-columns:1fr}}
 
 
-/* BIG LWA stitched toy cubes — shared visual language with the original LWA logo.
-   Fabric texture, three upholstered faces, colored piping and visible sewing. */
+
 #craftSuite .craft-tile-icon.craft-arcade-block{
   position:relative!important;display:block!important;isolation:isolate;
   overflow:visible!important;flex:0 0 auto!important;
@@ -114,7 +113,7 @@
  #craftSuite .craft-arcade-block{transition:none!important}
 }
 
-/* Cuphead-inspired fabric workshop shelf; styles match each original stitched toy cube. */
+
 #craftSuite .craft-account-vault{border:2px solid #5b4339;border-radius:18px;margin:18px 0;padding:18px;
  background:radial-gradient(circle at 12% 16%,rgba(255,255,255,.85),transparent 40%),linear-gradient(150deg,#fff3d9,#ebd5b3);
  box-shadow:5px 6px 0 #6b5643;color:#3b2d2a;display:grid;gap:13px;min-width:0}
@@ -134,7 +133,7 @@
 #craftSuite .craft-vault-card button{background:#fff3e1;border:1px solid #886d56;border-radius:7px;padding:6px 7px;cursor:pointer;color:#382a23;font:650 10px/1.2 system-ui}
 #craftSuite .craft-vault-card button:hover{background:#f4d3ad}
 
-/* Public DeviantArt daily shelf stays separate from the private snapshot vault. */
+
 #craftSuite .craft-deviantart-daily{border:2px solid #45ad47;border-radius:16px;margin:15px 0;padding:14px;background:#f4f8f2;color:#332a26;box-shadow:4px 5px 0 rgba(69,173,71,.18)}
 #craftSuite .craft-daily-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:9px;margin:0 0 11px}
 #craftSuite .craft-daily-head span{font:800 10px/1.3 Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#2f6c32}
@@ -149,7 +148,7 @@
 #craftSuite .craft-daily-status,#craftSuite .craft-daily-empty{margin:0;grid-column:1/-1;font:600 11px/1.5 Inter,system-ui,sans-serif}
 @media(max-width:720px){#craftSuite .craft-daily-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#craftSuite .craft-daily-head a{margin-left:0}}
 
-/* Workshop-native control row: the WASM canvas no longer carries a floating save overlay. */
+
 #craftSuite .craft-panel-head{gap:10px;min-width:0}
 #craftSuite .craft-panel-identity{min-width:0;display:flex;align-items:center;gap:10px;flex:1 1 200px}
 #craftSuite .craft-panel-identity strong{min-width:0;overflow-wrap:anywhere}
@@ -164,7 +163,7 @@
 #craftSuite .craft-panel-save input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
 @media(max-width:600px){#craftSuite .craft-panel-identity{flex-basis:100%}#craftSuite .craft-panel-actions{width:100%;justify-content:flex-start}#craftSuite .craft-panel-actions>*{flex:0 0 auto}}
 
-/* Canonical BIG LWA editor identities */
+
 #craftSuite .craft-tile h3 .craft-capital-r{font-family:Georgia,"Times New Roman",serif!important;font-variant:normal;font-weight:800;font-size:.88em;vertical-align:.01em;letter-spacing:-.025em;margin-left:1px}
 #craftSuite .craft-founder-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
 #craftSuite .craft-founder-links a{font:750 11px/1.2 system-ui;display:inline-flex;text-decoration:none;border:1px solid #a6887b;padding:8px 11px;border-radius:8px;background:#fff7ef;color:#4c2b35}
@@ -173,7 +172,7 @@
 #craftSuite .craft-tile .craft-arcade-block{filter:drop-shadow(3px 5px 2px rgba(47,26,23,.22))!important}
 #craftSuite .craft-smallprint .craft-more span{display:inline-block;padding:7px 10px;background:#fff9ee;border-radius:6px;border:1px solid #c4ad9b}
 
-/* Studio cards mirror their native Rust editor palette without losing the cream fabric. */
+
 #craftSuite .craft-tile[data-craft-card="photocraft"]{--app-block:#e9ad39;--app-rim:#b87817}
 #craftSuite .craft-tile[data-craft-card="vectorcraft"]{--app-block:#4594ec;--app-rim:#1568c3}
 #craftSuite .craft-tile[data-craft-card="effectcraft"]{--app-block:#b679c5;--app-rim:#8848a2}
@@ -182,7 +181,7 @@
 #craftSuite .craft-tile[data-craft-card]:not([data-craft-card="image-desk"])>button:not(:disabled){background:var(--app-rim);border-color:var(--app-rim)}
 #craftSuite .craft-tile[data-craft-card]:not([data-craft-card="image-desk"]).is-selected{outline-color:var(--app-block)}
 
-/* Five transparent, matched blackletter app-icon crops. */
+
 #craftSuite .craft-arcade-block .craft-block-png{
  display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;
  max-width:100%!important;max-height:100%!important;image-rendering:auto;
@@ -190,7 +189,7 @@
 }
 #craftSuite .craft-tile-icon.craft-arcade-block{overflow:visible!important}
 
-/* Preserve every tool while reducing the per-card footprint. */
+
 #craftSuite .craft-directory{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;padding:10px clamp(10px,2vw,20px)}
 #craftSuite .craft-tile{padding:11px!important;gap:5px!important;min-height:0}
 #craftSuite .craft-tile-eyebrow{font-size:8px}
@@ -206,7 +205,7 @@
 @media(max-width:740px){#craftSuite .craft-directory{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
 @media(max-width:420px){#craftSuite .craft-directory{grid-template-columns:repeat(2,minmax(0,1fr))!important}#craftSuite .craft-tile{padding:8px!important}}
 
-/* BIG LWA: visible app-specific frame around licensed native editors */
+
 #craftSuite .craft-panel[data-craft-engine="image-desk"]{--craft-accent:#af3d55;--craft-light:#ffe3e4}
 #craftSuite .craft-panel[data-craft-engine="photocraft"]{--craft-accent:#d6911d;--craft-light:#fff0bd}
 #craftSuite .craft-panel[data-craft-engine="vectorcraft"]{--craft-accent:#1b68c9;--craft-light:#dcecff}
@@ -220,8 +219,7 @@
 #craftSuite .craft-panel[data-craft-engine] .craft-panel-foot{background:var(--craft-light);color:#34242c;border-top:2px solid var(--craft-accent)}
 
 
-/* 2026-10-29: R/Lwazi is a FOLDER, not a generic marketing banner.
-   Rules intentionally live LAST in the dynamically loaded stylesheet. */
+
 #craftSuite.craft-workshop{
  --folder-red:#b64659;--folder-outline:#39161d;--folder-paper:#ffebbd;
  margin-top:45px!important;
@@ -360,7 +358,7 @@
 }
 
 
-/* Lwazi 2026-10-29: red folder and three-column cover with weekly block. */
+
 #craftSuite.craft-workshop{--folder-red:#b73450!important;--folder-outline:#401723!important;--folder-paper:#fff1d0!important;background:#ba3853!important;border-color:#401723!important;box-shadow:6px 7px 0 #5f1a2d,0 15px 24px #360c1a40!important}
 #craftSuite.craft-workshop .craft-head.craft-folder-cover{background:linear-gradient(170deg,#ed7888 0%,#cf425e 18%,#ae2a44 100%)!important;border-color:#401723!important;box-shadow:inset 0 3px 0 #fa9da0,inset 0 -4px 0 #7e2139!important}
 #craftSuite .craft-folder-back{background:linear-gradient(180deg,#df6880,#a92d49)!important;border-color:#401723!important}
@@ -464,7 +462,7 @@
   border-radius:8px!important;
   box-shadow:0 3px 0 #81253a,inset 0 2px 0 #f6a0a1!important;
 }
-/* Keep the right edge flush and single-thickness, including narrow screens. */
+
 #craftSuite.craft-workshop .craft-folder-front,
 #craftSuite.craft-workshop .craft-folder-inner{
   max-width:100%!important;

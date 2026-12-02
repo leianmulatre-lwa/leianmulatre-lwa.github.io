@@ -63,13 +63,14 @@ async function flush(){
      if(fallback?.save){
       const result=await fallback.save({uid:owner,scope:'studioState',
         path:'studioState/'+key,value:edit.value,baseRevision:edit.base,editId:edit.editId});
-      if(result.ok||result.queued){
+      if(result.ok){
        versions[key]=Number(result.revision)||edit.base||0;
-       if(result.queued)status('Saved to your account backup. Firestore mirror will retry when quota recovers.');
+       if(!result.mirrored)status('Saved to your account backup. Firestore mirror is pending.');
        if(pending[key]?.editId===edit.editId)delete pending[key];
        else if(pending[key]){pending[key].base=versions[key];retryNewer=true;}
        saveQueue();continue;
       }
+      if(result.queued){status('Saved on this device; cloud backup is not confirmed.');}
       if(result.code==='conflict'){
        if(pending[key])pending[key].conflict=true;saveQueue();
        status('A newer cloud revision exists. Your local edit is preserved; resolve this in Settings.');break;

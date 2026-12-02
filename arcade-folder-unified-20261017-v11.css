@@ -1,8 +1,4 @@
-/* BIG LWA Arcade cabinet silhouette — Studio and full Games page.
- * One authoritative geometry: rounded brown housing, gold marquee and three colored joysticks.
- * Only ornamental layers are clipped; NEVER crop the viewport, tiles or controls.
- * Match the supplied gold marquee, brown cabinet and three colored joysticks.
- */
+
 #studioApp #games .games-library.games-library{
  --arcade-outline:inset(0 round 28px);
  position:relative!important;
@@ -30,7 +26,7 @@
  box-shadow:none!important;
  transform:none!important;
 }
-/* The silhouette belongs to painted housing, not the game content. */
+
 #studioApp #games .games-library.games-library::before,
 #studioApp #games .games-library.games-library::after{
  content:""!important;
@@ -104,7 +100,7 @@
  object-fit:contain!important;
  margin:0!important;
 }
-/* The screen expands to its allotted space without cutting away tiles. */
+
 #studioApp #games .arcade-folder-depth.arcade-folder-depth{
  position:relative!important;
  display:flex!important;
@@ -153,7 +149,7 @@
  width:100%!important;
  box-sizing:border-box!important;
 }
-/* One integral recessed control deck, anchored inside the broad base. */
+
 #studioApp #games .arcade-control-deck.arcade-control-deck{
  position:absolute!important;
  display:flex!important;
@@ -223,7 +219,7 @@
  border-width:4px!important;
  transform:translateX(-50%)!important;
 }
-/* Full Arcade adopts the same outline, but its playable frame remains uncut. */
+
 #studioApp #moduleWorkspace[data-module-key="games"] .module-game-stage{
  --arcade-outline:inset(0 round 28px);
  clip-path:none!important;
@@ -235,7 +231,7 @@
  clip-path:var(--arcade-outline)!important;
  -webkit-clip-path:var(--arcade-outline)!important;
 }
-/* Mobile: retain all three game columns and colored controls. */
+
 @media(max-width:650px){
  #studioApp #games .games-library.games-library{
   padding:18px 8% 90px!important;
@@ -261,7 +257,7 @@
 }
 
 
-/* Legacy depth wrapper contains the marquee only. Remove the folder decoration. */
+
 #studioApp #games .arcade-folder-depth.arcade-folder-depth{
  display:block!important;flex:0 0 auto!important;border:0!important;
  background:none!important;box-shadow:none!important;overflow:visible!important;
@@ -286,7 +282,7 @@
  #studioApp #games .games-arcade-brand.games-arcade-brand > img:nth-child(2){height:36px!important;max-height:36px!important;flex-basis:36px!important}
  #studioApp #games .arcade-track:nth-child(3){display:block!important}
 }
-/* Folder marquee: back tab carries ARCADE, front pocket carries BIG LWA. */
+
 #studioApp #games .games-arcade-brand.games-arcade-brand{
  position:relative!important;isolation:isolate!important;overflow:visible!important;
  border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;
@@ -313,7 +309,7 @@
  position:absolute!important;z-index:1!important;left:10%!important;top:7%!important;
  width:44%!important;height:23%!important;max-height:none!important;object-fit:contain!important;
 }
-/* Mount the sockets on the top plane; shafts and balls rise above it. */
+
 #studioApp #games .arcade-control-deck.arcade-control-deck{align-items:flex-start!important}
 #studioApp #games .arcade-control-deck.arcade-control-deck::before{
  inset:23px 0 0!important;
@@ -327,7 +323,7 @@
  bottom:0!important;width:34px!important;height:10px!important;border-width:3px!important;
 }
 
-/* Projecting shelf and vertical apron add depth without changing the folder. */
+
 #studioApp #games .games-library.games-library{padding-bottom:128px!important}
 #studioApp #games .arcade-library-viewport.arcade-library-viewport{
  box-shadow:0 3px 0 #a06a4c,0 8px 0 #24120e,inset 7px 0 12px #0009,inset -7px 0 12px #0009!important;
@@ -352,11 +348,11 @@
  box-shadow:inset 0 -5px #21110d,0 7px 6px #0f070880!important;
  pointer-events:none!important;
 }
-/* A narrower recessed screen gives the cabinet visible side walls. */
+
 #studioApp #games .arcade-library-viewport.arcade-library-viewport{
  width:91%!important;align-self:center!important;
 }
-/* Static display texture: luminous folder panels, fine scanlines, soft glass reflection. */
+
 #studioApp #games .games-arcade-brand.games-arcade-brand::before{
  background:linear-gradient(115deg,#fff8d633,transparent 45%),repeating-linear-gradient(0deg,#42290720 0 1px,transparent 1px 3px),linear-gradient(130deg,#ffe99b,#c58d34)!important;
  box-shadow:inset 0 0 0 2px #8e5b23,inset 0 0 16px #fff2a87a!important;
@@ -365,14 +361,14 @@
  background:linear-gradient(115deg,#fffce744 0%,#fffce718 30%,transparent 31%,transparent 70%,#fff6cb18 100%),repeating-linear-gradient(0deg,#70480e24 0 1px,transparent 1px 3px),linear-gradient(145deg,#ffeba5,#e8b84f)!important;
  box-shadow:0 5px 5px #170a0755,0 0 10px #ffd97930,inset 0 2px #fff6cf,inset 0 0 18px #fff4b354!important;
 }
-/* Recessed side cheeks: taper inward beside the screen, then meet the shelf. */
+
 #studioApp #games .games-library.games-library::after{
  background:
  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='shade'%3E%3Cstop stop-color='%230d0605' stop-opacity='.94'/%3E%3Cstop offset='1' stop-color='%2322110d' stop-opacity='.66'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 23 L9 37 L9 81 L3 93 L0 96Z' fill='url(%23shade)'/%3E%3Cpath d='M100 23 L91 37 L91 81 L97 93 L100 96Z' fill='url(%23shade)'/%3E%3Cpath d='M9 37 L9 81 L3 93 M91 37 L91 81 L97 93' fill='none' stroke='%23b17a54' stroke-opacity='.19' stroke-width='.35'/%3E%3C/svg%3E") center/100% 100% no-repeat,
  linear-gradient(90deg,#291610 0%,#653b2c 17%,#754735 50%,#653b2c 83%,#291610 100%)!important;
 }
 
-/* Projecting marquee box: lit top plane, deep vertical edge and cast shadow. */
+
 #studioApp #games .arcade-folder-depth.arcade-folder-depth{padding:10px 0 14px!important;isolation:isolate!important}
 #studioApp #games .arcade-folder-depth.arcade-folder-depth::before,
 #studioApp #games .arcade-folder-depth.arcade-folder-depth::after{content:""!important;display:block!important;position:absolute!important;pointer-events:none!important;z-index:-1!important}
@@ -382,8 +378,7 @@
 #studioApp #games .arcade-folder-depth.arcade-folder-depth::before,
 #studioApp #games .arcade-folder-depth.arcade-folder-depth::after{width:auto!important;height:auto!important;opacity:1!important;animation:none!important;transform:none!important;border:0!important;border-radius:0!important}
 
-/* 2026-10-17: Compact, unified gold folder marquee.
-   Keep the back tab, front pocket, and side depth as a single gold object. */
+
 #studioApp #games .games-arcade-brand.games-arcade-brand{
   flex:0 0 96px!important;height:96px!important;max-height:96px!important;
 }
@@ -421,8 +416,8 @@
   }
 }
 
-/* 2026-10-17 unified folder marquee v11: final override */
-/* A low, cohesive gold file-folder instead of stacked rectangular plaques. */
+
+
 #studioApp #games .arcade-folder-depth.arcade-folder-depth{
   position:relative!important; padding:3px 0 7px!important;
   background:transparent!important; overflow:visible!important;

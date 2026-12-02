@@ -14,7 +14,9 @@ to.placeholder='Address, station or place';
 const inputs=make('div');inputs.id='mapJourneyInputs';
 planner.querySelector('.map-plan-head').after(inputs);inputs.append(fields,actions,modes);
 const transit=make('section');transit.id='mapTransitOptions';transit.hidden=true;inputs.append(transit);
-const fare=make('p','LA Metro · $1.75 regular fare · transfers included for 2 hours. Other agencies vary.');fare.className='map-fare-summary';transit.append(fare);
+const fare=make('p','LA Metro · $1.75 regular fare · eligible transfers within 2 hours · $5 daily / $18 seven-day fare caps with eligible payment. Other agencies vary.');fare.className='map-fare-summary';transit.append(fare);
+const airport=make('details');airport.hidden=true;airport.append(make('summary','LAX airport wayfinding · free shuttle'),make('p','From the terminal: go to the Lower/Arrivals Level and find the pink LAX Shuttle sign. Board the Metro Connector Shuttle to LAX/Metro Transit Center. From the Transit Center: use bus bays 1 or 2 for the free terminal shuttle.'),make('p','Shuttle operates 4 am–1 am daily. C and K Lines connect at the Transit Center. SkyLink is not yet confirmed open; check posted service information.'),make('p','For step-free access, follow elevator and accessible shuttle signs. Ask airport staff for assistance if elevators or routes are unavailable. GPS cannot determine your indoor floor or gate.'));const airportSource=make('a','Airport source · checked Nov 29, 2026');airportSource.href='https://www.flylax.com/lax-traffic-and-ground-transportation';airportSource.target='_blank';airportSource.rel='noopener';airport.append(airportSource);transit.append(airport);
+const airportMatch=()=>{airport.hidden=!/\b(lax|los angeles international airport|metro transit center)\b/i.test(from.value+' '+to.value);};from.addEventListener('input',airportMatch);to.addEventListener('input',airportMatch);$('mapTripPlan').addEventListener('click',airportMatch);
 const railKey=make('div');railKey.id='mapMetroLineKey';railKey.className='map-metro-line-key';railKey.hidden=true;
 if(fare.parentNode)fare.after(railKey);else transit.append(railKey);
 window.addEventListener('biglwa:metro-rail-loaded',event=>{
@@ -36,7 +38,7 @@ const desk=$('metroTransitDesk');if(desk){desk.open=false;transit.append(desk);}
 const guide=make('details'),summary=make('summary','New to transit?');guide.append(summary);
 const guideText=make('p','Board = get on. Transfer = switch to another line. Check the train’s destination sign to confirm its direction, then count the stops in your route. TAP is LA Metro’s payment card/app. Live dots show vehicle locations, not guaranteed arrival times.');guide.append(guideText);transit.append(guide);
 // Booking and delivery are secondary to choosing a route.
-const extras=make('details');extras.id='mapBookingExtras';extras.append(make('summary','Rideshare, food & delivery'));
+const extras=make('details');extras.id='mapBookingExtras';extras.append(make('summary','Ride cost & booking'));
 for(const selector of ['.map-transport-switcher','.map-transport-trip-note','#mapServiceLinks']){const node=planner.querySelector(selector);if(node)extras.append(node);}
 planner.append(extras);
 planner.querySelector('.map-transport-intro')?.remove();
@@ -58,7 +60,7 @@ function rideEstimatePreview(forRoute=route){
  const box=make('div');box.className='map-ride-estimate-preview';
  box.append(make('strong','Ride cost · BIG LWA model estimates'));
  const values=make('div');values.className='map-ride-estimate-row';
- for(const row of rows)values.append(make('span',row.name+' '+row.range));
+ for(const row of rows)values.append(make('span',row.name+' '+row.range+' · '+row.basis));
  box.append(values,make('small','Planning ranges only — not provider quotes or offers.'),
   button('Open ride options',()=>api.openRideOptions?.()));
  return box;
@@ -90,7 +92,7 @@ async function compare(){
 window.addEventListener('biglwa:map-navigation-reset',reset);
 window.addEventListener('biglwa:map-navigation-route',event=>offer(event.detail));
 window.addEventListener('biglwa:map-transit-route',()=>{if(desk)desk.open=false;choices.hidden=false;choices.replaceChildren(button('Use this rail route',()=>{inputs.hidden=true;choices.hidden=true;journey.hidden=false;document.body.classList.add('map-route-focused');journey.replaceChildren(make('h3','Your rail journey'),make('p','LA Metro · $1.75 regular fare. Check departures before boarding.'),button('Change trip',()=>window.dispatchEvent(new Event('biglwa:map-navigation-reset'))));journey.append(transit);}));});
-modes.addEventListener('click',()=>{transit.hidden=!modes.querySelector('[data-map-travel="transit"][aria-pressed="true"]');if(!transit.hidden&&desk)desk.open=false;});
+modes.addEventListener('click',()=>{transit.hidden=!modes.querySelector('[data-map-travel="transit"][aria-pressed="true"]');if(!transit.hidden&&desk)desk.open=false;airportMatch();window.dispatchEvent(new CustomEvent('biglwa:transit-mode',{detail:!transit.hidden}));});
 // Places search stays out of the way until Nearby or the Places purpose asks
 // for it, then reappears in the same pane without taking over the map canvas.
 const discover=$('mapDiscover');if(discover){discover.hidden=true;$('mapPublicPane')?.prepend(discover);}
@@ -104,7 +106,7 @@ const purposeBar=rail?.querySelector('.map-purpose-buttons');
 if(purposeBar){
  const select=make('select');select.className='map-purpose-select';
  select.setAttribute('aria-label','Map tools');
- for(const source of purposeBar.querySelectorAll('button')){
+ for(const source of purposeBar.querySelectorAll('button')){if(source.dataset.mapPurpose==='connections'){source.remove();continue;}
   const option=make('option',source.textContent.trim());
   option.value=source.dataset.mapPurpose||'';select.append(option);
  }

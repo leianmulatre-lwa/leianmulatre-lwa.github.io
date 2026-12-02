@@ -118,7 +118,7 @@ function makeBookiniFind(root){
     add.onclick=async()=>{
      if(busy)return;busy=true;add.disabled=true;notice('Adding @'+person.username+' to Bookiniz…',root);
      try{
-      if(!(social().people||[]).some(p=>p.uid===person.uid))await social().request('friends',{username:person.username});
+      if(!(social().people||[]).some(p=>p.uid===person.uid)){const result=await social().request('friends',{username:person.username});if(result.status!=='accepted'){add.textContent='Requested';notice('Friend request must be accepted before adding a Bookini.',root);return;}}
       await social().request('bookiniz',{uid:person.uid,enabled:true});
       await social().refresh();await loadBookiniz(root);
       add.textContent='Bookini ✓';notice('@'+person.username+' is now Bookini.',root);

@@ -5,20 +5,20 @@ let authPromise,mediaOwner='',audience={},syncing=false,mediaSnapshot=null,publi
 const $=(s,r=document)=>r?.querySelector(s);
 const visitor=()=>document.documentElement.classList.contains('biglwa-preview-mode');
 async function auth(){if(!authPromise)authPromise=Promise.all([import('https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js')]).then(([a,f])=>f.getAuth(a.getApps()[0])).catch(e=>{authPromise=null;throw e});const a=await authPromise;await a.authStateReady();return a.currentUser}
-async function request(values){const member=await auth();if(!member)throw Error('Sign in to save profile visibility.');const response=await fetch(BASE,{method:values?'POST':'GET',headers:{Authorization:'Bearer '+await member.getIdToken(),...(values?{'Content-Type':'application/json'}:{})},...(values?{body:JSON.stringify(values)}:{})});const data=await response.json();if(!response.ok)throw Error(data.error||'Profile could not be saved.');if((await auth())?.uid!==member.uid)throw Error('Account changed. Try again.');return data}
+async function request(values){const member=await auth();if(!member)throw Error('Sign in to save profile visibility.');const response=await fetch(BASE,{method:values?'POST':'GET',cache:'no-store',headers:{Authorization:'Bearer '+await member.getIdToken(),...(values?{'Content-Type':'application/json'}:{})},...(values?{body:JSON.stringify(values)}:{})});const data=await response.json();if(!response.ok)throw Error(data.error||'Profile could not be saved.');if((await auth())?.uid!==member.uid)throw Error('Account changed. Try again.');return data}
 function moveHeader(){const top=$('#studioApp .topbar'),search=$('.search-wrap',top),weather=$('#studioWeather',top),actions=$('.top-actions',top),loading=$('#lwaProfileLoading',top);if(!top||!search)return;if(loading&&loading.parentElement!==top){search.after(loading)}if(weather&&actions&&weather.nextElementSibling!==actions)actions.before(weather);if(!top.querySelector('#studioBugButton')){
  const bug=document.createElement('button');bug.id='studioBugButton';bug.type='button';
  bug.title='Report a bug';bug.setAttribute('aria-label','Report a bug');bug.setAttribute('aria-haspopup','dialog');
  bug.onclick=async()=>{try{const reports=await import('/studio-bug-report.js');reports.openReport(bug)}catch{alert('Could not open the bug report. Please retry.')}};
  search.after(bug);
-}top.classList.add('profile-header-repaired')}
+}window.BigLWAAudioMixer?.mount(top);top.classList.add('profile-header-repaired')}
 function profileGeometry(){const card=$('#studioApp .profile-card');if(!card||card.classList.contains('profile-is-editing'))return;const rank=$('.real-rank',card),rail=$('.profile-identity-rail',card);if(!rank||!rail)return;let label=$(':scope > .real-rank-label',rail);if(!label){label=document.createElement('span');label.className='real-rank-label';label.textContent='REAL ★ RANK';rail.append(label)}if(label.textContent!=='REAL ★ RANK')label.textContent='REAL ★ RANK';const eyebrow=$('.real-rank-label,.rank-label',rank)||[...rank.children].find(el=>/^real\s*(?:[★✦]\s*)?rank$/i.test(el.textContent.trim()));if(eyebrow&&eyebrow!==label)eyebrow.classList.add('rank-duplicate-label');rank.classList.add('rank-under-note');const fill=$('.rank-track>i:not(.rank-marker)',rank);if(fill?.style.width)rank.style.setProperty('--rank-progress',fill.style.width);if(!rank.querySelector('.rank-marker')){const track=$('.rank-track',rank);if(track){const marker=document.createElement('i');marker.className='rank-marker';marker.setAttribute('aria-hidden','true');track.append(marker)}}}
 function photoPaint(url,position){if(!url)return;for(const el of document.querySelectorAll('#studioApp .mini-avatar,#studioApp .profile-avatar')){el.style.backgroundImage='url("'+url.replaceAll('"','')+'")';el.style.backgroundSize='cover';el.style.backgroundPosition=(position?.x??50)+'% '+(position?.y??50)+'%';el.classList.add('has-photo');el.classList.remove('lwa-default-tv-avatar');el.textContent=''}}
 async function restoreMedia(){if(syncing||visitor())return;syncing=true;try{const me=await auth();if(!me)return;const saved=await request();mediaOwner=me.uid;audience=saved.widgetAudience||{};let photo=saved.profilePhotoUrl;
  // Repair a previously selected, cloud-backed photo without picking a random upload.
  const selected=window.__biglwaIdentity?.avatarUrl||(/url\(["']?([^"')]+)["']?\)/.exec(getComputedStyle($('#studioApp .profile-avatar')||document.body).backgroundImage)?.[1]||'');
  if(!Object.hasOwn(saved,'profilePhotoUrl')&&selected.includes('/media/profile-photo/'+me.uid+'/')){const recovered=await request({profilePhotoUrl:selected});photo=recovered.profilePhotoUrl}
- if(!visitor()&&(await auth())?.uid===me.uid){mediaSnapshot={uid:me.uid,photo,position:saved.profilePhotoPosition,wallpaper:saved.wallpaperMedia};if(photo)photoPaint(photo,saved.profilePhotoPosition);if(saved.wallpaperMedia?.url)window.BIGLWAStudioAppearance?.apply?.({media:saved.wallpaperMedia});paintLocks()}
+ if(!visitor()&&(await auth())?.uid===me.uid){mediaSnapshot={uid:me.uid,photo,position:saved.profilePhotoPosition,wallpaper:saved.wallpaperMedia};if(photo)photoPaint(photo,saved.profilePhotoPosition);paintLocks()}
 }catch(error){console.warn('[BIGLWA] Account media repair:',error.message)}finally{syncing=false}}
 async function resolveGrant(owner,profile){
  loadingGrant=owner;
@@ -32,6 +32,23 @@ async function resolveGrant(owner,profile){
  }catch{viewerGrant={owner,boo:false,bookini:false}}
  finally{loadingGrant='';if(visitor()&&publicProfile?.uid===owner)previewFaces(publicProfile)}
 }
+// Booth has one public face; the live capture sheet stays private even if late
+// widget CSS or a renderer attempts to show it again.
+const boothPreviewHidden=new Map();
+function hideBoothChild(child){if(!boothPreviewHidden.has(child))boothPreviewHidden.set(child,{hidden:child.hidden,display:child.style.getPropertyValue('display'),priority:child.style.getPropertyPriority('display')});child.hidden=true;child.dataset.privatePreviewHidden='1';if(child.style.getPropertyValue('display')!=='none'||child.style.getPropertyPriority('display')!=='important')child.style.setProperty('display','none','important')}
+function restoreBoothChildren(){for(const [child,prior] of boothPreviewHidden){child.hidden=prior.hidden;delete child.dataset.privatePreviewHidden;if(prior.display)child.style.setProperty('display',prior.display,prior.priority);else child.style.removeProperty('display')}boothPreviewHidden.clear()}
+function paintPublicBooth(card,restricted,access){
+ const head=$('.card-head',card);if(!head)return;
+ let face=$('.public-widget-safe-face',card);
+ for(const child of [...card.children]){if(child===head||child===face||child.matches('.widget-window-controls,[data-studio-drag-handle]'))continue;hideBoothChild(child)}
+ if(!face){face=document.createElement('div');face.className='public-widget-safe-face';card.append(face)}
+ face.hidden=false;face.classList.toggle('public-booth-face',!restricted);
+ if(restricted){const label='🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget');if(face.textContent!==label)face.textContent=label;}
+ else if(!face.querySelector('.public-booth-image')){
+  face.replaceChildren();const image=document.createElement('img');image.className='public-booth-image';image.src='/assets/biglwa-booth-light-20261110.webp';image.alt='Booth filmstrip and curtains';image.decoding='async';face.append(image);
+ }
+ card.dataset.publicFaceSanitized='1';
+}
 function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=profile;const viewedUid=String(profile.uid||'');if(viewedUid&&viewerGrant.owner!==viewedUid&&loadingGrant!==viewedUid)resolveGrant(viewedUid,profile);const grid=$('#studioApp .masonry');if(!grid)return;const personalized=new Set(['boards','orbit','diary','archive','projects','library','closet','trophies','notes','calendar','map','camera','stream']);
  for(const card of grid.querySelectorAll(':scope > .card,:scope > article,:scope > [data-widget-id]')){
   const key=String(card.dataset.widgetId||card.id||'');if(!key)continue;
@@ -39,15 +56,15 @@ function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=prof
   const access=profile.widgetAudience?.[key]||'everyone';card.dataset.widgetAudience=access;
   const restricted=access==='private'||(access==='members'&&!document.documentElement.classList.contains('biglwa-profile-viewer-member'))||(access==='boos'&&!(viewerGrant.owner===viewedUid&&viewerGrant.boo))||(access==='bookiniz'&&!(viewerGrant.owner===viewedUid&&viewerGrant.bookini));
   card.classList.toggle('public-widget-locked',restricted);
+  if(key==='camera'){paintPublicBooth(card,restricted,access);continue}
   if((personalized.has(key)&&card.dataset.publicFaceSanitized!=='1')||restricted||$('.public-widget-safe-face',card)?.textContent.startsWith('🔒')){
-   const head=$('.card-head',card);if(!head)continue;
-   if(!['boards','orbit','diary'].includes(key)||restricted){
-    for(const child of [...card.children]){if(child===head||child.matches('.widget-window-controls,[data-studio-drag-handle]'))continue;child.hidden=true;child.dataset.privatePreviewHidden='1'}
-    let face=$('.public-widget-safe-face',card);if(!face){face=document.createElement('div');face.className='public-widget-safe-face';card.append(face)}face.hidden=false;
-    face.textContent=restricted?'🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget'):({notes:'Sqwidz · thoughts, stories & conversations',calendar:'Calendar',projects:'Visualeyez · Visualslidez',archive:'Archive',library:'Library',closet:'Closet',trophies:'Achievements',map:'Shared places'}[key]||'Read-only preview');
-   }
-   if(key==='camera'&&!restricted){const face=$('.public-widget-safe-face',card);if(face){face.textContent='';const image=document.createElement('img');image.className='public-booth-image';image.src='/assets/booth-light-20261029.webp';image.alt='Booth curtains';face.append(image)}}
-   card.dataset.publicFaceSanitized='1';
+  const head=$('.card-head',card);if(!head)continue;
+  if(!['boards','orbit','diary'].includes(key)||restricted){
+  for(const child of [...card.children]){if(child===head||child.matches('.widget-window-controls,[data-studio-drag-handle]'))continue;child.hidden=true;child.dataset.privatePreviewHidden='1'}
+  let face=$('.public-widget-safe-face',card);if(!face){face=document.createElement('div');face.className='public-widget-safe-face';card.append(face)}face.hidden=false;
+  face.textContent=restricted?'🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget'):({notes:'Sqwidz · thoughts, stories & conversations',calendar:'Calendar',projects:'Visualeyez · Visualslidez',archive:'Archive',library:'Library',closet:'Closet',trophies:'Achievements',map:'Shared places'}[key]||'Read-only preview');
+  }
+  card.dataset.publicFaceSanitized='1';
   }
  }
 }
@@ -60,21 +77,21 @@ function paintLocks(){
   const key=row.dataset.sidebarRouteRow;if(!key||key==='home')continue;
   let item=list.querySelector('[data-widget-audience-key="'+CSS.escape(key)+'"]');
   if(!item){
-   // Keep control of every widget, including those not in the short symbol guide.
-   item=document.createElement('li');item.className='tour-symbol-item';item.dataset.widgetAudienceKey=key;
-   const mark=document.createElement('span');mark.className='tour-symbol-mark';mark.setAttribute('aria-hidden','true');
-   const icon=row.querySelector('.sidebar-route-icon')?.cloneNode(true);
-   if(icon){icon.removeAttribute('id');mark.append(icon)}else mark.textContent='◈';
-   const info=document.createElement('span');info.className='tour-symbol-description';
-   const label=document.createElement('strong');label.textContent=row.querySelector('.sidebar-route-label')?.textContent||key;
-   const help=document.createElement('small');help.textContent='Widget visibility';info.append(label,help);
-   item.append(mark,info);list.append(item);
+  // Keep control of every widget, including those not in the short symbol guide.
+  item=document.createElement('li');item.className='tour-symbol-item';item.dataset.widgetAudienceKey=key;
+  const mark=document.createElement('span');mark.className='tour-symbol-mark';mark.setAttribute('aria-hidden','true');
+  const icon=row.querySelector('.sidebar-route-icon')?.cloneNode(true);
+  if(icon){icon.removeAttribute('id');mark.append(icon)}else mark.textContent='◈';
+  const info=document.createElement('span');info.className='tour-symbol-description';
+  const label=document.createElement('strong');label.textContent=row.querySelector('.sidebar-route-label')?.textContent||key;
+  const help=document.createElement('small');help.textContent='Widget visibility';info.append(label,help);
+  item.append(mark,info);list.append(item);
   }
   let button=item.querySelector('.widget-audience-lock');
   if(!button){
-   button=document.createElement('button');button.type='button';button.dataset.widgetAudience=key;
-   button.className='widget-audience-lock';button.onclick=e=>{e.stopPropagation();openAudience(key)};
-   item.append(button);
+  button=document.createElement('button');button.type='button';button.dataset.widgetAudience=key;
+  button.className='widget-audience-lock';button.onclick=e=>{e.stopPropagation();openAudience(key)};
+  item.append(button);
   }
   const level=audience[key]||'everyone';
   button.textContent=level==='everyone'?'🔓':'🔒';
@@ -108,43 +125,43 @@ async function openLocker(dialog){
   const slots=await Promise.all([1,2,3,4].map(n=>directory.profileLocker(n,undefined,0,owner)));
   doors.replaceChildren();
   slots.forEach(({preset,revision,legacyUnavailable},index)=>{
-   const n=index+1,door=document.createElement('section');
-   const savedAura=preset?.appearance?.aura;
-   if(/^#[0-9a-f]{6}$/i.test(savedAura))door.style.setProperty('--locker-color',savedAura);
-   door.innerHTML='<strong>Locker '+n+'</strong><button type="button" data-save></button><button type="button" data-use>Apply</button>';
-   const save=door.querySelector('[data-save]'),use=door.querySelector('[data-use]');
-   save.textContent=preset?'Replace':legacyUnavailable?'Save new look':'Save look';use.disabled=!preset;
-   const act=fn=>async()=>{
-    if(dialog.dataset.busy)return;
-    dialog.dataset.busy='1';doors.inert=true;
-    try{await checkOwner();await fn()}catch(error){status.textContent=error.message}
-    finally{delete dialog.dataset.busy;doors.inert=false}
-   };
-   save.onclick=act(async()=>{
-    if(legacyUnavailable&&!confirm('The previous Firestore slot cannot be checked. Save a new look as the active preset for this locker?'))return;
-    if(preset&&!confirm('Replace the look in locker '+n+'?'))return;
-    status.textContent='Saving…';
-    const [account,media]=await Promise.all([directory.loadProfile().catch(()=>null),request()]);
-    if(account&&account.uid!==owner)throw Error('Your saved settings could not be loaded.');
-    const custom=account?.customization||{},layout={...(window.BigLWAStudioLayout?.snapshot()||custom.layout||{})};
-    if(!dialog.querySelector('input').checked){delete layout.navigation;delete layout.disconnectedNavigation}
-    const live=window.BIGLWAStudioAppearance?.snapshot?.()||{};
-    const saved={appearance:{...custom.appearance,...live.appearance},wallpaper:{...custom.wallpaper,...live.wallpaper},layout,
-      media:{profilePhotoUrl:(Object.hasOwn(media,'profilePhotoUrl')?media.profilePhotoUrl:window.__biglwaIdentity?.avatarUrl)||null,profilePhotoPosition:media.profilePhotoPosition||{x:50,y:50},wallpaperMedia:Object.hasOwn(media,'wallpaperMedia')?media.wallpaperMedia:await window.BIGLWAWallpaperCloud?.load()}};
-    await checkOwner();await directory.profileLocker(n,saved,revision,owner);await draw();status.textContent='Saved to locker '+n+'.';
-   });
-   use.onclick=act(async()=>{
-    status.textContent='Applying look…';
-    const layout={...preset.layout,updatedAtMs:Date.now()};
-    if(!Object.hasOwn(layout,'navigation')){
-     const current=window.BigLWAStudioLayout?.snapshot()||(await directory.loadProfile())?.customization?.layout;
-     if(current?.navigation)layout.navigation=current.navigation;
-    }
-    await checkOwner();await request(preset.media);await checkOwner();
-    if(!await directory.saveCustomizations({appearance:preset.appearance,wallpaper:preset.wallpaper,layout}))throw Error('The settings could not be applied. Try this locker again.');
-    location.reload();
-   });
-   doors.append(door);
+  const n=index+1,door=document.createElement('section');
+  const savedAura=preset?.appearance?.aura;
+  if(/^#[0-9a-f]{6}$/i.test(savedAura))door.style.setProperty('--locker-color',savedAura);
+  door.innerHTML='<strong>Locker '+n+'</strong><button type="button" data-save></button><button type="button" data-use>Apply</button>';
+  const save=door.querySelector('[data-save]'),use=door.querySelector('[data-use]');
+  save.textContent=preset?'Replace':legacyUnavailable?'Save new look':'Save look';use.disabled=!preset;
+  const act=fn=>async()=>{
+  if(dialog.dataset.busy)return;
+  dialog.dataset.busy='1';doors.inert=true;
+  try{await checkOwner();await fn()}catch(error){status.textContent=error.message}
+  finally{delete dialog.dataset.busy;doors.inert=false}
+  };
+  save.onclick=act(async()=>{
+  if(legacyUnavailable&&!confirm('The previous Firestore slot cannot be checked. Save a new look as the active preset for this locker?'))return;
+  if(preset&&!confirm('Replace the look in locker '+n+'?'))return;
+  status.textContent='Saving…';
+  const [account,media]=await Promise.all([directory.loadProfile().catch(()=>null),request()]);
+  if(account&&account.uid!==owner)throw Error('Your saved settings could not be loaded.');
+  const custom=account?.customization||{},layout={...(window.BigLWAStudioLayout?.snapshot()||custom.layout||{})};
+  if(!dialog.querySelector('input').checked){delete layout.navigation;delete layout.disconnectedNavigation}
+  const live=window.BIGLWAStudioAppearance?.snapshot?.()||{};
+  const saved={appearance:{...custom.appearance,...live.appearance},wallpaper:{...custom.wallpaper,...live.wallpaper},layout,
+  media:{profilePhotoUrl:(Object.hasOwn(media,'profilePhotoUrl')?media.profilePhotoUrl:window.__biglwaIdentity?.avatarUrl)||null,profilePhotoPosition:media.profilePhotoPosition||{x:50,y:50},wallpaperMedia:Object.hasOwn(media,'wallpaperMedia')?media.wallpaperMedia:await window.BIGLWAWallpaperCloud?.load()}};
+  await checkOwner();await directory.profileLocker(n,saved,revision,owner);await draw();status.textContent='Saved to locker '+n+'.';
+  });
+  use.onclick=act(async()=>{
+  status.textContent='Applying look…';
+  const layout={...preset.layout,updatedAtMs:Date.now()};
+  if(!Object.hasOwn(layout,'navigation')){
+  const current=window.BigLWAStudioLayout?.snapshot()||(await directory.loadProfile())?.customization?.layout;
+  if(current?.navigation)layout.navigation=current.navigation;
+  }
+  await checkOwner();await request(preset.media);await checkOwner();await window.BIGLWAStudioAppearance?.refreshMedia?.();
+  if(!await directory.saveCustomizations({appearance:preset.appearance,wallpaper:preset.wallpaper,layout}))throw Error('The settings could not be applied. Try this locker again.');
+  location.reload();
+  });
+  doors.append(door);
   });
  };
  try{await draw();status.textContent=''}catch(error){status.textContent=error.message}
@@ -161,10 +178,10 @@ function restoreMountedMedia(){
   if(!uid)return;
   if(mediaSnapshot?.uid!==uid){restoreMedia();return}
   if(mediaSnapshot.photo)for(const el of document.querySelectorAll('#studioApp .mini-avatar:not(.has-photo),#studioApp .profile-avatar:not(.has-photo)')){
-   el.style.backgroundImage='url("'+String(mediaSnapshot.photo).replaceAll('"','')+'")';el.style.backgroundSize='cover';el.style.backgroundPosition=(mediaSnapshot.position?.x??50)+'% '+(mediaSnapshot.position?.y??50)+'%';el.classList.add('has-photo');el.classList.remove('lwa-default-tv-avatar');el.textContent='';
+  el.style.backgroundImage='url("'+String(mediaSnapshot.photo).replaceAll('"','')+'")';el.style.backgroundSize='cover';el.style.backgroundPosition=(mediaSnapshot.position?.x??50)+'% '+(mediaSnapshot.position?.y??50)+'%';el.classList.add('has-photo');el.classList.remove('lwa-default-tv-avatar');el.textContent='';
   }
   const page=$('#studioApp #pageWallpaper');
-  if(page&&page!==lastWallpaperNode){lastWallpaperNode=page;if(!page.classList.contains('custom-image')&&!page.classList.contains('biglwa-video-wallpaper'))restoreMedia()}
+  if(page&&page!==lastWallpaperNode){lastWallpaperNode=page;if(!page.classList.contains('custom-image')&&!page.classList.contains('biglwa-video-wallpaper'))window.BIGLWAStudioAppearance?.refreshMedia?.()}
  });
 }
 const mediaMountSelector='#studioApp,.profile-card,.profile-avatar,.mini-avatar,#pageWallpaper';
@@ -172,7 +189,7 @@ new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.no
 window.addEventListener('pageshow',restoreMountedMedia);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')restoreMountedMedia()});
 window.BigLWAProfileRepair={restoreMedia,request,previewFaces,paintLocks};
-window.addEventListener('biglwa:public-profile-ended',()=>{publicProfile=null;viewerGrant={owner:'',boo:false,bookini:false};for(const el of document.querySelectorAll('[data-private-preview-hidden]')){delete el.dataset.privatePreviewHidden;el.hidden=false}document.querySelectorAll('.public-widget-safe-face').forEach(el=>el.remove());document.querySelectorAll('.public-widget-face').forEach(el=>{el.classList.remove('public-widget-face','public-widget-locked');delete el.dataset.publicFaceSanitized})});
+window.addEventListener('biglwa:public-profile-ended',()=>{publicProfile=null;viewerGrant={owner:'',boo:false,bookini:false};restoreBoothChildren();for(const el of document.querySelectorAll('[data-private-preview-hidden]')){delete el.dataset.privatePreviewHidden;el.hidden=false}document.querySelectorAll('.public-widget-safe-face').forEach(el=>el.remove());document.querySelectorAll('.public-widget-face').forEach(el=>{el.classList.remove('public-widget-face','public-widget-locked');delete el.dataset.publicFaceSanitized})});
 window.addEventListener('biglwa:public-mirror-ready',e=>{previewFaces(e.detail?.profile);run()});
 window.addEventListener('biglwa:identity-updated',()=>{restoreMedia();run()});
 window.addEventListener('biglwa:user-directory-ready',restoreMedia);window.addEventListener('biglwa:profile-metrics',profileGeometry);
@@ -195,4 +212,25 @@ for(const delay of [500,1500,4000,9000])setTimeout(()=>{run();restoreMedia()},de
  }
  window.addEventListener('biglwa:save-status',e=>paint(e.detail.source,e.detail.state));
  window.addEventListener('biglwa:account-storage-status',()=>{const s=window.BigLWAAccountStorage?.status||'';paint('collections',/Saving/.test(s)?'saving':/retry|conflict|device;/i.test(s)?'retry':'saved')});
+})();
+
+
+// Compact, independent audio mixer. Playback state is read from the actual media.
+(()=>{
+ const levels=new Map();let panel=null,button=null,refreshTimer=0,renderedKeys=[];
+ const group=m=>m.id==='studioAudio'?'music':m.closest('#biglwaPersistentStreamPlayer')?'stream':null;
+ const native=()=>[...document.querySelectorAll('audio,video,youtube-video,tiktok-video,spotify-audio')].filter(m=>!m.closest('#biglwaPersistentStreamPlayer')&&'volume' in m);
+ const keyFor=m=>group(m)||m;
+ const clamp=n=>Math.max(0,Math.min(1,Number(n)||0));
+ const active=m=>!!m&&m.paused===false&&!m.ended;
+ function read(key,fallback=1){if(levels.has(key))return levels.get(key);if(typeof key==='string')try{const raw=localStorage.getItem('biglwaMixer:'+key);if(raw!==null&&Number.isFinite(Number(raw)))return clamp(raw)}catch{}return clamp(fallback)}
+ function write(key,v){v=clamp(v);levels.set(key,v);if(typeof key==='string')try{localStorage.setItem('biglwaMixer:'+key,String(v))}catch{};if(key==='stream'){window.BigLWAStreamGuide?.setVolume?.(v);return}for(const m of native().filter(m=>keyFor(m)===key))try{m.volume=v}catch{}}
+ function entries(){const stream=window.BigLWAStreamGuide?.volumeState,music=native().find(m=>m.id==='studioAudio');return [{key:'stream',label:'Stream',value:stream?.value??1,playing:!!window.BigLWAStreamGuide?.isPlaying,disabled:!!stream?.active&&!stream?.available},{key:'music',label:'Music Box',value:read('music',music?.volume??1),playing:active(music)},...native().filter(m=>m.id!=='studioAudio'&&(m.currentSrc||m.getAttribute('src'))).map((m,i)=>({key:m,label:m.getAttribute('aria-label')||m.title||m.closest('[data-module-key]')?.dataset.moduleKey||('Other player '+(i+1)),value:read(m,m.volume),playing:active(m)}))]}
+ function updateStatus(){if(!panel||panel.hidden)return;const items=entries(),playing=items.filter(x=>x.playing);panel.querySelector('.studio-audio-status').textContent=playing.length>1?'Overlapping playback · '+playing.map(x=>x.label).join(' + '):playing.length?'Playing · '+playing[0].label:'No active playback';panel.querySelectorAll('.studio-audio-row').forEach((row,i)=>{const item=items[i];if(item){row.querySelector('small').textContent=item.playing?'Playing':'Idle';row.classList.toggle('is-playing',item.playing);row.querySelector('input').disabled=!!item.disabled}});if(renderedKeys.length!==items.length||items.some((item,i)=>item.key!==renderedKeys[i]))paint()}
+ function paint(){if(!panel||panel.hidden)return;const list=panel.querySelector('.studio-audio-rows');list.replaceChildren();const items=entries();renderedKeys=items.map(x=>x.key);for(const item of items){const row=document.createElement('label');row.className='studio-audio-row';const label=document.createElement('span');label.textContent=item.label;const state=document.createElement('small');state.textContent=item.playing?'Playing':'Idle';const range=document.createElement('input');range.type='range';range.min='0';range.max='100';range.value=String(Math.round(item.value*100));range.setAttribute('aria-label',item.label+' volume');range.setAttribute('orient','vertical');range.disabled=!!item.disabled;const out=document.createElement('output');out.textContent=range.value+'%';const fader=document.createElement('span');fader.className='studio-fader';const track=document.createElement('span');track.className='studio-fader-track';track.setAttribute('aria-hidden','true');const travel=document.createElement('span');travel.className='studio-fader-travel';travel.setAttribute('aria-hidden','true');const cap=document.createElement('span');cap.className='studio-fader-cap';travel.append(cap);fader.append(track,travel,range);const syncFader=()=>{fader.style.setProperty('--fader-position',(100-Number(range.value))+'%');out.textContent=range.value+'%'};syncFader();range.oninput=()=>{write(item.key,Number(range.value)/100);syncFader()};row.append(label,state,fader,out);list.append(row)}updateStatus()}
+ function close(){if(panel)panel.hidden=true;button?.setAttribute('aria-expanded','false');clearInterval(refreshTimer);refreshTimer=0}
+ function mount(top){if(!top||top.querySelector('#studioAudioMixer'))return;const bug=top.querySelector('#studioBugButton');if(!bug)return;const shell=document.createElement('div');shell.id='studioAudioMixer';shell.innerHTML='<button type="button" class="studio-audio-toggle" aria-label="Open audio mixer" title="Audio mixer" aria-expanded="false"><span class="studio-fader-icon" aria-hidden="true"></span></button><section class="studio-audio-panel" aria-label="Player volume mixer" hidden><strong>Audio mixer</strong><p class="studio-audio-status" role="status"></p><div class="studio-audio-rows"></div><small class="studio-audio-note">Each player has its own level. Embedded providers and some mobile browsers may require their own controls.</small></section>';bug.after(shell);button=shell.querySelector('button');panel=shell.querySelector('section');button.onclick=()=>{if(!panel.hidden){close();return}panel.hidden=false;button.setAttribute('aria-expanded','true');paint();refreshTimer=setInterval(updateStatus,500)};}
+ document.addEventListener('click',e=>{if(panel&&!panel.hidden&&!e.target.closest('#studioAudioMixer'))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel&&!panel.hidden){close();button.focus()}});
+ for(const event of ['play','loadedmetadata'])document.addEventListener(event,e=>{const m=e.target;if(!m.matches?.('audio,video,youtube-video,tiktok-video,spotify-audio')||group(m)==='stream')return;const key=keyFor(m);try{m.volume=read(key,m.volume)}catch{}},true);
+ window.BigLWAAudioMixer={mount};mount(document.querySelector('#studioApp .topbar'));
 })();

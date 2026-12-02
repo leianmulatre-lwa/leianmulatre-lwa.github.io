@@ -1,14 +1,11 @@
-/* BIG LWA · build 20261118-fontscore-2
- * The owner-uploaded Alarm Clock face is now first-party and is applied to the
- * existing profile count nodes through a dedicated scoreboard widget. Counts,
- * storage and number values are never cloned or recalculated. */
+
 @font-face{
  font-family:"BIGLWA Alarm Clock";
  src:url("/alarm%20clock%202.ttf") format("truetype");
  font-display:swap;
 }
 
-/* Keep the biography and existing counts on the same banner row. */
+
 #studioApp .profile-card .profile-copy>.biglwa-profile-role-statline{
  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 20px;
  align-items:start;width:100%;min-width:0;margin:7px 0 8px;
@@ -30,7 +27,7 @@
  #studioApp#studioApp .profile-card:not(.profile-is-editing) .biglwa-profile-role-statline>.stats.stats{justify-content:flex-start!important}
 }
 
-/* Banner: bio + roles form one left column; account counts occupy its right. */
+
 #studioApp .profile-card:not(.profile-is-editing) .profile-copy>.biglwa-profile-role-statline{
  display:grid!important;grid-template-columns:minmax(245px,1fr) minmax(420px,auto)!important;
  align-items:center!important;column-gap:clamp(18px,3vw,50px)!important;
@@ -41,8 +38,7 @@
 #studioApp .profile-card .biglwa-profile-bio-roles>.biglwa-community-badges{
  margin:0!important;display:flex!important;gap:5px!important;align-items:center;
 }
-/* Dedicated scoreboard widget. The existing .stats node is moved inside this
- * frame by profile-stats-row-20261116.js; no value is duplicated. */
+
 #studioApp .profile-card .biglwa-profile-role-statline>.biglwa-profile-scoreboard{
  display:grid!important;grid-template-columns:repeat(5,minmax(62px,1fr))!important;
  gap:5px!important;min-width:min(100%,432px)!important;max-width:100%!important;
@@ -89,9 +85,7 @@ body.night-mode #studioApp .profile-card .biglwa-profile-role-statline>.biglwa-p
 }
 
 
-/* Aura gym scoreboard · five live account metrics, four corners + center.
- * This is the actual existing stats node, not a screenshot or separate feed counter.
- * UNiDAYS / campus customization can later replace only the neutral gym plate. */
+
 #studioApp .profile-card .biglwa-profile-role-statline>.biglwa-profile-scoreboard{
  --score-aura:rgb(var(--aura-rgb,216,95,109));
  position:relative!important;display:block!important;

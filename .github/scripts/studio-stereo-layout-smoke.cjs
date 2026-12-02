@@ -14,7 +14,7 @@ const {chromium}=require('playwright');
   for(const [width,square] of [[1600,false],[1280,false],[1024,false],[1600,true],[1024,true],[900,true],[390,true],[390,false]]){
    await page.setViewportSize({width,height:900});
    await page.evaluate(square=>{const card=document.querySelector('.music-card');for(const name of ['studio-upper-square','studio-header-only','studio-music-square'])card.classList.toggle(name,square);card.dataset.upperSpan=square?'1':'2';document.querySelector('#heroWidgetRail').style.setProperty('--studio-upper-tracks',square?'1fr 2fr 1fr':'2fr 2fr 1fr')},square);
-   const r=await page.evaluate(()=>{const rect=s=>{const x=document.querySelector(s).getBoundingClientRect();return {x:x.x,y:x.y,w:x.width,h:x.height,right:x.right,bottom:x.bottom}};return {rail:rect('#heroWidgetRail'),dock:rect('.hero-action-bar'),guest:rect('.guest-check-card'),pair:rect('#biglwaAuraAvatarPair'),card:rect('.music-card'),aura:rect('.aura-card'),display:rect('.stereo-display'),left:rect('.stereo-speaker'),right:rect('.stereo-face>.stereo-speaker:last-child'),deck:rect('.stereo-control-deck'),progress:rect('.progress'),buttons:[...document.querySelectorAll('.stereo-control-deck button')].map(x=>({w:x.offsetWidth,h:x.offsetHeight})),same:window.originalAudio===document.querySelector('#studioAudio')&&window.originalPlay===document.querySelector('#playBtn')}});
+   const r=await page.evaluate(()=>{const rect=s=>{const x=document.querySelector(s).getBoundingClientRect();return {x:x.x,y:x.y,w:x.width,h:x.height,right:x.right,bottom:x.bottom}};return {rail:rect('#heroWidgetRail'),dock:rect('.hero-action-bar'),guest:rect('.guest-check-card'),pair:rect('#biglwaAuraAvatarPair'),card:rect('.music-card'),aura:rect('.aura-card'),tuner:rect('.stereo-tuner'),display:rect('.stereo-display'),left:rect('.stereo-speaker'),right:rect('.stereo-face>.stereo-speaker:last-child'),deck:rect('.stereo-control-deck'),progress:rect('.progress'),buttons:[...document.querySelectorAll('.stereo-control-deck button')].map(x=>({w:x.offsetWidth,h:x.offsetHeight})),same:window.originalAudio===document.querySelector('#studioAudio')&&window.originalPlay===document.querySelector('#playBtn')}});
    assert(r.dock.y>=r.rail.bottom-1 && Math.abs(r.rail.x-r.dock.x)<=1 &&
      Math.abs(r.rail.right-r.dock.right)<=1,JSON.stringify(r));
    for(const item of [r.card,r.pair,r.guest]) {
@@ -24,13 +24,38 @@ const {chromium}=require('playwright');
     assert(r.card.right<=item.x+1 || item.right<=r.card.x+1 ||
       r.card.bottom<=item.y+1 || item.bottom<=r.card.y+1,JSON.stringify(r));
    }
-   assert(r.same,JSON.stringify(r));assert(Math.abs(r.card.h-r.aura.h)<=1,JSON.stringify(r));
-   for(const panel of [r.display,r.left,r.right,r.deck,r.progress]){assert(panel.w>0&&panel.h>0,JSON.stringify(r));assert(panel.x>=r.card.x-1&&panel.right<=r.card.right+1&&panel.y>=r.card.y-1&&panel.bottom<=r.card.bottom+1,JSON.stringify(r))}
+   assert(r.same,JSON.stringify(r));assert(Math.abs(r.card.bottom-r.aura.bottom)<=1||width<700,JSON.stringify(r));assert(r.card.h<=r.aura.h+1,JSON.stringify(r));
+   for(const panel of [r.tuner,r.display,r.left,r.right,r.deck,r.progress]){assert(panel.w>0&&panel.h>0,JSON.stringify(r));assert(panel.x>=r.card.x-1&&panel.right<=r.card.right+1&&panel.y>=r.card.y-1&&panel.bottom<=r.card.bottom+1,JSON.stringify(r))}
+   const keys=await page.locator('.music-card>.widget-window-controls>.window-light').evaluateAll(nodes=>nodes.map(n=>{const b=n.getBoundingClientRect(),c=n.closest('.music-card').getBoundingClientRect();return {rise:c.top-b.top,bottom:b.bottom-c.top,w:b.width,h:b.height,radius:parseFloat(getComputedStyle(n).borderTopLeftRadius),tilted:getComputedStyle(n).transform!=='none',shine:getComputedStyle(n,'::before').backgroundImage,skirt:getComputedStyle(n,'::after').backgroundImage,hit:document.elementFromPoint(b.x+b.width/2,b.y+b.height*.7)===n&&document.elementFromPoint(b.x+b.width/2,b.y+b.height*.25)===n}}));
+   assert.equal(keys.length,3);assert(keys.every(k=>k.rise>=k.h*.35&&k.rise<=k.h*.65&&k.bottom>=k.h*.35&&k.bottom<=k.h*.65&&k.w>0&&k.h>0&&k.radius>=4&&k.tilted&&k.shine.includes('gradient')&&k.skirt.includes('gradient')&&k.hit),'Keys must straddle cabinet top edge approximately halfway and remain clickable: '+JSON.stringify(keys));
+   const crown=await page.locator('.music-card>.widget-window-controls').evaluate(el=>({pseudo:getComputedStyle(el,'::before').content,casePaint:getComputedStyle(el.closest('.music-card')).backgroundImage}));assert.equal(crown.pseudo,'none');assert(crown.casePaint.includes('gradient'));
+   const bezel=await page.locator('.music-card').evaluate(el=>{const s=getComputedStyle(el);return {topLeft:s.borderTopLeftRadius,topRight:s.borderTopRightRadius,bottomLeft:s.borderBottomLeftRadius,bottomRight:s.borderBottomRightRadius,overflow:s.overflow}});assert.deepEqual(bezel,{topLeft:'8px',topRight:'8px',bottomLeft:'14px',bottomRight:'14px',overflow:'visible'},'Cabinet corners must share one continuous molded outline');
+   assert(r.tuner.x>=r.left.right-1&&r.tuner.right<=r.right.x+1&&Math.abs(r.tuner.x-r.display.x)<=1&&Math.abs(r.tuner.right-r.display.right)<=1,JSON.stringify(r));
+
+   const cones=await page.locator('.stereo-speaker').evaluateAll(bays=>bays.map(bay=>[...bay.querySelectorAll('.stereo-driver')].map(n=>{const r=n.getBoundingClientRect();return {width:r.width,height:r.height,top:r.top,bottom:r.bottom}})));
+   assert.equal(cones.length,2);for(const pair of cones){assert.equal(pair.length,2);assert(pair.every(x=>x.width>0&&Math.abs(x.width-x.height)<1),JSON.stringify(pair));assert(pair[0].bottom<=pair[1].top,JSON.stringify(pair))}
+   assert.equal(await page.locator('.stereo-tuner').getAttribute('aria-haspopup'),'dialog');
    assert.equal(r.buttons.length,4);assert(r.buttons.every(x=>x.w>=16&&x.h>=16),JSON.stringify(r));
    if(square){assert(r.display.bottom<=r.deck.y+1,JSON.stringify(r));assert(r.left.right<=r.deck.x+1,JSON.stringify(r))}
    else{assert(r.left.right<=r.display.x+1&&r.display.right<=r.right.x+1,JSON.stringify(r));assert(r.left.h>=r.display.h,JSON.stringify(r))}
    console.log('PASS stereo '+width+'px '+(square?'square':'long')+', same player and no clipping');
   }
+  // The dial opens a real directory. Ambiguous frequencies must not silently
+  // select a different station; a unique match invokes the same radio route.
+  await page.evaluate(()=>{window.BigLWAStreamGuide={radioStations:[{index:0,name:'KALX 90.7',school:'Berkeley',state:'California',frequency:90.7,ready:true},{index:1,name:'WUVT 90.7',school:'Virginia Tech',state:'Virginia',frequency:90.7,ready:true},{index:2,name:'UCLA Radio',school:'UCLA',state:'California',frequency:null,ready:true}],async refreshRadioStations(){return this.radioStations},async openRadioStation(i){window.__fmTuned=i;return {ok:true}}}});
+  await page.locator('.stereo-tuner').click();
+  await page.locator('#stereoFmQuery').fill('90.7');
+  assert.equal(await page.locator('.stereo-fm-station').count(),2);
+  await page.locator('#stereoFmQuery').press('Enter');
+  assert.equal(await page.evaluate(()=>window.__fmTuned),undefined);
+  await page.locator('.stereo-fm-station').filter({hasText:'WUVT'}).click();
+  assert.equal(await page.evaluate(()=>window.__fmTuned),1);
+  await page.locator('.stereo-tuner').click();
+  await page.locator('#stereoFmQuery').fill('UCLA');
+  await page.locator('#stereoFmQuery').press('Enter');
+  assert.equal(await page.evaluate(()=>window.__fmTuned),2);
+  assert.equal(await page.locator('.stereo-fm-dialog').evaluate(e=>e.open),false);
+  console.log('PASS FM directory search, duplicate-frequency choice, unique tune and dialog closure');
   // Exercise each independent close state and restoration at every size.
   for(const square of [true,false]){
    await page.evaluate(square=>{const card=document.querySelector('.music-card');for(const name of ['studio-upper-square','studio-header-only','studio-music-square'])card.classList.toggle(name,square)},square);
@@ -44,7 +69,7 @@ const {chromium}=require('playwright');
   }
   console.log('PASS long and square hidden, docked, minimized and restored states');
   // Exercise the actual stylesheet cascade, including a stale green LED value.
-  const scoreboardCSS=['profile-stats-row-20261116.css','profile-scoreboard-compact-20261118.css','studio-profile-banner-balance-20261120.css'].map(p=>fs.readFileSync(p,'utf8')).join('\n');
+  const scoreboardCSS=['profile-stats-row-20261116.css','profile-scoreboard-compact-20261118.css','studio-profile-banner-balance-20261120.css','studio-myfeed-filmstrip-20261029.css'].map(p=>fs.readFileSync(p,'utf8')).join('\n');
   await page.setContent('<style>'+scoreboardCSS+'</style><main id="studioApp" style="--aura-rgb:239,148,45;--biglwa-score-ink:#58aa70"><div class="hero biglwa-scoreboard-ready"><div class="profile-card" style="--aura-rgb:88,170,112"><div class="biglwa-profile-role-statline"><div class="biglwa-profile-scoreboard" data-scoreboard-plate="maroon"><div class="biglwa-scoreboard-header">REAL ★ RANKINGS</div><div class="stats"><span data-profile-stat="followers">Followers<b>123</b></span><span data-profile-stat="connections">Connections<b>0</b></span><span data-profile-stat="reach">Reach<b>1.3K</b></span><span data-profile-stat="following">Following<b>—</b></span><span data-profile-stat="likes">Likes<b>0</b></span></div><button class="biglwa-score-clock"><span class="biglwa-score-clock-label">TIME</span><span class="biglwa-score-clock-face"><b>12:28</b><small>AM</small></span><span class="biglwa-score-clock-zone">CST</span></button></div></div></div></div></main>');
   for(const [mode,expected] of [['aura','rgb(239, 148, 45)'],['white','rgb(255, 255, 255)']]){
    await page.locator('#studioApp').evaluate((el,mode)=>{el.dataset.scoreboardInkMode=mode},mode);
@@ -53,8 +78,12 @@ const {chromium}=require('playwright');
   }
   await page.locator('#studioApp').evaluate(el=>{el.dataset.scoreboardInkMode='aura';el.style.setProperty('--aura-rgb','120,80,210')});
   assert((await page.locator('[data-profile-stat] b').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).color))).every(color=>color==='rgb(120, 80, 210)'));
-  assert.match(await page.locator('.biglwa-profile-scoreboard').evaluate(el=>getComputedStyle(el).backgroundImage),/rgb\(112, 38, 43\)/);
-  console.log('PASS scoreboard live Aura, white, stale green rejection and muted maroon finish');
+  await page.evaluate(()=>{const m=document.createElement('div');m.className='masonry';m.innerHTML='<article class="card" id="feed">MyFeed</article>';document.querySelector('#studioApp').append(m)});
+  const paint=await page.evaluate(()=>{const score=document.querySelector('.biglwa-profile-scoreboard'),feed=document.querySelector('#feed'),s=getComputedStyle(score),f=getComputedStyle(feed);return {score:s.backgroundImage,feed:f.backgroundImage,size:s.backgroundSize,feedSize:f.backgroundSize}});
+  assert.match(paint.score,/repeating-linear-gradient/);assert.equal(paint.score,paint.feed);assert.equal(paint.size,paint.feedSize);
+  await page.locator('.biglwa-profile-scoreboard').evaluate(el=>{el.dataset.scoreboardPlate='clear'});assert.notEqual(await page.locator('.biglwa-profile-scoreboard').evaluate(el=>getComputedStyle(el).backgroundImage),paint.feed);
+  await page.locator('.biglwa-profile-scoreboard').evaluate(el=>{el.dataset.scoreboardPlate='maroon'});await page.locator('.masonry').evaluate(el=>el.remove());
+  console.log('PASS scoreboard live Aura, white, stale green rejection, shared gingham and clear plate');
   await page.setViewportSize({width:1600,height:900});
   await page.locator('.biglwa-scoreboard-header').evaluate(el=>{
    const lights=document.createElement('span');lights.className='biglwa-scoreboard-lights';
@@ -80,6 +109,18 @@ const {chromium}=require('playwright');
   await page.waitForFunction(()=>document.querySelector('#studioApp').dataset.scoreboardView==='compact');
   const compactBox=await board.boundingBox();assert(compactBox.width<fullBox.width && Math.abs(compactBox.height-fullBox.height)<=1,JSON.stringify({fullBox,compactBox}));
   for(const width of [1600,1200,900,390]){await page.setViewportSize({width,height:900});await assertClockClearance()}
+  const fullBox=await board.boundingBox(),fullHeight=fullBox.height;
+  const profile=page.locator('.hero>.profile-card');
+  const fullProfile=await profile.boundingBox();
+  assert(fullBox.x>=fullProfile.x+fullProfile.width+10,'Full scoreboard must be beside profile');
+  await board.locator('[data-scoreboard-action="minimize"]').click();
+  await page.waitForFunction(()=>document.querySelector('#studioApp').dataset.scoreboardView==='compact');
+  const compactBox=await board.boundingBox(),compactProfile=await profile.boundingBox();
+  assert(Math.abs(compactBox.height-fullHeight)<=1,'Desktop compact must preserve vertical footprint');
+  assert(Math.abs(compactBox.y-fullBox.y)<=1&&Math.abs(compactProfile.height-fullProfile.height)<=1,'No vertical reflow');
+  assert(compactBox.x>=compactProfile.x+compactProfile.width+10&&compactBox.width<fullBox.width,'Compact stays at right and shrinks horizontally');
+  assert(Math.abs(compactBox.x+compactBox.width-fullBox.x-fullBox.width)<=3,'Right outer edge remains aligned');
+  for(const width of [1600,1200,901,900,390]){await page.setViewportSize({width,height:900});await assertClockClearance();const b=await board.boundingBox();if(width>=901){const p=await profile.boundingBox();assert(b.x>=p.x+p.width+10&&Math.abs(b.y-p.y)<=2&&b.width>b.height*1.2,'Desktop compact must stay beside banner: '+JSON.stringify({b,p}));}}
   await page.setViewportSize({width:1600,height:900});
   await page.waitForFunction(()=>window.savedScoreboard.some(x=>x.appearance?.scoreboardView==='compact'));
   await board.locator('[data-scoreboard-action="minimize"]').click();
@@ -116,6 +157,29 @@ const {chromium}=require('playwright');
   await page.waitForFunction(()=>!document.querySelector('.biglwa-profile-scoreboard').hasAttribute('data-scoreboard-swapped'));
   assert.equal(await board.locator('[data-profile-stat="followers"] b').innerText(),'123');
   console.log('PASS scoreboard swaps matching rail slot and restores original live widgets');
+  // A removed upper widget opens a real rectangular rail cell for the live scoreboard.
+  await page.addStyleTag({content:fs.readFileSync('studio-upper-rail-size-contract-20261103.css','utf8')});
+  await page.evaluate(()=>{
+   const hero=document.querySelector('.hero'),rail=document.createElement('div');
+   rail.id='heroWidgetRail';rail.className='hero-widget-rail';
+   rail.innerHTML='<div class="music-card" data-upper-span="2"></div><div id="biglwaAuraAvatarPair" class="biglwa-aura-avatar-pair" data-upper-span="2"><div class="aura-card" data-upper-span="1"></div><div id="studioAvatarCard" data-upper-span="1"></div></div><div class="guest-check-card" data-upper-span="1"></div>';
+   hero.append(rail);window.originalVacancyBoard=hero.querySelector('.biglwa-profile-scoreboard');
+   window.dispatchEvent(new Event('biglwa:studio-upper-state'));
+  });
+  await page.locator('#studioAvatarCard').evaluate(el=>el.classList.add('widget-is-docked'));
+  await page.waitForTimeout(120);
+  assert.equal(await page.locator('.lwa-score-vacancy-slot').count(),0,'Three visible widgets must keep scoreboard beside banner');
+  await page.locator('.guest-check-card').evaluate(el=>el.classList.add('widget-is-docked'));
+  await page.waitForFunction(()=>{const b=document.querySelector('.biglwa-profile-scoreboard'),s=document.querySelector('.lwa-score-vacancy-slot');if(!s||!b)return false;const a=b.getBoundingClientRect(),r=s.getBoundingClientRect();return Math.abs(a.x-r.x)<2&&Math.abs(a.y-r.y)<2&&Math.abs(a.width-r.width)<2&&Math.abs(a.height-r.height)<2});
+  const vacancyBox=await board.boundingBox();assert(vacancyBox.width>vacancyBox.height*1.25);
+  const musicBox=await page.locator('.music-card').boundingBox(),auraBox=await page.locator('.aura-card').boundingBox();
+  assert(Math.abs(musicBox.width-vacancyBox.width)<2&&Math.abs(auraBox.width-vacancyBox.width)<2,'Exactly three equal visible blocks');
+  assert(vacancyBox.x>auraBox.x+auraBox.width,'Scoreboard must occupy third block');
+  await page.locator('.guest-check-card').evaluate(el=>el.classList.remove('widget-is-docked'));
+  await page.waitForFunction(()=>!document.querySelector('.hero').classList.contains('lwa-score-in-upper-rail')&&!document.querySelector('.lwa-score-vacancy-slot'));
+  assert(await page.evaluate(()=>window.originalVacancyBoard===document.querySelector('.biglwa-profile-scoreboard')));
+  assert((await board.boundingBox()).x>=(await profile.boundingBox()).x+(await profile.boundingBox()).width+10);
+  console.log('PASS closed upper widget vacancy, horizontal scoreboard, restore banner, same live DOM');
   // Real repository image bytes, including the cached animation remount.
   await page.route('https://biglwa.test/**',async route=>{const path=new URL(route.request().url()).pathname.slice(1);if(path==='loading-fixture')return route.fulfill({contentType:'text/html',body:'<main id="studioApp"><div class="module-shell lwa-curtain-loading" style="height:420px;position:relative"><div class="lwa-curtain lwa-pixel-curtain" data-lwa-curtain="module" style="display:flex;flex-direction:column;position:absolute;inset:0"></div></div></main>'});if(['assets/loading-globe-rotating-slow-20261129.gif','assets/loading-globe-matched-still-20261129.gif','assets/loading-blocks-pixel-20261029.png','assets/loading-globe-pixel-20261029.png'].includes(path))return route.fulfill({path,contentType:path.endsWith('.gif')?'image/gif':'image/png'});return route.abort()});
   await page.goto('https://biglwa.test/loading-fixture');

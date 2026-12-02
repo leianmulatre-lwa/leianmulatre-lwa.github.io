@@ -117,3 +117,17 @@ await check('visitors load profile owners published songs instead of their own l
  assert.ok(/profile-music\.js\?v=[\w.-]+/.test(html));
 });
 console.log('Music profile tests passed:',count);
+
+await check('SoundCloud profile links are account-backed, private, deduplicated and publishable',async()=>{
+ const body=JSON.stringify({url:'https://soundcloud.com/artist/track?utm_source=test',title:'Linked track'});
+ const save=()=>route(req('/media/profile-music',{method:'POST',token:'token-one',type:'application/json',body}),env);
+ const firstLink=await save();assert.equal(firstLink.status,200);const track=(await firstLink.json()).track;assert.equal(track.kind,'link');assert.equal(track.public,false);assert.equal(track.sourceUrl,'https://soundcloud.com/artist/track');
+ assert.equal((await (await save()).json()).track.id,track.id);
+ assert.equal((await (await route(req('/media/profile-music/uid-one'),env)).json()).tracks.length,0);
+ assert.equal((await route(req('/media/profile-music/uid-one/'+track.id,{token:'token-two'}),env)).status,404);
+ assert.equal((await route(req('/media/profile-music/uid-one/'+track.id,{method:'PATCH',token:'token-one',type:'application/json',body:JSON.stringify({public:true})}),env)).status,200);
+ const publicSongs=(await (await route(req('/media/profile-music/uid-one'),env)).json()).tracks;assert.equal(publicSongs[0].url,track.sourceUrl);
+ assert.equal((await route(req('/media/profile-music/uid-one/'+track.id,{method:'DELETE',token:'token-one'}),env)).status,200);
+ assert.equal(bucketFiles.size,0);
+ const invalid=await route(req('/media/profile-music',{method:'POST',token:'token-one',type:'application/json',body:JSON.stringify({url:'https://evil.example/a/b'})}),env);assert.equal(invalid.status,400);
+});

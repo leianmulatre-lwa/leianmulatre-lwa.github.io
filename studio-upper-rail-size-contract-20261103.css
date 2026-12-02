@@ -1,7 +1,4 @@
-/* BIG LWA — upper rail geometry v5
-   One slot = the Aura/Avatar square shown in Studio.
-   Long = two slots across, never taller. Square = one slot across.
-   The six-slot limit is enforced in studio-yellow-collapse-20261026.js. */
+
 #studioApp .hero:has(#biglwaAuraAvatarPair).hero{
   display:grid!important;
   grid-template-columns:minmax(0,1fr)!important;
@@ -96,8 +93,7 @@
   align-self:start!important;
   box-sizing:border-box!important;
 }
-/* Share the outer tracks, including their gutter, instead of splitting a
-   three-slot group into approximate 2fr/1fr widths. */
+
 #studioApp .hero:has(#biglwaAuraAvatarPair)>.hero-widget-rail.hero-widget-rail>
 #biglwaAuraAvatarPair>:is(.aura-card,#studioAvatarCard)[data-upper-span="1"]{
   grid-column:span 1!important;
@@ -106,7 +102,7 @@
 #biglwaAuraAvatarPair>:is(.aura-card,#studioAvatarCard)[data-upper-span="2"]{
   grid-column:span 2!important;
 }
-/* Size styles must never override the red-close visibility state. */
+
 #studioApp .hero:has(#biglwaAuraAvatarPair)>.hero-widget-rail.hero-widget-rail>
 :is(.music-card,.guest-check-card):is([hidden],.widget-is-minimized,.widget-is-docked),
 #studioApp .hero:has(#biglwaAuraAvatarPair)>.hero-widget-rail.hero-widget-rail>
@@ -147,9 +143,7 @@
   padding:34px 10px 8px!important;
   overflow:hidden!important;
 }
-/* FULL MUSIC: twice the width of a square card, exactly the same HEIGHT.
-   The tuner begins after its dedicated two-line title/Songs header.
-   All four playback controls remain accessible; none is only decoration. */
+
 #studioApp .hero:has(#biglwaAuraAvatarPair)>.hero-widget-rail.hero-widget-rail>
 .music-card.stereo-music-widget:not(.widget-is-minimized){
   display:block!important;
@@ -191,7 +185,7 @@
 }
 #studioApp .hero:has(#biglwaAuraAvatarPair)>.hero-widget-rail.hero-widget-rail>
 .music-card.stereo-music-widget:not(.widget-is-minimized)>.widget-drag-handle{
-  top:9px!important;z-index:46!important;
+  top:1px!important;z-index:46!important;background:transparent!important;box-shadow:none!important;border:0!important;
 }
 #studioApp .hero:has(#biglwaAuraAvatarPair)>.hero-widget-rail.hero-widget-rail>
 .music-card.stereo-music-widget:not(.widget-is-minimized)>.stereo-shell{
@@ -209,7 +203,7 @@
   position:relative!important;z-index:2!important;
 }
 #studioApp .hero:has(#biglwaAuraAvatarPair)>.hero-widget-rail.hero-widget-rail>
-.music-card.stereo-music-widget .stereo-shell>.stereo-tuner{
+.music-card.stereo-music-widget .stereo-shell>.stereo-face>.stereo-center>.stereo-tuner{
   width:100%!important;box-sizing:border-box!important;
   height:23px!important;min-height:23px!important;max-height:23px!important;
   margin:0!important;padding:2px 9px!important;
@@ -269,9 +263,7 @@
   height:25px!important;min-height:25px!important;max-height:25px!important;
   padding:0 3px!important;
 }
-/* SQUARE MUSIC: same single-slot footprint as Aura/Avatar (NOT a 242px
-   card in a double-width empty column). The tuner / display / transport
-   adapt to the narrower panel without changing the actual audio element. */
+
 #studioApp .hero:has(#biglwaAuraAvatarPair)>.hero-widget-rail.hero-widget-rail>
 .music-card.stereo-music-widget.studio-upper-square:not(.widget-is-minimized){
   width:100%!important;
@@ -304,7 +296,7 @@
   overflow:hidden!important;text-overflow:ellipsis!important;
   font-size:clamp(8px,.9vw,13px)!important;
 }
-/* Size the rail to the available Studio width, including the sidebar. */
+
 #studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail{
   grid-template-columns:var(--studio-upper-tracks,minmax(0,2fr) minmax(0,2fr) minmax(0,1fr))!important;
 }
@@ -341,16 +333,16 @@
   }
 }
 
-/* Avatar's injected flex rule must not expose a red-closed card. */
+
 #studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>
 #biglwaAuraAvatarPair>#studioAvatarCard[hidden]{display:none!important}
 
-/* Tunes: one header row, circular speakers, inset mechanical window keys. */
+
 #studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>
 .music-card.stereo-music-widget:not(.widget-is-minimized)>.card-kicker{display:none!important}
 #studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>
 .music-card.stereo-music-widget:not(.widget-is-minimized)>#profileMusicOpen{
-  top:9px!important;left:11px!important;right:auto!important;
+  top:1px!important;left:11px!important;right:auto!important;
   height:24px!important;min-height:24px!important;max-width:90px!important;
   text-transform:none!important;font-size:11px!important;padding:3px 9px!important;
 }
@@ -403,8 +395,7 @@
   transform:translateY(1px)!important;
   box-shadow:inset 0 2px 4px #000a!important;filter:brightness(.78)!important;
 }
-/* Opaque source-image white must become transparent BEFORE monochrome ink.
-   brightness(0) alone made every pixel, including white, a black rectangle. */
+
 #studioApp #minimizedWidgetDock .sidebar-route-icon img:is([src*="/Sunsum.webp"],[src*="/sesa-wo-suban-medium.png"]){
   filter:url("#biglwaStudioWhiteToAlpha")!important;mix-blend-mode:normal!important;
 }
@@ -412,7 +403,7 @@ body.night-mode #studioApp #minimizedWidgetDock .sidebar-route-icon img:is([src*
   filter:url("#biglwaStudioWhiteToAlpha") invert(1)!important;mix-blend-mode:normal!important;
 }
 
-/* Keep the Aura header separate from its orb and current status. */
+
 #studioApp #heroWidgetRail #biglwaAuraAvatarPair>.aura-card:not([hidden]){
   display:grid!important;grid-template-columns:70px minmax(0,1fr)!important;
   grid-template-rows:1fr!important;align-items:center!important;
@@ -437,7 +428,7 @@ body.night-mode #studioApp #minimizedWidgetDock .sidebar-route-icon img:is([src*
 #studioApp #heroWidgetRail #biglwaAuraAvatarPair>.aura-card>.aura-orb{
   grid-column:1!important;grid-row:1!important;
 }
-/* Let the preview fill the remaining card height in both width states. */
+
 #studioApp #heroWidgetRail #biglwaAuraAvatarPair>#studioAvatarCard .biglwa-avatar-media{
   flex:1 1 0!important;height:auto!important;min-height:0!important;
   max-height:none!important;margin:0!important;align-self:stretch!important;
@@ -445,7 +436,7 @@ body.night-mode #studioApp #minimizedWidgetDock .sidebar-route-icon img:is([src*
 #studioApp #heroWidgetRail #biglwaAuraAvatarPair>#studioAvatarCard .biglwa-sona-frame{
   width:100%!important;height:100%!important;max-height:none!important;
 }
-/* Center the transport deck below the display, with room around its keys. */
+
 #studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>
 .music-card.stereo-music-widget .stereo-shell .stereo-control-deck{
   width:78%!important;margin:0 auto!important;
@@ -456,7 +447,7 @@ body.night-mode #studioApp #minimizedWidgetDock .sidebar-route-icon img:is([src*
   width:94%!important;grid-template-columns:minmax(0,1fr) 32px minmax(0,1fr) 25px!important;
 }
 
-/* Keep the meter and seek control together at the bottom of the radio display. */
+
 #studioApp .music-card.stereo-music-widget .stereo-shell .stereo-display{
   display:flex!important;
   flex-direction:column!important;
@@ -499,13 +490,13 @@ body.night-mode #studioApp #minimizedWidgetDock .sidebar-route-icon img:is([src*
   font-variant-numeric:tabular-nums;
 }
 
-/* Compact stereo retains room for title and seek control. */
+
 html body #studioApp .music-card.stereo-music-widget.studio-upper-square .stereo-shell .stereo-time-scale>.stereo-eq{height:22px!important;min-height:22px!important;max-height:22px!important}
 html body #studioApp .music-card.stereo-music-widget .stereo-time-scale>.stereo-eq>i{height:100%!important;transform-origin:center bottom!important;animation:none!important;transition:none!important}
 
-/* Tunes hardware face: responsive boombox, same outer rail geometry and player. */
+
 #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked){
- container-type:inline-size;padding:36px 9px 9px!important;
+ container-type:inline-size;padding:17px 9px 9px!important;
  background:linear-gradient(115deg,#484c4f,#242729 20%,#17191a 60%,#3e4244)!important;
  box-shadow:inset 0 0 0 2px #17191a,inset 0 0 0 4px #777c7d77,0 3px 8px #0003!important;
 }
@@ -514,14 +505,14 @@ html body #studioApp .music-card.stereo-music-widget .stereo-time-scale>.stereo-
  grid-template-rows:22px minmax(0,1fr) 28px!important;gap:5px!important;
  width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;overflow:visible!important;
 }
-#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked) .stereo-shell>.stereo-tuner{
- grid-column:1/-1!important;grid-row:1!important;height:22px!important;min-height:22px!important;max-height:22px!important;
+#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked) .stereo-shell>.stereo-face>.stereo-center>.stereo-tuner{
+ grid-column:2!important;grid-row:1!important;height:22px!important;min-height:22px!important;max-height:22px!important;
  border:3px solid #81878a!important;border-radius:3px!important;
  background:linear-gradient(#131b15,#050906)!important;box-shadow:0 1px 2px #000,inset 0 0 0 1px #070907!important;
 }
 #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked) .stereo-shell>.stereo-face{display:contents!important}
 #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked) .stereo-shell .stereo-speaker{
- position:relative!important;grid-row:2/4!important;align-self:stretch!important;justify-self:stretch!important;
+ position:relative!important;grid-row:1/4!important;align-self:stretch!important;justify-self:stretch!important;
  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
  max-width:none!important;max-height:none!important;aspect-ratio:auto!important;
  border:1px solid #08090a!important;border-radius:5px!important;
@@ -534,17 +525,17 @@ html body #studioApp .music-card.stereo-music-widget .stereo-time-scale>.stereo-
 }
 #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked) .stereo-face>.stereo-speaker:first-child{grid-column:1!important}
 #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked) .stereo-face>.stereo-speaker:last-child{grid-column:3!important}
-#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked) .stereo-speaker::before{
+#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked) .stereo-speaker>.stereo-driver::before{
  content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
- width:min(calc(100% - 8px),112px);aspect-ratio:1;box-sizing:border-box;
+ width:100%;aspect-ratio:1;box-sizing:border-box;
  border:3px solid #a9adae;border-radius:50%;
  background:radial-gradient(circle at 1px 1px,#737778 0 .6px,#121415 1px 1.6px,transparent 2px) 0 0/4px 4px,
  radial-gradient(circle at 40% 32%,#505557,#111315 68%,#060708);
  box-shadow:0 0 0 2px #17191a,0 0 0 3px #727879,inset 0 0 0 3px #26292a,inset 0 0 12px #000;
 }
-#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked) .stereo-speaker::after{
+#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked) .stereo-speaker>.stereo-driver::after{
  content:"";position:absolute;inset:auto!important;left:50%!important;top:50%!important;
- transform:translate(-50%,-50%)!important;width:clamp(12px,24%,28px);aspect-ratio:1;border-radius:50%;
+ transform:translate(-50%,-50%)!important;width:30%;aspect-ratio:1;border-radius:50%;
  border:1px solid #656a6c;background:conic-gradient(from 45deg,#4b5051,#b0b5b5,#303436,#777d7f,#4b5051)!important;
  box-shadow:0 1px 4px #000!important;
 }
@@ -571,16 +562,16 @@ html body #studioApp .music-card.stereo-music-widget .stereo-time-scale>.stereo-
  border-radius:2px!important;padding:0!important;background:linear-gradient(#777c7e,#343839 45%,#232627 50%,#414547)!important;
  box-shadow:inset 0 1px #ffffff44,0 1px 1px #000!important;
 }
-/* Compact: full-width display, twin speakers and a two-by-two transport. */
+
 #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked).studio-upper-square>.stereo-shell{
  grid-template-columns:minmax(25px,1fr) minmax(54px,1.45fr) minmax(25px,1fr)!important;
  grid-template-rows:19px minmax(0,1fr) 53px!important;gap:4px!important;
 }
-#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked).studio-upper-square .stereo-shell>.stereo-tuner{height:19px!important;min-height:19px!important;max-height:19px!important}
+#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked).studio-upper-square .stereo-shell>.stereo-face>.stereo-center>.stereo-tuner{height:16px!important;min-height:0!important;max-height:none!important}
 #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked).studio-upper-square .stereo-shell .stereo-display{grid-column:1/-1!important;grid-row:2!important;padding:4px!important}
 #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked).studio-upper-square .stereo-shell .stereo-speaker{grid-row:3!important}
-#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked).studio-upper-square .stereo-speaker::before{width:min(calc(100% - 6px),43px);border-width:2px}
-#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked).studio-upper-square .stereo-speaker::after{width:12px}
+#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked).studio-upper-square .stereo-speaker>.stereo-driver::before{width:100%;border-width:2px}
+#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked).studio-upper-square .stereo-speaker>.stereo-driver::after{width:30%}
 #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked).studio-upper-square .stereo-shell .stereo-control-deck{
  grid-column:2!important;grid-row:3!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
  grid-template-rows:repeat(2,minmax(0,1fr))!important;height:53px!important;min-height:53px!important;padding:2px!important;
@@ -589,8 +580,7 @@ html body #studioApp .music-card.stereo-music-widget .stereo-time-scale>.stereo-
 #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked).studio-upper-square .stereo-display .stereo-time-scale>.stereo-eq{height:12px!important;min-height:12px!important;max-height:12px!important}
 #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked).studio-upper-square .stereo-display .album-art{width:20px!important;height:20px!important;flex-basis:20px!important}
 
-/* Retire the legacy 242px compact height; square and long use the same
-   shared upper rail track. Do not modify the widget visibility or playback. */
+
 #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked).studio-upper-square{
  width:100%!important;max-width:none!important;
  height:var(--studio-upper-card-height,206px)!important;
@@ -599,20 +589,17 @@ html body #studioApp .music-card.stereo-music-widget .stereo-time-scale>.stereo-
  aspect-ratio:auto!important;
 }
 
-/* Visibility is the terminal state of the upper-rail size contract.
-   Older full/compact selectors otherwise win over the native hidden
-   attribute. Neither resizing nor the hardware face may revive a closed
-   stereo. Retain the player node so restoring does not restart the song. */
+
 #studioApp#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:is([hidden],.widget-is-minimized,.widget-is-docked){
  display:none!important;visibility:hidden!important;pointer-events:none!important;
 }
 
-/* Fit each face to its own grid cell, including its padding and border. */
+
 #studioApp#studioApp #heroWidgetRail #biglwaAuraAvatarPair>:is(.aura-card,#studioAvatarCard):not(:popover-open):not(.avatar-is-expanded):not(.widget-is-expanded){
   justify-self:stretch!important;width:auto!important;min-width:0!important;
   max-width:100%!important;margin-inline:0!important;inset-inline:auto!important;box-sizing:border-box!important;
 }
-/* Enlarge the original player or Aura in the top layer so playback continues. */
+
 #studioApp#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair) #heroWidgetRail :is(.music-card,.aura-card):popover-open{
   position:fixed!important;inset:0!important;margin:auto!important;
   width:min(86vw,900px)!important;height:min(65vh,440px)!important;
@@ -621,14 +608,159 @@ html body #studioApp .music-card.stereo-music-widget .stereo-time-scale>.stereo-
 }
 #studioApp #heroWidgetRail :popover-open::backdrop{background:rgb(0 0 0 / .55)}
 
-/* Hardware depth without changing the grid footprint; only speaker cones move. */
+
 html body #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked){
- box-shadow:inset 0 0 0 2px #111314,inset 0 0 0 4px #777c7d77,inset -5px -5px 8px #080a0c99,2px 2px 0 #303437,4px 4px 0 #202325,6px 6px 0 #101214,7px 9px 8px #0005!important;
+ box-shadow:inset 0 0 0 1px #666b6d,inset 0 0 0 3px #25292b,inset 0 -2px 5px #080a0b,2px 3px 0 #222628,3px 5px 0 #111314,4px 6px 7px #0005!important;
 }
 html body #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget .stereo-speaker{overflow:hidden!important}
-html body #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget .stereo-speaker::before{transform:translate(-50%,-50%) scale(var(--stereo-cone-scale,1))!important}
-html body #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget .stereo-speaker::after{transform:translate(-50%,-50%) scale(var(--stereo-cap-scale,1))!important}
+html body #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget .stereo-speaker>.stereo-driver::before{transform:translate(-50%,-50%) scale(var(--stereo-cone-scale,1))!important}
+html body #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget .stereo-speaker>.stereo-driver::after{transform:translate(-50%,-50%) scale(var(--stereo-cap-scale,1))!important}
 @media(prefers-reduced-motion:reduce){
- html body #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget .stereo-speaker::before,
- html body #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget .stereo-speaker::after{transform:translate(-50%,-50%)!important}
+ html body #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget .stereo-speaker>.stereo-driver::before,
+ html body #studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget .stereo-speaker>.stereo-driver::after{transform:translate(-50%,-50%)!important}
 }
+
+
+/* The cabinet itself sits lower; its own top surface is the curved metal shoulder.
+   No floating full-width strip or raised overlay is added to the controls. */
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized):not(.widget-is-expanded):not(:popover-open){
+ --stereo-top-clearance:14px;--stereo-key-size:18px;--stereo-key-gap:4px;
+ margin-top:var(--stereo-top-clearance)!important;
+ height:calc(var(--studio-upper-card-height,206px) - var(--stereo-top-clearance))!important;
+ min-height:calc(var(--studio-upper-card-height,206px) - var(--stereo-top-clearance))!important;
+ max-height:calc(var(--studio-upper-card-height,206px) - var(--stereo-top-clearance))!important;
+ padding:21px 9px 8px!important;overflow:visible!important;contain:inline-size!important;
+ /* One molded outer silhouette: shallow top corners, continuous side bevel.
+    The highlights follow the same border curve rather than a separate bar. */
+ border:1px solid #171a1b!important;
+ border-radius:8px 8px 14px 14px!important;
+ background:linear-gradient(180deg,#777d80 0px,#a4aaac 1px,#646a6d 3px,#3e4244 6px,#26292b 10px,#202325 15px,#1b1d1e 21px,#17191a 100%) padding-box!important;
+ box-shadow:inset 0 0 0 1px #666b6d,inset 0 0 0 3px #25292b,inset 0 -2px 5px #080a0b,2px 3px 0 #222628,3px 5px 0 #111314,4px 6px 7px #0005!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized):not(.widget-is-expanded):not(:popover-open)::before,html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized):not(.widget-is-expanded):not(:popover-open)::after{border-radius:inherit!important;clip-path:inset(0 round 8px 8px 14px 14px)!important;pointer-events:none!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>.widget-window-controls{
+ --stereo-key-size:18px;--stereo-key-gap:4px;
+ position:absolute!important;top:calc(var(--stereo-key-size) / -2 - 1px)!important;right:12px!important;left:auto!important;bottom:auto!important;
+ display:flex!important;justify-content:flex-end!important;align-items:center!important;gap:var(--stereo-key-gap)!important;
+ padding:0!important;margin:0!important;width:auto!important;height:var(--stereo-key-size)!important;
+ overflow:visible!important;z-index:65!important;border:0!important;background:transparent!important;box-shadow:none!important;pointer-events:none!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>.widget-window-controls::before,html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>.widget-window-controls::after{content:none!important;display:none!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>.widget-drag-handle{top:3px!important;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;height:16px!important;min-height:0!important;padding:0!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>.card-kicker{display:none!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>#profileMusicOpen{display:none!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized) .stereo-center .stereo-tuner-label{font-size:clamp(4px,3.5cqi,9px)!important;white-space:nowrap!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized) .stereo-center .stereo-tuner{border:3px solid #81878a!important;border-radius:3px!important;background:linear-gradient(#131b15,#050906)!important;box-shadow:0 1px 2px #000,inset 0 0 0 1px #070907!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized) .stereo-center .stereo-display{display:flex!important;flex-direction:column!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized) .stereo-center .stereo-time-scale{margin-top:auto!important;position:relative;z-index:2}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized).studio-upper-square{--stereo-speaker-width:18%;--stereo-dial-height:16px;--stereo-deck-height:42px}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized).studio-upper-square .stereo-center .stereo-control-deck{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(0,1fr))!important}
+/* Expanded/popover cabinets retain their internal controls, while normal cards
+   expose the top half of the real hardware keys in the reserved clearance. */
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:is(.widget-is-expanded,:popover-open)>.widget-window-controls{top:2px!important}
+/* Molded rocker caps: the curved top, rounded corners and dark front skirt
+   are painted separately on the existing interactive button element. */
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>.widget-window-controls>.window-light{
+ --key-hi:#94dab9;--key-mid:#53ac82;--key-low:#285c47;--key-side:#153c30;
+ position:relative!important;display:block!important;flex:0 0 var(--stereo-key-size)!important;
+ width:var(--stereo-key-size)!important;height:var(--stereo-key-size)!important;
+ min-width:var(--stereo-key-size)!important;min-height:var(--stereo-key-size)!important;
+ max-width:var(--stereo-key-size)!important;max-height:var(--stereo-key-size)!important;
+ box-sizing:border-box!important;padding:0!important;margin:0!important;
+ border:1px solid #191e1c!important;border-radius:5px 5px 4px 4px / 6px 6px 3px 3px!important;
+ background:linear-gradient(180deg,var(--key-hi) 0%,var(--key-mid) 21%,var(--key-mid) 61%,var(--key-low) 82%,var(--key-side) 100%)!important;
+ box-shadow:inset 1px 0 1px #ffffff28,inset -1px 0 1px #0004,0 1px 0 #090b0a,0 3px 3px #0007!important;
+ transform:perspective(100px) rotateX(18deg)!important;transform-origin:center bottom!important;
+ overflow:visible!important;pointer-events:auto!important;cursor:pointer;
+ transition:transform 80ms ease,filter 80ms ease!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>.widget-window-controls>.window-light.green{--key-hi:#9bd8bd;--key-mid:#53ac82;--key-low:#347c5b;--key-side:#244a39}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>.widget-window-controls>.window-light.yellow{--key-hi:#ffec9b;--key-mid:#e5bd45;--key-low:#ac882b;--key-side:#6f5420}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>.widget-window-controls>.window-light.red{--key-hi:#ffb0a5;--key-mid:#df5b56;--key-low:#a53b37;--key-side:#632825}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>.widget-window-controls>.window-light::before{
+ content:""!important;display:block!important;position:absolute!important;
+ inset:1px 1px 5px!important;border-radius:4px 4px 3px 3px / 5px 5px 2px 2px!important;
+ background:linear-gradient(165deg,#ffffff82 0%,#ffffff2b 16%,#ffffff00 48%,#0000000d 100%)!important;
+ box-shadow:inset 0 1px 0 #ffffff60!important;pointer-events:none!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>.widget-window-controls>.window-light::after{
+ content:""!important;display:block!important;position:absolute!important;
+ left:1px!important;right:1px!important;bottom:0!important;height:4px!important;
+ border-radius:0 0 3px 3px / 0 0 2px 2px!important;
+ background:linear-gradient(180deg,var(--key-low),var(--key-side))!important;
+ box-shadow:inset 0 1px 0 #ffffff20!important;pointer-events:none!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>.widget-window-controls>.window-light:active{
+ transform:translateY(2px) perspective(100px) rotateX(18deg)!important;filter:brightness(.88)!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>.widget-window-controls>.window-light:focus-visible{outline:2px solid #fff!important;outline-offset:2px!important}
+@media(max-width:700px),(pointer:coarse){
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>.widget-window-controls{--stereo-key-size:16px;--stereo-key-gap:3px;right:8px!important;}
+}
+@media(prefers-reduced-motion:reduce){html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-docked):not(.widget-is-minimized)>.widget-window-controls>.window-light{transition:none!important}}
+
+/* Integrated stereo face: preserve access to Tunes via eject and the Studio route. */
+#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked)>#profileMusicOpen{display:none!important}
+#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked) >.widget-drag-handle{top:0!important;background:transparent!important;box-shadow:none!important;border:0!important;height:16px!important;min-height:0!important;padding:0!important}
+#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail>.music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked) .stereo-tuner-label{font-size:clamp(5px,1.8cqi,9px)!important;white-space:nowrap!important}
+#studioApp .stereo-display{position:relative;isolation:isolate;overflow:hidden}
+#studioApp .stereo-display>.stereo-artist-art{display:block;position:absolute;inset:auto 0 0;width:100%;height:57%;object-fit:cover;object-position:center 28%;opacity:.64;filter:grayscale(1) sepia(1) hue-rotate(68deg) saturate(1.45) brightness(.8);image-rendering:pixelated;mask-image:linear-gradient(to bottom,transparent,#000 25%,#000 84%,#0008);pointer-events:none;z-index:0}
+#studioApp .stereo-display>.stereo-artist-art[hidden]{display:none!important}
+
+
+/* Dual drivers share the original metal baffle, not four separate cabinets. */
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-speaker{
+ display:grid!important;grid-template-rows:repeat(2,minmax(0,1fr))!important;place-items:center!important;
+ gap:3px!important;padding:5px 4px!important;box-sizing:border-box!important;container-type:size!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-speaker::before,
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-speaker::after{content:none!important;display:none!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-driver{
+ display:block;position:relative;box-sizing:border-box;width:min(calc(100cqw - 8px),calc(50cqh - 6px),112px);aspect-ratio:1;min-width:0;min-height:0;
+}
+#studioApp .music-card .stereo-tuner{cursor:pointer!important;text-transform:none!important}
+#studioApp .music-card .stereo-tuner:focus-visible{outline:2px solid #b4ffb7!important;outline-offset:-3px!important}
+.stereo-fm-dialog{box-sizing:border-box;width:min(460px,92vw);max-height:85dvh;background:#101713;color:#a7f3ad;border:2px solid #737d76;border-radius:8px;padding:14px;font:13px/1.4 system-ui,sans-serif;box-shadow:0 16px 46px #0009}
+.stereo-fm-dialog::backdrop{background:#080b0acc}
+.stereo-fm-form{display:grid;gap:8px;margin:0}
+.stereo-fm-form header,.stereo-fm-query{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.stereo-fm-form button,.stereo-fm-form input{font:inherit;color:inherit;background:#202a22;border:1px solid #536f56;border-radius:3px;padding:7px}
+.stereo-fm-form input{flex:1;min-width:0;width:100%}
+.stereo-fm-form button{cursor:pointer}
+.stereo-fm-form p,.stereo-fm-form footer{margin:0;font-size:11px;color:#95ab98}
+.stereo-fm-list{display:grid;gap:4px;max-height:min(42dvh,340px);overflow-y:auto;overscroll-behavior:contain;padding-right:3px}
+.stereo-fm-list .stereo-fm-station{display:grid;text-align:left;gap:2px}
+.stereo-fm-station small{font-size:11px;color:#95ab98}
+
+/* Music screen: upper panorama, lower portrait and full-travel audio meter.
+   The original seek bar, cabinet and speakers do not change size. */
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-display{container-type:size!important;position:relative!important;isolation:isolate;cursor:pointer}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-display .music-row{position:relative!important;z-index:3!important;cursor:pointer;overflow:hidden!important;min-width:0!important;flex:none!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-display .music-row:focus-visible{outline:1px solid #a4ffac;outline-offset:-1px}
+#studioApp .music-card .stereo-panorama{min-width:0;flex:1 1 0;overflow:hidden;container-type:inline-size;mask-image:linear-gradient(to right,#000 0%,#000 90%,transparent 100%)}
+#studioApp .music-card .stereo-panorama-track{display:flex;width:max-content;max-width:none;animation:biglwa-stereo-panorama var(--stereo-panorama-duration,12s) linear infinite;will-change:transform}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-panorama-copy{display:grid!important;flex:0 0 auto!important;min-width:100cqw!important;width:max-content!important;max-width:none!important;gap:2px!important;padding-right:32px!important;box-sizing:content-box!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-panorama-copy :is(strong,span){display:block!important;width:max-content!important;max-width:none!important;overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-panorama-copy strong{color:#aaffab!important;font:800 clamp(9px,5.5cqw,15px)/1.12 ui-monospace,SFMono-Regular,Menlo,monospace!important;letter-spacing:.02em!important;margin:0!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-panorama-copy span{color:#79da83!important;font:500 clamp(7px,4cqw,11px)/1.2 ui-monospace,SFMono-Regular,Menlo,monospace!important;letter-spacing:0!important;margin:0!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget.studio-upper-square .stereo-panorama-copy strong{font-size:clamp(7px,5cqw,11px)!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget.studio-upper-square .stereo-panorama-copy span{font-size:clamp(6px,4cqw,9px)!important}
+@keyframes biglwa-stereo-panorama{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+#studioApp .music-card .stereo-panorama:hover .stereo-panorama-track,#studioApp .music-card .music-row:focus-within .stereo-panorama-track{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){#studioApp .music-card .stereo-panorama-track{animation:none!important;transform:none!important}}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-display>.stereo-time-scale{position:static!important;display:grid!important;grid-template-rows:auto!important;z-index:auto!important;flex:none!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-display .stereo-time-scale>.stereo-eq{position:absolute!important;z-index:2!important;left:10%!important;right:10%!important;bottom:calc(12px + 2cqh)!important;width:auto!important;height:clamp(9px,42cqh,88px)!important;min-height:0!important;max-height:none!important;margin:0!important;pointer-events:none;opacity:.91}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-display .stereo-time-scale>:is(span,.progress){grid-row:1!important;position:relative!important;z-index:3!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-display .stereo-time-scale>.progress{cursor:pointer}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget.studio-upper-square .stereo-display .stereo-time-scale>.stereo-eq{height:clamp(6px,36cqh,42px)!important;bottom:10px!important}
+
+/* Separate measured frequency bands without changing gain or height. */
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-display .stereo-time-scale>.stereo-eq{display:grid!important;grid-template-columns:repeat(10,minmax(0,1fr))!important;gap:0!important;align-items:end!important;justify-items:center!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-display .stereo-time-scale>.stereo-eq>i{width:48%!important;min-width:1px!important;max-width:none!important;flex:none!important;border-radius:1px 1px 0 0!important;box-shadow:0 0 2px rgba(91,255,106,.28)!important}
+
+/* Actual playback gates the title marquee. Artwork fills the lower LCD face. */
+#studioApp .music-card:not(.is-playing) .stereo-panorama-track{animation-play-state:paused!important}
+#studioApp .music-card.is-playing .stereo-panorama-track{animation-play-state:running}
+#studioApp .music-card.is-playing .stereo-panorama:hover .stereo-panorama-track,#studioApp .music-card.is-playing .music-row:focus-within .stereo-panorama-track{animation-play-state:paused}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-display>.stereo-artist-art:not([hidden]){display:block!important;position:absolute!important;inset:auto 0 0!important;width:100%!important;height:57%!important;min-height:0!important;max-height:none!important;max-width:none!important;object-fit:cover!important;object-position:50% 30%!important;opacity:.88!important;filter:grayscale(1) sepia(1) hue-rotate(65deg) saturate(1.35) brightness(.95) contrast(1.08)!important;image-rendering:pixelated!important;mask-image:linear-gradient(to bottom,transparent 0%,#000 17%,#000 100%)!important;z-index:1!important;pointer-events:none}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget .stereo-display[data-artist-portrait] .stereo-time-scale>.stereo-eq{opacity:.65!important}

@@ -48,11 +48,12 @@ const final=list.filter(f=>{
 const included=new Set(final.map(f=>f.path));
 const originallyPresent=new Set(list.map(f=>f.path));
 const essential=['index.html','studio/index.html','404.html','CNAME','robots.txt','sitemap.xml',
+  'public-records/index.json','public-records/sitemap.xml',
  'legal/index.html','about/index.html','privacy/index.html','terms/index.html',
  'rights/index.html','affidavit/index.html','map-app.html',
  'assets/studio-defaults/map-bikini-bottom-fallback.webp',
- 'super-8mm-film-effect-free-overlays-2160-ytshorts.savetube.me.mp4','studio-loading-super8-20261128.js','studio-loading-super8-20261128.css',
- ...(build?['assets/loading-super8-20261128.webm','assets/loading-super8-poster-20261128.webp']:[]),
+ 'Animated Vintage Red Curtain Grid.gif','Vintage Velvet Curtain Loop.gif',
+ 'studio-loading-super8-20261128.js','studio-loading-super8-20261128.css',
  'assets/orbit/better-aether-portal.gif','assets/orbit/841666uly00b1(2).gif',
  'assets/orbit/aether-portal-still.png','assets/orbit/nether-portal-still.png',
  // Never ship the Games rotator without its original image collection.

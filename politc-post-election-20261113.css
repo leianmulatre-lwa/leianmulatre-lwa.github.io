@@ -1,4 +1,4 @@
-/* Politic 2026 post-election desk: make room for current research. */
+
 #moduleWorkspace[data-module-key="politc"] .politc-election-zone.politc-election-is-past{
  margin:0!important;padding:0!important;grid-column:1/-1!important;min-height:0!important;
  border:1px solid rgba(136,72,74,.4)!important;background:var(--widget-bg,#fff7ed)!important;
@@ -88,9 +88,7 @@ body.night-mode .politc-result-status{color:#f0c4d0}
  .politc-result-race-grid{grid-template-columns:1fr}}
 
 
-/* Compact Politic top deck: Election · Results · Reading Room.
-   All three share one row on desktop. Expanding a card gives it full
-   width without placing source text or election fields into tiny columns. */
+
 #moduleWorkspace[data-module-key="politc"] .politc-three-up{
  display:grid!important;
  grid-template-columns:repeat(3,minmax(0,1fr))!important;
@@ -117,7 +115,7 @@ body.night-mode .politc-result-status{color:#f0c4d0}
  display:block!important;
  border-radius:14px!important;
 }
-/* Keep all three columns fixed. Opening a card expands DOWNWARD only. */
+
 #moduleWorkspace[data-module-key="politc"] .politc-three-up > .politc-card-expanded{
  grid-column:auto!important;
 }
@@ -246,8 +244,7 @@ body.night-mode .politc-result-status{color:#f0c4d0}
 }
 
 
-/* Politic: independent vertically expanding research/election cards.
-   Never let an opened card take over the entire grid. */
+
 #moduleWorkspace[data-module-key="politc"] .politc-three-up{
  align-items:start!important;
  grid-auto-flow:row!important;
@@ -341,7 +338,7 @@ body.night-mode .politc-result-status{color:#f0c4d0}
 #moduleWorkspace[data-module-key="politc"] .politc-three-up .politc-county-svg{
  max-width:100%!important;
 }
-/* Portraits are source-attributed and never guessed for similarly named people. */
+
 .politc-result-vote{
  grid-template-columns:minmax(0,1fr) auto!important;
  align-items:center!important;
@@ -435,8 +432,7 @@ body.night-mode .politc-result-status{color:#f0c4d0}
 }
 
 
-/* POLITIC live data: a compact rail and independently flowing columns.
-   Expanding Election, Results or Reading Room never moves another column. */
+
 #studioApp #moduleWorkspace[data-module-key="politc"] .politc-independent-deck{
  display:grid!important;grid-template-columns:132px repeat(3,minmax(0,1fr))!important;
  gap:12px!important;align-items:start!important;min-width:0!important;
@@ -489,12 +485,11 @@ body.night-mode .politc-result-status{color:#f0c4d0}
 #studioApp #moduleWorkspace[data-module-key="politc"] .politc-deck-lane > section.politc-card-expanded{
  grid-column:auto!important;
 }
-/* Shorter yet complete tracker cards: content scrolls inside when needed. */
+
 #studioApp #moduleWorkspace[data-module-key="politc"] .politc-deck-lane > section.politc-deck-tracker{
- height:305px!important;min-height:0!important;max-height:305px!important;
+ height:auto!important;min-height:0!important;max-height:none!important;
  box-sizing:border-box!important;display:flex!important;flex-direction:column!important;
- overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;
- scrollbar-width:thin;scrollbar-color:#bc8a98 transparent;
+ overflow:visible!important;
  padding:14px 15px 13px!important;border-radius:13px!important;
  border:2px solid #8e9eaf!important;
  background:linear-gradient(165deg,#e7f0f8,#fafbff)!important;
@@ -540,7 +535,7 @@ body.night-mode .politc-result-status{color:#f0c4d0}
  padding:7px 8px!important;
 }
 #studioApp #moduleWorkspace[data-module-key="politc"] .politc-deck-tracker .politc-note{
- margin-top:auto!important;
+ margin-top:4px!important;
 }
 @media(max-width:1320px){
  #studioApp #moduleWorkspace[data-module-key="politc"] .politc-independent-deck{
@@ -568,13 +563,12 @@ body.night-mode .politc-result-status{color:#f0c4d0}
   grid-template-columns:minmax(0,1fr)!important;
  }
  #studioApp #moduleWorkspace[data-module-key="politc"] .politc-deck-lane > section.politc-deck-tracker{
-  height:270px!important;max-height:270px!important;
+  height:auto!important;max-height:none!important;
  }
 }
 
 
-/* Archive accountability entries extend the existing five-source Politic
-   carousel, without implying a funding record proves intent or guilt. */
+
 #studioApp #moduleWorkspace[data-module-key="politc"] .politc-live-card-cache[hidden]{
  display:none!important;
 }
@@ -612,12 +606,10 @@ body.night-mode .politc-result-status{color:#f0c4d0}
 }
 
 
-/* Epstein sources: four compact links, two per row, rather than four
- * full-height pills inside a vertically scrolling tracker square. Scope this
- * to the Epstein card; other live tracker/card geometry is unchanged. */
+
 #studioApp #moduleWorkspace[data-module-key="politc"] .politc-deck-lane > section#politcEpsteinObserver.politc-deck-tracker{
  height:auto!important;
- min-height:305px!important;
+ min-height:0!important;
  max-height:none!important;
  overflow-y:visible!important;
  overflow-x:visible!important;
@@ -650,12 +642,9 @@ body.night-mode .politc-result-status{color:#f0c4d0}
  overflow-wrap:anywhere;
 }
 #studioApp #moduleWorkspace[data-module-key="politc"] #politcEpsteinObserver .politc-resources > a.politc-source small{
- display:-webkit-box!important;
- -webkit-box-orient:vertical;
- -webkit-line-clamp:2;
- line-clamp:2;
- max-height:2.42em;
- overflow:hidden!important;
+ display:block!important;
+ max-height:none!important;
+ overflow:visible!important;
  margin:0!important;
  font:500 8.5px/1.21 system-ui,sans-serif!important;
 }
@@ -673,8 +662,29 @@ body.night-mode .politc-result-status{color:#f0c4d0}
  }
 }
 
-/* Keep dense reading lists legible without changing the Politics sections. */
+
 #studioApp [data-module-key="politc"] :is(.politc-panel,.politc-result-card) :is(a,button):focus-visible{
  outline:2px solid #ab4c69;outline-offset:3px;
 }
 #studioApp [data-module-key="politc"] .politc-panel :is(p,li){line-height:1.5;overflow-wrap:anywhere}
+
+/* Content-sized independent cards: never squeeze source text into a fixed-height flex box. */
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-deck-lane > section.politc-deck-tracker,
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-deck-lane > section#politcEpsteinObserver.politc-deck-tracker{
+ height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;
+ display:flex!important;flex-direction:column!important;gap:5px!important;padding:12px!important;
+}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-deck-tracker>*{flex:0 0 auto!important;min-width:0!important;max-width:100%;overflow-wrap:anywhere}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-deck-tracker :is(.politc-live-state,.politc-live-chamber){
+ height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;position:static!important;
+}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-deck-tracker .politc-live-chamber{margin:5px 0!important}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-deck-tracker .politc-note{margin:4px 0!important;position:static!important;height:auto!important;line-height:1.5!important}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-deck-tracker .politc-live-chamber small{display:block!important;white-space:normal!important;line-height:1.45!important}
+#studioApp #moduleWorkspace[data-module-key="politc"] #politcEpsteinObserver .politc-resources > a.politc-source small{
+ display:block!important;max-height:none!important;-webkit-line-clamp:unset;line-clamp:unset;overflow:visible!important;
+}
+#studioApp #moduleWorkspace[data-module-key="politc"] #politcEpsteinObserver :is(#politcJmailStatus,#politcJmailResults):empty{display:none!important}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-independent-deck{gap:10px!important}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-deck-lane.politc-three-up{gap:10px!important}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-live-rail{gap:7px!important}

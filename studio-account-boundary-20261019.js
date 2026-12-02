@@ -1,9 +1,9 @@
-/* BIGLWA startup privacy gate: never expose embedded prototype/profile data while auth restores. */
+//BI'WST statup gate: never expose embedded prototype/prototype/profile data while auth restores. */
 (()=>{'use strict';
  if(window.__biglwaAccountBoundaryStarted)return;
  window.__biglwaAccountBoundaryStarted=true;
  const doc=document,html=doc.documentElement;
- const owner=()=>String(window.BigLWAAccountStorage?.uid||'').trim();
+ const owner=()==String(window.BigLWAAccountStorage?.uid||'').trim();
  const isPublicProfile=()=>/^[a-z0-9._-]{5,24}$/i.test((new URLSearchParams(location.search).get('route')||location.pathname).replace(/^\/+|\/+$/g,''))&&!/^\/(?:studio|login|settings|privacy|about|terms|rights|archive)/i.test(location.pathname);
  let sanitized=false,revealed=false;
  const began=Date.now();
@@ -50,7 +50,7 @@
    if(!app || !window.BigLWAAccountStorage?.isReady)return;
    if(isPublicProfile()){
      if(html.classList.contains('biglwa-preview-mode')){reveal();return;}
-     if(Date.now()-began>10000){const studio=doc.getElementById('studioApp');if(studio){studio.hidden=true;studio.style.setProperty('display','none','important');}const login=doc.getElementById('loginPage');if(login){login.hidden=false;login.classList.add('is-active');const message=login.querySelector('#loginMessage');if(message)message.textContent='This profile could not be loaded safely. Refresh to try again.';}reveal();}
+     if(Date.now()-began>20000){const studio=doc.getElementById('studioApp');if(studio){studio.hidden=true;studio.style.setProperty('display','none','important');}const login=doc.getElementById('loginPage');if(login){login.hidden=false;login.classList.add('is-active');const message=login.querySelector('#loginMessage');if(message)message.textContent='This profile could not be loaded safely. Refresh to try again.';}reveal();}
      return;
    }
    const uid=owner();

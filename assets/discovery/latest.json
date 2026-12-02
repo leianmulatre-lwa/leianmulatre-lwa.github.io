@@ -2710,6 +2710,132 @@
       ],
       "totalMatches": 0,
       "items": []
+    },
+    {
+      "id": "black-culture",
+      "label": "Black culture, entertainment & creators",
+      "guide": "/live-shows/",
+      "generatedAt": "2026-11-18T02:02:01.734524+00:00",
+      "sourceIds": [
+        "*"
+      ],
+      "totalMatches": 0,
+      "items": []
+    },
+    {
+      "id": "sports-tech",
+      "label": "Sports, UCLA & technology",
+      "guide": "/live-shows/",
+      "generatedAt": "2026-11-18T02:02:01.734524+00:00",
+      "sourceIds": [
+        "*"
+      ],
+      "totalMatches": 12,
+      "items": [
+        {
+          "title": "Studying Between the Moments: How AiC Stories Ambassador, Sajida Shabanali, is Reimagining What’s Possible",
+          "url": "https://ncwit.org/blog/studying-between-the-moments-how-aic-stories-ambassador-sajida-shabanali-is-reimagining-whats-possible/",
+          "source": "National Center for Women & Information Technology",
+          "sourceId": "ncwit",
+          "publishedAt": "2026-11-06T17:46:17+00:00",
+          "fetchedAt": "2026-11-18T02:02:01.734524+00:00",
+          "kind": "story",
+          "matchedTerms": 2
+        },
+        {
+          "title": "Do You Know Your AI Culture “Tells”? The Part Everyone Skips (And Why It Ruins Everything Else)",
+          "url": "https://ncwit.org/blog/ai-culture-tells/",
+          "source": "National Center for Women & Information Technology",
+          "sourceId": "ncwit",
+          "publishedAt": "2026-10-27T15:27:18+00:00",
+          "fetchedAt": "2026-11-18T02:02:01.734524+00:00",
+          "kind": "story",
+          "matchedTerms": 1
+        },
+        {
+          "title": "Creativity Meets Coding: How AiC Stories Ambassador, Rebekah Butler, is Charting a New Future of Work",
+          "url": "https://ncwit.org/blog/creativity-meets-coding-with-aic-stories-ambassador-rebekah-butler/",
+          "source": "National Center for Women & Information Technology",
+          "sourceId": "ncwit",
+          "publishedAt": "2026-09-28T22:37:36+00:00",
+          "fetchedAt": "2026-11-18T02:02:01.734524+00:00",
+          "kind": "story",
+          "matchedTerms": 1
+        },
+        {
+          "title": "Remote Work: Culprit or Convenient Scapegoat?",
+          "url": "https://ncwit.org/blog/remote-work-culprit-or-convenient-scapegoat/",
+          "source": "National Center for Women & Information Technology",
+          "sourceId": "ncwit",
+          "publishedAt": "2026-09-17T15:35:59+00:00",
+          "fetchedAt": "2026-11-18T02:02:01.734524+00:00",
+          "kind": "story",
+          "matchedTerms": 1
+        },
+        {
+          "title": "The 2026 NCWIT Summit",
+          "url": "https://ncwit.org/blog/the-2026-ncwit-summit/",
+          "source": "National Center for Women & Information Technology",
+          "sourceId": "ncwit",
+          "publishedAt": "2026-09-09T20:52:15+00:00",
+          "fetchedAt": "2026-11-18T02:02:01.734524+00:00",
+          "kind": "story",
+          "matchedTerms": 1
+        },
+        {
+          "title": "Upcoming Cybersecurity Workshops for PA School Counselors",
+          "url": "https://ncwit.org/blog/demystifying-cyber-safety-digital-citizenship/",
+          "source": "National Center for Women & Information Technology",
+          "sourceId": "ncwit",
+          "publishedAt": "2026-07-01T14:17:52+00:00",
+          "fetchedAt": "2026-11-18T02:02:01.734524+00:00",
+          "kind": "story",
+          "matchedTerms": 2
+        }
+      ]
+    },
+    {
+      "id": "ideas-history",
+      "label": "Ideas, religion & political systems",
+      "guide": "/live-shows/",
+      "generatedAt": "2026-11-18T02:02:01.734524+00:00",
+      "sourceIds": [
+        "*"
+      ],
+      "totalMatches": 0,
+      "items": []
+    },
+    {
+      "id": "screen-culture",
+      "label": "Film & streaming conversations",
+      "guide": "/live-shows/",
+      "generatedAt": "2026-11-18T02:02:01.734524+00:00",
+      "sourceIds": [
+        "*"
+      ],
+      "totalMatches": 2,
+      "items": [
+        {
+          "title": "Do You Know Your AI Culture “Tells”? The Part Everyone Skips (And Why It Ruins Everything Else)",
+          "url": "https://ncwit.org/blog/ai-culture-tells/",
+          "source": "National Center for Women & Information Technology",
+          "sourceId": "ncwit",
+          "publishedAt": "2026-10-27T15:27:18+00:00",
+          "fetchedAt": "2026-11-18T02:02:01.734524+00:00",
+          "kind": "story",
+          "matchedTerms": 1
+        },
+        {
+          "title": "Meet the 2025 #AiCstories Ambassadors",
+          "url": "https://ncwit.org/blog/2025-aicstories-ambassadors/",
+          "source": "National Center for Women & Information Technology",
+          "sourceId": "ncwit",
+          "publishedAt": "2026-07-01T13:14:00+00:00",
+          "fetchedAt": "2026-11-18T02:02:01.734524+00:00",
+          "kind": "story",
+          "matchedTerms": 1
+        }
+      ]
     }
   ]
 }

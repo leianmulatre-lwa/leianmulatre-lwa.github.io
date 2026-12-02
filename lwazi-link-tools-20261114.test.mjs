@@ -30,7 +30,7 @@ function setup(responseFor,sponsor){
    return responseFor(String(address),options?.method||'GET');
   }};
  vm.runInNewContext(src,context,{timeout:2000});
- return {api:context.window.BigLWALinkTools,nodes,calls,doc};
+ return {api:context.window.BigLWALinkTools,nodes,calls,doc,window:context.window};
 }
 const response=(type='video/mp4',body)=>({
  ok:true,status:200,
@@ -83,10 +83,10 @@ test('external streaming pages receive open/save actions but no download or vide
  await tick();
  const card=panel.children[0],controls=card.children.find(x=>x.className==='bl-link-actions');
  assert.equal(calls.length,0,'No remote probe');
- assert(controls.children.some(x=>x.textContent.includes('Open original platform')));
+ assert(controls.children.some(x=>x.textContent.includes('Play in Stream')));
  assert(controls.children.every(x=>!x.download),'External sites never receive HTML download attribute');
  assert(!controls.children.some(x=>/Check video resolution|Download 4K/.test(x.textContent)));
- assert.match(card.children.find(x=>x.className==='bl-link-verdict').textContent,/Streaming platform/);
+ assert.match(card.children.find(x=>x.className==='bl-link-verdict').textContent,/YouTube · play in Stream/);
 });
 
 test('same-origin quality manifest exposes only verified available video renditions, highest first',async()=>{
@@ -182,4 +182,84 @@ test('registered Super 8 source resolves playlist and short URL to real hosted M
  assert(actions.children.some(x=>x.textContent==='Download video'));
  assert(actions.children.some(x=>x.download&&x.href.endsWith('.mp4')));
  assert(calls.every(x=>x.url.startsWith('https://biglwa.com/')));
+});
+
+test('SoundCloud pasted share link resolves official metadata, playback and creator-controlled download options',async()=>{
+ const {api,doc,calls}=setup(()=>response('application/json',{provider_name:'SoundCloud',title:'Purple x Swimming Pools by Uli',html:'<script>unsafe()</script>'}));
+ const panel=doc.createElement('aside');
+ const raw='https://soundcloud.com/uli-16870135/purple-x-swimming-pools-tiktok?si=abc&utm_source=clipboard&utm_medium=text&utm_campaign=social_sharing';
+ assert.equal(api.renderForQuery(panel,raw),true);await tick();
+ const card=panel.children[0],controls=card.children.find(x=>x.className==='bl-link-actions'),preview=card.children.find(x=>x.className==='bl-link-preview');
+ assert.equal(calls.length,1);const endpoint=new URL(calls[0].url);
+ assert.equal(endpoint.origin,'https://soundcloud.com');assert.equal(endpoint.pathname,'/oembed');
+ assert.equal(endpoint.searchParams.get('url'),raw.split('?')[0]);
+ const heading=card.children[0].children[0].children[1];
+ assert.equal(heading.textContent,'Purple x Swimming Pools by Uli');
+ assert.equal(preview.hidden,false);assert.equal(preview.children[0].type,'iframe');
+ const embed=new URL(preview.children[0].src);
+ assert.equal(embed.origin,'https://w.soundcloud.com');assert.equal(embed.searchParams.get('download'),'true');
+ assert(controls.children.some(x=>x.textContent==='Convert file to MP3'));
+ assert(controls.children.some(x=>x.textContent==='Use direct file URL'));
+ assert(controls.children.some(x=>x.textContent==='↓ Download'&&x.disabled));
+ assert(!controls.children.some(x=>/Open original platform|creator download options/.test(x.textContent)));
+ assert(!controls.children.some(x=>x.download));
+ assert.equal(api.classify(new URL('https://on.soundcloud.com/abcd')).kind,'stream');
+ assert.equal(api.soundcloudSource(new URL('https://soundcloud.com.evil.example/x/y')),null);
+ assert.equal(api.soundcloudSource(new URL('https://soundcloud.com/a/b?secret_token=keep&si=remove')).searchParams.get('secret_token'),'keep');
+});
+test('SoundCloud metadata failure retains official player without claiming a file exists',async()=>{
+ const {api,doc}=setup(()=>{throw Error('Unavailable')});const panel=doc.createElement('aside');
+ api.renderForQuery(panel,'https://on.soundcloud.com/abc',{inline:true});await tick();
+ const card=panel.children[0];
+ assert.match(card.children.find(x=>x.className==='bl-link-verdict').textContent,/no downloadable file supplied/i);
+ assert.equal(card.children.find(x=>x.className==='bl-link-preview').hidden,false);
+});
+
+test('opt-in auto-save transfers a direct file once and does not fetch streaming pages',async()=>{
+ const bytes=new Uint8Array([0,0,0,16,102,116,121,112,109,112,52,50]);
+ const {api,doc,calls}=setup((url,method)=>new Response(method==='HEAD'?null:bytes,{headers:{'Content-Type':'video/mp4','Content-Length':String(bytes.length)}}));
+ const panel=doc.createElement('aside');
+ api.renderForQuery(panel,'https://biglwa.com/media/clip.mp4',{inline:true,autoSave:true,preferredFormat:'original'});
+ for(let i=0;i<10;i++)await tick();
+ assert.equal(calls.filter(x=>x.method==='GET').length,1);
+ const ready=panel.children[0].children.find(x=>x.className.includes('bl-link-ready'));
+ assert.equal(ready.download,'clip.mp4');assert.equal(ready.clicked,true);
+ URL.revokeObjectURL(ready.href);
+ const stream=setup(()=>{throw Error('unexpected request')});
+ stream.api.renderForQuery(stream.doc.createElement('aside'),'https://www.youtube.com/watch?v=123456789ab',{inline:true,autoSave:true});
+ await tick();assert.equal(stream.calls.length,0);
+});
+
+test('widget metadata fills SoundCloud title and related YouTube result opens in Stream',async()=>{
+ const {api,doc,window}=setup(()=>{throw Error('oEmbed unavailable')});
+ const events={},opened=[];
+ const widget={bind(name,fn){events[name]=fn},getCurrentSound(cb){cb({title:'Purple x Swimming Pools',downloadable:false,artwork_url:'https://i1.sndcdn.com/artworks-test.jpg'})}};
+ const Widget=()=>widget;Widget.Events={READY:'ready',PLAY:'play'};
+ window.SC={Widget};
+ window.openBIGLWAModule=key=>opened.push(key);
+ window.BigLWAStreamGuide={searchDiscoveryVideos:async q=>[{videoId:'123456789ab',title:q+' · related'}],openLinkedVideo:(id)=>{opened.push(id);return true}};
+ const panel=doc.createElement('aside');api.renderForQuery(panel,'https://soundcloud.com/artist/purple-x-swimming-pools');
+ await tick();await tick();
+ const card=panel.children[0],related=card.children.find(x=>x.className==='bl-link-related');
+ assert.equal(card.children[0].children[0].children[1].textContent,'Purple x Swimming Pools');
+ assert.equal(related.hidden,false);
+ const tile=related.children[1].children[0];tile.children[1].children[2].click();
+ assert.deepEqual(opened,['stream','123456789ab']);
+ assert(card.className.includes('bl-provider-soundcloud'));
+});
+
+test('media search normalizes title and ranks likely mashups ahead of partial matches',()=>{
+ const {api}=setup(()=>response());
+ const queries=api.musicQueries('purple x swimming pools (drank)','des');
+ assert.equal(queries[0],'purple x swimming pools (drank)');
+ assert(queries.includes('purple x swimming pools'));
+ const ranked=api.rankMusicVideos([{videoId:'123456789ab',title:'Swimming Pools (Drank)',durationSeconds:232},{videoId:'abcdefghijk',title:'purple x swimming pools (drank) but make it full vers',durationSeconds:219},{videoId:'zzzzzzzzzzz',title:'Unrelated video'}],'purple x swimming pools (drank)',218);
+ assert.equal(ranked[0].videoId,'abcdefghijk');assert(!ranked.some(x=>x.videoId==='zzzzzzzzzzz'));
+});
+
+test('URL title searches YouTube before oEmbed and retries alternate queries after empty results',async()=>{
+ const {api,doc,window}=setup(()=>{throw Error('oEmbed unavailable')});
+ const queries=[];window.BigLWAStreamGuide={searchMusicVideos:async q=>{queries.push(q);return {available:false,rows:queries.length===1?[]:[{videoId:'123456789ab',title:'Purple x Swimming Pools',creator:'Example'}]}}};
+ const panel=doc.createElement('aside');api.renderForQuery(panel,'https://soundcloud.com/artist/purple-x-swimming-pools');await tick();await tick();
+ assert(queries.length>=2);assert.equal(queries[0],'purple x swimming pools');assert.equal(panel.children[0].children.find(x=>x.className==='bl-link-related').children[1].children.length,1);
 });

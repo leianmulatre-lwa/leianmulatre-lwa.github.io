@@ -4,7 +4,7 @@
  * This is a safety boundary for deployment, not source-code obfuscation:
  * browser-delivered JS/CSS/HTML remains inspectable.
  */
-import {readdirSync,statSync,cpSync,mkdirSync,rmSync,existsSync,writeFileSync} from 'node:fs';
+import {readdirSync,readFileSync,statSync,cpSync,mkdirSync,rmSync,existsSync,writeFileSync} from 'node:fs';
 import {join,extname,resolve,relative,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {installOrbitIdleArt} from './scripts/performance/orbit-idle-art.mjs';
@@ -19,8 +19,21 @@ const publishDirs=new Set([
   'discover','online-games','gt6-live-preview','fare-checker','live-shows','free-knowledge','free-movies-online',
   'power-and-politics','connect-social-platforms','free-tools',
   'licenses','logout','privacy','rights','terms','settings','stars-and-stripes-font',
-  'third-party','tools','wiimii'
+  'third-party','tools','wiimii','public-records'
 ]);
+// Generated profile pages live at the short public URL. Only manifest entries
+// with a real generated index.html are published; nothing else is inferred.
+const publicRecordManifest=join(root,'public-records','index.json');
+if(existsSync(publicRecordManifest)){
+  try{
+    const entries=JSON.parse(readFileSync(publicRecordManifest,'utf8')).records||[];
+    for(const entry of entries){
+      const name=String(entry?.username||'');
+      if(!/^[A-Za-z0-9._-]{5,24}$/.test(name)||publishDirs.has(name))continue;
+      if(existsSync(join(root,name,'index.html')))publishDirs.add(name);
+    }
+  }catch(error){throw Error('Invalid generated public record manifest: '+error.message)}
+}
 const topPublic=new Set(['404.html','index.html','robots.txt','sitemap.xml',
   'favicon.ico','apple-touch-icon.png']);
 const allowedExt=new Set(['.html','.js','.css','.svg','.png','.webp','.jpg',

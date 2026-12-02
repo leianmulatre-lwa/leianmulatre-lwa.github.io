@@ -26,7 +26,7 @@ body.night-mode .bl-selected-book{background:linear-gradient(130deg,#31282a,#3d2
 body.night-mode .bl-selected-book-meta,body.night-mode .bl-selected-book-kicker{color:#edb9c4}
 @media(max-width:610px){.bl-selected-book-layout{grid-template-columns:88px minmax(0,1fr);gap:12px}.bl-selected-book-cover,.bl-selected-book-no-cover{width:88px;min-height:116px}}
 
-#moduleWorkspace[data-module-key="politc"] .politc-research-desk{
+#moduleWorkspace:is([data-module-key="politc"],[data-module-key="library"]) .politc-research-desk{
  --research-paper:#f2e5cf;--research-ink:#392d2b;
  position:relative;grid-column:1/-1;display:grid;gap:12px;padding:clamp(14px,2.7vw,25px);
  margin:0 0 21px;border:1px solid #a78d73;border-radius:11px;
@@ -65,7 +65,7 @@ body.night-mode .bl-selected-book-meta,body.night-mode .bl-selected-book-kicker{
 .politc-research-excerpt{font:500 15px/1.65 Georgia,serif;white-space:pre-line;margin:0 0 14px}
 .politc-research-license{font:500 10px/1.5 system-ui,sans-serif;color:#776056;margin-top:10px}
 .politc-research-note{font:650 12px/1.5 system-ui,sans-serif;margin:0 0 10px}
-body.night-mode #moduleWorkspace[data-module-key="politc"] .politc-research-desk{--research-paper:#322a2a;--research-ink:#fff3e8;border-color:#70514e}
+body.night-mode #moduleWorkspace:is([data-module-key="politc"],[data-module-key="library"]) .politc-research-desk{--research-paper:#322a2a;--research-ink:#fff3e8;border-color:#70514e}
 body.night-mode .politc-research-item,body.night-mode .politc-research-reader{background:#3b3030;color:#fff4e9;border-color:#795a56}
 body.night-mode .politc-research-link{color:#f6c6ce}
 body.night-mode .politc-research-status,body.night-mode .politc-research-kicker{color:#f5b1bd}
