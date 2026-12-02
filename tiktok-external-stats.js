@@ -33,8 +33,10 @@ const current=()=>{
  const prior=window.__biglwaConnections?.connections?.()?.tiktok;
  const same=!!state.profile?.open_id&&state.profile.open_id===prior?.sourceUserId;
  const savedHandle=same?String(prior.username||'').replace(/^@/,'').trim():'';
- const handle=oauth||linked||savedHandle;
- return {uid,handle:VALID.test(handle)?handle:'',profile:state.profile||{},sourceUserId:String(state.profile?.open_id||''),matchedToOAuth:!!oauth,linked,mismatch};
+ const ownerTracker=trackerSummary&&String(trackerSummary.ownerUid||'')===uid?String(trackerSummary.handle||''):'';
+ // A stable saved provider identity outranks a manually edited shortcut. The owner-specific tracker is only a historical observation, never an OAuth identity.
+ const handle=oauth||savedHandle||linked||ownerTracker;
+ return {uid,handle:VALID.test(handle)?handle:'',profile:state.profile||{},sourceUserId:String(state.profile?.open_id||''),matchedToOAuth:!!oauth,linked,mismatch,trackerOnly:!oauth&&!savedHandle&&!linked&&!!ownerTracker};
 };
 const trackerFor=account=>{
  if(!trackerSummary||!account?.handle)return null;
@@ -79,7 +81,7 @@ async function loadTracker(){
   paint();
   window.dispatchEvent(new CustomEvent('biglwa:external-stats-updated'));
   return trackerSummary;
- }catch{return null}
+ }catch{return null}finally{if(!trackerSummary)trackerRequested=false}
 }
 function paint(){
  const row=$('#moduleWorkspace[data-module-key="orbit"] [data-orbit-row="tiktok"]');
@@ -115,6 +117,7 @@ function paint(){
   }
   if(!stats.verifiedFromProvider){
    help.textContent+=' · external observation, not ownership verification';
+   if(member.trackerOnly)help.textContent+=' · saved account history; current TikTok username not verified';
    if(stats.sourceObservedAt)help.textContent+=' · source date '+stats.sourceObservedAt;
   }
   if(member.mismatch)help.append(document.createTextNode(' · Using authorized @'+member.handle+' instead of saved @'+member.linked));
@@ -133,7 +136,7 @@ function paint(){
  }
 }
 async function checkPublic(account){
- if(!account.handle)throw Error('Link your public TikTok @username in Orbit to check its public metrics.');
+ if(!account.handle||account.trackerOnly)throw Error('Link your TikTok @username in Orbit to refresh its public metrics. Showing the saved owner observation when available.');
  const url=PUBLIC+'/tiktok/'+encodeURIComponent(account.handle);
  const response=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store'});
  if(!response.ok)throw Error('Public TikTok snapshot service is unavailable ('+response.status+').');
@@ -158,16 +161,18 @@ async function refresh(manual=false){
  busy=true;lastMessage='Checking connected profile…';paint();
  try{
   if(manual)await window.__biglwaTikTokOrbit?.restore?.();
+  if(!trackerSummary)await loadTracker();
   const account=current();
   if(!account||account.uid!==before.uid)throw Error('Your TikTok connection is no longer active.');
   const approved=numeric(account.profile.follower_count)!==null;
-  if(!approved){
+  if(!approved&&!account.trackerOnly){
    lastMessage='Looking up @'+(account.handle||'username')+' from the public source…';paint();
    await checkPublic(account);
    lastMessage='Public TikTok snapshot matched @'+account.handle+'.';
-  }else{
+  }else if(approved){
    publicSnapshot=null;
    lastMessage='TikTok-authorized statistics retrieved.';
+  }else{lastMessage='Showing your saved observation; authorize statistics or link your username to refresh.';
   }
   window.dispatchEvent(new CustomEvent('biglwa:external-stats-updated'));
  }catch(e){lastMessage=String(e?.message||'Refresh unavailable.').slice(0,190)}
@@ -182,7 +187,7 @@ function queue(){
   if(!acc)return;
   // OAuth stats can arrive without a public username; notify the scoreboard immediately.
   if(numeric(acc.profile.follower_count)!==null){window.dispatchEvent(new CustomEvent('biglwa:external-stats-updated'));return}
-  if(!acc.handle)return;
+  if(!acc.handle||acc.trackerOnly)return;
   const key=acc.uid+':'+acc.sourceUserId+':'+acc.handle.toLowerCase();
   if(lastAttempt===key&&Date.now()-lastAttemptAt<30*60*1000)return;
   lastAttempt=key;lastAttemptAt=Date.now();
