@@ -14,7 +14,7 @@ const TRACKER='/assets/tiktok/tracker-summary.json?v=20261028-1';
 const VALID=/^[a-zA-Z0-9._]{2,40}$/;
 const numeric=v=>v===null||v===undefined||v===''?null:Number.isSafeInteger(Number(v))&&Number(v)>=0?Number(v):null;
 const reachText=v=>typeof window.__biglwaFormatMetric==='function'?window.__biglwaFormatMetric('reach',v):Number(v).toLocaleString();
-let lastMessage='',busy=false,publicSnapshot=null,lastAttempt='',lastAttemptAt=0,lastState='',trackerSummary=null,trackerRequested=false;
+let lastMessage='',busy=false,publicSnapshot=null,lastAttempt='',lastAttemptAt=0,lastState='',trackerSummary=null,trackerRequested=false,trackerLoadedAt=0;
 const current=()=>{
  const uid=String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'');
  const state=window.__biglwaTikTokOrbit?.state;
@@ -36,7 +36,7 @@ const current=()=>{
  const ownerTracker=trackerSummary&&String(trackerSummary.ownerUid||'')===uid?String(trackerSummary.handle||''):'';
  // A stable saved provider identity outranks a manually edited shortcut. The owner-specific tracker is only a historical observation, never an OAuth identity.
  const handle=oauth||savedHandle||linked||ownerTracker;
- return {uid,handle:VALID.test(handle)?handle:'',profile:state.profile||{},sourceUserId:String(state.profile?.open_id||''),matchedToOAuth:!!oauth,linked,mismatch,trackerOnly:!oauth&&!savedHandle&&!linked&&!!ownerTracker};
+ return {uid,profileCheckedAt:state.profileCheckedAt||'',handle:VALID.test(handle)?handle:'',profile:state.profile||{},sourceUserId:String(state.profile?.open_id||''),matchedToOAuth:!!oauth,linked,mismatch,trackerOnly:!oauth&&!savedHandle&&!linked&&!!ownerTracker};
 };
 const trackerFor=account=>{
  if(!trackerSummary||!account?.handle)return null;
@@ -60,7 +60,7 @@ const source=()=>{
  if(n!==null)return {...tracker,uid:account.uid,handle:account.handle,sourceUserId:account.sourceUserId,followers:n,
   following:numeric(account.profile.following_count),likes:numeric(account.profile.likes_count)??tracker.likes??null,
   videoCount:numeric(account.profile.video_count),source:'TikTok authorized user.info.stats',
-  verifiedFromProvider:true,checkedAt:new Date().toISOString()};
+  verifiedFromProvider:true,checkedAt:account.profileCheckedAt,sourceObservedAt:account.profileCheckedAt};
  const pub=publicSnapshot;
  if(pub&&pub.uid===account.uid&&pub.sourceUserId===account.sourceUserId&&pub.handle.toLowerCase()===account.handle.toLowerCase()&&numeric(pub.followers)!==null)
   return {...pub,...tracker,sourceUserId:account.sourceUserId,following:numeric(account.profile.following_count)??pub.following,likes:numeric(account.profile.likes_count)??tracker.likes??pub.likes,verifiedFromProvider:false,publicSnapshot:true};
@@ -69,19 +69,19 @@ const source=()=>{
  if(saved&&String(saved.ownerUid||'')===account.uid&&numeric(saved.followers)!==null)return {...tracker,uid:account.uid,handle:account.handle,sourceUserId:account.trackerOnly?'':account.sourceUserId,trackerOnly:account.trackerOnly,followers:numeric(saved.followers),following:numeric(account.profile.following_count)??numeric(saved.following),likes:numeric(account.profile.likes_count)??tracker.likes??null,videoCount:numeric(saved.videos),source:'Last saved public tracker observation',sourceObservedAt:String(saved.observedAt||''),checkedAt:String(saved.observedAt||''),verifiedFromProvider:false,publicSnapshot:true};
  return null;
 };
-async function loadTracker(){
- if(trackerRequested)return trackerSummary;
+async function loadTracker(force=false){
+ if(trackerRequested||(!force&&trackerSummary&&Date.now()-trackerLoadedAt<3600000))return trackerSummary;
  trackerRequested=true;
  try{
   const response=await fetch(TRACKER,{method:'GET',credentials:'omit',cache:'no-store'});
   if(!response.ok)return null;
   const data=await response.json();
   if(!data||!VALID.test(String(data.handle||'')))return null;
-  trackerSummary=data;
+  trackerSummary=data;trackerLoadedAt=Date.now();
   paint();
   window.dispatchEvent(new CustomEvent('biglwa:external-stats-updated'));
   return trackerSummary;
- }catch{return null}finally{if(!trackerSummary)trackerRequested=false}
+ }catch{return null}finally{trackerRequested=false}
 }
 function paint(){
  const row=$('#moduleWorkspace[data-module-key="orbit"] [data-orbit-row="tiktok"]');
@@ -161,7 +161,7 @@ async function refresh(manual=false){
  busy=true;lastMessage='Checking connected profile…';paint();
  try{
   if(manual)await window.__biglwaTikTokOrbit?.restore?.();
-  if(!trackerSummary)await loadTracker();
+  await loadTracker(manual);
   const account=current();
   if(!account||account.uid!==before.uid)throw Error('Your TikTok connection is no longer active.');
   const approved=numeric(account.profile.follower_count)!==null;
@@ -198,7 +198,13 @@ document.addEventListener('biglwa:tiktok-status',queue);
 document.addEventListener('biglwa:module-open',queue);
 window.addEventListener('biglwa:orbit-links-synced',queue);
 window.addEventListener('biglwa:identity-updated',queue);
-window.BigLWAExternalTiktok=Object.freeze({snapshot:source,refresh:()=>refresh(true)});
+function historicalObservation(){
+ const uid=String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'');
+ const data=trackerSummary;
+ if(!uid||!data||String(data.ownerUid||'')!==uid||!VALID.test(String(data.handle||''))||!Number.isFinite(Date.parse(data.observedAt)))return null;
+ return {id:'tiktok',handle:data.handle,username:data.handle,accountKey:'tracker:'+data.handle.toLowerCase(),followers:numeric(data.followers),following:numeric(data.following),likes:numeric(data.totalLikes),monthlyStat:numeric(data.monthlyStat),monthlyStatLabel:String(data.monthlyStatLabel||''),lastCheckedAt:data.observedAt,audienceObservedAt:data.observedAt,likesObservedAt:data.observedAt,monthlyStatObservedAt:data.observedAt,source:String(data.sourceLabel||'Historical public tracker'),externalVerified:true};
+}
+window.BigLWAExternalTiktok=Object.freeze({snapshot:source,historicalObservation,refresh:()=>refresh(true)});
 void loadTracker();
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',queue,{once:true});else queue();
 })();
