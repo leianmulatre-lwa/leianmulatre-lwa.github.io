@@ -23,3 +23,10 @@ assert.match(studio,/BigLWALinkedStereo.seek\(linked.position\+seconds\)/);
 assert.match(source,/biglwaMusicBoxLinksV1:/);assert.match(source,/state.owner&&state.uid/);
 for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html'])assert.match(read(path),/songlinks=20261201-1/);
 console.log('PASS Music Box links: URL validation, official players, private link library and stereo wiring');
+
+assert.match(source,/is-provider-collapsed/);
+assert.match(source,/showProvider\(false\)/);
+assert.match(source,/Playback animation · not live frequency data/);
+assert.match(source,/biglwa-linked-meter/);
+assert.match(studio,/profileSongLinkEditor/);
+assert.match(source,/playFromProfile/);
