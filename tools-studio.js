@@ -1,6 +1,7 @@
 // Tool Pages: Workshop first, then local file intake; the kind of file is worked out
 // and the conversions that suit it are offered. Anything that cannot be done
 // inside a browser is offered as a link out instead of pretending otherwise.
+import './lwazi-tool-catalog-20261202.js?v=1';
 const MAX_LOCAL_FILE_BYTES=500*1024*1024;
 const MEMORY_HEAVY_TRANSCODE=125*1024*1024;
 const ONLINE_TOOLS = [
@@ -274,23 +275,27 @@ root.innerHTML=`
     <section class="tool-result" id="toolResult"></section>
     <section class="tool-groups" id="toolGroups"></section>
     <section class="module-card wide tool-directory">
-      <h2>Online converters</h2>
-      <p>These run on someone else's server, so your file leaves this device. Use them for the conversions a browser cannot do.</p>
-      <div class="tool-directory-grid">
-        ${ONLINE_TOOLS.map(tool=>`<a class="tool-directory-item" href="${tool.url}" target="_blank" rel="noopener nofollow"><b>${escapeHtml(tool.name)}</b><span>${escapeHtml(tool.best)}</span></a>`).join('')}
-      </div>
+      <details id="toolDirectoryFold"><summary>Tool directory <span>Browse all tools ▾</span></summary>
+      <p>External web tools may require uploads; desktop tools run separately. Check provider terms. If uploading, your file leaves this device.</p>
+      <div class="tool-directory-grid" id="toolDirectoryGrid"></div></details>
+      <label class="tool-directory-search">Find a tool for your task<input id="toolDirectoryQuery" type="search" placeholder="e.g. MP4 to MP3, merge PDF, make a GIF" autocomplete="off"></label>
+      <div id="toolDirectoryMatch" aria-live="polite"></div>
     </section>
     <section class="module-card wide tool-links">
       <h2>Media from a link</h2>
-      <p>Paste a direct video, audio, image or ordinary file link. Download the original or convert supported media in your browser.</p>
+      <p>Paste a link, choose a format and save available media.</p>
       <form class="module-form two" id="toolLinkForm">
         <input class="module-input" name="url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste a media or file link…">
-        <button class="module-action" type="submit">Find downloads</button>
+        <button class="module-action" type="submit">Convert / download</button>
+        <label class="tool-link-auto"><input type="checkbox" name="autoSave" checked> Auto-save direct files</label><label class="tool-link-format">Preferred format <select name="format"><option value="original">Original</option><option value="mp3">MP3</option><option value="mp4">MP4</option><option value="wav">WAV</option><option value="webm">WebM</option><option value="png">PNG</option><option value="jpeg">JPG</option></select></label>
       </form>
       <div class="module-status" id="toolLinkStatus">No media selected.</div>
       <div id="toolLinkDownloads"></div><div class="tool-link-preview" id="toolLinkPreview" aria-live="polite"></div>
-      <p class="tool-note">For a playback-only post, use its official download or direct file link, or drop your authorized copy into the converter above. No ad is required to download. For authorized media that needs a desktop extractor, <a href="https://github.com/yt-dlp/yt-dlp#installation" target="_blank" rel="noopener noreferrer">yt-dlp installation and documentation ↗</a>. The desktop tool is not running on BIG LWA’s servers.</p>
+      <p class="tool-note">Convert and save files you have permission to use. No ad required.</p>
     </section>`;
+const directory=window.BigLWAToolCatalog,fold=root.querySelector('#toolDirectoryFold'),query=root.querySelector('#toolDirectoryQuery'),grid=root.querySelector('#toolDirectoryGrid'),matches=root.querySelector('#toolDirectoryMatch');
+const redraw=()=>{const q=query.value.trim(),ranked=directory.rank(q,{all:true});matches.innerHTML=q?(ranked.length?directory.card(ranked[0],0):directory.fallback(q)):'';grid.innerHTML=(q?ranked.slice(1):directory.tools).map((t,i)=>directory.card(t,i+1)).join('');fold.querySelector('summary span').textContent=q?(ranked.length>1?(ranked.length-1)+' more matches ▾':'No additional matches ▾'):'Browse all tools ▾';};
+query.addEventListener('input',redraw);redraw();
 // Independently load creative editors; file conversions and video trim still
 // work even when the external ArtCraft release build is unavailable.
 import('./tools-craft.js?v=20261116-symbol-workshop-1&tour=20261117-1&sections=20261117-1&faceicon=20261117-1&deviantart=20261128-1')
@@ -323,14 +328,14 @@ let linkRequest=0;
 root.querySelector('#toolLinkForm').addEventListener('submit',async event=>{
 event.preventDefault();
 const request=++linkRequest;
-const link=String(new FormData(event.target).get('url')||'').trim();
+const formData=new FormData(event.target),link=String(formData.get('url')||'').trim(),autoSave=formData.get('autoSave')==='on',preferredFormat=String(formData.get('format')||'original');
 const note=root.querySelector('#toolLinkStatus'),preview=root.querySelector('#toolLinkPreview');
 preview.replaceChildren();
 const downloads=root.querySelector('#toolLinkDownloads');downloads.querySelector('.bl-link-close')?.click();downloads.replaceChildren();
 if(!link){note.textContent='Paste a link first.';return}
 note.textContent='Checking your link…';
 if(!window.BigLWALinkTools){
-try{await import('/lwazi-link-tools-20261114.js?v=20261114-link-inspector-v1&transfer=20261128-2&workshop=20261128-3')}catch{}
+try{await import('/lwazi-link-tools-20261114.js?v=20261114-link-inspector-v1&provider=20261201-1&transfer=20261128-2&workshop=20261128-3&quickconvert=20261201-2')}catch{}
 }
 if(request!==linkRequest||!root.isConnected)return;
 if(!window.BigLWALinkTools){note.textContent='Download tools could not load. Please refresh and try again.';return}
@@ -339,10 +344,11 @@ if(!url){note.textContent='That needs to be a full link starting with https://';
 if(url.protocol!=='https:'||url.username||url.password||url.port){
 note.textContent='Use a secure https:// media link.';return
 }
-if(!window.BigLWALinkTools.renderForQuery(downloads,url.href,{inline:true})){note.textContent='The download tool could not read this link.';return;}
+if(!window.BigLWALinkTools.renderForQuery(downloads,url.href,{inline:true,autoSave,preferredFormat})){note.textContent='The download tool could not read this link.';return;}
 if(window.BigLWALinkTools.resolveMedia(url)){
-note.textContent='Choose a format or resolution and download the available file.';return;
+note.textContent=autoSave?'Preparing your available file…':'Choose a format or resolution below.';return;
 }
+if(window.BigLWALinkTools.soundcloudSource?.(url)){note.textContent='SoundCloud audio';return;}
 const host=url.hostname.toLowerCase();
 let embed='',label='';
 if(['youtube.com','www.youtube.com','m.youtube.com','youtu.be'].includes(host)){
@@ -355,7 +361,7 @@ if(id){embed='https://www.tiktok.com/player/v1/'+id;label='TikTok'}
 if(/^\/[^/]+\/[^/]+/.test(url.pathname)){embed='https://w.soundcloud.com/player/?url='+encodeURIComponent(url.href);label='SoundCloud'}
 }
 if(!embed){
-note.textContent='Choose an original download or an available conversion below.';
+note.textContent=autoSave?'Checking available files…':'Choose a conversion below.';
 return;
 }
 const frame=document.createElement('iframe');

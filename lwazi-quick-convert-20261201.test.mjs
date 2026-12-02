@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import vm from 'node:vm';
+const read=p=>readFileSync(new URL('./'+p,import.meta.url),'utf8'),s=read('lwazi-link-tools-20261114.js'),w=read('tools-studio.js');
+new vm.Script(s);
+assert.match(w,/name="autoSave" checked/);
+assert.match(w,/renderForQuery\(downloads,url.href,\{inline:true,autoSave,preferredFormat\}\)/);
+assert.match(s,/if\(!options.autoSave\|\|autoStarted/);
+assert.match(s,/if\(entry.hasAttribute\('download'\)\)autoSave\(\)/);
+assert.match(s,/output=await mod.convertLinkedMedia\(file,localKind,format.value\)/);
+assert.match(s,/Source blocked the file transfer/);
+assert.match(s,/Choose file to convert/);
+console.log('PASS quick conversion, direct-file auto-save, local format fallback');

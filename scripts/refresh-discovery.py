@@ -48,7 +48,7 @@ def videos(source):
             continue
         result.append(dict(id='latest-' + vid, videoId=vid, title=entry.findtext('a:title', '', ns),
                            creator=source['name'], channelId=source['channelId'], section=source['section'],
-                           sourceId=source['id'], sourceName=source['name'], tags=source['tags'],
+                           sourceId=source['id'], sourceName=source['name'], tags=source['tags'], editorialPriority=bool(source.get('editorialPriority')),
                            publishedAt=entry.findtext('a:published', '', ns),
                            url='https://www.youtube.com/watch?v=' + vid, source='Original channel · recent uploads',
                            provider='youtube', category='lwa-tv', kind='video', fetchedAt=NOW))
@@ -59,7 +59,18 @@ def stories(source):
     rows = []
     for entry in tree.findall('.//item')[:30]:
         title = entry.findtext('title', '')
-        description = re.sub('<[^>]+>', ' ', entry.findtext('description', ''))
+        raw_description = entry.findtext('description', '')
+        description = re.sub('<[^>]+>', ' ', raw_description)
+        image = ''
+        for child in entry.iter():
+            if child.tag.rsplit('}', 1)[-1] in ('thumbnail', 'content', 'enclosure'):
+                candidate = child.get('url', '')
+                if candidate and (child.tag.endswith('thumbnail') or child.get('type', '').startswith('image/') or child.get('medium') == 'image'):
+                    image = https(candidate)
+                    if image: break
+        if not image:
+            match = re.search(r'<img\b[^>]*\bsrc=[\"\'](https://[^\"\']+)[\"\']', raw_description, re.I)
+            if match: image = https(match.group(1))
         if source.get('pattern') and not re.search(source['pattern'], title + ' ' + description, re.I):
             continue
         url = https(entry.findtext('link', ''))
@@ -71,7 +82,7 @@ def stories(source):
         except (ValueError, TypeError):
             date = ''
         rows.append(dict(title=title, url=url, source=source['name'], sourceId=source['id'],
-                         publishedAt=date, excerpt=description[:500], kind='story', fetchedAt=NOW))
+                         publishedAt=date, excerpt=description[:500], image=image, kind='story', fetchedAt=NOW))
     return rows[:12]
 
 def scan_topics(items, config):

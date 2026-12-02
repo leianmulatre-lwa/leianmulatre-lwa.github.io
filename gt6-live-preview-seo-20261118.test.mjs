@@ -55,7 +55,7 @@ test('Configured trend topics stay local, finite and source-attributed',()=>{
  assert.equal(config.v,'20261118-1');
  assert.match(config.note,/No arbitrary URLs, no viewer counts, no ranking/);
  assert.deepEqual(config.topics.map(topic=>topic.id),
-  ['gt6-live','live-gaming','storage-transfer','file-type-changers','online-video-editors']);
+  ['gt6-live','live-gaming','storage-transfer','file-type-changers','online-video-editors','black-culture','sports-tech','ideas-history','screen-culture']);
  const sourceIds=new Set(sources.channels.map(source=>source.id));
  for(const topic of config.topics){
   assert.match(topic.guide,/^\/[a-z0-9-]+\/$/,topic.id);

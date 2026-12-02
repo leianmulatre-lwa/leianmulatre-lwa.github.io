@@ -210,9 +210,8 @@
    return new Promise((resolve,reject)=>{
      const tx=db.transaction('decks',data===undefined?'readonly':'readwrite');
      const store=tx.objectStore('decks'),req=data===undefined?store.get(key):store.put(data,key);
-     req.onsuccess=()=>resolve(req.result);
      req.onerror=()=>reject(req.error);
-     tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error)};
+     tx.oncomplete=()=>{db.close();resolve(req.result)};tx.onabort=tx.onerror=()=>{db.close();reject(tx.error||Error('Deck save failed'))};
    });
  }
  const sheet=document.createElement('style');sheet.id='biglwa-visual-pptx-style';

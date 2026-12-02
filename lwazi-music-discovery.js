@@ -20,7 +20,7 @@ function validateUrl(raw){
   const u=new URL(text(raw));
   if(u.protocol!=='https:')return '';
   if(!['soundcloud.com','www.soundcloud.com','m.soundcloud.com'].includes(u.hostname.toLowerCase()))return '';
-  if(u.username||u.password)return '';
+  if(u.username||u.password||u.port||u.searchParams.has('secret_token'))return '';
   if(u.pathname.split('/').filter(Boolean).length<2)return '';
   // Never persist campaign tracking or private secret tokens in public bookmarks.
   return 'https://soundcloud.com'+u.pathname.replace(/\/+$/,'');
@@ -55,8 +55,9 @@ function searchMarkup(query){
  '<div class="bl-search-music-vinyl" aria-hidden="true"><span></span></div>'+
  '<div class="bl-search-music-content"><span class="bl-search-kicker veve-eyebrow">SoundCloud · Public music discovery</span>'+
  '<h3>Find more sounds</h3>'+
- '<p>Search SoundCloud, then paste a public track link to play it here or add its reference to Tunes.</p>'+
- '<a class="bl-search-go bl-search-primary-action" href="'+enc(href)+'" target="_blank" rel="noopener noreferrer">Search SoundCloud ↗</a>'+
+ '<p>Find a playable video match here, or paste a SoundCloud link for the original audio.</p>'+
+ '<button type="button" class="bl-search-go bl-search-primary-action" data-sc-video-query="'+enc(query)+'">Find video in Stream</button>'+ 
+ '<a class="bl-search-go" href="'+enc(href)+'" target="_blank" rel="noopener noreferrer">SoundCloud search ↗</a>'+
  '<form class="bl-search-soundcloud-form"><label>Public SoundCloud track URL<input type="url" name="trackUrl" required placeholder="https://soundcloud.com/artist/track" autocomplete="off"></label><button type="submit">Preview track</button></form>'+
  '<p class="bl-soundcloud-status" role="status" aria-live="polite"></p>'+
  '<div class="bl-soundcloud-preview" hidden></div></div></article>';
@@ -72,6 +73,18 @@ async function resolveTrack(url){
   if(data?.provider_name!=='SoundCloud')throw Error('SoundCloud did not confirm this track.');
   return {url,title:text(data.title).slice(0,140),art:/^https:\/\/[a-z0-9.-]+\/.+/i.test(data.thumbnail_url||'')?data.thumbnail_url:'',artist:text(data.author_name).slice(0,100)};
  }finally{clearTimeout(timeout)}
+}
+async function findStreamMatches(card,title,artist=''){
+ const box=$('.bl-soundcloud-preview',card),status=$('.bl-soundcloud-status',card),api=window.BigLWAStreamGuide;
+ if(!box||!title)return;const generation=String(Number(card.dataset.videoGeneration||0)+1);card.dataset.videoGeneration=generation;
+ let results=box.querySelector('.bl-soundcloud-video-matches');if(!results){results=document.createElement('div');results.className='bl-soundcloud-video-matches';box.append(results)}
+ results.textContent='Finding a playable video…';box.hidden=false;
+ const rank=window.BigLWALinkTools?.rankMusicVideos,queries=window.BigLWALinkTools?.musicQueries?.(title,artist)||[title,artist?title+' '+artist:title+' audio'];const found=[];
+ for(const query of [...new Set(queries)]){if(!card.isConnected||card.dataset.videoGeneration!==generation)return;try{const response=await api?.searchMusicVideos?.(query);found.push(...(response?.rows||[]));if(rank?.(found,title,0,artist).some(x=>x.matchScore>=86))break}catch{}}
+ if(!card.isConnected||card.dataset.videoGeneration!==generation)return;
+ const matches=rank?rank(found,title,0,artist):found.filter(x=>/^[A-Za-z0-9_-]{11}$/.test(x.videoId||'')).slice(0,4);
+ results.replaceChildren();if(!matches.length){results.textContent='No reliable video match returned. Try a more specific title or artist.';return}
+ for(const item of matches){const row=document.createElement('button');row.type='button';row.className='bl-search-go';const img=document.createElement('img');img.src='https://i.ytimg.com/vi/'+item.videoId+'/mqdefault.jpg';img.alt='';img.width=80;img.loading='lazy';const label=document.createElement('span');label.textContent='▶ '+item.title+' · '+(item.matchScore>=86?'Likely match':'Related result');row.append(img,label);row.onclick=()=>{window.openBIGLWAModule?.('stream');if(!api?.openLinkedVideo?.(item.videoId,item.title))status.textContent='Stream could not open this video. Try again.'};results.append(row)}
 }
 async function preview(form){
  const card=form.closest('.bl-search-music-find'),status=$('.bl-soundcloud-status',card),box=$('.bl-soundcloud-preview',card);
@@ -95,9 +108,9 @@ async function preview(form){
   const label=document.createElement('p');label.className='bl-soundcloud-track-meta';label.textContent=track.title+(track.artist?' · '+track.artist:'');
   const save=document.createElement('button');save.type='button';save.className='bl-soundcloud-save';save.textContent='+ Add to Tunes';
   save.addEventListener('click',()=>{try{const saved=saveTrack(track);status.textContent=saved.message;}catch(e){status.textContent=e.message}});
-  const external=document.createElement('a');external.href=url;external.target='_blank';external.rel='noopener noreferrer';external.textContent='Open original on SoundCloud ↗';
-  box.append(label,frame,save,external);box.hidden=false;
-  status.textContent=verified?'SoundCloud details verified. Playback stays with SoundCloud.':'SoundCloud metadata could not be verified. You can try this official embed and save the link, but playback or availability may depend on its owner.';
+  box.append(label,frame,save);box.hidden=false;
+  status.textContent=verified?'SoundCloud details verified.':'Using the track title from your link.';
+  void findStreamMatches(card,track.title,track.artist);
  }catch(error){box.replaceChildren();box.hidden=true;status.textContent=error.message||'SoundCloud preview unavailable.'}
  finally{submit.disabled=false}
 }
@@ -163,6 +176,7 @@ function attachSearch(root){
  if(!root||root.__blSoundcloudBound)return;
  root.__blSoundcloudBound=true;
  root.addEventListener('click',event=>{
+  const find=event.target.closest('[data-sc-video-query]');if(find&&root.contains(find)){event.preventDefault();void findStreamMatches(find.closest('.bl-search-music-find'),find.dataset.scVideoQuery);return;}
   const trigger=event.target.closest('.bl-search-song .bl-vinyl-cover-link');
   if(!trigger||!root.contains(trigger))return;
   const card=trigger.closest('.bl-search-song');

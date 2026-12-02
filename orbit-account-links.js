@@ -96,8 +96,9 @@ async function save(id,value){
       throw Error('You already saved that destination under another Orbit planet.');
     // Do not create a manually saved duplicate of a live provider's URL.
     // Existing Firestore links stay untouched, even when their display is hidden.
-    const connected=Object.values(window.__biglwaConnections?.connections?.()||{});
-    if(connected.some(row=>row?.link&&normalizedDestination(row.link)===destination))
+    const connected=Object.entries(window.__biglwaConnections?.connections?.()||{});
+    // A provider may mirror its own verified canonical URL, but cannot duplicate another provider.
+    if(connected.some(([provider,row])=>provider!==id&&row?.link&&normalizedDestination(row.link)===destination))
       throw Error('This destination is already connected in Orbit.');
     next[id]=parsed[id];
   }else delete next[id];

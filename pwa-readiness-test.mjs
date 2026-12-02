@@ -106,10 +106,26 @@ const rowSource=packing.slice(packing.indexOf('const rowOrder='),packing.indexOf
 const widgets=[{id:'a',pos:{row:1,col:1}},{id:'b',pos:{row:2,col:1}},{id:'c',pos:{row:3,col:1}},{id:'d',pos:{row:1,col:2}},{id:'e',pos:{row:2,col:2}},{id:'f',pos:{row:4,col:1}},{id:'g',pos:null}];
 const rowIds=vm.runInNewContext(rowSource+'\nJSON.stringify(rowsFor({},3).map(row=>row.map(item=>item.el.id)))',{cards:()=>widgets,slot:el=>el.pos});
 assert.deepEqual(JSON.parse(rowIds),[['a','d','b'],['e','c','f'],['g']]);
-assert.match(packing,/if\(rowPacked\)\{[\s\S]*?top\+=rowHeight\+GAP/);
+// Exercise the actual packing branch with unequal widget heights.
+const packSource=packing.slice(packing.indexOf('  if(rowPacked){'),packing.indexOf('  }else groups.forEach'));
+const positions={};const heights=[80,160,120,60,50,40];
+const groups=[0,1].map(row=>[0,1,2].map(col=>{const id=row*3+col;return {el:{id,style:{setProperty:(key,val)=>{(positions[id]??={})[key]=val}}}}}));
+vm.runInNewContext('let maxHeight=0;'+packSource+'}',{rowPacked:true,count:3,guideHeight:0,groups,columnWidth:200,GAP:14,measured:el=>heights[el.id],positions});
+assert.deepEqual([3,4,5].map(id=>positions[id].top),['94px','174px','134px']);
+assert.match(read('studio-alignment-20261020.css'),/--biglwa-widget-edge:8px/);
+assert.doesNotMatch(read('studio-alignment-20261020.css'),/--lwa-wall-content-inset/);
 assert.match(packing,/rowMode\(count\)\{?[\s\S]*?order\.splice/);
 assert.match(iosCSS,/grid-template-columns:repeat\(auto-fit,minmax/);
 assert.match(iosCSS,/grid-template-rows:repeat\(2,64px\)!important/);
 assert.match(iosCSS,/--ios-score-width:clamp\(200px,23vw,224px\)!important/);
 for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html'])assert.match(read(path),/mobilepacking=20261129-1&rowfill=20261129-2/);
 console.log('PASS mobile row-major packing, compact Orbit and wider profile');
+
+// Mobile Head remains separate from the Neck and independently packed Body.
+const headCss=iosCSS.slice(iosCSS.indexOf('/* Studio anatomy:'));
+assert.match(headCss,/@container studio-upper \(min-width:480px\)/);
+assert.match(headCss,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+assert.match(headCss,/--ios-banner-height:156px!important/);
+assert.match(headCss,/--studio-upper-card-height:clamp\(132px,22cqi,164px\)/);
+assert.doesNotMatch(headCss,/\.masonry|\.hero-action-bar/);
+for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html'])assert.match(read(path),/biglwa-pwa\.css\?[^"']*compacthead=20261202-1/);

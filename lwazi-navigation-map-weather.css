@@ -210,3 +210,7 @@ body.night-mode #bl-studio-search-results .bl-lwazi-map-promo{
  left:3%!important;bottom:0!important;
  width:78%!important;max-width:78%!important;
 }
+
+/* Center the existing song mark on the same top rail as window controls. */
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-search-card.bl-search-song.bl-search-veve-card::after{left:50%!important;right:auto!important;top:8px!important;transform:translateX(-50%)!important;text-align:center!important;white-space:nowrap!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-search-song .bl-vinyl-record{top:-6%!important;left:30%!important}

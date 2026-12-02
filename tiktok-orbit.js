@@ -34,6 +34,7 @@
       return auth.currentUser ? auth.currentUser.getIdToken() : '';
     } catch { authUid = ''; return ''; }
   }
+  let profileCheckedAt='';
   function statusUpdate() {
     document.dispatchEvent(new CustomEvent('biglwa:tiktok-status', {
       detail:{ connected, uid:authUid, profile:connected?{...profile}:{} }
@@ -247,11 +248,15 @@
     }));
   }
 
+  function authorizedTikTokHandle(p){const raw=String(p?.username||'').trim().replace(/^@/,'');return /^[A-Za-z0-9._]{2,40}$/.test(raw)?raw:profileFromLink(p?.profile_deep_link||'')||''}
+  let profileLinkSaving=false;
+  async function syncAuthorizedProfileLink(){const owner=authUid,authorizedHandle=authorizedTikTokHandle(profile),linked=window.BigLWAOrbitAccountLinks;if(!connected||!owner||!authorizedHandle||!linked?.ready?.()||linked.owner?.()!==owner||profileLinkSaving)return;const canonical='https://www.tiktok.com/@'+authorizedHandle;if(String(linked.get?.()?.tiktok||'')===canonical)return;profileLinkSaving=true;try{await linked.save('tiktok',canonical);if(authUid===owner)window.dispatchEvent(new CustomEvent('biglwa:tiktok-creator-link-saved',{detail:{handle:authorizedHandle,verifiedFromProvider:true}}))}catch(err){console.info('TikTok verified profile-link sync deferred:',err?.message||err)}finally{profileLinkSaving=false}}
+  window.addEventListener('biglwa:orbit-links-synced',()=>{void syncAuthorizedProfileLink()});
   let lastPublicLookup='',publicLookupAt=0;
   async function syncPublicTikTokPosts(force=false){
     const owner=authUid;
     if(!connected||!owner)return;
-    const claimed=String(profile.username||'').replace(/^@/,'').trim();
+    const claimed=authorizedTikTokHandle(profile);
     let linked='';
     try{
       const url=new URL(String(window.BigLWAOrbitAccountLinks?.get?.()?.tiktok||''));
@@ -259,10 +264,7 @@
         linked=decodeURIComponent(url.pathname).match(/^\/@([a-zA-Z0-9._]{2,40})\/?$/)?.[1]||'';
       }
     }catch{}
-    if(claimed&&linked&&claimed.toLowerCase()!==linked.toLowerCase()){
-      videoLoadError='Saved profile link differs from TikTok OAuth username; public media sync paused.';
-      return;
-    }
+    // Only discover posts for the authenticated handle when one is available.
     const handle=claimed||linked;
     if(!/^[A-Za-z0-9._]{2,40}$/.test(handle)){
       videoLoadError='TikTok connected. Link your public TikTok profile in Orbit to discover its videos.';
@@ -331,23 +333,12 @@
       }
       if(!profile?.open_id)throw new Error('TikTok profile authorization could not be verified.');
       lastError='';
-      const authorizedHandle=String(profile.username||'').replace(/^@/,'').trim();
-      if(/^[A-Za-z0-9._]{2,40}$/.test(authorizedHandle)){
-        const canonical='https://www.tiktok.com/@'+authorizedHandle;
-        const linked=window.BigLWAOrbitAccountLinks;
-        if(linked?.ready?.()){
-          try{
-            const existing=String(linked.get?.()?.tiktok||'');
-            if(existing!==canonical){
-              await linked.save('tiktok',canonical);
-              window.dispatchEvent(new CustomEvent('biglwa:tiktok-creator-link-saved',{detail:{handle:authorizedHandle,verifiedFromProvider:true}}));
-            }
-          }catch(err){console.info('TikTok verified profile-link sync deferred:',err?.message||err)}
-        }
-      }
       const newlyConnected=!connected;
-      connected=true;render();statusUpdate();
+      profileCheckedAt=new Date().toISOString();connected=true;render();statusUpdate();
+      // Persist the profile immediately, independently of optional video imports.
+      window.__biglwaConnections?.refreshSource?.('tiktok',authUid)?.catch?.(()=>{});
       if(newlyConnected)privateTikTokLog('TikTok account authenticated and connected to Orbit.','TikTok connection');
+      void syncAuthorizedProfileLink();
       try{
         const result=await api('videos');
         videos=Array.isArray(result.videos)?result.videos:[];
@@ -364,7 +355,6 @@
         console.warn('TikTok optional video listing:',e.message);
       }
       render();statusUpdate();
-      window.__biglwaConnections?.refreshSource?.('tiktok',authUid)?.catch?.(()=>{});
     }catch(e){connected=false;profile={};videos=[];videoPermissionPending=false;videoLoadError='';render();statusUpdate();notice(e.message);}
     finally{restoreBusy=false;}
   }
@@ -671,6 +661,6 @@
   new MutationObserver(records=>{if(records.some(r=>Array.from(r.addedNodes).some(n=>n.nodeType===1&&(n.matches?.('[data-orbit-row="tiktok"]')||n.querySelector?.('[data-orbit-row="tiktok"]')))))secondarySchedule()}).observe(document.documentElement,{childList:true,subtree:true});
 
   window.__biglwaTikTokOrbit={connect,restore,disconnect,render,publicVideo,renderTikTokFeedImporter,
-    get state(){return {connected,uid:authUid,profile:connected?{...profile}:{},lastError,videoPermissionPending,videoLoadError,videoCount:videos.length,lastCollectiveSync}}};
+    get state(){return {connected,uid:authUid,profileCheckedAt,profile:connected?{...profile}:{},lastError,videoPermissionPending,videoLoadError,videoCount:videos.length,lastCollectiveSync}}};
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init,{once:true}); else init();
 }());

@@ -17,8 +17,8 @@ assert.ok(stream.includes('syncYouTubeOrbitButton'),'YouTube button tracks actua
 assert.ok(style.includes('.stream-nav-actions .stream-media-link-form'),'Top tuner has responsive styles');
 assert.ok(!stream.includes("screen.dataset.biglwaFrameReady='1'"),'Studio thumbnail never activates the retired ornate skin');
 assert.ok(!style.includes('data-biglwa-frame-ready'),'Old Stream overlay selectors no longer resize the Studio player');
-assert.ok(style.includes('#biglwaStreamDock.stream-ornate-dock'),'Ornate frame belongs exclusively to Stream Dock');
-assert.ok(style.includes('aspect-ratio:4/3!important')&&style.includes('stream-night.avif'),'Dock artwork retains its natural proportions and dark-mode frame');
+assert.ok(!style.includes('#biglwaStreamDock.stream-ornate-dock'),'Floating dock has no collectible frames');
+assert.ok(!style.includes('stream-night.avif'),'Collectible frame artwork is removed from the dock stylesheet');
 assert.ok(index.includes('stream-guide.css?v=20261111-dock-frame-1')&&index.includes('stream-guide.js?v=20261111-dock-frame-1'),'Dock-only frame resources are cache-busted');
 const bucketRecords=new Map();
 const fakeR2={
@@ -42,7 +42,7 @@ const mockFetch=async (resource,options={})=>{
  }
  throw Error('Unexpected outbound request '+url.href);
 };
-const ctx={URL,URLSearchParams,Request,Response,Headers,TextEncoder,TextDecoder,crypto:webcrypto,fetch:mockFetch,console,
+const ctx={URL,URLSearchParams,Request,Response,Headers,AbortSignal,TextEncoder,TextDecoder,crypto:webcrypto,fetch:mockFetch,console,
  btoa:s=>Buffer.from(s,'binary').toString('base64'),atob:s=>Buffer.from(s,'base64').toString('binary')};
 vm.runInNewContext(worker.replace('export default {','const fakeWorker = {')+
  '\nglobalThis.streamTest={fetch:fakeWorker.fetch.bind(fakeWorker),videoId:streamVideoId};',ctx);
@@ -233,7 +233,7 @@ await check('creator rotation uses authentic channel URLs and no hypothetical pl
  const allIds=new Set(tv.map(x=>x.id));
  // Live-only broadcasts need a fresh positive provider check before they can
  // enter the guide; channel-only URLs are never playable TV programs.
- const guideEligible=source=>!source.chatEligible&&source.provider!=='twitch';
+ const guideEligible=source=>!source.chatEligible&&source.provider!=='twitch'&&(source.section||'entertainment')==='entertainment';
  for(const source of catalog.filter(x=>x.category==='lwa-tv'&&guideEligible(x)&&(x.videoId||x.provider==='archive-video')))
   assert.ok(allIds.has(source.id),'TV guide missing a playable clip: '+source.title);
  for(const source of catalog.filter(x=>x.category==='lwa-tv'&&(!guideEligible(x)||!x.videoId&&x.provider!=='archive-video')))
@@ -401,6 +401,30 @@ await check('Studio player is contained inside its card and cannot float over th
 
 await check('public live status fails closed without provider credentials',async()=>{const res=await call('/stream/live-status');assert.equal(res.status,200);const data=await res.json();assert.deepEqual(data.live,[]);assert.ok(data.expiresAt>data.checkedAt);});
 
+await check('Stream provider search fails closed without credentials and requires an account',async()=>{
+ assert.equal((await call('/stream/search?q=rain')).status,401);
+ const response=await call('/stream/search?q=rain',{token:'owner-token'});
+ assert.equal(response.status,200);assert.deepEqual((await response.json()).items,[]);
+});
+await check('AI content reports are pending human review and not public',async()=>{
+ const body={id:'video:abc',source:'youtube',url:videoUrl,reason:'suspected-ai'};
+ assert.equal((await call('/stream/content-report',{method:'POST',body})).status,401);
+ assert.equal((await call('/stream/content-report',{method:'POST',token:'owner-token',body})).status,200);
+ assert.equal((await call('/stream/content-report',{token:'other-token'})).status,403);
+ const list=await (await call('/stream/content-report',{token:'editor-token'})).json();
+ assert.equal(list.items[0].status,'pending');assert.equal(list.items[0].reason,'suspected-ai');
+});
+await check('official channel IDs, open video search, and optional flag publication are wired',async()=>{
+ assert.match(worker,/channelId:channel/);
+ assert.match(worker,/actualStartTime/);
+ assert.match(stream,/authRequest\('search\?q='/);
+ assert.match(stream,/searchVideos\(query\)/);
+ assert.match(stream,/Flag suspected AI/);
+ const directory=readFileSync(new URL('./firebase-directory.js',import.meta.url),'utf8');
+ assert.match(directory,/representing:privateMode\?deleteField\(\):cleanFlags/);
+ const begin=directory.indexOf('const cleanFlags='),end=directory.indexOf('\nasync function syncAccountProfile',begin);
+ const flags=vm.runInNewContext(directory.slice(begin,end)+';cleanFlags');
+ assert.equal(flags('🇭🇹 words 🏳️‍🌈 🇭🇹 🇺🇸'),'🇭🇹 🏳️‍🌈 🇺🇸');
 await check('visual search preserves exact Hz, source thumbnail and creator diversity',async()=>{
  const a=stream.indexOf(' function searchThumbnail'),b=stream.indexOf(' function mountStreamSearch',a);
  const api=vm.runInNewContext(stream.slice(a,b)+';({searchThumbnail,frequencyMatch,diverseSearch})',{URL});

@@ -22,7 +22,7 @@
   const narrow=query=>typeof window.matchMedia==='function'&&window.matchMedia(query).matches;
   return narrow('(max-width:620px)')?1:narrow('(max-width:980px)')?2:4;
  };
- const rowMode=count=>count===3&&document.documentElement.classList.contains('biglwa-ios')&&typeof window.matchMedia==='function'&&window.matchMedia('(orientation:landscape)').matches;
+ const rowMode=count=>count>=2&&document.documentElement.classList.contains('biglwa-ios')&&typeof window.matchMedia==='function'&&window.matchMedia('(orientation:landscape)').matches;
  const isCard=el=>!!el?.dataset?.widgetId&&el.parentElement?.matches(APP+' .masonry');
  const shown=el=>isCard(el)&&!el.hidden&&!el.classList.contains('widget-is-minimized')
   &&getComputedStyle(el).display!=='none';
@@ -44,7 +44,7 @@
  const note=message=>{const el=document.querySelector('#biglwaStudioOrderStatus');if(el)el.textContent=message};
  const schedule=()=>{if(queued)return;queued=true;raf(()=>{queued=false;layout()})};
  // Read saved coordinates in row-major order without rewriting them during
- // orientation changes. Every complete row gets exactly three visible cards.
+ // orientation changes. Assign columns in reading order; each column packs independently.
  const rowOrder=(parent)=>cards(parent).map((el,index)=>({el,index,pos:slot(el)}))
   .sort((a,b)=>(a.pos?.row??1000000)-(b.pos?.row??1000000)||(a.pos?.col??1000000)-(b.pos?.col??1000000)||a.index-b.index);
  const rowsFor=(parent,count)=>{
@@ -165,17 +165,15 @@
   if(drag)return;
   let maxHeight=Math.max(0,guideHeight-GAP);
   if(rowPacked){
-   let top=guideHeight;
+   const tops=Array(count).fill(0);tops[0]=guideHeight;
    groups.forEach(items=>{
-    let rowHeight=0;
     items.forEach(({el},col)=>{
      el.style.setProperty('left',col*(columnWidth+GAP)+'px','important');
-     el.style.setProperty('top',top+'px','important');
-     rowHeight=Math.max(rowHeight,measured(el));
+     el.style.setProperty('top',tops[col]+'px','important');
+     tops[col]+=measured(el)+GAP;
     });
-    top+=rowHeight+GAP;
    });
-   maxHeight=Math.max(maxHeight,Math.max(0,top-GAP));
+   maxHeight=Math.max(maxHeight,...tops.map(top=>Math.max(0,top-GAP)));
   }else groups.forEach((items,col)=>{
    let top=col===0?guideHeight:0;
    const left=col*(columnWidth+GAP);
@@ -199,11 +197,12 @@
   const col=Math.max(0,Math.min(count-1,Math.floor((x-bounds.left)/Math.max(1,bounds.width)*count)));
   if(rowMode(count)){
    const rows=rowsFor(parent,count);
-   let row=rows.findIndex(items=>y<Math.max(...items.map(({el})=>el.getBoundingClientRect().bottom)));
-   if(row<0)row=rows.length;
-   const target=rows[row]?.[col]?.el,order=rowOrder(parent).filter(v=>v.el!==moving);
+   const column=rows.map(items=>items[col]).filter(Boolean);
+   let row=column.findIndex(({el})=>{const r=el.getBoundingClientRect();return y<r.top+r.height/2});
+   if(row<0)row=column.length;
+   const target=column[row]?.el,order=rowOrder(parent).filter(v=>v.el!==moving);
    const index=target===moving?Math.min(row*count+col,order.length):target?order.findIndex(v=>v.el===target):Math.min(row*count+col,order.length);
-   const top=rows[row]?.[0]?.el.getBoundingClientRect().top??(rows.length?Math.max(...rows[rows.length-1].map(({el})=>el.getBoundingClientRect().bottom))+GAP:bounds.top);
+   const top=target?.getBoundingClientRect().top??(column.length?column[column.length-1].el.getBoundingClientRect().bottom+GAP:bounds.top);
    return {col,index:Math.max(0,index),siblings:order,rowPacked:true,top};
   }
   const siblings=bucketsFor(parent,count)[col].filter(v=>v.el!==moving);

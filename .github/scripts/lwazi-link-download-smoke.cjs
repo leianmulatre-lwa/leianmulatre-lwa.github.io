@@ -27,7 +27,9 @@ const ordinary=Buffer.from('A real ordinary file.\n','utf8');
   await page.goto('https://biglwa.com/download-test');
   // Deliberately do not preload the inspector; Workshop must load it on demand.
   await page.evaluate(async()=>{window.BigLWAAds={createDownloadCard(){throw Error('ad service unavailable')}};const mod=await import('/tools-studio.js');mod.mountToolsStudio(document.querySelector('#workshop'))});
-  const field=page.locator('#toolLinkForm input');
+  const field=page.locator('#toolLinkForm input[name="url"]');
+  const autoSave=page.locator('#toolLinkForm input[name="autoSave"]');
+  await autoSave.uncheck();
   async function paste(url){await field.fill(url);await field.dispatchEvent('paste');await page.locator('#toolLinkDownloads .bl-link-source').filter({hasText:url}).waitFor()}
   async function download(expected,bytes,button='Download file'){
    const event=page.waitForEvent('download');
@@ -45,6 +47,10 @@ const ordinary=Buffer.from('A real ordinary file.\n','utf8');
   await page.getByRole('button',{name:/^Download (file|video)$/}).click();
   await page.getByRole('status').filter({hasText:'webpage, not a file'}).waitFor();
   assert.equal(await page.locator('.bl-link-ready').isVisible(),false);
-  console.log('PASS Workshop paste, lazy inspector, actual MP4/file bytes, HEAD 405 fallback, ad failure independence, HTML rejection');
+  await autoSave.check();
+  const automatic=page.waitForEvent('download');
+  await paste('https://biglwa.com/clip.mp4');
+  const automaticFile=await automatic;assert.equal(automaticFile.suggestedFilename(),'sample.mp4');assert.deepEqual(fs.readFileSync(await automaticFile.path()),video);
+  console.log('PASS Workshop paste, explicit and automatic downloads, actual bytes, HEAD 405 fallback, ad failure independence, HTML rejection');
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

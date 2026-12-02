@@ -82,6 +82,33 @@ return response.text().then(function (body) { throw new Error('Google API ' + re
 });
 }
 
+  async function searchVideos(q){
+    q=String(q||'').trim().slice(0,120);if(!q||!hasActiveToken())return [];
+    const official=/sponge\s*bob/i.test(q)?'UCx27Pkk8plpiosF14qXq-VA':/boondocks|adult swim|rick and morty|aqua teen|smiling friends|robot chicken/i.test(q)?'UCgPClNr5VSYC3syrDUIlzLw':/cartoon network|adventure time|regular show|steven universe|courage the cowardly dog|powerpuff girls|gumball|ben 10/i.test(q)?'UCMsgXPD3wzzt8RxHJmXH7hQ':/pok[eé]mon/i.test(q)?'UCFctpiB_Hnlk3ejWfHqSm6Q':null;
+    const query=(live,channel)=>new URLSearchParams({part:'snippet',type:'video',maxResults:'12',safeSearch:'moderate',videoEmbeddable:'true',q,...(channel?{channelId:channel}:{}),...(live?{eventType:'live'}:{})});
+    const live=await googleApi('https://www.googleapis.com/youtube/v3/search?'+query(true,official));
+    const rows=live.items||[];if(rows.length<4)rows.push(...((await googleApi('https://www.googleapis.com/youtube/v3/search?'+query(false))).items||[]));
+    const ids=[...new Set(rows.map(x=>x.id?.videoId).filter(x=>/^[\w-]{11}$/.test(x||'')))];if(!ids.length)return [];
+    const result=await googleApi('https://www.googleapis.com/youtube/v3/videos?'+new URLSearchParams({part:'snippet,status,liveStreamingDetails',id:ids.join(',')}));
+    return (result.items||[]).filter(x=>x.status?.embeddable===true&&x.status?.privacyStatus==='public'&&x.status?.containsSyntheticMedia!==true&&x.snippet?.liveBroadcastContent!=='upcoming'&&!/\b(?:ai[- ]generated|ai[- ]art|ai[- ]music)\b/i.test(x.snippet?.title+' '+x.snippet?.description)).map(x=>({provider:'youtube',videoId:x.id,title:x.snippet.title,creator:x.snippet.channelTitle,live:x.snippet.liveBroadcastContent==='live'&&!!x.liveStreamingDetails?.actualStartTime&&!x.liveStreamingDetails?.actualEndTime,preferred:!!official&&x.snippet.channelId===official})).sort((a,b)=>Number(b.preferred&&b.live)-Number(a.preferred&&a.live)||Number(b.live)-Number(a.live)||Number(b.preferred)-Number(a.preferred));
+  }
+  function loadData() {
+    var now = encodeURIComponent(new Date().toISOString());
+    return Promise.allSettled([
+      googleApi('https://www.googleapis.com/calendar/v3/calendars/primary/events?maxResults=5&singleEvents=true&orderBy=startTime&timeMin=' + now),
+      googleApi('https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true')
+    ]).then(function (results) {
+      if (results[0].status === 'fulfilled') { state.calendar = results[0].value.items || []; }
+      if (results[1].status === 'fulfilled') { state.youtube = (results[1].value.items || [])[0] || null; }
+      if(!hasActiveToken())throw new Error('Google authorization expired. Reconnect in Orbit.');
+      if(results.every(function(r){return r.status==='rejected'}))
+        throw new Error('Google granted access, but no Google services responded. Check API permissions and reconnect.');
+      render();
+      // YouTube subscriberCount can arrive after the initial OAuth event.
+      // Refresh audience observations only after channel stats actually load.
+      document.dispatchEvent(new CustomEvent('biglwa:google-state'));
+    });
+  }
 async function searchVideos(q){
 q=String(q||'').trim().slice(0,120);if(!q||!hasActiveToken())return [];
 const official=/sponge\s*bob/i.test(q)?'UCx27Pkk8plpiosF14qXq-VA':/boondocks|adult swim|rick and morty|aqua teen|smiling friends|robot chicken/i.test(q)?'UCgPClNr5VSYC3syrDUIlzLw':/cartoon network|adventure time|regular show|steven universe|courage the cowardly dog|powerpuff girls|gumball|ben 10/i.test(q)?'UCMsgXPD3wzzt8RxHJmXH7hQ':/pok[eé]mon/i.test(q)?'UCFctpiB_Hnlk3ejWfHqSm6Q':null;
@@ -298,6 +325,14 @@ if (target.closest('[data-google-orbit-disconnect]')) { event.preventDefault(); 
 if (target.closest('[data-open="orbit"]')) { window.setTimeout(render, 0); }
 }, true);
 
+  document.addEventListener('biglwa:module-open', render);
+  document.addEventListener('biglwa:session-verified',function(){
+    if(state.uid&&state.uid!==currentUid())expireGoogleSession('Google is disconnected from the previous BIG LWA account.');
+  });
+  window.__biglwaGoogleOrbit = { connect: connect, disconnect: disconnect, state: state,
+    hasActiveToken:hasActiveToken,searchVideos:searchVideos, render: render, calendarEvents: calendarEvents };
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', render, { once: true }); }
+  else { render(); }
 document.addEventListener('biglwa:module-open', render);
 document.addEventListener('biglwa:session-verified',function(){
 if(state.uid&&state.uid!==currentUid())expireGoogleSession('Google is disconnected from the previous BIG LWA account.');

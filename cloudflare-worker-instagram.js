@@ -66,6 +66,7 @@ async function route(request, env) {
   if (url.pathname === '/instagram/profile' && request.method === 'GET') return proxyProfile(request, env);
   if (url.pathname === '/instagram/insights' && request.method === 'GET') return proxyInsights(request, env);
   if (url.pathname === '/instagram/media' && request.method === 'GET') return proxyMedia(request, env);
+  if (url.pathname === '/instagram/comments' && request.method === 'GET') return proxyViewerComments(request, env);
   if (url.pathname === '/instagram/disconnect' && request.method === 'POST') return disconnect(request, env);
   if (url.pathname === '/meta/webhook') return webhook(request, env, url);
   if (url.pathname === '/instagram-deauthorize' && request.method === 'POST') return deauthorize(request, env);
@@ -154,7 +155,7 @@ async function startOAuth(url, env) {
   authorization.searchParams.set('redirect_uri', redirectUri(env));
   authorization.searchParams.set('response_type', 'code');
   authorization.searchParams.set('state', state);
-  authorization.searchParams.set('scope', OAUTH_SCOPES);
+  authorization.searchParams.set('scope', OAUTH_SCOPES+(firebaseUid&&url.searchParams.get('comments')==='1'?',instagram_business_manage_comments':''));
   // Do not force the user to log in to Instagram on every Orbit reconnection.
   return Response.redirect(authorization.toString(), 302);
 }
@@ -335,7 +336,14 @@ async function proxyProfile(request, env) {
   if (!session) return json({ error: 'Instagram session expired.' }, 401, request, env);
   /* Only the fields the feed actually reads. An unsupported field fails the whole
      request, and album children are never used here. */
-  const profile = await graph('/me', session, 'username,name,profile_picture_url,followers_count,media_count');
+  const profile = await graph('/me', session, 'id,username');
+  const optional=await Promise.allSettled([
+    graph('/me',session,'name,profile_picture_url'),
+    graph('/me',session,'followers_count,media_count')
+  ]);
+  for(const result of optional)if(result.status==='fulfilled'&&(!result.value.id||String(result.value.id)===String(profile.id)))Object.assign(profile,result.value);
+  profile.syncStatus={identity:'verified',profile:optional[0].status==='fulfilled'?'synced':'unavailable',
+    stats:profile.followers_count!=null?'synced':'unavailable'};
   return json(profile, 200, request, env);
 }
 
@@ -367,6 +375,34 @@ async function proxyInsights(request, env) {
     metrics:results,unavailable:errors,permission:'instagram_business_manage_insights'},200,request,env);
 }
 
+// Read source comments only for the authenticated member's own imported media.
+async function proxyViewerComments(request,env){
+  requireOrigin(request,env);
+  const token=(request.headers.get('Authorization')||'').replace(/^Bearer /,'');
+  const uid=await firebaseUidFromToken(token,env);
+  if(!uid)return json({error:'Sign in to continue.'},401,request,env);
+  const id=new URL(request.url).searchParams.get('post')||'';
+  if(!/^[A-Za-z0-9_-]{1,160}$/.test(id))return json({error:'Invalid post.'},400,request,env);
+  const base='https://firestore.googleapis.com/v1/projects/biglwa/databases/(default)/documents/';
+  const headers={Authorization:'Bearer '+token};
+  let response=await fetch(base+'users/'+encodeURIComponent(uid)+'/posts/'+encodeURIComponent(id),{headers});
+  if(response.status===404)response=await fetch(base+'posts/'+encodeURIComponent(id),{headers});
+  if(!response.ok)return json({error:'Imported post is unavailable.'},404,request,env);
+  const fields=(await response.json()).fields||{};
+  const mediaId=fields.sourcePostId?.stringValue||'';
+  if(fields.uid?.stringValue!==uid||fields.source?.stringValue?.toLowerCase()!=='instagram'||!/^\d{8,30}$/.test(mediaId))return json({error:'This is not your imported Instagram post.'},403,request,env);
+  const sessionId=await env.OAUTH_SESSIONS.get('firebase:'+uid);
+  const saved=sessionId&&await env.OAUTH_SESSIONS.get('session:'+sessionId,'json');
+  if(!saved||saved.firebaseUid!==uid||saved.expiresAt<Date.now())return json({error:'Reconnect Instagram in Orbit.'},401,request,env);
+  const session=await refreshInstagramSession(env,sessionId,saved);
+  try{
+    const params=new URLSearchParams({fields:'id,text,username,timestamp',limit:'50'});
+    const cursor=new URL(request.url).searchParams.get('cursor')||'';
+    if(cursor&&cursor.length<500)params.set('after',cursor);
+    const data=await graph('/'+mediaId+'/comments?'+params,session);
+    return json({items:(data.data||[]).map(c=>({id:String(c.id||''),username:String(c.username||'Instagram user'),text:String(c.text||''),createdAt:Date.parse(c.timestamp)||0})),cursor:data.paging?.next?data.paging?.cursors?.after||null:null,checkedAt:Date.now()},200,request,env);
+  }catch(error){return json({error:'Instagram comments unavailable. Check instagram_business_manage_comments approval and reconnect with that permission.'},403,request,env)}
+}
 async function proxyMedia(request, env) {
   requireOrigin(request, env);
   const session = await sessionFromRequest(request, env);
@@ -709,7 +745,7 @@ async function ttRoute(request, env) {
   const url = new URL(request.url), path = url.pathname;
   if (request.method === 'OPTIONS') return corsPreflight(request, env);
   const missing = ['TIKTOK_CLIENT_KEY', 'TIKTOK_CLIENT_SECRET', 'OAUTH_SESSIONS'].filter(k => !env[k]);
-  if (path === '/tiktok/health') return json({ ok: !missing.length, missing, callback: ttCallback(request, env), version: 'tiktok-4', secondaryAccounts:true, basicProfileOnly:env.TIKTOK_VIDEO_LIST_APPROVED!=='true', publicEmbedAvailable:true }, missing.length ? 503 : 200, request, env);
+  if (path === '/tiktok/health') return json({ ok: !missing.length, missing, callback: ttCallback(request, env), version: 'tiktok-5', statsAppEnabled:env.TIKTOK_USER_STATS_APPROVED==='true', profileAppEnabled:env.TIKTOK_USER_PROFILE_APPROVED==='true', secondaryAccounts:true, basicProfileOnly:env.TIKTOK_VIDEO_LIST_APPROVED!=='true', publicEmbedAvailable:true }, missing.length ? 503 : 200, request, env);
   // Public posts have an official TikTok oEmbed route that does not require
   // video.list or another TikTok OAuth flow. Require BIG LWA membership, accept
   // only exact TikTok public post URLs, and never return embed HTML/scripts.
@@ -875,24 +911,28 @@ async function ttRoute(request, env) {
     return json({videos:collected,hasMore,cursor:hasMore?cursor:null,
       partialError,videoPermissionPending:false},200,request,env);
   }
-  const scoped=String(session.scope||'').split(/[\s,]+/).includes('user.info.stats');
-  const basic='open_id,display_name,avatar_url';
-  const profileScoped=String(session.scope||'').split(/[\s,]+/).includes('user.info.profile');
-  const identityFields=profileScoped?basic+',username,profile_deep_link':basic;
-  const fields=scoped?identityFields+',follower_count,following_count,likes_count,video_count':identityFields;
-  let response=await fetch('https://open.tiktokapis.com/v2/user/info/?fields='+fields,{
-    method:'GET',headers
-  });
-  let body=await response.json().catch(()=>({}));
-  // If an approved field was rejected, the existing basic login must still
-  // work. Do not translate that permission gap into a follower count of zero.
-  if((scoped||profileScoped)&&(!response.ok||(body.error&&body.error.code!=='ok'))){
-    response=await fetch('https://open.tiktokapis.com/v2/user/info/?fields='+basic,{method:'GET',headers});
-    body=await response.json().catch(()=>({}));
+  const grants=String(session.scope||'').split(/[\s,]+/);
+  const scoped=grants.includes('user.info.stats'),profileScoped=grants.includes('user.info.profile');
+  async function readFields(fields){
+    try{const response=await fetch('https://open.tiktokapis.com/v2/user/info/?fields='+fields,{method:'GET',headers});
+      const body=await response.json().catch(()=>({}));
+      return {ok:response.ok&&(!body.error||body.error.code==='ok')&&!!body.data?.user,user:body.data?.user||{},code:String(body.error?.code||response.status)};
+    }catch{return {ok:false,user:{},code:'network_error'}}
   }
-  if(!response.ok||(body.error&&body.error.code!=='ok'))
-    ttFail('TikTok could not return your profile. Check user.info.basic access for this app.',502);
-  return json(body.data?.user||{},200,request,env);
+  const basic=await readFields('open_id,display_name,avatar_url');
+  if(!basic.ok||!basic.user.open_id)ttFail('TikTok could not return your profile. Check user.info.basic access for this app.',502);
+  const [identity,stats]=await Promise.all([
+    profileScoped?readFields('open_id,username,profile_deep_link'):Promise.resolve(null),
+    scoped?readFields('open_id,follower_count,following_count,likes_count,video_count'):Promise.resolve(null)
+  ]);
+  const valid=result=>result?.ok&&result.user.open_id===basic.user.open_id;
+  const profile={...basic.user};
+  if(valid(identity))Object.assign(profile,identity.user);
+  if(valid(stats))Object.assign(profile,stats.user);
+  profile.syncStatus={identity:'verified',profile:!profileScoped?'not_granted':valid(identity)?'synced':'unavailable',
+    stats:!scoped?'not_granted':valid(stats)&&profile.follower_count!=null?'synced':'unavailable',
+    statsAppEnabled:env.TIKTOK_USER_STATS_APPROVED==='true',statsError:stats&&!valid(stats)?stats.code:undefined};
+  return json(profile,200,request,env);
 }
 
 
@@ -986,6 +1026,30 @@ async function streamSearch(request,env){
  const q=new URL(request.url).searchParams.get('q')?.trim().slice(0,120);
  if(!q||q.length<2)streamFail('Enter a video or creator to search.');
  const k=q.toLowerCase(),cached=streamSearchCache.get(k);
+// Public YouTube search metadata only; no playback extraction or auth bypass.
+async function streamPublicMusicSearch(q){
+ const target='https://www.youtube.com/results?'+new URLSearchParams({search_query:q});
+ const response=await fetch(target,{headers:{Accept:'text/html','Accept-Language':'en-US,en;q=0.8'},redirect:'error',signal:AbortSignal.timeout(6500)});
+ if(!response.ok)return {items:[],available:false};
+ const html=await response.text();if(html.length>6000000)return {items:[],available:false};
+ const marker=/\bytInitialData\s*=\s*/.exec(html);if(!marker)return {items:[],available:false};
+ const start=html.indexOf('{',marker.index+marker[0].length);if(start<0)return {items:[],available:false};
+ let depth=0,quoted=false,escaped=false,end=start;
+ for(;end<html.length;end++){const ch=html[end];if(quoted){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')quoted=false;continue}if(ch==='"')quoted=true;else if(ch==='{')depth++;else if(ch==='}'&&--depth===0){end++;break}}
+ let root;try{root=JSON.parse(html.slice(start,end))}catch{return {items:[],available:false}}
+ const text=x=>String(x?.simpleText||x?.runs?.map(r=>r.text||'').join('')||'');
+ const rows=[],seen=new Set(),stack=[root];let visited=0;
+ while(stack.length&&rows.length<12&&visited++<100000){const node=stack.pop();if(!node||typeof node!=='object')continue;const v=node.videoRenderer;
+  if(v&&/^[A-Za-z0-9_-]{11}$/.test(v.videoId||'')&&!seen.has(v.videoId)&&v.lengthText&&!v.upcomingEventData){const title=text(v.title),creator=text(v.ownerText||v.shortBylineText),duration=text(v.lengthText).split(':').map(Number);if(title&&!/\b(?:ai[- ]generated|ai[- ]music|made with (?:suno|udio))\b/i.test(title)){seen.add(v.videoId);rows.push({provider:'youtube',videoId:v.videoId,title,creator,live:false,durationSeconds:duration.every(Number.isFinite)?duration.reduce((a,b)=>a*60+b,0):null,thumbnail:'https://i.ytimg.com/vi/'+v.videoId+'/mqdefault.jpg',url:'https://www.youtube.com/watch?v='+v.videoId,source:'YouTube public search',embedUnconfirmed:true})}}
+  const children=Object.values(node);for(let i=children.length-1;i>=0;i--)if(children[i]&&typeof children[i]==='object')stack.push(children[i]);
+ }
+ return {items:rows,available:true};
+}
+async function streamSearch(request,env){
+ const q=new URL(request.url).searchParams.get('q')?.trim().slice(0,120);
+ if(!q||q.length<2)streamFail('Enter a video or creator to search.');
+ const music=new URL(request.url).searchParams.get('kind')==='music';
+ const k=(music?'music:':'')+q.toLowerCase(),cached=streamSearchCache.get(k);
  if(cached?.expires>Date.now())return cached.value;
  if(streamSearchInFlight.has(k))return streamSearchInFlight.get(k);
  if(streamSearchInFlight.size>=8)streamFail('Search is busy. Try again shortly.',429);
@@ -997,9 +1061,12 @@ async function streamSearch(request,env){
  (async()=>{if(!env.YOUTUBE_API_KEY)return;providers.youtube='unavailable';
  const search=async (live,channel)=>{const params=new URLSearchParams({part:'snippet',type:'video',videoEmbeddable:'true',safeSearch:'moderate',maxResults:'12',q,key:env.YOUTUBE_API_KEY,...(channel?{channelId:channel}:{}),...(live?{eventType:'live'}:{})});
  const r=await fetch('https://www.googleapis.com/youtube/v3/search?'+params,{signal:AbortSignal.timeout(5000)});if(!r.ok)return [];providers.youtube='available';return (await r.json()).items||[]};
- const rows=await search(true,official);rows.push(...await search(false));
+ const rows=await search(true,official);if(rows.length<4)rows.push(...await search(false));
  const ids=[...new Set(rows.map(x=>x.id?.videoId).filter(x=>/^[\w-]{11}$/.test(x||'')))];if(!ids.length)return;
  const params=new URLSearchParams({part:'snippet,status,liveStreamingDetails',id:ids.join(','),key:env.YOUTUBE_API_KEY});
+ const rows=music?await search(false):await search(true,official);if(!music)rows.push(...await search(false));
+ const ids=[...new Set(rows.map(x=>x.id?.videoId).filter(x=>/^[\w-]{11}$/.test(x||'')))];if(!ids.length)return;
+ const params=new URLSearchParams({part:'snippet,status,liveStreamingDetails,contentDetails',id:ids.join(','),key:env.YOUTUBE_API_KEY});
  const res=await fetch('https://www.googleapis.com/youtube/v3/videos?'+params,{signal:AbortSignal.timeout(4500)});if(!res.ok)return;
  for(const x of (await res.json()).items||[]){const n=x.snippet||{},l=x.liveStreamingDetails||{};if(x.status?.embeddable!==true||x.status?.privacyStatus!=='public'||x.status?.containsSyntheticMedia===true||disclosedAI.test(n.title+' '+n.description))continue;
  const live=n.liveBroadcastContent==='live'&&!!l.actualStartTime&&!l.actualEndTime;
@@ -1009,6 +1076,11 @@ async function streamSearch(request,env){
  }
  })(),
  (async()=>{if(!env.TWITCH_CLIENT_ID||!env.TWITCH_CLIENT_SECRET)return;providers.twitch='unavailable';
+ const d=/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(x.contentDetails?.duration||'');
+ items.push({provider:'youtube',videoId:x.id,title:n.title,creator:n.channelTitle,durationSeconds:d?Number(d[1]||0)*3600+Number(d[2]||0)*60+Number(d[3]||0):null,live,preferred,thumbnail:n.thumbnails?.medium?.url||'',url:'https://www.youtube.com/watch?v='+x.id});
+ }
+ })(),
+ (async()=>{if(music||!env.TWITCH_CLIENT_ID||!env.TWITCH_CLIENT_SECRET)return;providers.twitch='unavailable';
  if(!streamTwitchToken||streamTwitchToken.expires<=Date.now()){const r=await fetch('https://id.twitch.tv/oauth2/token',{method:'POST',body:new URLSearchParams({client_id:env.TWITCH_CLIENT_ID,client_secret:env.TWITCH_CLIENT_SECRET,grant_type:'client_credentials'}),signal:AbortSignal.timeout(3000)});if(!r.ok)return;const t=await r.json();if(!t.access_token)return;streamTwitchToken={value:t.access_token,expires:Date.now()+Math.max(0,Number(t.expires_in)-60)*1000}}
  const headers={'Client-Id':env.TWITCH_CLIENT_ID,Authorization:'Bearer '+streamTwitchToken.value};
  const query=new URLSearchParams({query:q,live_only:'true',first:'8'});const r=await fetch('https://api.twitch.tv/helix/search/channels?'+query,{headers,signal:AbortSignal.timeout(4000)});if(!r.ok)return;providers.twitch='available';
@@ -1020,6 +1092,7 @@ async function streamSearch(request,env){
  }}
 
  })()]);
+ if(music&&!items.some(x=>x.provider==='youtube'))try{const publicResult=await streamPublicMusicSearch(q);items.push(...publicResult.items);if(publicResult.available)providers.youtube='public search';}catch{}
  items.sort((a,b)=>Number(b.preferred&&b.live)-Number(a.preferred&&a.live)||Number(b.live)-Number(a.live)||Number(b.preferred)-Number(a.preferred)||Number(b.provider==='youtube')-Number(a.provider==='youtube'));
  const value={items:items.slice(0,20),providers,checkedAt:Date.now()};if(streamSearchCache.size>=100)streamSearchCache.delete(streamSearchCache.keys().next().value);streamSearchCache.set(k,{value,expires:Date.now()+45000});return value;
  })().finally(()=>streamSearchInFlight.delete(k));streamSearchInFlight.set(k,task);return task;
@@ -1030,6 +1103,15 @@ async function streamRoute(request,env) {
   const path=new URL(request.url).pathname;
   if(path==='/stream/live-status'&&request.method==='GET')return json(await streamLiveStatus(env),200,request,env);
   if(path==='/stream/search'&&request.method==='GET'){await mediaUser(request,env);return json(await streamSearch(request,env),200,request,env);}
+  if(path==='/stream/content-report'&&request.method==='POST'){
+    const user=await mediaUser(request,env),bucket=mediaBucket(env),data=await request.json().catch(()=>({}));
+    const id=streamTrim(data.id,160),source=streamTrim(data.source,32),url=streamTrim(data.url,800),note=streamTrim(data.note,500);
+    if(!id||!source||data.reason!=='suspected-ai')streamFail('Invalid content report.');
+    const key='content-reports/'+user.uid+'/'+await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source+':'+id)).then(b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join(''))+'.json';
+    await bucket.put(key,JSON.stringify({id,source,url,note,reason:'suspected-ai',status:'pending',reporter:user.uid,createdAt:new Date().toISOString()}),{httpMetadata:{contentType:'application/json'}});
+    return json({ok:true,status:'pending'},200,request,env);
+  }
+  if(path==='/stream/content-report'&&request.method==='GET'){const user=await mediaUser(request,env);await streamEditor(request,user,env);return json({items:await streamObjects(mediaBucket(env),'content-reports/',160)},200,request,env);}
   const bucket=mediaBucket(env);
   if(path==='/stream/health'&&request.method==='GET')
     return json({ok:true,service:'Big LWA Stream',requests:env.STREAM_REQUESTS_ENABLED==='true',scheduled:true},200,request,env);
@@ -1643,10 +1725,18 @@ const MUSIC_LIMIT=75*1024*1024;
 const MUSIC_PREFIX='profile-music/';
 function musicSafe(value,length=100){return String(value||'').trim().slice(0,length)}
 function musicId(value){return /^[A-Za-z0-9_-]{12,100}$/.test(value||'')}
+// Store only public provider URLs, never provider audio or private share tokens.
+function musicProviderLink(raw){
+ try{const u=new URL(String(raw||''));if(u.protocol!=='https:'||u.username||u.password||u.port)return null;
+ const parts=u.pathname.split('/').filter(Boolean);
+ if(!['soundcloud.com','www.soundcloud.com','m.soundcloud.com'].includes(u.hostname)||parts.length!==2||!parts.every(x=>/^[a-zA-Z0-9_-]{1,200}$/.test(x))||u.searchParams.has('secret_token'))return null;
+ return 'https://soundcloud.com/'+parts.join('/');
+ }catch{return null}
+}
 function musicMetadata(entry){return {
   id:entry.id,title:entry.title,artist:entry.artist,public:entry.public===true,
   createdAt:entry.createdAt,updatedAt:entry.updatedAt,
-  size:entry.size,contentType:entry.contentType
+  size:entry.size,contentType:entry.contentType,...(entry.kind==='link'?{kind:'link',provider:'SoundCloud',sourceUrl:entry.sourceUrl}: {})
 }}
 async function musicRoute(request,env){
   const url=new URL(request.url),parts=url.pathname.split('/').filter(Boolean);
@@ -1659,6 +1749,19 @@ async function musicRoute(request,env){
   if(method==='POST'&&url.pathname===root){
     const user=await mediaUser(request,env);
     const mime=String(request.headers.get('content-type')||'').split(';')[0].toLowerCase();
+    if(mime==='application/json'){
+      const raw=await request.text();if(raw.length>4096)mediaFail('Song details are too large.',413);
+      let values;try{values=JSON.parse(raw)}catch{mediaFail('Invalid song details.')}
+      const sourceUrl=musicProviderLink(values?.url);if(!sourceUrl)mediaFail('Choose a public SoundCloud track link.');
+      const prefix=MUSIC_PREFIX+user.uid+'/',listed=await bucket.list({prefix,limit:100});
+      const records=listed.objects.filter(o=>o.key.endsWith('.json'));
+      for(const obj of records){const old=await bucket.get(obj.key);const existing=old?await old.json().catch(()=>null):null;if(existing?.kind==='link'&&existing.sourceUrl===sourceUrl)return json({ok:true,track:musicMetadata(existing)},200,request,env);}
+      if(records.length>=12)mediaFail('Your profile can contain up to 12 songs.',413);
+      const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(sourceUrl)),id='link_'+Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,32),createdAt=Date.now();
+      const item={id,kind:'link',sourceUrl,title:musicSafe(values.title)||'SoundCloud track',artist:musicSafe(values.artist)||'SoundCloud',public:false,createdAt,updatedAt:createdAt,size:0,contentType:'application/json'};
+      await bucket.put(prefix+id+'.json',JSON.stringify(item),{httpMetadata:{contentType:'application/json',cacheControl:'private, no-store'},customMetadata:{uid:user.uid,kind:'profile-music-metadata'}});
+      return json({ok:true,track:musicMetadata(item)},200,request,env);
+    }
     if(!MUSIC_TYPES[mime])mediaFail('Choose a supported MP3, M4A, AAC, OGG, WAV or WebM audio file.');
     const declared=Number(request.headers.get('content-length')||0);
     if(declared>MUSIC_LIMIT)mediaFail('Audio uploads must be under 75 MB.',413);
@@ -1701,7 +1804,7 @@ async function musicRoute(request,env){
       const data=doc?await doc.json().catch(()=>null):null;
       if(data?.id&&musicId(data.id)&&(data.public===true||owner)){
         const track=musicMetadata(data);
-        track.url=url.origin+root+'/'+ownerId+'/'+data.id;
+        track.url=data.kind==='link'?data.sourceUrl:url.origin+root+'/'+ownerId+'/'+data.id;
         tracks.push(track);
       }
     }
@@ -1731,11 +1834,12 @@ async function musicRoute(request,env){
   }
   if(method==='DELETE'){
     if(!owner)mediaFail('You can remove only your own music.',403);
-    await bucket.delete([MUSIC_PREFIX+ownerId+'/'+entry.file,metadataKey]);
+    await bucket.delete(entry.kind==='link'?metadataKey:[MUSIC_PREFIX+ownerId+'/'+entry.file,metadataKey]);
     return json({ok:true},200,request,env);
   }
   if(method==='GET'){
     if(!entry.public&&!owner)mediaFail('Track not available.',404);
+    if(entry.kind==='link')return json({ok:true,track:musicMetadata(entry)},200,request,env);
     const audioKey=MUSIC_PREFIX+ownerId+'/'+entry.file;
     const range=request.headers.get('Range');
     let rangeOpt;

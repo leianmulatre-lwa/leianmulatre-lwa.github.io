@@ -366,3 +366,14 @@
   grid-auto-columns:minmax(170px,62vw)!important;
  }
 }
+
+/* Tighten the existing Hunting Season poster hierarchy; retain portrait artwork. */
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-vintage-panel .politc-person strong{min-height:0!important;margin:0 0 4px!important;line-height:1.12!important}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-vintage-panel .politc-person small{flex:0 0 auto!important;margin:0 0 5px!important;line-height:1.25!important}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-vintage-panel .politc-poster-photo{margin-bottom:6px!important}
+
+/* Accountability: readable victim-centered summary and a second level of context. */
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-record-more{margin:9px 0 10px;border-top:1px solid #721c2a55;padding-top:7px}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-record-more>summary{color:#721c2a;font-weight:800;text-decoration:underline;cursor:pointer;font-size:inherit}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-record-more p{line-height:1.5;margin:7px 0 10px}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-extra-source{display:block;margin-top:5px;overflow-wrap:anywhere}

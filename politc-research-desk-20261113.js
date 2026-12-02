@@ -56,14 +56,56 @@
   a.rel='noopener noreferrer';return a;
  }
  let generation=0;
+ const LEGAL=[
+  {name:'Lawbrary · CourtListener',description:'Search U.S. court opinions and federal dockets.',url:'https://www.courtlistener.com/'},
+  {name:'Legal Information Institute',description:'U.S. Constitution, statutes, regulations and legal explanations.',url:'https://www.law.cornell.edu/'},
+  {name:'U.S. Supreme Court opinions',description:'Original opinions, orders and case materials.',url:'https://www.supremecourt.gov/opinions/opinions.aspx'},
+  {name:'Congress.gov',description:'Federal bills, statutes and legislative history.',url:'https://www.congress.gov/'},
+  {name:'Electronic Code of Federal Regulations',description:'Current federal regulations.',url:'https://www.ecfr.gov/'},
+  {name:'GovInfo',description:'Official federal legal and government publications.',url:'https://www.govinfo.gov/'},
+  {name:'Legal Services Corporation',description:'Find civil legal aid and local resources.',url:'https://www.lsc.gov/about-lsc/what-legal-aid/i-need-legal-help'}
+ ];
+ const quotes=[
+  {text:'If there is no struggle, there is no progress.',author:'Frederick Douglass',work:'West India Emancipation speech, 1857',url:'https://home.nps.gov/frdo/learn/historyculture/thoughts-for-all-time.htm'},
+  {text:'The problem of the Twentieth Century is the problem of the color-line.',author:'W. E. B. Du Bois',work:'The Souls of Black Folk, 1903',url:'https://avalon.law.yale.edu/20th_century/dubois_01.asp'},
+  {text:'It is time to separate unchangeable morals from local manners.',author:'Mary Wollstonecraft',work:'A Vindication of the Rights of Woman, 1792',url:'https://www.gutenberg.org/cache/epub/3420/pg3420.html'}
+ ];
+ function politiqueTabs(container,desk){
+  const heading=container.querySelector('.module-heading');
+  if(!heading)return;
+  let nav=container.querySelector('.politique-section-tabs');
+  if(!nav){
+   nav=make('nav','politique-section-tabs');nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Politique sections');
+   for(const [key,label] of [['politique','Politique'],['reading','Reading Room']]){
+    const b=make('button','',label);b.type='button';b.dataset.politiqueSection=key;b.setAttribute('role','tab');b.onclick=()=>select(key);nav.append(b);
+   }
+   heading.after(nav);
+  }
+  const select=key=>{
+   const next=['politique','reading'].includes(key)?key:'politique';
+   container.dataset.politiqueSection=next;
+   nav.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-selected',String(b.dataset.politiqueSection===next));b.tabIndex=b.dataset.politiqueSection===next?0:-1;});
+   if(next==='reading'){if(desk.parentElement!==container)container.insertBefore(desk,container.querySelector('.politc-board'));desk.querySelector('details').open=true;}
+   if(next==='politique')window.BigLWAPolitcWerk?.mount();
+  };
+  nav.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;const buttons=[...nav.querySelectorAll('button')],i=buttons.indexOf(event.target);if(i<0)return;event.preventDefault();const j=event.key==='Home'?0:event.key==='End'?buttons.length-1:(i+(event.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;buttons[j].click();buttons[j].focus();});
+  select(container.dataset.politiqueSection||'politique');
+  if(!heading.querySelector('.politique-daily-quote')){
+   const q=make('aside','politique-daily-quote');q.setAttribute('aria-label','Daily quote');
+   const d=new Date(),day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000),item=quotes[day%quotes.length];
+   q.append(make('span','politique-quote-kicker','Daily quote'),make('blockquote','','“'+item.text+'”'));
+   const cite=make('a','',item.author+' · '+item.work);cite.href=item.url;cite.target='_blank';cite.rel='noopener noreferrer';q.append(cite);heading.append(q);
+  }
+ }
  function mount(){
-  const container=document.querySelector('#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody');
+  const container=document.querySelector('#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody,#moduleWorkspace[data-module-key="library"] #moduleWorkspaceBody');
   if(!container||container.querySelector('#politcResearchDesk'))return;
   const desk=make('section','politc-research-desk');
   desk.id='politcResearchDesk';
-  desk.setAttribute('aria-label','Politic research desk');
+  const inLibrary=!!container.closest('[data-module-key="library"]');
+  desk.setAttribute('aria-label',inLibrary?'Reading Room and Lawbrary':'Politic research desk');
   const intro=make('div','politc-research-head');
-  intro.append(make('div','politc-research-kicker','POLITIC · OPEN ARCHIVES'),
+  intro.append(make('div','politc-research-kicker',inLibrary?'LIBRARY · LAWBRARY · OPEN ARCHIVES':'POLITIC · OPEN ARCHIVES'),
    make('h2','', 'The Reading Room'),
    make('p','','Search, examine, and compare source material without leaving BIG LWA. Claims are not facts merely because they appear in an archive.'));
   const form=make('form','politc-research-form');
@@ -80,6 +122,7 @@
    ['wikileaks','Leaked archives · WikiLeaks index'],
    ['archivegenocide','ArchiveGenocide · record search (text only)'],
    ['whofundedgenocide','WhoFundedGenocide · funding datasets'],
+   ['lawbrary','Lawbrary · legal research'],
    ['official','Official source directory']
   ].forEach(([value,labelText])=>{const o=make('option','',labelText);o.value=value;select.append(o);});
   picker.append(select);
@@ -101,6 +144,7 @@
   foldBody.append(form,state,results,viewer);
   fold.append(foldSummary,foldBody);
   desk.append(fold);
+  if(inLibrary){fold.open=true;select.value='lawbrary';input.required=false;}
   const first=container.querySelector('.politc-board');
   if(first)container.insertBefore(desk,first);
   else container.insertBefore(desk,container.firstChild?.nextSibling||null);
@@ -209,14 +253,15 @@
   }
   function directory(kind,q){
    ++generation;resetReader();results.replaceChildren();
-   const pool=kind==='wikileaks'?LEAKS:kind==='whofundedgenocide'?ACCOUNTABILITY:OFFICIAL;
+   const pool=kind==='lawbrary'?LEGAL:kind==='wikileaks'?LEAKS:kind==='whofundedgenocide'?ACCOUNTABILITY:OFFICIAL;
+   if(kind==='lawbrary'&&q){const search=sourceLink('Search court opinions for '+q,'https://www.courtlistener.com/?q='+encodeURIComponent(q)+'&type=o');results.append(search)}
    const matches=pool.filter(x=>!q||[x.name,x.description].join(' ').toLowerCase().includes(q.toLowerCase()));
    const chosen=matches.length?matches:pool;
    const note=make('p','politc-research-note',kind==='wikileaks'?
     'WikiLeaks: browse collection names here. Full-text search remains on its original website; this is not an unverified copy or an iframe bypass.':
     kind==='whofundedgenocide'?
     'WhoFundedGenocide is a third-party campaign-finance compilation, not a verdict about an individual or a religious group. These are dataset entry points, not invented live API results. Check FEC originals and the corrections policy.':
-    'These official institutions operate their own catalogs. Choose a source for original records.');
+    kind==='lawbrary'?'Lawbrary: primary legal sources and legal research directories. Verify jurisdiction, date and later treatment of cases. This directory is not legal advice.':'These official institutions operate their own catalogs. Choose a source for original records.');
    results.append(note);
    const list=make('div','politc-research-list');
    chosen.forEach(entry=>{
@@ -231,14 +276,14 @@
   form.addEventListener('submit',event=>{
    event.preventDefault();
    const kind=select.value,q=input.value.trim().slice(0,150);
-   if(!q)return;
+   if(!q&&kind!=='lawbrary')return;
    if(kind in SOURCES)wikiSearch(kind,q);
    else if(kind==='archivegenocide')archiveSearch(q);
    else directory(kind,q);
   });
   select.addEventListener('change',()=>{
    resetReader();results.replaceChildren();
-   if(['wikileaks','official','whofundedgenocide'].includes(select.value)){
+   if(['wikileaks','official','whofundedgenocide','lawbrary'].includes(select.value)){
     input.required=false;directory(select.value,input.value.trim());}
    else if(select.value==='archivegenocide'){
     input.required=true;
@@ -248,10 +293,143 @@
    }
   });
   // First tab always permits immediately opening a source after navigation.
+  if(inLibrary)directory('lawbrary','');
+  else politiqueTabs(container,desk);
   return desk;
  }
  window.BigLWAPolitcResearch={mount};
  document.addEventListener('biglwa:module-open',event=>{
-  if(event.detail?.key==='politc')mount();
+  if(['politc','library'].includes(event.detail?.key))mount();
  });
+})();
+/* Live Studio preview and local civic desk. All numbers are source-returned;
+   local search is optional, city-level only, never voting residence or GPS. */
+(()=>{
+'use strict';
+if(window.BigLWAPolitiquePulse)return;
+window.BigLWAPolitiquePulse=true;
+const $=(s,r=document)=>r.querySelector(s),el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
+const own=()=>!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')?String(window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid||''):'';
+const read=(key,fallback=null)=>{try{return JSON.parse(localStorage.getItem(key)||'null')??fallback}catch{return fallback}};
+const write=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value))}catch{}};
+const location=()=>{const uid=own();if(!uid)return '';const cached=read('biglwaOwnProfileV1:'+uid,{}),remote=window.__biglwaRemoteCustomization;return String(cached.location??(remote?.uid===uid?remote.profile?.location:'')??'').trim();};
+const cityOf=value=>{const city=String(value||'').split(',')[0].trim();return /^[\p{L}][\p{L}\p{M} .’'-]{1,49}$/u.test(city)&&!/\b(street|avenue|road|lane|drive|court|boulevard|apt|unit)\b/i.test(city)?city:'';};
+const optKey=uid=>'biglwaPolitiqueLocalOptIn:'+uid;
+const link=(name,url)=>{const a=el('a','',name);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;};
+const trackerUrl='https://biglwa-politc-live.leianmulatre-284.workers.dev/politc';
+const archiveSources=[['Epstein records · DOJ','https://www.justice.gov/epstein'],['ArchiveGenocide','https://archivegenocide.com/'],['Campaign-finance filings · FEC','https://www.fec.gov/data/']];
+let national=null,nationalAttempt=0,nationalPending=false,local={key:'',rows:[],status:''},localAttempt=0,localPending='',lastUid='',lastPlace='';
+const timeoutFetch=async(url)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),10000);try{const res=await fetch(url,{signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!res.ok)throw Error('HTTP '+res.status);return await res.json();}finally{clearTimeout(t)}};
+const stamp=value=>{const d=new Date(value);return Number.isFinite(+d)?d.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'Time unavailable';};
+const validNational=d=>d?.version===1&&Number.isFinite(Date.parse(d.checkedAt))&&(d.congress?.state==='ok'||d.project2025?.state==='ok');
+const refreshNational=async()=>{if(nationalPending||Date.now()-nationalAttempt<900000)return;nationalAttempt=Date.now();nationalPending=true;try{const d=await timeoutFetch(trackerUrl);if(!validNational(d))throw Error('No verified data');national=d;write('biglwaPolitcLastVerified',d);}catch{if(!national){const cached=read('biglwaPolitcLastVerified');if(validNational(cached))national=cached;}}finally{nationalPending=false;render();}};
+const refreshLocal=async(force=false)=>{
+ const uid=own(),city=cityOf(location()),key=uid&&city&&read(optKey(uid),false)===true?uid+'|'+city:'';
+ if(!key){local={key:'',rows:[],status:''};return;}
+ if(local.key!==key){local={key,rows:[],status:'Checking local coverage…'};localAttempt=0;}
+ if(localPending===key||(!force&&Date.now()-localAttempt<900000))return;
+ localAttempt=Date.now();localPending=key;render();
+ try{
+  const u=new URL('https://api.gdeltproject.org/api/v2/doc/doc');
+  u.search=new URLSearchParams({query:'"'+city+'" (election OR "city council" OR mayor OR legislature OR "school board" OR "county board")',mode:'ArtList',format:'json',maxrecords:'12',timespan:'7d',sort:'DateDesc'});
+  const data=await timeoutFetch(u);
+  if(!Array.isArray(data?.articles))throw Error('Source response unavailable');
+  const seen=new Set(),rows=[];
+  for(const item of data.articles){
+   try{const url=new URL(item.url);if(url.protocol!=='https:'||!item.title||seen.has(url.href))continue;seen.add(url.href);rows.push({title:String(item.title).slice(0,250),url:url.href,domain:String(item.domain||url.hostname).slice(0,100),seen:String(item.seendate||'')});}catch{}
+   if(rows.length>=5)break;
+  }
+  if(own()+'|'+cityOf(location())===key&&read(optKey(uid),false)===true)local={key,rows,status:rows.length?'Recent reporting mentioning '+city+' · verify jurisdiction in the original story.':'No matching coverage found in the last seven days.'};
+ }catch{if(local.key===key)local={...local,status:'Local source temporarily unavailable. Try again later.'};}
+ finally{if(localPending===key)localPending='';render();}
+};
+const seenStamp=v=>/^\d{8}T\d{6}Z$/.test(v)?stamp(v.slice(0,4)+'-'+v.slice(4,6)+'-'+v.slice(6,8)+'T'+v.slice(9,11)+':'+v.slice(11,13)+':'+v.slice(13,15)+'Z'):'';
+const appendNational=host=>{
+ if(!national){host.append(el('p','',nationalAttempt&&!nationalPending?'National tracker data unavailable; open Politique for source links.':'Checking national trackers…'));return;}
+ const c=national.congress,p=national.project2025;
+ if(c?.state==='ok'&&c.house?.occupied&&c.senate?.occupied){
+  const line=(name,ch)=>name+' · D '+ch.Democrat+' / R '+ch.Republican+' / other '+(Number(ch.Independent||0)+Number(ch.Other||0));
+  host.append(link(line('House',c.house),'https://github.com/unitedstates/congress-legislators'),link(line('Senate',c.senate),'https://github.com/unitedstates/congress-legislators'));
+ }
+ if(p?.state==='ok'&&p.total>0)host.append(link('Project 2025 · '+p.weightedPct+'% weighted tracker progress','https://www.project2025.observer/en'));
+ host.append(el('small','',(Date.now()-Date.parse(national.checkedAt)>900000?'Last verified (may be stale) · ':'Checked · ')+stamp(national.checkedAt)));const sources=el('details');sources.append(el('summary','','Other tracker sources · open for updates'));for(const [label,url] of archiveSources)sources.append(link(label,url));host.append(sources);
+};
+function pulseCard(){
+ const card=$('#studioApp #politc');if(!card||!own())return null;
+ let host=$('.politique-studio-pulse',card);
+ if(!host){host=el('div','politique-studio-pulse');const art=$('.biglwa-politc-title-art',card);if(art)art.after(host);else {const cta=$('.card-cta',card);if(cta)cta.before(host);else card.append(host);}}
+ return host;
+}
+function localDesk(){
+ const body=$('#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody');if(!body)return null;
+ let panel=$('#politiqueLocalDesk',body);
+ if(panel)return panel;
+ const nav=$('.politique-section-tabs',body);if(!nav)return null;
+ panel=el('section','politique-local-desk');panel.id='politiqueLocalDesk';
+ const title=el('h3','','Local politics'),desc=el('p','','Use the location saved in your profile. This is a news location, not a voting address.');
+ const form=el('form','politique-local-form'),label=el('label','','City, state or region'),input=el('input');input.name='location';input.maxLength=80;input.placeholder='City, state';input.autocomplete='address-level2';input.value=location();label.append(input);
+ const save=el('button','','Save profile location');save.type='submit';
+ const note=el('small','','Saving updates your existing profile location, including its normal profile visibility. You can clear it here or in Edit profile.');
+ const consent=el('label','politique-local-consent'),check=el('input');check.type='checkbox';check.checked=read(optKey(own()),false)===true;consent.append(check,document.createTextNode(' Show nearby civic news (shares only the city name with GDELT)'));
+ const state=el('p','politique-local-status');state.setAttribute('role','status');
+ const list=el('div','politique-local-results');
+ form.append(label,save);panel.append(title,desc,form,note,consent,state,list);nav.after(panel);
+ form.addEventListener('submit',async ev=>{
+  ev.preventDefault();const uid=own(),value=input.value.trim();if(!uid){state.textContent='Sign in to save a location.';return;}
+  if(value&&!cityOf(value)){state.textContent='Enter a city or region, not a street address.';return;}
+  save.disabled=true;
+  try{const saved=await window.BigLWAUserDirectory.saveProfileLocation(value);if(own()!==uid)return;input.value=saved;state.textContent='Profile location saved.';lastPlace='';tick();}
+  catch(error){state.textContent=error?.message||'Location could not be saved.';}finally{save.disabled=false;}
+ });
+ check.addEventListener('change',()=>{const uid=own();if(!uid){check.checked=false;return;}write(optKey(uid),check.checked);localAttempt=0;void refreshLocal(true);render();});
+ return panel;
+}
+function render(){
+ const uid=own(),place=location(),city=cityOf(place),enabled=uid&&read(optKey(uid),false)===true,active=enabled&&local.key===uid+'|'+city;
+ const host=pulseCard();
+ if(host){
+  const key=JSON.stringify([uid,national?.checkedAt,national?.congress?.state,national?.project2025?.state,nationalPending,nationalAttempt>0,national?Date.now()-Date.parse(national.checkedAt)>900000:false,place,enabled,active?local.rows[0]:null,active?local.status:'']);
+  if(host.dataset.renderKey!==key){
+   host.dataset.renderKey=key;host.replaceChildren(el('strong','','Politique · live desk'));appendNational(host);
+   if(active&&local.rows.length){const row=local.rows[0];host.append(el('small','','Local · '+city),link(row.title,row.url));}
+   else if(city&&enabled)host.append(el('small','',active?local.status:'Local coverage is being checked.'));
+   else host.append(el('small','',place?'Open Politique for local updates.':'Set a profile location in Politique.'));
+  }
+ }
+ const desk=localDesk();if(!desk)return;
+ const input=$('input[name=location]',desk),check=$('input[type=checkbox]',desk),list=$('.politique-local-results',desk);
+ if(input!==document.activeElement&&input.dataset.savedPlace!==place){input.value=place;input.dataset.savedPlace=place;}
+ check.checked=!!enabled;
+ const key=JSON.stringify([uid,place,enabled,active?local.rows:[],active?local.status:'']);
+ if(list.dataset.renderKey===key)return;
+ list.dataset.renderKey=key;list.replaceChildren();
+ if(enabled&&city){
+  list.append(el('p','',active?local.status:'Checking local coverage…'));
+  if(active)for(const row of local.rows){const item=el('div','politique-local-item');item.append(link(row.title,row.url),el('small','',row.domain+(seenStamp(row.seen)?' · Indexed '+seenStamp(row.seen):'')));list.append(item);}
+ }
+ if(place&&!city)list.append(el('p','','Use a city or region name to enable local news.'));
+ if(city){
+  const q=encodeURIComponent(place+' city council official government');
+  list.append(link('Find local government & council records','https://www.google.com/search?q='+q),link('Election offices and voter information','https://www.eac.gov/voters'));
+ }
+}
+function tick(){
+ if(document.hidden)return;
+ const uid=own(),place=location();
+ if(uid!==lastUid||place!==lastPlace){lastUid=uid;lastPlace=place;local={key:'',rows:[],status:''};localAttempt=0;}
+ const card=$('#studioApp #politc'),module=$('#moduleWorkspace[data-module-key="politc"]');
+ const visible=node=>node&&node.getClientRects().length>0&&!node.closest('[hidden],.widget-is-minimized');
+ if(!uid){if(card)$('.politique-studio-pulse',card)?.remove();return;}
+ if(!visible(card)&&!visible(module))return;
+ const cached=read('biglwaPolitcLastVerified');
+ if(validNational(cached)&&(!national||Date.parse(cached.checkedAt)>Date.parse(national.checkedAt)))national=cached;
+ render();
+ if(visible(card)&&!visible(module)&&(!national||Date.now()-Date.parse(national.checkedAt)>900000))void refreshNational();
+ void refreshLocal();
+}
+document.addEventListener('biglwa:module-open',()=>setTimeout(tick,0));
+document.addEventListener('biglwa:module-close',()=>setTimeout(tick,0));
+for(const event of ['biglwa:profile-location-saved','biglwa:customization-remote','biglwa:studio-update','pageshow'])window.addEventListener(event,()=>setTimeout(tick,0));
+document.addEventListener('visibilitychange',tick);
+setInterval(tick,5000);setTimeout(tick,0);
 })();

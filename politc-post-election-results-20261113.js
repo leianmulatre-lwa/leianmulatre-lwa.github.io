@@ -217,6 +217,7 @@ moneyAction.type='button';moneyCard.append(moneyAction);
 moneyCard.append(link('https://www.whofundedgenocide.com/methodology.html','Method and corrections'),
 link('https://www.fec.gov/data/','Original FEC records'));
 const openInRoom=kind=>{
+body.querySelector('[data-politique-section="reading"]')?.click();
 const room=body.querySelector('#politcResearchDesk');
 const details=room?.querySelector('.politc-research-fold');
 const select=room?.querySelector('select[name="provider"]');
@@ -284,6 +285,8 @@ prev.addEventListener('click',()=>rotate(-1));
 next.addEventListener('click',()=>rotate(1));
 showTrackers();
 topRow.replaceWith(deck);
+// The Reading Room is a separate tab, not an invisible card taking deck space.
+body.insertBefore(reader,board);
 live.remove();
 }
 }else{

@@ -28,9 +28,9 @@ test('This Day in Pop Culture article creates accurate, credited January 20 anni
 });
 test('Calendar uses read-only sourced pop culture records without writing to Google or local event storage',()=>{
  assert.match(pages,/const popRows=key=>window\.BigLWAPopCultureCalendar\?\.onDay\(key\)\|\|\[\]/);
- assert.match(pages,/,\.\.\.popRows\(key\)/);
+ assert.doesNotMatch(pages,/,\.\.\.popRows\(key\)/);
  assert.match(pages,/,\.\.\.popRows\(selected\)/);
- assert.match(pages,/e\.pop\?'Pop · '/);
+ assert.match(pages,/items=\[\.\.\.all\.filter\(x=>x\.date===key\),\.\.\.googleRows\(key\)\]/);
  assert.match(pages,/data-calendar-pop-history/);
  assert.match(pages,/Read original article/);
  assert.match(pages,/rel="noopener noreferrer"/);
@@ -179,4 +179,17 @@ test('Job and Orbit fixes are cache-busted in each Studio shell',()=>{
   assert.match(html,/werk-browser-window-20261114\.js\?v=20261114-job-selection-2/);
   assert.match(html,/orbit-space-20261114\.js\?v=20261114-visible-thumbnail-6/);
  }
+});
+
+test('Personal hourly schedule positions overlapping, overnight and all-day events without editorial entries',()=>{
+ const start=pages.indexOf('function calendarHourlyItems('),end=pages.indexOf('function renderCalendar()',start);
+ const hourly=new Function(pages.slice(start,end)+';return calendarHourlyItems')();
+ const key='2026-12-01',local=[{date:key,title:'Local',time:'09:00',endTime:'10:30'},{date:key,title:'All day'}];
+ const remote=[{summary:'Overlap',start:{dateTime:key+'T09:30:00'},end:{dateTime:key+'T11:00:00'}},{summary:'Overnight',start:{dateTime:'2026-11-30T23:00:00'},end:{dateTime:key+'T01:00:00'}},{summary:'Google all day',start:{date:key},end:{date:'2026-12-02'}}];
+ const result=hourly(key,local,remote);
+ assert.equal(result.timed.length,3);assert.equal(result.allDay.length,2);
+ assert.equal(result.timed[0].start,0);assert.equal(result.timed[0].end,60);
+ assert.equal(result.timed[1].start,540);assert.equal(result.timed[1].end,630);
+ assert.equal(result.timed[1].lanes,2);assert.equal(result.timed[2].lane,1);
+ assert.match(pages,/data-calendar-view="week"/);assert.match(pages,/data-hour-time=/);
 });

@@ -170,5 +170,31 @@ async function framedFile(url,frame,aspect,name='framed-image'){
 // Image inputs keep their own buttons. Framing stays available through the
 // existing Adjust controls and the shared framedFile export; never inject a
 // duplicate action onto every file input in Studio.
+function addFrameOption(input){
+ if(input.matches(".bl-search-file-input")||input.closest(".bl-link-inspector"))return;
+ if(!input.accept.split(',').some(value=>['image/*','image/webp'].includes(value.trim().toLowerCase())))return;
+ if(input.closest('#studioAvatarCard,[data-module-key="avatar"]')||/skin|sprite|texture/i.test(input.id+' '+input.name))return;
+ if(!input.isConnected||input.dataset.frameOption||input.disabled||!input.accept.toLowerCase().includes('image')||input.hasAttribute('capture'))return;
+ input.dataset.frameOption='1';
+ const btn=document.createElement('button');btn.type='button';btn.textContent='Import framed image';btn.className='secondary-btn';
+ const host=input.closest('label')||input;host.after(btn);
+ btn.onclick=()=>{
+  const picker=document.createElement('input');picker.type='file';picker.accept='image/jpeg,image/png,image/webp';
+  picker.onchange=()=>{
+   const file=picker.files[0];if(!file)return;
+   const url=URL.createObjectURL(file);
+   const cleanup=()=>URL.revokeObjectURL(url);
+   open({url,type:'import',fit:'contain',onSave:async frame=>{
+    const result=await framedFile(url,frame,stage.clientWidth/stage.clientHeight,file.name);
+    const transfer=new DataTransfer();transfer.items.add(result);input.files=transfer.files;
+    input.dispatchEvent(new Event('change',{bubbles:true}));
+   }});
+   dialog.addEventListener('close',cleanup,{once:true});
+  };picker.click();
+ };
+}
+const scan=node=>{if(node.nodeType!==1)return;if(node.matches('input[type=file]'))addFrameOption(node);node.querySelectorAll('input[type=file]').forEach(addFrameOption)};
+function watchImports(){scan(document.body);new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(scan))).observe(document.body,{childList:true,subtree:true})}
+if(document.body)watchImports();else document.addEventListener('DOMContentLoaded',watchImports,{once:true});
 window.BIGLWAMediaAdjust={open,parsePosition,positionString,framedFile};
 })();

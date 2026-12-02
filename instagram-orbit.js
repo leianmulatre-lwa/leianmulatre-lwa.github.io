@@ -107,13 +107,12 @@
   async function persistAccount(profile, media) {
     const uid = activeAccountUid || window.__biglwaIdentity?.uid || '';
     const record = { connected: true, profile: profile || null,
-      mediaCount: Array.isArray(media) ? media.length : 0,
-      mediaIds: Array.isArray(media) ? media.map(function (item) { return String(item.id || ''); }).filter(Boolean).slice(0, 1000) : [],
+      ...(Array.isArray(media)?{mediaCount:media.length,mediaIds:media.map(function(item){return String(item.id||'');}).filter(Boolean).slice(0,1000)}:{}),
       syncedAt: new Date().toISOString() };
     try {
       const ctx = await firebaseContext();
       const user = ctx.auth.currentUser;
-      if (!user) return false;
+      if (!user || user.uid!==uid || activeAccountUid!==uid) return false;
       await ctx.store.setDoc(ctx.store.doc(ctx.store.getFirestore(ctx.app), 'users', user.uid), {
         orbit: { instagram: record }, updatedAt: ctx.store.serverTimestamp()
       }, { merge: true });
@@ -122,7 +121,7 @@
     } catch (error) {
       console.warn('BIGLWA Orbit account persistence:', error);
       const fallback = window.BigLWAAccountSync;
-      if (uid && fallback?.save) {
+      if (uid && activeAccountUid===uid && fallback?.save) {
         const result = await fallback.save({ uid, scope: 'user', path: 'users/' + uid,
           value: { orbit: { instagram: record } },
           editId: String(globalThis.crypto?.randomUUID?.() || Date.now()) });
@@ -255,13 +254,24 @@
       if(state.sessionLookupError&&!silent)status(state.sessionLookupError);
       return false;
     }
-    return Promise.all([api('/instagram/profile'), api('/instagram/media')]).then(async function (responses) {
-      state.profile = responses[0]; state.media = responses[1].data || []; state.connected = true; state.error = '';
+    const owner=activeAccountUid, current=()=>owner===activeAccountUid&&savedSession===session();
+    const mediaRequest=api('/instagram/media').then(value=>({value}),error=>({error}));
+    return api('/instagram/profile').then(async function (profile) {
+      if(!current())return false;
+      if(!profile?.username&&!profile?.id)throw Error('Instagram did not return a valid profile.');
+      const previous=state.profile;
+      if(previous&&(previous.id&&profile.id?String(previous.id)!==String(profile.id):previous.username!==profile.username)){state.media=[];state.hostedById={};}
+      state.profile=profile;state.profileCheckedAt=new Date().toISOString();state.connected=true;state.error='';state.importError='';
+      render();
+      window.dispatchEvent(new CustomEvent('biglwa:instagram-restored'));
+      // Persist identity without overwriting prior media metadata if the media request fails.
+      const profileSave=persistAccount(profile,null);
+      window.__biglwaConnections?.refreshSource?.('instagram',owner)?.catch?.(()=>{});
       // Insights are optional: a missing Meta grant or an undeployed endpoint
       // must never prevent the user's media or Archive from loading.
       const activeSession=session();
       api('/instagram/insights').then(report=>{
-        if(!state.connected||session()!==activeSession||!state.profile)return;
+        if(!current()||!state.connected||session()!==activeSession||!state.profile)return;
         if(report?.period!=='month_to_date'||report.month!==new Date().toISOString().slice(0,7))return;
         const measures=report.metrics||{},stats={...(state.profile.stats||{})};
         if(Number.isFinite(measures.views))stats.monthlyViews=measures.views;
@@ -273,19 +283,29 @@
         state.insightsError=Array.isArray(report.unavailable)?report.unavailable.join(' · '):'';
         window.dispatchEvent(new CustomEvent('biglwa:instagram-restored'));
       }).catch(error=>{
+        if(!current())return;
         state.insightsError=String(error?.message||'Instagram insights unavailable.');
         window.dispatchEvent(new CustomEvent('biglwa:instagram-insights-unavailable'));
       });
+      const mediaResult=await mediaRequest;
+      await profileSave;
+      if(!current())return false;
+      if(mediaResult.error){state.importError='Profile verified; media sync unavailable: '+mediaResult.error.message;render();window.dispatchEvent(new CustomEvent('biglwa:instagram-restored'));return true;}
+      state.media=Array.isArray(mediaResult.value?.data)?mediaResult.value.data:[];
+      await persistAccount(state.profile,state.media);
+      if(!current())return false;
       // Saved R2 URLs survive device changes. Restore these before refreshing from Instagram.
       try{
         const saved=await window.__biglwaOrbitPosts?.storedOrbitImageUrls?.('instagram');
-        if(saved)state.hostedById={...state.hostedById,...saved};
+        if(saved&&current())state.hostedById={...state.hostedById,...saved};
       }catch(error){console.warn('Instagram stored photos restore:',error)}
       render();
       /* Loading and saving fail for different reasons and need different words. Sharing one
          catch made a failed save read as "Instagram could not load", so a member whose
          connection was healthy saw a broken connection and never learned the save failed. */
+      if(!current())return false;
       return saveToFeedWithRetry().then(function (result) {
+        if(!current())return false;
         state.importError = '';
         if (result && result.warning && !silent) status(result.warning);
         return persistAccount(state.profile, state.media);
@@ -294,6 +314,7 @@
         window.dispatchEvent(new CustomEvent('biglwa:instagram-restored'));
         return true;
       }, function (importFailure) {
+        if(!current())return false;
         state.importError = importFailure.message;
         state.error = '';
         render();
@@ -302,6 +323,7 @@
         return true;
       });
     }).catch(function (error) {
+      if(!current())return false;
       /* Only an expired credential may end the connection. A dropped connection or an
          Instagram-side fault used to discard the session, so one bad moment forced the
          member through the whole authorisation flow again. */
@@ -680,7 +702,7 @@
       ctx.auth.onAuthStateChanged(function(user){
         const uid=user?.uid||'';
         if(uid===lastUid)return;
-        lastUid=uid;activeAccountUid=uid;state.uid=uid;
+        lastUid=uid;activeAccountUid=uid;state.uid=uid;state.connected=false;state.profile=null;state.media=[];state.hostedById={};state.importError='';
         if(!uid){
           state.connected=false;state.error='';state.sessionLookupError='';
           one('#biglwaInstagramStatus')?.remove();

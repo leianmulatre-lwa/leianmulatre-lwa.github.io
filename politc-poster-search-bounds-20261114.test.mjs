@@ -25,7 +25,7 @@ test('Politic includes exactly 100 hunting and 100 cunting curated subjects',()=
   assert(row.id.startsWith('curated-'));
   assert(['hunting','cunting'].includes(row.category));
   assert(['living','deceased','unknown'].includes(row.life));
-  assert(row.note.length>=20&&row.note.length<240);
+  assert(row.note.length>=20&&row.note.length<300);if(row.category==='hunting'){assert(row.detail?.length>60);assert.notEqual(row.note,row.detail)}
   assert.equal(new URL(row.source).hostname,'en.wikipedia.org');
   assert.equal(row.curated,true);
  }
@@ -45,7 +45,7 @@ test('user-provided 25 names are represented without claiming nonexistent convic
   const record=c.find(x=>x.name===person);
   assert.equal(record.kind,'scrutiny');
   assert.equal(record.life,'living');
-  assert.match(record.note,/no criminal|not an allegation of criminal/i);
+  assert.match(record.note,/not a criminal allegation/i);
   assert.doesNotMatch(record.note,/convicted|should be charged/i);
  }
  const unknown=c.find(x=>x.name==='Jack the Ripper');
@@ -121,4 +121,19 @@ test('all four Studio entrypoints load poster data before module pages and image
   assert.match(html,/&posters=20261114-200-v1/);
   assert.equal((html.match(/politc-poster-catalog-20261114\.js\?v=/g)||[]).length,1,path);
  }
+});
+
+test('Accountability cards have distinct expandable human-impact context and preserve source links',()=>{assert.match(studio,/Read more · human impact/);assert.match(studio,/politc-record-more/);assert.match(studio,/ALLEGATIONS · NO VERDICT/);assert.match(studio,/www\.eeoc\.gov\/newsroom\/eeoc-sues-tesla/);assert.match(studio,/www\.osha\.gov\/news\/newsreleases/);assert.match(studio,/George Floyd was a human being/);assert(data().hunting.every(x=>x.detail&&x.note!==x.detail));});
+
+
+test('Accountability context spans institutional and human impact; independent masonry uses measured card height',()=>{
+ assert.match(studio,/Anti-Blackness as a lens, not a limit/);
+ assert.match(studio,/grid-auto-flow:row dense!important/);
+ assert.match(studio,/new ResizeObserver/);
+ assert.match(studio,/Math\.ceil\(\(card\.getBoundingClientRect\(\)\.height\+13\)\/4\)/);
+ assert.match(studio,/politc-case-roster/);
+ assert.match(studio,/named defendant, not a conviction/);
+ assert.match(studio,/www\.sec\.gov\/newsroom\/press-releases\/2018-226/);
+ assert.match(studio,/100-days-doge-lots-chaos-not-so-much-efficiency/);
+ assert(data().hunting.every(x=>x.detail.length>180));
 });

@@ -362,17 +362,20 @@ html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-mark,
 html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-mark img{
  background:none!important;border:0!important;outline:0!important;box-shadow:none!important;filter:none!important;
 }
-html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-mark img{width:min(100%,103px)!important;height:auto!important;aspect-ratio:328/299!important;max-width:100%!important;transform:none!important}
+html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-mark img{width:min(100%,111px)!important;height:auto!important;aspect-ratio:328/299!important;max-width:100%!important;transform:none!important}
 html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-mark::before,
 html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-mark::after{content:none!important;display:none!important}
 html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-card>:is(.biglwa-feed-hero-preview,.biglwa-feed-hero-empty){
- width:min(83.6%,99px)!important;aspect-ratio:4/5!important;border-radius:12px!important;border:1px solid #e4d4c8!important;
+ width:min(90%,107px)!important;aspect-ratio:4/5!important;border-radius:12px!important;border:1px solid #e4d4c8!important;
  box-shadow:2px 3px 0 color-mix(in srgb,var(--accent,#c1355a) 85%,#4b111b)!important;
 }
 html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-source{font-size:9px!important;font-weight:500!important}
 
 
+/* Shared gingham cloth: the existing MyFeed finish is also the solid scoreboard face. */
+html body #studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard:not([data-scoreboard-plate="clear"]),
 html body #studioApp#studioApp .masonry #feed.card:not(#orbit):not(#stream):not(#camera){
+ background-color:#45080e!important;
  background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.035) 0px 3px,rgba(168,31,41,.025) 3px 6px),repeating-linear-gradient(90deg,rgba(0,0,0,.035) 0px 3px,rgba(174,28,34,.022) 3px 6px),linear-gradient(90deg,#3d090f 0%,#5c121c 8%,#6a1520 13%,#4d0b13 19%,#37080e 25%,#5b111b 32%,#6b1520 38%,#480a12 45%,#36080e 50%,#5c121c 58%,#6a141f 64%,#480a12 71%,#37080e 76%,#5b111b 83%,#6a1520 89%,#490b13 96%,#3d090f 100%)!important;
  background-size:6px 6px,6px 6px,100% 100%!important;background-position:center top!important;
 }

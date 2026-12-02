@@ -135,3 +135,18 @@ body.night-mode #studioApp .biglwa-radio-filters label{color:#f5e0d0}
  #studioApp .biglwa-radio-world-area .biglwa-radio-filters button{grid-column:auto}
  #studioApp .biglwa-radio-switch button{font-size:11px}
 }
+
+#studioApp .biglwa-radio-discovery{margin:12px 0;font-size:12px}
+#studioApp .biglwa-radio-discovery-head{padding:9px 12px}
+#studioApp .biglwa-radio-discovery-head h3{font-size:clamp(18px,2vw,25px)}
+#studioApp .biglwa-radio-discovery :is(.biglwa-radio-state-area,.biglwa-radio-world-area){padding:9px}
+#studioApp .biglwa-stream .stream-section-head{background:#ede0ce;color:#302720;border:1px solid #b5a18b;border-radius:8px;padding:10px 12px;margin-bottom:8px}
+#studioApp .biglwa-stream .stream-section-head :is(h3,p,.stream-eyebrow,label){color:inherit}
+#studioApp .biglwa-stream .stream-section-head h3{font-size:clamp(17px,2vw,23px)}
+#studioApp .profile-representing{font:18px/1.35 system-ui;display:block;white-space:normal;max-width:100%;overflow-wrap:anywhere;margin:3px 0}
+#studioApp .profile-representing[hidden]{display:none!important}
+#studioApp .stream-source-placeholder{display:grid;place-items:center;background:#29151b;color:#ffe4d1;aspect-ratio:16/9}
+
+body.night-mode #studioApp .biglwa-stream .stream-section-head{background:#30252c;color:#fff3e7;border-color:#785767}
+#studioApp .stream-search-result{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}
+#studioApp .stream-search-result button:last-child,#studioApp .veve-ai-report{font-size:10px;min-height:26px}

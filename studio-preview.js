@@ -105,6 +105,96 @@ copy.appendChild(lead);
 if(lines.length) copy.appendChild(document.createElement("br"),document.createTextNode(lines.join(" ")));
 }
 function applyIdentity(data){
+  const card=$("#studioApp .profile-card");
+  if(!card || !data) return false;
+  const display=$(".profile-display-name",card),handle=$(".profile-name-line h1",card),bio=$(".bio",card),meta=$(".meta-row",card);
+  const name=clean(data.name)||clean(data.username);
+  if(display && name) display.textContent=name;
+  if(handle && data.username) handle.textContent="@"+clean(data.username).replace(/^@/,"");
+  if(bio && data.bio!=null) bio.textContent=clean(data.bio);
+  let flags=$(".profile-representing",card);if(!flags){flags=document.createElement("div");flags.className="profile-representing";bio?.after(flags)}flags.textContent=data.accountVisibility==="private"?"":clean(data.representing);flags.hidden=!flags.textContent;flags.setAttribute("aria-label","Representing "+flags.textContent);
+  if(meta && data.location!=null){
+    const spot=$("span",meta);
+    if(spot) spot.textContent=clean(data.location)?"⌖ "+clean(data.location):"";
+    const rail=$(".profile-rail-location",card);
+    if(rail) rail.textContent=clean(data.location);
+  }
+  if(meta && data.website!=null){
+    const link=$("a",meta),site=clean(data.website);
+    if(link){ link.textContent=site; link.href=site?(/^https?:\/\//.test(site)?site:"https://"+site):"#"; link.classList.toggle("is-empty",!site); }
+  }
+  const moodCard=$("#weeklyMoodCard",card);
+  if(moodCard && data.mood!=null){
+    const value=$(".weekly-mood-value",moodCard);
+    if(value) value.textContent=clean(data.mood)||"#keepitcute";
+    moodCard.dataset.moodPreview=clean(data.mood)?"0":"1";
+    if(clean(data.moodStyle)) moodCard.dataset.moodStyle=clean(data.moodStyle);
+  }
+  if(data.auraText!=null) renderAuraCopy(data.auraText);
+  // Preserve only the owner's explicitly public aggregate observations.
+  const stats=data.publicStats;
+  const cardStats=$(".stats",card);
+  if(cardStats){
+    // The static shell predates the Likes field. Reuse the shared strip builder
+    // so public profiles keep the same rows (and preview-aware values) as Studio.
+    try{window.__biglwaSyncProfileMetrics?.()}catch{}
+    for(const kind of ['followers','connections','reach','likes']){
+      const field=$('[data-profile-stat="'+kind+'"]',cardStats);
+      if(!field)continue;
+      const value=stats?.[kind];
+      const displayed=formatMetric(kind,value);
+      const primary=field.querySelector('b,strong');
+      if(primary)primary.textContent=displayed;
+      else{
+        const text=field.firstChild;
+        if(text?.nodeType===3)text.textContent=displayed+' ';
+      }
+      field.dataset.publicAggregate=displayed;
+      field.title=stats?.observedAt?'Last published account observation '+stats.observedAt.slice(0,10):'Unavailable until this member publishes verified counts';
+    }
+  }
+  const rank=$(".real-rank strong",card);
+  if(rank)rank.textContent=stats?.realRank||'Chopped';
+  const photo=data.profilePhotoUrl||'';
+  const profileAvatar=$(".profile-avatar",card);
+  if(profileAvatar&&/^https:\/\/biglwa-instagram-api\./.test(photo)){
+    profileAvatar.style.backgroundImage='url("'+photo+'")';
+    profileAvatar.style.backgroundSize='cover';
+    const placement=data.profilePhotoPosition||{x:50,y:50};
+    const axis=v=>Math.min(100,Math.max(0,Number.isFinite(Number(v))?Number(v):50));
+    profileAvatar.style.backgroundPosition=axis(placement.x)+'% '+axis(placement.y)+'%';
+  }
+  const welcome=$("#studioApp .welcome strong");
+  if(welcome && name) welcome.textContent=name.charAt(0).toUpperCase()+name.slice(1);
+  const avatar=$("#studioApp .mini-avatar");
+  const avatarPhoto=data.avatarUrl||data.profilePhotoUrl||data.profilePhoto?.url||"";
+  if(avatar && name){
+    // The fallback initial belongs only to a profile without a photo.
+    // A late public-profile hydration must not paint a letter over an image.
+    if(avatarPhoto)avatar.textContent="";
+    else if(!avatar.classList.contains("has-photo"))avatar.textContent=name.charAt(0).toUpperCase();
+  }
+  /* The top-right chip repeats the viewer's own name, so a previewing visitor sees their
+     own account labelled on somebody else's studio. Paint the profile being looked at. */
+  showPreviewIdentity({
+    name,
+    username: data.username,
+    avatarUrl: data.avatarUrl || data.profilePhotoUrl || data.profilePhoto?.url || ""
+  });
+  document.body.classList.add("biglwa-identity-ready");
+  return true;
+}
+
+/* The public social links, drawn as a row of buttons under the profile details.
+ *
+ * These are the visitor's way in, so they are the only part of a connection that is ever
+ * published: an address on the provider's own site, nothing more. The addresses have
+ * already been checked by the reader in firebase-directory.js, so anything reaching here is
+ * an https link on a host we recognise, and the markup is built from nodes rather than a
+ * string so a value can never turn into markup.
+ *
+ * The links leave the site, so unlike everything else on a preview they are allowed to open
+ * somewhere new. They say so on the label rather than surprising someone with a tab. */
 const card=$("#studioApp .profile-card");
 if(!card || !data) return false;
 const display=$(".profile-display-name",card),handle=$(".profile-name-line h1",card),bio=$(".bio",card),meta=$(".meta-row",card);
@@ -297,12 +387,13 @@ if(old!==self){
 window.dispatchEvent(new CustomEvent('biglwa:preview-owner-state',{detail:{active:true,owner:self}}));
 }
 }
-onIdentityChange(()=>synchronizeOwnerPreview());
+onIdentityChange(()=>{preview.signedIn=!!identity()?.uid;synchronizeOwnerPreview();syncPreviewBannerMember();});
 window.addEventListener('biglwa:session-verified',synchronizeOwnerPreview);
 const PREVIEW_CSS = `
 .biglwa-preview-banner{position:sticky;top:0;left:0;right:0;z-index:100000;display:flex;align-items:center;gap:12px;padding:9px 14px;background:rgba(23,23,23,.96);color:#fbf8f2;font:500 12px/1.3 Inter,ui-sans-serif,system-ui,sans-serif;box-shadow:0 10px 30px rgba(20,14,12,.24);backdrop-filter:blur(6px)}
 .biglwa-preview-banner p{margin:0;display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
 .biglwa-preview-banner strong{font-weight:700;font-size:12px}
+.biglwa-preview-banner [hidden]{display:none!important}
 .biglwa-preview-banner p span{color:#c9c2ba;font-size:11px}
 .biglwa-preview-dot{width:9px;height:9px;border-radius:50%;background:#ef5f78;box-shadow:0 0 0 4px rgba(239,95,120,.22);flex:none}
 .biglwa-preview-actions{display:flex;align-items:center;gap:7px;flex:none}
@@ -460,6 +551,13 @@ if(!banner) return;
 const height=Math.round(banner.getBoundingClientRect().height);
 document.documentElement.style.setProperty("--biglwa-preview-banner-h",height+"px");
 }
+function syncPreviewBannerMember(){
+ const banner=$("#biglwaPreviewBanner");if(!banner)return;
+ const member=!!identity()?.uid||preview.signedIn;
+ banner.dataset.viewerMember=String(member);
+ for(const el of banner.querySelectorAll('[data-preview-guest]'))el.hidden=member;
+ measureBanner();
+}
 function buildBanner(){
 ensureStyles();
 let banner=$("#biglwaPreviewBanner");
@@ -470,14 +568,14 @@ banner.id="biglwaPreviewBanner";
 banner.className="biglwa-preview-banner";
 banner.setAttribute("role","status");
 banner.innerHTML='<span class="biglwa-preview-dot" aria-hidden="true"></span>'+
-"<p><strong>Previewing "+handle+"'s studio</strong><span>Look around. Making it yours takes a free BIGLWA account.</span></p>"+
+"<p><strong>Previewing "+handle+"'s studio</strong><span data-preview-guest>Look around. Making it yours takes a free BIGLWA account.</span></p>"+
 '<div class="biglwa-preview-actions">'+
-'<button type="button" class="biglwa-preview-join" data-preview-join>Create account</button>'+
-'<button type="button" data-preview-signin>Sign in</button>'+
+'<button type="button" class="biglwa-preview-join" data-preview-join data-preview-guest>Create account</button>'+
+'<button type="button" data-preview-signin data-preview-guest>Sign in</button>'+
 '<button type="button" class="biglwa-preview-close" data-preview-leave aria-label="Leave preview">×</button>'+
 '</div>';
 document.body.prepend(banner);
-measureBanner();
+syncPreviewBannerMember();
 if(window.ResizeObserver){
 preview.bannerObserver?.disconnect();
 preview.bannerObserver=new ResizeObserver(measureBanner);
@@ -490,7 +588,7 @@ close?.setAttribute('title','Exit owner preview');
 banner.addEventListener("click",event=>{
 const button=event.target.closest("button");
 if(!button) return;
-if(button.hasAttribute("data-preview-leave")&&new URLSearchParams(location.search).has('preview')){
+if(button.hasAttribute("data-preview-leave")&&(!!identity()?.uid||preview.signedIn||new URLSearchParams(location.search).has('preview'))){
 location.assign('/studio');return;
 }
 if(button.hasAttribute("data-preview-join")){ leaveToAuth("create"); return; }
@@ -700,7 +798,7 @@ try{
 const profile=await directory()?.loadProfile?.();
 if(profile){
 const sameProfile=clean(profile.profile?.username||profile.username).toLowerCase()===clean(preview.username).toLowerCase();
-preview.signedIn=true;
+preview.signedIn=true;syncPreviewBannerMember();
 if(sameProfile&&!PREVIEW_REQUESTED) standDown();
 }
 }catch{}
@@ -776,7 +874,7 @@ node.dataset.biglwaPublicVisible=visible.has(key)?'1':'0';
 }
 function enforce(){
 if(!preview.active) return;
-synchronizeOwnerPreview();
+synchronizeOwnerPreview();syncPreviewBannerMember();
 studioApp()?.querySelector('.main')?.classList.remove('module-view');
 if(!document.getElementById('biglwaPreviewBanner'))buildBanner();
 const app=studioApp();

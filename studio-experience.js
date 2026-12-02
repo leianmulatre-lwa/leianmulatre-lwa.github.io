@@ -99,6 +99,12 @@
       #studioApp .music-card .stereo-tuner::before{content:"";position:absolute;left:18px;right:18px;bottom:6px;height:1px;background:repeating-linear-gradient(90deg,#4fe35e 0 1px,transparent 1px 10px);opacity:.72}
       #studioApp .music-card .stereo-tuner::after{content:"";position:absolute;left:58%;top:3px;bottom:3px;width:2px;background:#ff6a31;box-shadow:0 0 5px #ff6a31}
       #studioApp .music-card .stereo-tuner-label{white-space:nowrap}
+      #studioApp .music-card .stereo-center{container-type:inline-size}
+      #studioApp .music-card .stereo-center .stereo-tuner-label{font-size:clamp(4px,3.5cqi,9px)!important;white-space:nowrap!important}
+      #studioApp .music-card.stereo-music-widget.studio-upper-square{--stereo-speaker-width:18%;--stereo-dial-height:16px;--stereo-deck-height:42px}
+      #studioApp .music-card.stereo-music-widget.studio-upper-square .stereo-center .stereo-control-deck{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(0,1fr))!important}
+      #studioApp .music-card .stereo-artist-art{z-index:0!important}
+      #studioApp .music-card .stereo-time-scale{position:relative;z-index:2}
       #studioApp .music-card .stereo-face{display:grid;grid-template-columns:54px minmax(0,1fr) 54px;gap:7px;align-items:center}
       #studioApp .music-card .stereo-speaker{position:relative;aspect-ratio:1;border:3px solid #767a79;border-radius:50%;background:radial-gradient(circle at center,#121313 0 17%,transparent 18%),radial-gradient(circle,#111 0 1.2px,transparent 1.5px) 0 0/6px 6px,#272929;box-shadow:inset 0 0 0 3px #202222,inset 0 0 15px #000,0 1px 0 rgba(255,255,255,.12)}
       #studioApp .music-card .stereo-speaker::after{content:"";position:absolute;inset:33%;border:1px solid #777;border-radius:50%;background:#323434;box-shadow:inset 0 0 7px #000}
@@ -630,6 +636,7 @@
   function formatTime(value){if(!Number.isFinite(value)||value<0)return '0:00';const minutes=Math.floor(value/60),seconds=Math.floor(value%60);return `${minutes}:${String(seconds).padStart(2,'0')}`}
 
   function applyMusicRecord(record){
+    window.BigLWALinkedStereo?.stop();
     const audio=$('#studioAudio'),art=$('#studioAlbumArt'),image=$('img',art),title=$('#studioMusicTitle'),artist=$('#studioMusicArtist');if(!audio||!record)return;
     audio.pause();revokeMusicUrls();audio.removeAttribute('src');audio.load();
     if(record.audioBlob){musicUrl=URL.createObjectURL(record.audioBlob);audio.src=musicUrl}
@@ -651,6 +658,7 @@
       const record=await dbGet('music:'+uid);
       // A delayed IndexedDB response cannot overwrite a different member's player.
       if(verifiedOwner()!==uid)return;
+      if(window.BigLWALinkedStereo?.state?.())return;
       if(record)applyMusicRecord(record);else setMusicStatus('Choose a track or replace the cover.');
       musicRestored=true;musicRestoredFor=uid;
     }catch{setMusicStatus('Music storage is unavailable. Check browser storage and try again.');}
@@ -678,7 +686,7 @@
     const row=$('.music-row',card),art=$('.album-art',card),copy=row?.children?.[1],play=$('#playBtn',card),progress=$('.progress',card),progressBar=$('#musicProgress',card);if(!row||!art||!copy||!play||!progress||!progressBar)return;
     card.classList.add('stereo-music-widget');
     const shell=document.createElement('div');shell.className='stereo-shell';
-    const tuner=document.createElement('div');tuner.className='stereo-tuner';tuner.setAttribute('aria-hidden','true');tuner.innerHTML='<span class="stereo-tuner-label">FM&nbsp;&nbsp;88 · 92 · 96 · 100 · 104 · 108</span>';
+    const tuner=document.createElement('button');tuner.type='button';tuner.className='stereo-tuner';tuner.setAttribute('aria-label','Tune FM radio or browse stations');tuner.setAttribute('aria-haspopup','dialog');tuner.title='Tune live radio · frequency or station name';tuner.innerHTML='<span class="stereo-tuner-label">FM&nbsp;&nbsp;88 · 92 · 96 · 100 · 104 · 108</span>';
     const face=document.createElement('div');face.className='stereo-face';
     const leftSpeaker=document.createElement('div');leftSpeaker.className='stereo-speaker';leftSpeaker.setAttribute('aria-hidden','true');
     const display=document.createElement('div');display.className='stereo-display';
@@ -696,24 +704,180 @@
     eject.textContent='⏏';eject.setAttribute('aria-label','Eject current track and choose a different song');eject.title='Replace track';
     const kicker=$('.card-kicker',card);
     if(kicker)kicker.insertAdjacentElement('afterend',shell);else card.prepend(shell);
-    shell.append(tuner,face,deck);face.append(leftSpeaker,display,rightSpeaker);display.append(nowPlaying,row,timeScale);deck.append(rewind,play,forward,eject);
+    // The tuner, screen and transport are physically contained in the middle bay.
+    const center=document.createElement('div');center.className='stereo-center';
+    shell.append(face);face.append(leftSpeaker,center,rightSpeaker);
+    for(const bay of [leftSpeaker,rightSpeaker])for(let i=0;i<2;i++){const driver=document.createElement('span');driver.className='stereo-driver';bay.append(driver)}center.append(tuner,display,deck);display.append(nowPlaying,row,timeScale);deck.append(rewind,play,forward,eject);
+    // Inline geometry is the contract for this assembly, including older Studio shells.
+    // Cosmetic styles, speaker materials and playback animation remain in their original CSS.
+    const geometry=(node,props)=>Object.entries(props).forEach(([key,value])=>node.style.setProperty(key,value,'important'));
+    geometry(shell,{'display':'grid','grid-template-columns':'minmax(0,1fr)','grid-template-rows':'minmax(0,1fr)','gap':'0','height':'100%','min-height':'0','max-height':'none','padding':'0','overflow':'visible'});
+    geometry(face,{'display':'grid','grid-template-columns':'minmax(0,var(--stereo-speaker-width,22%)) minmax(0,1fr) minmax(0,var(--stereo-speaker-width,22%))','grid-template-rows':'minmax(0,1fr)','align-items':'stretch','gap':'5px','height':'100%','min-height':'0','max-height':'none','width':'100%'});
+    geometry(center,{'display':'grid','grid-column':'2','grid-row':'1','grid-template-columns':'minmax(0,1fr)','grid-template-rows':'var(--stereo-dial-height,22px) minmax(0,1fr) var(--stereo-deck-height,28px)','gap':'4px','min-width':'0','min-height':'0','overflow':'hidden'});
+    for(const [speaker,column] of [[leftSpeaker,'1'],[rightSpeaker,'3']])geometry(speaker,{'grid-column':column,'grid-row':'1','width':'100%','height':'100%','min-width':'0','min-height':'0','max-width':'none','max-height':'none','align-self':'stretch','aspect-ratio':'auto'});
+    for(const [node,gridRow] of [[tuner,'1'],[display,'2'],[deck,'3']])geometry(node,{'grid-column':'1','grid-row':gridRow,'width':'100%','height':'100%','min-width':'0','min-height':'0','max-height':'none','box-sizing':'border-box','margin':'0'});
+    geometry(tuner,{'padding':'0 3px','overflow':'hidden'});
     art.id='studioAlbumArt';art.innerHTML='<span aria-hidden="true">♪</span><img alt="Album cover" hidden>';
     copy.classList.add('music-copy');const title=$('strong',copy),artist=$('span',copy);if(title)title.id='studioMusicTitle';if(artist)artist.id='studioMusicArtist';
+    // A continuous two-copy panorama, with the original metadata nodes intact.
+    const panorama=document.createElement('div');panorama.className='stereo-panorama';
+    const ticker=document.createElement('div');ticker.className='stereo-panorama-track';
+    const repeat=document.createElement('div');repeat.className='music-copy stereo-panorama-copy';repeat.setAttribute('aria-hidden','true');
+    const repeatTitle=document.createElement('strong'),repeatArtist=document.createElement('span');repeat.append(repeatTitle,repeatArtist);
+    copy.replaceWith(panorama);copy.classList.add('stereo-panorama-copy');ticker.append(copy,repeat);panorama.append(ticker);
+    const syncTicker=()=>{repeatTitle.textContent=title?.textContent||'';repeatArtist.textContent=artist?.textContent||'';ticker.style.setProperty('--stereo-panorama-duration',Math.max(9,Math.min(22,((repeatTitle.textContent.length+repeatArtist.textContent.length)*.17+7)))+'s')};
+    syncTicker();
+    if(typeof MutationObserver!=='undefined')new MutationObserver(syncTicker).observe(copy,{childList:true,characterData:true,subtree:true});
+    const openSongs=()=>{if(window.BigLWAProfileMusicLibrary?.open){window.BigLWAProfileMusicLibrary.open();return}const button=$('#profileMusicOpen',card);if(button){button.click();return}setMusicStatus('The song library is still loading. Try again.')};
+    row.setAttribute('role','button');row.tabIndex=0;row.setAttribute('aria-label','Open saved songs and profile music library');row.setAttribute('aria-haspopup','dialog');row.title='Open saved songs';
+    row.addEventListener('keydown',event=>{if(event.target===row&&(event.key==='Enter'||event.key===' ')){event.preventDefault();openSongs()}});
+    shell.addEventListener('click',event=>{if(event.defaultPrevented||event.target.closest('.progress,button,input,select,textarea,a,[role="slider"],.music-file-actions,.music-meta-editor,.widget-drag-handle'))return;openSongs()});
+    // Decode the next artwork off-screen, then crossfade without disturbing the
+    // stereo transport, pixel treatment, or the current image during lookup.
+    const ART_FADE_MS=650;
+    let activePortrait=null,lastArtworkKey='',portraitRequest=0,portraitTimer,portraitScope='';
+    const portraitLayers=new Set();
+    const artworkScope=()=>String(window.__biglwaViewedProfile?.uid||verifiedOwner()||'guest')+'|'+String(viewingOwnProfile());
+    const reducedArtworkMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
+    const retirePortrait=(node,immediate=false)=>{
+      if(!node)return;
+      if(immediate||reducedArtworkMotion()){node.remove();portraitLayers.delete(node);return;}
+      node.style.setProperty('opacity','0','important');
+      setTimeout(()=>{if(node!==activePortrait){node.remove();portraitLayers.delete(node)}},ART_FADE_MS+80);
+    };
+    const clearPortrait=(immediate=false)=>{
+      const previous=activePortrait;activePortrait=null;delete display.dataset.artistPortrait;
+      if(immediate){for(const node of portraitLayers)node.remove();portraitLayers.clear();}
+      else retirePortrait(previous);
+    };
+    const revealPortrait=(node,url,kind,valid)=>{
+      if(!valid())return;
+      if(activePortrait?.dataset.artworkUrl===url){display.dataset.artistPortrait=kind;return;}
+      // Two visible layers during a normal transition; stale fading layers are bounded.
+      for(const layer of portraitLayers)if(layer!==activePortrait){layer.remove();portraitLayers.delete(layer);}
+      const previous=activePortrait;
+      node.className='stereo-artist-art';node.alt=kind==='artist'?'Artist portrait':'Track cover artwork';node.dataset.artworkUrl=url;
+      node.style.setProperty('transition',reducedArtworkMotion()?'none':'opacity '+ART_FADE_MS+'ms ease-in-out','important');
+      node.style.setProperty('opacity','0','important');
+      if(previous)previous.after(node);else display.prepend(node);
+      portraitLayers.add(node);activePortrait=node;display.dataset.artistPortrait=kind;
+      // Establish the transparent starting frame before revealing the decoded image.
+      void node.offsetWidth;
+      node.style.setProperty('opacity','.88','important');
+      retirePortrait(previous);
+    };
+    const refreshPortrait=(force=false)=>{
+      const scope=artworkScope();
+      if(scope!==portraitScope){portraitScope=scope;lastArtworkKey='';clearPortrait(true);}
+      const name=artist?.textContent.trim()||'',song=title?.textContent.trim()||'',cover=art.querySelector('img'),coverSrc=cover&&!cover.hidden?cover.getAttribute('src')||'':'';
+      const key=[name,song,coverSrc].join('|');
+      if(key===lastArtworkKey&&force!==true&&force?.type!=='biglwa:artist-portrait-ready')return;
+      lastArtworkKey=key;const request=++portraitRequest;clearTimeout(portraitTimer);
+      const valid=()=>request===portraitRequest&&scope===artworkScope()&&card.isConnected;
+      let preferredShown=false;
+      const show=async(url,kind)=>{
+        if(!valid()||!url)return false;
+        if(kind==='cover'&&preferredShown)return true;
+        if(activePortrait?.dataset.artworkUrl===url){if(kind==='artist')preferredShown=true;display.dataset.artistPortrait=kind;return true;}
+        const node=document.createElement('img');node.referrerPolicy='no-referrer';node.decoding='async';
+        try{
+          await new Promise((resolve,reject)=>{node.onload=resolve;node.onerror=reject;node.src=url;});
+          if(node.decode)await node.decode();
+          if(!valid()||(kind==='cover'&&preferredShown))return false;
+          if(kind==='artist')preferredShown=true;
+          revealPortrait(node,url,kind,valid);return true;
+        }catch{return false}
+      };
+      const coverFallback=async()=>{
+        if(coverSrc&&await show(coverSrc,'cover'))return true;
+        if(!valid()||preferredShown)return false;
+        try{const url=await window.BigLWATrackArtwork?.(name,song);return await show(url,'cover')}catch{return false}
+      };
+      const missingName=!name||/^(add artist|unknown artist|choose a published track|artist|—)$/i.test(name);
+      const emptyTrack=/^(choose a track|profile songs|your track)$/i.test(song)||!song;
+      if(missingName&&!coverSrc&&emptyTrack){clearPortrait();return;}
+      // Prefer an actual artist portrait; keep the last image until a replacement
+      // is decoded. A cover is the fallback, not a brief intermediate flash.
+      portraitTimer=setTimeout(async()=>{
+        if(!valid())return;
+        let found=false;
+        if(!missingName){try{const url=await window.BigLWAArtistPortrait?.(name);found=await show(url,'artist')}catch{}}
+        if(!found&&valid())found=await coverFallback();
+        if(!found&&valid())clearPortrait();
+      },missingName?0:120);
+    };
+    const resetPortraitPrivacy=()=>{++portraitRequest;clearTimeout(portraitTimer);lastArtworkKey='';clearPortrait(true);};
+    window.addEventListener('biglwa:session-verified',event=>{if(!event.detail?.signedIn)resetPortraitPrivacy();});
+    window.addEventListener('biglwa:public-profile-ready',resetPortraitPrivacy);
+    if(typeof MutationObserver!=='undefined'){
+      new MutationObserver(()=>refreshPortrait()).observe(copy,{childList:true,characterData:true,subtree:true});
+      new MutationObserver(()=>refreshPortrait()).observe(art,{attributes:true,subtree:true,attributeFilter:['src','hidden']});
+      refreshPortrait();window.addEventListener('load',()=>refreshPortrait(true),{once:true});
+      window.addEventListener('biglwa:artist-portrait-ready',refreshPortrait);
+    }
     const audio=document.createElement('audio');audio.id='studioAudio';audio.preload='metadata';card.appendChild(audio);
+    // Build only on demand. Radio uses the existing Stream player and catalog;
+    // no additional hidden audio element or polling is started from Studio.
+    let fmDialog=null;
+    const openFM=()=>{
+      if(!fmDialog){
+        fmDialog=document.createElement('dialog');fmDialog.className='stereo-fm-dialog';fmDialog.setAttribute('aria-label','LWA Radio tuner');
+        fmDialog.innerHTML='<form class="stereo-fm-form"><header><strong>FM · LWA RADIO</strong><button type="button" data-fm-close aria-label="Close tuner">×</button></header><label for="stereoFmQuery">Frequency or station</label><div class="stereo-fm-query"><input id="stereoFmQuery" type="search" placeholder="90.7 or UCLA Radio" autocomplete="off" maxlength="120"><button type="submit">Tune</button></div><p data-fm-status role="status"></p><div data-fm-list class="stereo-fm-list" tabindex="0" aria-label="Scrollable radio station directory"></div><footer>Original station streams · select a match to open LWA Radio.</footer></form>';
+        document.body.append(fmDialog);
+        const form=fmDialog.querySelector('form'),query=fmDialog.querySelector('input'),list=fmDialog.querySelector('[data-fm-list]'),message=fmDialog.querySelector('[data-fm-status]');
+        let rows=[],matches=[],busy=false;
+        const normalize=v=>String(v||'').toLowerCase().trim();
+        const render=()=>{
+          const term=normalize(query.value),frequency=term.match(/^(?:fm\s*)?(\d{2,3}(?:\.\d+)?)\s*(?:fm|mhz)?$/i);
+          matches=rows.filter(item=>!term||(frequency?item.frequency!==null&&Number(frequency[1])===item.frequency:normalize([item.name,item.school,item.state].join(' ')).includes(term)));
+          list.replaceChildren();
+          for(const item of matches){
+            const button=document.createElement('button');button.type='button';button.className='stereo-fm-station';
+            const name=document.createElement('strong'),detail=document.createElement('small');name.textContent=item.name;
+            detail.textContent=[item.frequency!==null?item.frequency.toFixed(1)+' FM':'Online / frequency not listed',item.state,item.ready?'Stream listed':'Check stream'].filter(Boolean).join(' · ');
+            button.append(name,detail);button.onclick=()=>void tune(item);list.append(button);
+          }
+          message.textContent=matches.length?matches.length+' stations · scroll to browse':'No matching station in the directory.';
+        };
+        const tune=async item=>{
+          if(busy)return;busy=true;message.textContent='Tuning '+item.name+'…';
+          try{
+            const result=await window.BigLWAStreamGuide?.openRadioStation?.(item.index);
+            if(!result?.ok){message.textContent=result?.message||'Radio is unavailable. Try again.';return}
+            tuner.querySelector('.stereo-tuner-label').textContent='FM · '+(item.frequency!==null?item.frequency.toFixed(1)+' · ':'')+item.name;
+            fmDialog.close();
+          }catch{message.textContent='Unable to tune this station. Try again.'}finally{busy=false}
+        };
+        query.addEventListener('input',render);
+        form.addEventListener('submit',event=>{event.preventDefault();if(!query.value.trim()){message.textContent='Enter a frequency or select a station.';return}if(matches.length===1)void tune(matches[0]);else message.textContent=matches.length?'Multiple matches — choose a station below.':'No matching station. Try a name or frequency.'});
+        fmDialog.querySelector('[data-fm-close]').onclick=()=>fmDialog.close();
+        fmDialog.addEventListener('close',()=>{tuner.focus({preventScroll:true})});
+        fmDialog.refreshStations=async()=>{
+          const guide=window.BigLWAStreamGuide;rows=guide?.radioStations||[];render();
+          if(!guide){message.textContent='Radio directory is still loading. Reopen the tuner to try again.';return}
+          try{await guide.refreshRadioStations?.();if(fmDialog.open){rows=guide.radioStations||[];render()}}catch{}
+        };
+      }
+      if(!fmDialog.open){fmDialog.showModal();void fmDialog.refreshStations();fmDialog.querySelector('input').focus()}
+    };
+    tuner.addEventListener('click',openFM);
     const actions=document.createElement('div');actions.className='music-file-actions';actions.innerHTML='<button type="button" id="chooseStudioTrack">Track file</button><button type="button" id="chooseStudioCover">Cover</button><button type="button" id="editStudioMusicMeta">Details</button><input id="studioTrackInput" type="file" accept="audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/wav,audio/webm,audio/flac,.mp3,.m4a,.aac,.ogg,.wav,.webm,.flac" hidden><input id="studioCoverInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>';
     const editor=document.createElement('div');editor.className='music-meta-editor';editor.id='studioMusicMetaEditor';editor.innerHTML='<label>Title<input id="studioTrackTitle" maxlength="100"></label><label>Artist<input id="studioTrackArtist" maxlength="100"></label><button type="button" id="saveStudioMusicMeta">Save details</button>';
     const status=document.createElement('p');status.className='music-status';status.id='studioMusicStatus';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     progress.insertAdjacentElement('afterend',actions);actions.insertAdjacentElement('afterend',editor);editor.insertAdjacentElement('afterend',status);
     progress.setAttribute('role','slider');progress.tabIndex=0;progress.setAttribute('aria-label','Track position');progress.setAttribute('aria-valuemin','0');progress.setAttribute('aria-valuemax','100');progress.setAttribute('aria-valuenow','0');
     const timeLabel=value=>{const seconds=Number.isFinite(value)&&value>0?Math.floor(value):0;return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')};
-    const sync=()=>{const length=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:0;const current=Number.isFinite(audio.currentTime)?Math.max(0,audio.currentTime):0;const fraction=length?Math.max(0,Math.min(1,current/length)):0;progressBar.style.width=`${fraction*100}%`;progress.setAttribute('aria-valuenow',String(Math.round(fraction*100)));elapsed.textContent=timeLabel(current);durationLabel.textContent=timeLabel(length);progress.setAttribute('aria-valuetext',timeLabel(current)+' of '+timeLabel(length));progress.title=timeLabel(current)+' / '+timeLabel(length)};
-    play.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();if(!audio.src){$('#studioTrackInput').click();setMusicStatus('Choose an audio file first.');return}if(audio.paused)audio.play().catch(()=>setMusicStatus('Playback needs another tap.'));else audio.pause()},{capture:true});
-    audio.addEventListener('play',()=>{card.classList.add('is-playing');play.textContent='❚❚';play.setAttribute('aria-label','Pause track')});audio.addEventListener('pause',()=>{card.classList.remove('is-playing');play.textContent='▶';play.setAttribute('aria-label','Play track')});audio.addEventListener('ended',()=>{card.classList.remove('is-playing');play.textContent='▶';sync()});audio.addEventListener('timeupdate',sync);audio.addEventListener('loadedmetadata',sync);audio.addEventListener('durationchange',sync);audio.addEventListener('emptied',sync);sync();
+    const linkedState=()=>window.BigLWALinkedStereo?.state?.()||null;
+    const sync=()=>{const linked=linkedState();const length=linked?linked.duration:(Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:0);const current=linked?linked.position:(Number.isFinite(audio.currentTime)?Math.max(0,audio.currentTime):0);const fraction=length?Math.max(0,Math.min(1,current/length)):0;progressBar.style.width=`${fraction*100}%`;progress.setAttribute('aria-valuenow',String(Math.round(fraction*100)));elapsed.textContent=timeLabel(current);durationLabel.textContent=timeLabel(length);progress.setAttribute('aria-valuetext',timeLabel(current)+' of '+timeLabel(length));progress.title=timeLabel(current)+' / '+timeLabel(length)};
+    play.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();if(window.BigLWALinkedStereo?.toggle?.())return;if(!audio.src){if(window.BigLWAProfileMusicLibrary?.open){window.BigLWAProfileMusicLibrary.open();setMusicStatus('Choose a song file or paste a link.');}else{$('#studioTrackInput').click();setMusicStatus('Choose an audio file first.');}return}if(audio.paused)audio.play().catch(()=>setMusicStatus('Playback needs another tap.'));else audio.pause()},{capture:true});
+    audio.addEventListener('play',()=>{if(linkedState())return;card.classList.add('is-playing');refreshPortrait(true);play.textContent='❚❚';play.setAttribute('aria-label','Pause track')});audio.addEventListener('pause',()=>{if(linkedState())return;card.classList.remove('is-playing');play.textContent='▶';play.setAttribute('aria-label','Play track')});audio.addEventListener('ended',()=>{if(linkedState())return;card.classList.remove('is-playing');play.textContent='▶';sync()});audio.addEventListener('timeupdate',sync);audio.addEventListener('loadedmetadata',sync);audio.addEventListener('durationchange',sync);audio.addEventListener('emptied',()=>{if(!linkedState())card.classList.remove('is-playing');sync()});
+    const syncLinked=()=>{if(!card.isConnected){window.removeEventListener('biglwa:linked-stereo-state',syncLinked);return}const linked=linkedState();const playing=linked?linked.playing:!audio.paused&&!audio.ended;card.classList.toggle('is-playing',playing);play.textContent=playing?'❚❚':'▶';play.setAttribute('aria-label',playing?'Pause track':'Play track');sync()};
+    window.addEventListener('biglwa:linked-stereo-state',syncLinked);sync();
     // Match the waveform to the actual audio, not a synthetic loop.
     // Source analysis is opt-in for same-origin / uploaded media; cross-origin
     // media without CORS must keep playing directly without a WebAudio redirect.
     let musicAnalyser=null,musicAudioCtx=null,musicFrame=0;
-    let spectrum, bands, lastWaveTime;
+    let spectrum, waveform, bands, lastWaveTime, loudnessEnvelope=0;
     const eqBars=[...eq.querySelectorAll('i')];
     const waveLevels=new Float32Array(eqBars.length);
     // Estimate tempo from observed low-frequency onsets, not a synthetic loop.
@@ -722,7 +886,7 @@
       card.style.setProperty('--stereo-cone-scale',(1+value*.12).toFixed(3));
       card.style.setProperty('--stereo-cap-scale',(1+value*.19).toFixed(3));
     };
-    const resetBeat=()=>{bassAverage=previousBass=punch=cone=0;lastBeat=-Infinity;beatPeriod=500;beatIntervals=[];delete card.dataset.detectedBpm;paintCone(0)};
+    const resetBeat=()=>{loudnessEnvelope=0;bassAverage=previousBass=punch=cone=0;lastBeat=-Infinity;beatPeriod=500;beatIntervals=[];delete card.dataset.detectedBpm;paintCone(0)};
     const flatWave=()=>{eqBars.forEach((bar,i)=>{waveLevels[i]=.04;bar.style.transform='scaleY(.04)'});resetBeat()};
     const reactToBass=(timestamp,dt,bass)=>{
       const baseline=bassAverage;
@@ -760,8 +924,9 @@
         const source=musicAudioCtx.createMediaElementSource(audio);
         musicAnalyser=musicAudioCtx.createAnalyser();
         musicAnalyser.fftSize=2048;
-        musicAnalyser.smoothingTimeConstant=.62;
+        musicAnalyser.smoothingTimeConstant=.10;
         spectrum=new Float32Array(musicAnalyser.frequencyBinCount);
+        waveform=new Float32Array(musicAnalyser.fftSize);
         const hzPerBin=musicAudioCtx.sampleRate/musicAnalyser.fftSize;
         const edges=[40,80,140,240,400,700,1200,2100,3600,6200,10500];
         bands=edges.slice(0,-1).map((hz,i)=>[
@@ -775,13 +940,28 @@
         flatWave();return false;
       }
     };
+    // Soft-knee display transfer: preserve differences between loud bands instead of hard-clipping them.
+    const meterTarget=(bandDb,loudness)=>{
+      const level=Math.max(0,(bandDb+88)/78);
+      return .018+.962*(-Math.expm1(-1.65*level**1.65*(.82+.38*loudness)));
+    };
     const frameWave=timestamp=>{
       musicFrame=0;
       if(audio.paused||audio.ended||!card.isConnected){flatWave();return}
       if(!musicAnalyser){flatWave();return}
+      if(document.hidden)return; // Keep the last frame; do not reset or remount.
+      if(lastWaveTime!==undefined&&timestamp-lastWaveTime<15){musicFrame=requestAnimationFrame(frameWave);return}
       const elapsedMs=lastWaveTime===undefined ? 16 : Math.min(50,timestamp-lastWaveTime);
       lastWaveTime=timestamp;
       musicAnalyser.getFloatFrequencyData(spectrum);
+      musicAnalyser.getFloatTimeDomainData(waveform);
+      let sum=0,peakAmplitude=0;for(let i=0;i<waveform.length;i++){const sample=waveform[i];sum+=sample*sample;peakAmplitude=Math.max(peakAmplitude,Math.abs(sample))}
+      const rms=Math.sqrt(sum/waveform.length);
+      const rmsLoudness=Math.max(0,Math.min(1,(20*Math.log10(Math.max(rms,1e-7))+48)/39));
+      // Transient peaks (drums, accents, crescendos) get extra visual headroom without changing audio volume.
+      const transient=Math.max(0,Math.min(1,(peakAmplitude-.12)/.68));
+      const loudness=Math.max(rmsLoudness,transient*.80);
+      loudnessEnvelope+=(loudness-loudnessEnvelope)*(1-Math.exp(-elapsedMs/(loudness>loudnessEnvelope?24:75)));
       const hzPerBin=musicAudioCtx.sampleRate/musicAnalyser.fftSize;
       let bassPower=0,bassBins=0;
       for(let bin=Math.max(1,Math.ceil(35/hzPerBin));bin<Math.min(spectrum.length,Math.ceil(150/hzPerBin));bin++){
@@ -791,11 +971,15 @@
       reactToBass(timestamp,elapsedMs,bass);
       for(let i=0;i<eqBars.length;i++){
         const [first,last]=bands[i];
-        let peak=-Infinity;
-        for(let bin=first;bin<last;bin++)peak=Math.max(peak,spectrum[bin]);
-        const level=Math.max(0,Math.min(1,(peak+72)/58));
-        const target=.025+.925*level**1.35;
-        const timeConstant=target>waveLevels[i] ? 170 : 330;
+        let peak=-Infinity,power=0;
+        for(let bin=first;bin<last;bin++){const db=spectrum[bin];if(Number.isFinite(db)){peak=Math.max(peak,db);power+=10**(db/10)}}
+        // A blend of the strongest bin and average band energy keeps narrow tones
+        // from falsely lighting an entire band. No per-band cosmetic boost or random motion.
+        const meanDb=10*Math.log10(power/Math.max(1,last-first));
+        const bandDb=Number.isFinite(peak)? .70*peak+.30*meanDb : -Infinity;
+        const target=meterTarget(bandDb,loudnessEnvelope);
+        // Fast release follows the spaces between beats; calibrated target heights stay unchanged.
+        const timeConstant=target>waveLevels[i] ? 28 : 60;
         waveLevels[i]+=(target-waveLevels[i])*(1-Math.exp(-elapsedMs/timeConstant));
         eqBars[i].style.transform='scaleY('+waveLevels[i].toFixed(3)+')';
       }
@@ -812,19 +996,22 @@
       if(musicFrame){cancelAnimationFrame(musicFrame);musicFrame=0}
       flatWave();
     };
+    const resumeVisibleWave=()=>{if(!card.isConnected){document.removeEventListener('visibilitychange',resumeVisibleWave);return}if(document.hidden){if(musicFrame)cancelAnimationFrame(musicFrame);musicFrame=0}else if(!audio.paused&&!audio.ended){startWave()}};
+    document.addEventListener('visibilitychange',resumeVisibleWave);
     audio.addEventListener('play',startWave);
     audio.addEventListener('pause',stopWave);
     audio.addEventListener('ended',stopWave);
     audio.addEventListener('emptied',stopWave);
     audio.addEventListener('seeking',resetBeat);
     flatWave();
-    const seek=clientX=>{if(!audio.duration)return;const rect=progress.getBoundingClientRect();audio.currentTime=Math.max(0,Math.min(1,(clientX-rect.left)/rect.width))*audio.duration};
-    progress.addEventListener('click',event=>seek(event.clientX));progress.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight'].includes(event.key)||!audio.duration)return;event.preventDefault();audio.currentTime=Math.max(0,Math.min(audio.duration,audio.currentTime+(event.key==='ArrowRight'?5:-5)))});
+    const seek=clientX=>{const linked=linkedState(),duration=linked?linked.duration:audio.duration;if(!duration)return;const rect=progress.getBoundingClientRect();const target=Math.max(0,Math.min(1,(clientX-rect.left)/Math.max(1,rect.width)))*duration;if(linked)window.BigLWALinkedStereo.seek(target);else audio.currentTime=target};
+    progress.addEventListener('click',event=>seek(event.clientX));progress.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight'].includes(event.key))return;const linked=linkedState(),duration=linked?linked.duration:audio.duration;if(!duration)return;event.preventDefault();const target=Math.max(0,Math.min(duration,(linked?linked.position:audio.currentTime)+(event.key==='ArrowRight'?5:-5)));if(linked)window.BigLWALinkedStereo.seek(target);else audio.currentTime=target});
     // The rewind / forward keys were decorative spans. They now seek inside
     // the existing audio element, including in the compact stereo layout.
     for(const [button,seconds] of [[rewind,-10],[forward,10]]){
       button.addEventListener('click',event=>{
         event.preventDefault();event.stopPropagation();
+        const linked=linkedState();if(linked){window.BigLWALinkedStereo.seek(linked.position+seconds);return;}
         if(!Number.isFinite(audio.duration)||audio.duration<=0){
           setMusicStatus('Choose a track to use the stereo controls.');return;
         }
@@ -846,7 +1033,13 @@
     $('#studioTrackInput').addEventListener('change',async event=>{const file=event.target.files?.[0];event.target.value='';if(!file)return;if(!(file.type.startsWith('audio/')||/\.(mp3|m4a|aac|ogg|wav|webm|flac)$/i.test(file.name))||file.size>75*1024*1024){setMusicStatus('Choose an audio file under 75 MB.');return}setMusicStatus('Saving track…');try{await updateMusic({audioBlob:file,fileName:String(file.name).slice(0,180),title:file.name.replace(/\.[^.]+$/,'').slice(0,100)})}catch(error){setMusicStatus(String(error?.message||'This browser could not save the track.').slice(0,160))}});
     $('#studioCoverInput').addEventListener('change',async event=>{const file=event.target.files?.[0];event.target.value='';if(!file)return;if(!/^image\/(jpeg|png|webp|gif)$/.test(file.type)||file.size>15*1024*1024){setMusicStatus('Choose a JPG, PNG, WebP, or GIF cover under 15 MB.');return}setMusicStatus('Reviewing cover on this device…');try{const result=await window.BIGLWAWallpaperSafety?.scan(file,{context:'mixed'});if(result&&['invalid','block','age-restricted'].includes(result.status)){setMusicStatus(result.status==='block'?'That cover cannot be used.':'That cover needs review before it can display.');return}await updateMusic({coverBlob:file,coverReview:result?.status==='local-only'?'pending':'complete'});if(result?.status==='local-only')setMusicStatus('Cover preview active locally · review pending.')}catch{setMusicStatus('The cover could not be saved.')}});
     $('#studioTrackTitle',editor).value=title?.textContent||'Your track';$('#studioTrackArtist',editor).value=artist?.textContent||'Add artist';
-    const profileMount=$('#profileSongEditorMount');if(profileMount)profileMount.append(actions,editor,status);
+    const profileMount=$('#profileSongEditorMount');if(profileMount){
+      const links=document.createElement('div');links.id='profileSongLinkEditor';links.innerHTML='<label>Song link<input id="profileSongLinkInput" type="url" maxlength="2000" autocomplete="off" placeholder="Paste a SoundCloud or song link…"></label><button type="button" id="profileSongLinkPlay">＋ Save & play link</button><small id="profileSongLinkStatus" role="status">SoundCloud links save privately to your account. Publish from Tunes when ready.</small>';
+      const linkInput=$('#profileSongLinkInput',links),linkButton=$('#profileSongLinkPlay',links),linkStatus=$('#profileSongLinkStatus',links);
+      const submitLink=async()=>{if(linkButton.disabled)return;linkButton.disabled=true;try{const api=window.BigLWAProfileMusicLibrary;if(!api?.playFromProfile)throw Error('Tunes is still loading.');await api.playFromProfile(linkInput.value);linkStatus.textContent='Song link added. Manage profile visibility in Tunes.'}catch(error){linkStatus.textContent=error.message||'Could not add song link.'}finally{linkButton.disabled=false}};
+      linkButton.addEventListener('click',submitLink);linkInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();submitLink()}});
+      profileMount.append(actions,editor,links,status);
+    }
     restoreMusic();
   }
   window.addEventListener('biglwa:session-verified',event=>{
@@ -861,8 +1054,16 @@
   });
   window.addEventListener('biglwa:account-ready',restoreMusic);
   // Use the same audio element for tracks stored on the account or device.
-  window.BigLWAStudioMusic={getLocalRecord:()=>dbGet(musicKey()),playCloudTrack:async function(track,loadPrivate){
-    const audio=$('#studioAudio');if(!audio)return;
+  window.BigLWAStudioMusic={getLocalRecord:()=>dbGet(musicKey()),playLinkedTrack:async function(track,isCurrent=()=>true){
+    window.BigLWALinkedStereo?.stop();const audio=$('#studioAudio');if(!audio)throw Error('Music Box is not ready.');
+    const url=new URL(track.url);if(url.protocol!=='https:'||url.username||url.password||!isCurrent())throw Error('Invalid audio link.');
+    audio.pause();revokeMusicUrls();audio.removeAttribute('src');audio.load();audio.crossOrigin='anonymous';audio.src=url.href;
+    const title=$('#studioMusicTitle'),artist=$('#studioMusicArtist'),art=$('#studioAlbumArt'),image=art?.querySelector('img');
+    if(title)title.textContent=track.title||'Linked song';if(artist)artist.textContent='Linked audio · '+url.hostname;
+    if(image){image.hidden=true;image.removeAttribute('src');art.classList.remove('has-cover')}
+    let timer;try{await Promise.race([audio.play(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('The audio host did not respond.')),10000)})]);if(!isCurrent())throw Error('Playback selection changed.');setMusicStatus('Playing linked audio');}finally{clearTimeout(timer)}
+  },playCloudTrack:async function(track,loadPrivate){
+    window.BigLWALinkedStereo?.stop();const audio=$('#studioAudio');if(!audio)return;
     audio.pause();revokeMusicUrls();audio.removeAttribute('src');audio.load();
     const result=loadPrivate?await loadPrivate():track.url;
     if(typeof result==='string'){
@@ -876,6 +1077,7 @@
     const title=$('#studioMusicTitle'),artist=$('#studioMusicArtist');
     if(title)title.textContent=track.title||'Your track';
     if(artist)artist.textContent=track.artist||'Unknown artist';
+    const art=$('#studioAlbumArt'),image=art?.querySelector('img');if(image){const cover=String(track.coverUrl||track.artworkUrl||track.artwork||'');if(/^https:\/\//i.test(cover)){image.src=cover;image.hidden=false;art.classList.add('has-cover')}else{image.hidden=true;image.removeAttribute('src');art.classList.remove('has-cover')}}
     await audio.play().catch(()=>setMusicStatus('Tap play to start the selected song.'));
   }};
 

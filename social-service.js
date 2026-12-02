@@ -8,6 +8,52 @@ const reverse=()=>String(9999999999999-Date.now()).padStart(13,'0')+'_'+crypto.r
 const put=(b,k,v)=>b.put(ROOT+k,JSON.stringify(v),{httpMetadata:{contentType:'application/json',cacheControl:'private, no-store'}});
 const get=async(b,k)=>(await b.get(ROOT+k))?.json()||null;
 async function list(b,prefix,limit=60,cursor){const page=await b.list({prefix:ROOT+prefix,limit,cursor});return {items:(await Promise.all(page.objects.map(o=>b.get(o.key).then(x=>x?.json())))).filter(Boolean),cursor:page.truncated?page.cursor:null}}
+// One canonical server-side pair record. Member indexes are only discovery
+// pointers; neither a legacy one-sided map nor an index grants access.
+const friendKey=(a,b)=>'friend-pairs/'+[a,b].sort().map(segment).join('/')+'.json';
+const friendIndex=(a,b)=>'members/'+segment(a)+'/friend-index/'+segment(b)+'.json';
+const validMember=id=>/^[A-Za-z0-9_-]{1,128}$/.test(String(id||''));
+const friendPerson=(p)=>({uid:p.uid,username:clean(p.username,30),name:clean(p.name,100)});
+function pairState(pair,uid){return !pair?'none':pair.status==='accepted'?'accepted':pair.status==='pending'?(pair.from.uid===uid?'outgoing':'incoming'):'none'}
+async function sendFriend(b,from,to,{legacy=false}={}){
+ if(!validMember(from.uid)||!validMember(to.uid)||from.uid===to.uid)fail('Choose another member.');
+ const key=friendKey(from.uid,to.uid);
+ const prior=await b.get(ROOT+key),existing=prior?await prior.json():null;
+ if(existing&&existing.status!=='rejected')return existing;
+ if(legacy&&existing)return existing;
+ // Write discovery pointers first; readers ignore pointers without a pair.
+ await Promise.all([put(b,friendIndex(from.uid,to.uid),{uid:to.uid}),put(b,friendIndex(to.uid,from.uid),{uid:from.uid})]);
+ const pair={from:friendPerson(from),to:friendPerson(to),status:'pending',createdAt:Date.now()};
+ const saved=await b.put(ROOT+key,JSON.stringify(pair),{httpMetadata:{contentType:'application/json',cacheControl:'private, no-store'},onlyIf:prior?{etagMatches:prior.etag}:{etagDoesNotMatch:'*'}});
+ return saved?pair:await get(b,key);
+}
+async function answerFriend(b,uid,target,action){
+ if(!validMember(target)||target===uid||!['accept','reject'].includes(action))fail('Invalid friend request.');
+ const key=friendKey(uid,target),prior=await b.get(ROOT+key),pair=prior?await prior.json():null;
+ if(!pair||pair.to.uid!==uid||pair.from.uid!==target||pair.status!=='pending')fail('Only the recipient can answer a pending friend request.',403);
+ const next={...pair,status:action==='accept'?'accepted':'rejected',answeredAt:Date.now()};
+ const saved=await b.put(ROOT+key,JSON.stringify(next),{httpMetadata:{contentType:'application/json',cacheControl:'private, no-store'},onlyIf:{etagMatches:prior.etag}});
+ if(!saved)fail('Friend request changed. Refresh and try again.',409);
+ return next;
+}
+async function friendRoster(b,uid,profile){
+ const me={uid,username:profile?.username?.stringValue||'',name:profile?.name?.stringValue||''};
+ // Existing automatic additions were never proof of consent. Convert them to
+ // outgoing requests once; do not resurrect rejected or accepted pairs.
+ if(me.username&&!await get(b,'members/'+segment(uid)+'/friend-migration-v1.json')){
+  const legacy=profile?.peopleConnections?.mapValue?.fields||{};
+  for(const [other,record] of Object.entries(legacy).slice(0,200)){
+   const f=record?.mapValue?.fields||{};if(!validMember(other)||other===uid||!f.username?.stringValue)continue;
+   await sendFriend(b,me,{uid:other,username:f.username.stringValue,name:f.name?.stringValue||''},{legacy:true});
+  }
+  await put(b,'members/'+segment(uid)+'/friend-migration-v1.json',{at:Date.now()});
+ }
+ const links=await list(b,'members/'+segment(uid)+'/friend-index/',1000);
+ const pairs=await Promise.all(links.items.filter(x=>validMember(x.uid)&&x.uid!==uid).map(x=>get(b,friendKey(uid,x.uid))));
+ const people=[],incoming=[],outgoing=[];
+ for(const pair of pairs){if(!pair||![pair.from.uid,pair.to.uid].includes(uid))continue;const other=pair.from.uid===uid?pair.to:pair.from,state=pairState(pair,uid);if(state==='accepted')people.push(other);else if(state==='incoming')incoming.push(other);else if(state==='outgoing')outgoing.push(other)}
+ return {people,incoming,outgoing};
+}
 async function bytes(request,max=70000){
  const reader=request.body?.getReader();if(!reader)return new Uint8Array();
  let bytes=0,chunks=[];for(;;){const {value,done}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>max){await reader.cancel();fail('This update is too large.',413)}chunks.push(value)}
@@ -61,20 +107,59 @@ export async function socialRoute(request,env,{user,json,preflight,allowed}){
  const input=request.method==='POST'?await body(request):{};
  const reply=v=>json({ok:true,...v},200,request,env);
  const requirePost=()=>{if(request.method!=='POST')fail('Use POST.',405)};
+ // Viewer comments: public discovery threads and account-only private media stay separate.
+ if(path==='viewer-comments'){
+   const kind=clean(request.method==='POST'?input.kind:url.searchParams.get('kind'),20);
+   const id=clean(request.method==='POST'?input.id:url.searchParams.get('id'),160);
+   let prefix,visibility='public';
+   if(kind==='book'&&/^(?:OL[0-9]+[WM]|gutenberg:[0-9]{1,9})$/.test(id)){
+     prefix='viewer-comments/books/'+segment(id)+'/';
+   }else if(kind==='post'&&/^[A-Za-z0-9_-]{1,160}$/.test(id)){
+     const headers={Authorization:request.headers.get('Authorization')||''};
+     const base='https://firestore.googleapis.com/v1/projects/biglwa/databases/(default)/documents/';
+     let response=await fetch(base+'posts/'+segment(id),{headers});
+     const canonical=response.ok;
+     if(response.status===403||response.status===404)response=await fetch(base+'users/'+segment(uid)+'/posts/'+segment(id),{headers});
+     if(!response.ok)fail('This post is unavailable for comments.',response.status===429?503:404);
+     const fields=(await response.json()).fields||{};
+     const owner=fields.uid?.stringValue;
+     const shared=canonical&&!!owner&&fields.state?.stringValue==='approved'&&fields.visibility?.stringValue!=='private'&&fields.veveFeatured?.booleanValue===true&&fields.veveOptOut?.booleanValue===false;
+     if(!shared&&owner!==uid)fail('This post is private.',403);
+     visibility=shared?'public':'private';
+     prefix=shared?'viewer-comments/posts/'+segment(owner)+'/'+segment(id)+'/':own+'viewer-comments/'+segment(id)+'/';
+   }else fail('This item has no supported discussion identifier.',400);
+   if(request.method==='GET'){
+     const page=await list(b,prefix,50,url.searchParams.get('cursor')||undefined);
+     return reply({items:page.items, cursor:page.cursor,visibility,viewerUid:uid});
+   }
+   if(input.action==='delete'){
+     const commentId=clean(input.commentId,100);
+     if(!/^\d{13}_[0-9a-f-]{36}$/.test(commentId))fail('Invalid comment.');
+     const key=prefix+commentId+'.json',comment=await get(b,key);
+     if(!comment||comment.uid!==uid)fail('Only the author can remove this comment.',403);
+     await b.delete(ROOT+key);return reply({});
+   }
+   const text=clean(input.text,1000);if(!text)fail('Write a comment first.');
+   const profile=await meProfile(request,uid),username=profile.username?.stringValue||'';
+   if(!username)fail('Set your BIG LWA username before commenting.');
+   const commentId=reverse(),comment={id:commentId,uid,username,text,createdAt:Date.now()};
+   await put(b,prefix+commentId+'.json',comment);return reply({comment,visibility});
+ }
  if(path==='presence'){
   requirePost();await put(b,own+'presence.json',{at:Date.now(),online:input.online!==false});
-  const profile=await meProfile(request,uid),connections=profile.peopleConnections?.mapValue?.fields||{};
-  const ids=Object.keys(connections).slice(0,200),online=[];await put(b,own+'boos.json',{uids:ids,updatedAt:Date.now()});
-  await Promise.all(ids.map(async id=>{const p=await get(b,'members/'+segment(id)+'/presence.json');if(p?.online&&Date.now()-p.at<100000)online.push(id)}));const people=ids.map(id=>{const fields=connections[id]?.mapValue?.fields||{};return {uid:id,username:fields.username?.stringValue||'',name:fields.name?.stringValue||''}}).filter(p=>p.username);return reply({online,people});
+  const profile=await meProfile(request,uid),roster=await friendRoster(b,uid,profile),ids=roster.people.map(p=>p.uid),online=[];
+  await put(b,own+'boos.json',{uids:ids,updatedAt:Date.now()});
+  await Promise.all(ids.map(async id=>{const p=await get(b,'members/'+segment(id)+'/presence.json');if(p?.online&&Date.now()-p.at<100000)online.push(id)}));
+  return reply({...roster,online});
  }
 
  // Bookiniz: account-owned private membership, chosen only from existing Boos.
  if(path==='bookiniz'){
-  const profile=await meProfile(request,uid),friends=profile.peopleConnections?.mapValue?.fields||{},eligible=Object.keys(friends);
+  const profile=await meProfile(request,uid),roster=await friendRoster(b,uid,profile),eligible=roster.people.map(p=>p.uid);
   const key=own+'bookiniz.json',existing=await get(b,key)||{uids:[]};
   if(request.method==='GET')return reply({uids:(existing.uids||[]).filter(id=>eligible.includes(id))});
   requirePost();const target=clean(input.uid,128);
-  if(!/^[A-Za-z0-9_-]{1,128}$/.test(target)||!Object.hasOwn(friends,target))fail('Add this member to Boos first.',403);
+  if(!/^[A-Za-z0-9_-]{1,128}$/.test(target)||!eligible.includes(target))fail('Add this member to Boos first.',403);
   if(typeof input.enabled!=='boolean')fail('Choose Bookini on or off.');
   for(let attempt=0;attempt<4;attempt++){
    const prior=await b.get(ROOT+key),savedList=prior?await prior.json():{uids:[]};
@@ -89,8 +174,8 @@ export async function socialRoute(request,env,{user,json,preflight,allowed}){
  // Audience checks are derived from authenticated UIDs, never client claims.
  const permitted=async owner=>{
   if(owner===uid)return {boo:true,bookini:true};
-  const [roster,kin]=await Promise.all([get(b,'members/'+segment(owner)+'/boos.json'),get(b,'members/'+segment(owner)+'/bookiniz.json')]);
-  const boo=Array.isArray(roster?.uids)&&roster.uids.includes(uid);
+  const [pair,kin]=await Promise.all([get(b,friendKey(owner,uid)),get(b,'members/'+segment(owner)+'/bookiniz.json')]);
+  const boo=pair?.status==='accepted'&&[pair.from.uid,pair.to.uid].includes(uid)&&[pair.from.uid,pair.to.uid].includes(owner);
   return {boo,bookini:boo&&Array.isArray(kin?.uids)&&kin.uids.includes(uid)};
  };
  if(path==='audience'){
@@ -126,10 +211,14 @@ export async function socialRoute(request,env,{user,json,preflight,allowed}){
   if(!response.ok)fail('Member search is temporarily unavailable. The account database cannot respond.',503);const results=await response.json();return reply({items:results.map(x=>x.document?.fields).filter(Boolean).map(f=>({uid:f.uid?.stringValue||'',username:f.username?.stringValue||'',name:f.name?.stringValue||''})).filter(p=>p.username)});
  }
  if(path==='friends'){
-  requirePost();const person=await directory(request,input.username);if(person.uid===uid)fail('This is your own account.');const fields={};for(const [key,value]of Object.entries({...person,addedAt:new Date().toISOString()}))fields[key]={stringValue:value};const mask='peopleConnections.`'+person.uid.replace(/\\/g,'\\\\').replace(/`/g,'\\`')+'`';
-  const document={fields:{peopleConnections:{mapValue:{fields:{}}}}};document.fields.peopleConnections.mapValue.fields[person.uid]={mapValue:{fields}};
-  const response=await fetch('https://firestore.googleapis.com/v1/projects/biglwa/databases/(default)/documents/users/'+segment(uid)+'?updateMask.fieldPaths='+encodeURIComponent(mask),{method:'PATCH',headers:{Authorization:request.headers.get('Authorization')||'','Content-Type':'application/json'},body:JSON.stringify(document)});
-  if(!response.ok)fail('Your connection could not be saved. The account database cannot respond.',503);const ids=(await get(b,own+'boos.json'))?.uids||[];await put(b,own+'boos.json',{uids:[...new Set([...ids,person.uid])].slice(0,200),updatedAt:Date.now()});return reply({person});
+  const profile=await meProfile(request,uid);
+  if(request.method==='GET')return reply(await friendRoster(b,uid,profile));
+  requirePost();const person=await directory(request,input.username);if(person.uid===uid)fail('This is your own account.');
+  const from={uid,username:profile.username?.stringValue||'',name:profile.name?.stringValue||''};if(!from.username)fail('Set your BIG LWA username first.');
+  const pair=await sendFriend(b,from,person);return reply({person,status:pairState(pair,uid)});
+ }
+ if(path==='friends/respond'){
+  requirePost();const pair=await answerFriend(b,uid,clean(input.uid,128),input.action);return reply({status:pair.status});
  }
  if(path==='inbox')return reply(await list(b,own+'inbox/',100));
  if(path==='messages'){

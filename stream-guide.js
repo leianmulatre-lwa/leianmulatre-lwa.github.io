@@ -73,6 +73,7 @@ else if(status?.isConnected)status.textContent='No checked HTTPS source for '+st
  }
  let catalogReady=false;
  function recentVideos(){return window.BigLWADiscoveryCatalog?.data.videos||[]}
+ const lowPriority=item=>/^(dream|owen-dreams|frequencies-528(?:-cosmic)?)$/i.test(item.id||'')||/^dream$/i.test(item.creator||'');
  function tvSources(){
 const recent=recentVideos(),creators=new Set(recent.map(v=>v.creator.toLowerCase()));
 return [...recent,...featured.filter(v=>!creators.has(String(v.creator||'').toLowerCase())),...ballroomChannels];
@@ -108,6 +109,8 @@ if(root?.isConnected){renderGrid();if(state.category==='lwa-tv'&&state.tvSection
 ["The Candid Candidate (1937)","https://archive.org/download/BettyBoopCartoons/The_Candid_Candidate_1937_512kb.mp4"]
  ];
  const featured=[
+{id:'dubois-kongo',category:'lwa-tv',section:'news',title:'Religion, the Kingdom of Kongo and the Slave Trade',creator:'Harvard Hutchins Center · John Thornton',subtitle:'W. E. B. Du Bois lecture series · archive',videoId:'arANJmBdy5s',url:'https://www.youtube.com/watch?v=arANJmBdy5s',source:'University lecture · archive',provider:'youtube',editorialPriority:true,tags:'religion African history political systems W E B Du Bois'},
+{id:'dubois-wells',category:'lwa-tv',section:'news',title:'The Generative Sociology of Ida B. Wells',creator:'Harvard Hutchins Center · Jeffrey C. Stewart',subtitle:'W. E. B. Du Bois lecture series · archive',videoId:'l8hU8d-FtBk',url:'https://www.youtube.com/watch?v=l8hU8d-FtBk',source:'University lecture · archive',provider:'youtube',editorialPriority:true,tags:'Black women history sociology W E B Du Bois government'},
 {id:'community-live-01',category:'lwa-tv',title:'Community live selection 01',creator:'Original YouTube uploader',subtitle:'Submitted live stream · availability determined by YouTube',videoId:'Q0zx1vpTghg',url:'https://www.youtube.com/watch?v=Q0zx1vpTghg',source:'Member-curated YouTube stream',provider:'youtube',chatEligible:true},
 {id:'courage-live',category:'lwa-tv',title:'Courage the Cowardly Dog · YouTube stream',creator:'Original YouTube uploader',subtitle:'Cartoon stream · availability not guaranteed',videoId:'_RdBYV6TLV0',url:'https://www.youtube.com/watch?v=_RdBYV6TLV0',source:'Member-curated cartoon stream',provider:'youtube',chatEligible:true},
 {id:'gravity-falls-live',category:'lwa-tv',title:'Gravity Falls · YouTube stream',creator:'Original YouTube uploader',subtitle:'Animation stream · availability not guaranteed',videoId:'eE1L08hNdW8',url:'https://www.youtube.com/watch?v=eE1L08hNdW8',source:'Member-curated cartoon stream',provider:'youtube',chatEligible:true},
@@ -152,6 +155,7 @@ if(root?.isConnected){renderGrid();if(state.category==='lwa-tv'&&state.tvSection
  {id:'ballroom-kendrick-prison-break',category:'lwa-tv',title:'FENDI WEST THE PRISON BREAK BALL',creator:'Kendrick TV',videoId:'QboVgjqnY_o',tags:'ballroom vogue dance Paris Kendrick Mugler ball',source:'Kendrick TV · YouTube',provider:'youtube',url:'https://www.youtube.com/watch?v=QboVgjqnY_o'}
  ];
  const youtubeLive=[
+{id:'tfg-sound-bath',category:'live',title:'Healing Through Sound Meditation & Breathwork',creator:'Therapy for Black Girls',subtitle:'Dr. Joy Harden Bradford with LeNaya Smith Crawford · sound bath and conversation',videoId:'r7RXlxhNS74',url:'https://www.youtube.com/watch?v=r7RXlxhNS74',source:'Original podcast · recording',provider:'youtube',recording:true,editorialPriority:true,tags:'Black women meditation sound bath breathwork rest'},
 {id:'lofi-girl-live',category:'live',title:'Lofi Girl · synthwave radio',creator:'Lofi Girl',subtitle:'Synthwave beats · original Lofi Girl stream',videoId:'MVPTGNGiI-4',url:'https://www.youtube.com/watch?v=MVPTGNGiI-4',source:'YouTube continuous music',provider:'youtube'},
 {id:'asmr-rain',category:'live',title:'Rain & thunder ASMR',creator:'Danny Louis',subtitle:'24/7-style rain and thunder ambience',videoId:'kBNaBktShA4',url:'https://www.youtube.com/watch?v=kBNaBktShA4',source:'ASMR · YouTube',provider:'youtube'},
 {"id":"rain-field","category":"live","title":"Heavy rain at night · 10 hours","creator":"The Relaxed Guy","videoId":"9QneqUhCVtU","subtitle":"Field-recorded rain · sleep, nature","tags":"rain thunder sleep nature field recording","source":"YouTube · recording","provider":"youtube","url":"https://www.youtube.com/watch?v=9QneqUhCVtU","recording":true},
@@ -180,6 +184,16 @@ return json;
  const verifiedLive=item=>(liveSnapshot.get(liveKey(item))||0)>Date.now();
  const eligibleSource=item=>!requiresLive(item)||verifiedLive(item)||(item?.searchResult&&item.live===true&&Date.now()-item.checkedAt<60000);
  function liveFallback(){
+  if(!root)return;
+  const next=youtubeLive.find(item=>!lowPriority(item)&&!requiresLive(item)&&playableFeature(item));
+  if(next){showSource(next,{silent:true});return;}
+  state.selected=null;setPlaying(false);
+  ensureMediaPortal().innerHTML='<div class="stream-screen"><div class="stream-screen-center"><strong>no confirmed live broadcasts</strong><small>Try LWA TV or radio while we check the broadcasters.</small></div></div>';
+ }
+ function reconcileLive(){
+  if(requiresLive(state.selected)&&!verifiedLive(state.selected)&&!state.selected?.searchResult)liveFallback();
+  if(root?.isConnected){renderGrid();renderFeaturedSlots();if(state.category==='live'&&state.followGuide&&!verifiedLive(state.selected)&&dailyPlaylist('live').some(p=>p.status.includes('LIVE NOW')))tuneCurrent();}
+  document.dispatchEvent(new CustomEvent('biglwa:stream-updated'));
 if(!root)return;
 const next=youtubeLive.find(item=>item.id==='rain-field'&&playableFeature(item));
 if(next&&state.followGuide){showSource(next,{silent:true});return;}
@@ -216,7 +230,13 @@ return Number.isFinite(d.valueOf())?d.toLocaleDateString(undefined,{weekday:'sho
  let mediaPortal=null,mediaTarget=null,studioTarget=null;
  let dockShell=null,dockTarget=null,docked=false;
  let guideTimer=null,lastGuideHour='';
- let playing=false,twitchScript=null;
+ let playing=false,twitchScript=null,streamTwitch=null,streamYouTube=null,youtubeScript=null;
+ let streamVolume=1;try{const v=localStorage.getItem('biglwaStreamVolume');if(v!==null&&Number.isFinite(Number(v)))streamVolume=Math.max(0,Math.min(1,Number(v)))}catch{}
+ function streamMedia(){return mediaPortal?.querySelector('audio,video,youtube-video,tiktok-video,spotify-audio')}
+ function setStreamVolume(value){const n=Number(value);if(!Number.isFinite(n))return false;streamVolume=Math.max(0,Math.min(1,n));try{localStorage.setItem('biglwaStreamVolume',String(streamVolume))}catch{};const media=streamMedia();let applied=false;if(media&&'volume' in media)try{media.volume=streamVolume;applied=true}catch{};if(streamTwitch&&mediaPortal?.contains(streamTwitch.host))try{streamTwitch.player.setVolume(streamVolume);if(streamVolume>0&&streamTwitch.player.getMuted?.())streamTwitch.player.setMuted(false);applied=true}catch{};if(streamYouTube&&mediaPortal?.contains(streamYouTube.frame))try{streamYouTube.player.setVolume(Math.round(streamVolume*100));applied=true}catch{};return applied}
+ function streamVolumeState(){const media=streamMedia();return {value:streamVolume,available:!!(media&&'volume' in media||streamTwitch&&mediaPortal?.contains(streamTwitch.host)||streamYouTube&&mediaPortal?.contains(streamYouTube.frame)),active:!!mediaPortal?.querySelector('audio,video,iframe,youtube-video,tiktok-video,spotify-audio')}}
+ function activePlayback(){const media=streamMedia();return !!(playing||media&&media.paused===false&&!media.ended)}
+ function trackYouTubeFrame(frame){if(!frame)return;const attach=()=>{if(!mediaPortal?.contains(frame)||!window.YT?.Player||streamYouTube?.frame===frame)return;try{const player=new window.YT.Player(frame,{events:{onReady:e=>{if(mediaPortal?.contains(frame)){streamYouTube={frame,player:e.target};setStreamVolume(streamVolume);const p=e.target.getPlayerState?.();if(p===1)setPlaying(true)}},onStateChange:e=>{if(!mediaPortal?.contains(frame))return;if(e.data===1)setPlaying(true);else if([0,2,-1,5].includes(e.data))setPlaying(false)},onError:()=>{if(mediaPortal?.contains(frame))setPlaying(false)}}});streamYouTube={frame,player}}catch{}};if(window.YT?.Player){attach();return}if(!youtubeScript){youtubeScript=new Promise(resolve=>{const previous=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{try{previous?.()}finally{resolve()}};const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.onerror=()=>{youtubeScript=null;resolve()};document.head.append(script)})}youtubeScript.then(attach);}
  const studioScreen=()=>document.querySelector('#studioApp #stream > .stream-screen');
  function setPlaying(value){
 playing=value;
@@ -268,11 +288,12 @@ mediaPortal.addEventListener('click',onClick);
 mediaPortal.addEventListener('play',()=>{
 if(state.selected)saveLastPlayed(state.selected);
 },true);
-mediaPortal.addEventListener('playing',()=>setPlaying(true),true);
+mediaPortal.addEventListener('playing',()=>{setPlaying(true);setStreamVolume(streamVolume)},true);
+mediaPortal.addEventListener('loadedmetadata',()=>setStreamVolume(streamVolume),true);
 mediaPortal.addEventListener('play',event=>{
 if(event.target.matches?.('tiktok-video'))setPlaying(true);
 },true);
-for(const name of ['pause','ended','waiting','emptied','error']){
+for(const name of ['pause','ended','emptied','error']){
 mediaPortal.addEventListener(name,()=>setPlaying(false),true);
 }
 (mediaTarget?.isConnected?mediaTarget:document.body).appendChild(mediaPortal);
@@ -320,7 +341,7 @@ syncFullPlayerControls();
  function dockHost(){
 if(dockShell?.isConnected)return dockShell;
 dockShell=document.createElement('section');dockShell.id='biglwaStreamDock';
-dockShell.classList.toggle('stream-ornate-dock',!!window.__biglwaStreamFrameAssetsReady);
+// The floating dock is always plain. Decorative frames are locked Trophy Case collectibles.
 dockShell.setAttribute('aria-label','Movable LWA TV mini player');
 dockShell.innerHTML='<header class="stream-dock-title" data-stream-dock-drag>'+
 '<span aria-hidden="true">⋮⋮</span><strong>BIG LWA · ON AIR</strong>'+
@@ -385,6 +406,7 @@ return true;
  function parkInStudio(){
 if(!mediaPortal?.isConnected||!mediaPortal.firstElementChild)return false;
 if(docked&&dockTarget?.isConnected){targetMedia(dockTarget);return true}
+if(activePlayback())return dockStream();
 const screen=document.querySelector('#studioApp #stream .stream-screen');
 if(!screen)return false;
 studioTarget=screen;
@@ -483,7 +505,7 @@ programmedCategories().map(c=>'<button class="stream-tab" role="tab" id="stream-
 ].join('');
 fullPlayerControls=root.querySelector('.stream-dock-options');
 state.defaultMonitorMarkup=root.querySelector('#streamMonitor > .stream-screen')?.outerHTML||'';
-const persistentPlayback=Boolean(mediaPortal?.firstElementChild&&state.selected);
+const persistentPlayback=Boolean(mediaPortal?.firstElementChild&&(state.selected||activePlayback()||mediaPortal.querySelector('.wla-film-player')));
 targetMedia(root.querySelector('#streamMonitor'));
 mediaPortal?.classList.remove('is-studio-preview');
 mediaPortal?.querySelector('[data-stream-return]')?.remove();
@@ -680,9 +702,48 @@ return results;
 return Boolean(item&&(item.provider==='archive-video'&&Array.isArray(item.episodes)&&item.episodes.length||
 item.videoId&&/^[A-Za-z0-9_-]{11}$/.test(item.videoId)));
  }
+ const editorialCreators=new Set(['coryxkenshin','larray','quenlin blackwell','olandria carthen','stei campbell','therapy for black girls']);
+ function editorialWeight(item){return item?.editorialPriority||editorialCreators.has(String(item?.creator||'').toLowerCase())?2:0}
  function discoveryPreference(items,category){
+  items=items.filter(item=>!lowPriority(item));
+  if(category==='podcast')return items;
+  if(state.discoveryMood==='all'){const interests=window.BigLWAVeve?.interests?.()||[];if(!interests.length)return items;const score=window.BigLWADiscoveryCatalog?.score;if(!score)return items;return items.slice().sort((a,b)=>score(b,interests.join(' '))-score(a,interests.join(' ')));}
+  if(state.discoveryMood==='surprise')return items.filter((_,index)=>index%3===0);
+  const matches={
+   gaming:/markiplier|cory|dream|games|gaming|jacksepticeye|cupquake|pokimane|kaicenat|fuslie/i,
+   culture:/teaspill|olandria|olan|quenlin|ballroom|hasan|qtcinderella|larray|alissa|ste(y|i)euh/i,
+   calm:/lofi|asmr|rain|frequenc|meditat|ambient|cosmic|forest|synthwave/i,
+   cartoons:/cartoon|steven|regular|boop|fleischer/i
+  };
+  const pattern=matches[state.discoveryMood];
+  if(!pattern)return items;
+  const filtered=items.filter(item=>pattern.test([item.id,item.title,item.subtitle].join(' ')));
+  return filtered.length?filtered:items;
+ }
+ function dailyPlaylist(category,day=state.day,offset=state.shuffleOffset,section){
+  if(category==='podcast'){
+   if((section||state.radioSection)==='podcast')return shuffled(featured.filter(item=>!lowPriority(item)&&item.category==='podcast'&&/podcast/i.test(item.source||'')&&playableFeature(item)).map(item=>({kind:'feature',id:item.id,title:item.title,subtitle:item.subtitle,status:'▶ PLAY EPISODE'})),day,category,offset);
+   const radio=stations.flatMap((station,index)=>audioStreams[index]&&/^https:\/\//.test(audioStreams[index])
+    ?[{kind:'station',index,title:station[0],subtitle:station[1],status:'▶ PLAY IN BIG LWA'}]:[]);
+   return shuffled(radio,day,category,offset);
+  }
+  if(category==='lwa-tv'){
+   const videos=tvSources().filter(item=>item.category==='lwa-tv'&&(item.section||'entertainment')===(section||state.tvSection))
+    .filter(item=>!lowPriority(item)&&playableFeature(item)&&eligibleSource(item)).map(item=>({
+     kind:'feature',id:item.id,title:item.title,subtitle:item.publishedAt?item.creator+' · '+new Date(item.publishedAt).toLocaleDateString():item.subtitle||item.creator,tags:item.tags,
+     status:item.provider==='archive-video'?'CARTOONS · WATCH':'▶ WATCH VIDEO'
+    }));
+   return discoveryPreference(shuffled(videos,day,category,offset),category);
+  }
+  if(category==='live'){
+   const currentDay=day===localDay();
+   const youtube=youtubeLive.filter(item=>playableFeature(item)&&(!requiresLive(item)||currentDay&&verifiedLive(item))).map(item=>({kind:'feature',id:item.id,title:item.title,subtitle:item.subtitle,status:requiresLive(item)?'YOUTUBE · LIVE NOW':'YOUTUBE · RECORDING'}));
+   const twitch=currentDay?twitchChannels.filter(verifiedLive).map(channel=>({kind:'twitch',id:channel.id,title:channel.title,subtitle:channel.subtitle,status:'TWITCH · LIVE NOW'})):[];
+   return discoveryPreference(shuffled([...youtube,...twitch],day,category,offset),category);
+  }
+  return [];
 if(category==='podcast')return items;
-if(state.discoveryMood==='all'){const interests=window.BigLWAVeve?.interests?.()||[];if(!interests.length)return items;const score=window.BigLWADiscoveryCatalog?.score;if(!score)return items;return items.slice().sort((a,b)=>score(b,interests.join(' '))-score(a,interests.join(' ')));}
+if(state.discoveryMood==='all'){const interests=window.BigLWAVeve?.interests?.()||[];const score=window.BigLWADiscoveryCatalog?.score||(()=>0);const sources=[...tvSources(),...youtubeLive];const priority=p=>editorialWeight(sources.find(x=>x.id===p.id));return items.slice().sort((a,b)=>priority(b)-priority(a)||score(b,interests.join(' '))-score(a,interests.join(' ')));}
 if(state.discoveryMood==='surprise')return items.filter((_,index)=>index%3===0);
 const matches={
 gaming:/markiplier|cory|dream|games|gaming|jacksepticeye|cupquake|pokimane|kaicenat|fuslie/i,
@@ -782,6 +843,43 @@ renderProgramReel();
 return dailyPlaylist(category).filter(item=>item.kind==='station'||item.kind==='feature'||item.kind==='twitch');
  }
  function discoveryThumb(pick){
+  if(!pick||pick.kind==='station')return '';
+  const item=[...tvSources(),...featured,...youtubeLive].find(source=>source.id===pick.id);
+  if(item?.videoId)return 'https://i.ytimg.com/vi/'+item.videoId+'/hqdefault.jpg';
+  if(item?.provider==='archive-video')return 'https://archive.org/services/img/BettyBoopCartoons';
+  if(pick.kind==='twitch'){
+   const channel=twitchChannels.find(x=>x.id===pick.id)?.twitchChannel;
+   if(channel)return 'https://static-cdn.jtvnw.net/previews-ttv/live_user_'+channel+'-320x180.jpg';
+  }
+  return '';
+ }
+ function renderFeaturedSlots(){
+  if(!root)return;
+  if(state.category==='lwa-tv'&&state.tvSection==='wla')return;
+  const panel=root.querySelector('#streamDiscoveryPicker');
+  if(!panel)return;
+  const queue=discoveryItems();
+  if(!queue.length){panel.hidden=true;panel.replaceChildren();return;}
+  panel.hidden=false;
+  const key=state.category;
+  const start=((discoveryCursor[key]??(state.day===localDay()?new Date().getHours():0))%queue.length+queue.length)%queue.length;
+  discoveryCursor[key]=start;
+  const picks=Array.from({length:Math.min(3,queue.length)},(_,index)=>queue[(start+index)%queue.length]);
+  const cards=picks.map((pick,index)=>{
+   const position=(start+index)%queue.length;
+   const label=pick.kind==='station'?'▶ LISTEN':pick.kind==='twitch'?'▶ TUNE IN':'▶ WATCH';
+   return '<button type="button" class="stream-discovery-select" data-discovery-play="'+position+'" aria-label="'+escapeHTML(label+' '+pick.title)+'">'+
+    (discoveryThumb(pick)?'<img src="'+escapeHTML(discoveryThumb(pick))+'" alt="'+escapeHTML(pick.title)+' thumbnail" loading="lazy" decoding="async">':'<span class="stream-source-placeholder" aria-hidden="true">▶</span>')+
+    '<span class="stream-discovery-info"><b>'+escapeHTML(pick.title)+'</b><small>'+escapeHTML(pick.subtitle||'')+'</small><small>'+label+'</small></span></button>';
+  }).join('');
+  panel.innerHTML='<div class="stream-discovery-eyebrow"><span>DAILY DISCOVERY</span><span>'+String(start+1).padStart(2,'0')+' / '+String(queue.length).padStart(2,'0')+'</span></div>'+
+   '<div class="stream-discovery-gallery">'+cards+'</div>'+
+   '<div class="stream-discovery-pagination"><button type="button" class="stream-discovery-arrow" data-discovery-prev aria-label="Previous three discoveries">‹</button>'+
+   '<span>browse more channels</span>'+
+   '<button type="button" class="stream-discovery-arrow" data-discovery-next aria-label="Next three discoveries">›</button></div>';
+  panel.querySelectorAll('img').forEach(img=>{img.onerror=()=>{
+   img.onerror=null;img.src='/assets/station-radio-room.webp';
+  };});
 if(!pick||pick.kind==='station')return '';
 const item=[...tvSources(),...featured,...youtubeLive].find(source=>source.id===pick.id);
 if(item?.videoId)return 'https://i.ytimg.com/vi/'+item.videoId+'/hqdefault.jpg';
@@ -802,7 +900,7 @@ const queue=discoveryItems();
 if(!queue.length){panel.hidden=true;panel.replaceChildren();return;}
 panel.hidden=false;
 const key=state.category;
-const start=((discoveryCursor[key]??(state.day===localDay()?new Date().getHours():0))%queue.length+queue.length)%queue.length;
+const start=((discoveryCursor[key]??0)%queue.length+queue.length)%queue.length;
 discoveryCursor[key]=start;
 const picks=Array.from({length:Math.min(3,queue.length)},(_,index)=>queue[(start+index)%queue.length]);
 const cards=picks.map((pick,index)=>{
@@ -921,7 +1019,8 @@ player=new Player(host.id,{channel,width:'100%',height:'100%',autoplay:false,mut
 host.replaceChildren(fallback);
 return;
 }
-player.addEventListener(Player.PLAYING,()=>{if(mediaPortal?.contains(host))setPlaying(true);});
+streamTwitch={host,player};if(Player.READY)player.addEventListener(Player.READY,()=>{if(mediaPortal?.contains(host)){try{player.setVolume(streamVolume)}catch{}}});
+player.addEventListener(Player.PLAYING,()=>{if(mediaPortal?.contains(host)){setPlaying(true);setStreamVolume(streamVolume);}});
 for(const event of [Player.PAUSE,Player.PLAYBACK_BLOCKED])if(event)player.addEventListener(event,()=>{if(mediaPortal?.contains(host))setPlaying(false);});
 for(const event of [Player.ENDED,Player.OFFLINE])if(event)player.addEventListener(event,()=>{if(mediaPortal?.contains(host)){liveSnapshot.delete('twitch:'+channel);liveFallback();reconcileLive();}});
 });
@@ -986,7 +1085,7 @@ surface.innerHTML='<div class="stream-screen is-program is-tiktok"><div class="s
 const sourceUrl='https://www.youtube-nocookie.com/embed/'+source.videoId;
 const mux=source.searchResult?'':mediaTag('youtube',sourceUrl,title);
 surface.innerHTML='<div class="stream-screen is-program"><div class="stream-player-label">'+caption+original+channelLink+'</div>'+
-(mux||'<iframe title="'+title+'" src="'+sourceUrl+'?rel=0&autoplay=1&playsinline=1" allow="autoplay; accelerometer; encrypted-media; picture-in-picture; fullscreen; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="eager"></iframe>')+
+(mux||'<iframe title="'+title+'" src="'+sourceUrl+'?rel=0&autoplay=1&playsinline=1&enablejsapi=1&origin='+encodeURIComponent(location.origin)+'" allow="autoplay; accelerometer; encrypted-media; picture-in-picture; fullscreen; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="eager"></iframe>')+
 (source.chatEligible?
 '<div class="stream-chat-controls"><button type="button" data-stream-chat-toggle aria-expanded="false">Open YouTube live chat</button>'+
 '<small>Live chat only when the original uploader enables it. YouTube manages accounts and moderation.</small>'+
@@ -1001,6 +1100,7 @@ surface.innerHTML='<div class="stream-screen is-external"><span class="stream-mo
 (url?'<a class="stream-monitor-open" href="'+escapeHTML(url)+'" target="_blank" rel="noopener noreferrer">'+cta+'</a>':'')+
 '</div><span class="stream-screen-bottom">ORIGINAL PUBLISHER · NO MIRRORED CONTENT</span></div>';
 }
+setStreamVolume(streamVolume);trackYouTubeFrame(surface.querySelector('iframe[src*="youtube-nocookie.com/embed/"]'));
 surface.querySelectorAll('iframe,video').forEach(media=>{
 media.addEventListener('error',()=>{if(surface.contains(media))showNoSignal()},{once:true});
 });
@@ -1179,6 +1279,49 @@ return first.concat(rest).slice(0,limit);
   return false;
  }
  function mountStreamSearch(copy){
+ const form=document.createElement('form');form.className='stream-program-search';
+ form.innerHTML='<label for="streamProgramQuery">Find your frequency</label><div><input id="streamProgramQuery" type="search" maxlength="120" placeholder="Rain sounds, SpongeBob, Pokémon, a creator…" required><button type="submit">Find</button></div><small>Search videos, live broadcasts and the dial. Your frequency is not a filter.</small><div class="stream-program-results" role="status" aria-live="polite"></div>';
+ copy.querySelector('p').after(form);let request=0;
+ form.addEventListener('submit',async event=>{
+ event.preventDefault();const query=form.querySelector('input').value.trim(),serial=++request,results=form.querySelector('.stream-program-results');if(!query)return;
+ const direct=embeddedStreamLink(query);if(direct){state.followGuide=false;showSource(direct);return}
+ results.textContent='Searching original sources…';
+ const [remote]=await Promise.allSettled([authRequest('search?q='+encodeURIComponent(query),null,'GET'),loadCatalog()]);
+ if(!form.isConnected||serial!==request)return;results.replaceChildren();
+ const add=(label,handler)=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=handler;results.append(button)};
+ let data=remote.status==='fulfilled'?remote.value:null;
+ if(!data?.items?.some(x=>x.provider==='youtube')&&window.__biglwaGoogleOrbit?.hasActiveToken?.()){try{const videos=await window.__biglwaGoogleOrbit.searchVideos(query);data={items:[...videos,...(data?.items||[])],checkedAt:Date.now()}}catch{}}
+ if(!form.isConnected||serial!==request)return;
+ const officialLive=(data?.items||[]).find(x=>x.provider==='youtube'&&x.preferred===true&&x.live===true&&/^[\w-]{11}$/.test(x.videoId||''));
+ for(const item of data?.items||[]){
+ const valid=item.provider==='youtube'&&/^[\w-]{11}$/.test(item.videoId||'')||item.provider==='twitch'&&/^[a-z0-9_]{2,25}$/i.test(item.twitchChannel||'');if(!valid)continue;
+ const url=item.provider==='youtube'?'https://www.youtube.com/watch?v='+item.videoId:'https://www.twitch.tv/'+item.twitchChannel;
+ const source={...item,url,category:'lwa-tv',searchResult:true,checkedAt:data.checkedAt,source:item.provider.toUpperCase()+' · '+(item.live?'Live when checked':'Video on demand'),id:'search:'+item.provider+':'+(item.videoId||item.twitchChannel)};
+ const row=document.createElement('div');row.className='stream-search-result';
+ add((item.preferred?'OFFICIAL CHANNEL · ':'')+(item.live?'LIVE · ':'VIDEO · ')+item.title+' · '+item.creator,()=>{if(item.provider==='twitch'&&Date.now()-source.checkedAt>=60000){form.requestSubmit();return}state.followGuide=false;showSource(source)});
+ row.append(results.lastElementChild);const flag=document.createElement('button');flag.type='button';flag.textContent='Flag suspected AI';flag.onclick=async()=>{if(!confirm('Flag this video for human review?'))return;flag.disabled=true;try{await authRequest('content-report',{id:source.id,source:source.provider,url:source.url,reason:'suspected-ai'});flag.textContent='Flagged for review'}catch{flag.textContent='Retry flag';flag.disabled=false}};row.append(flag);results.append(row);
+ }
+ const score=window.BigLWADiscoveryCatalog?.score||((item,q)=>String(item.title).toLowerCase().includes(q.toLowerCase())?1:0);
+ const local=stations.map((s,index)=>({title:s[0],school:s[1],state:s[2],index})).concat([...tvSources(),...featured.filter(x=>x.category==='podcast'),...youtubeLive].filter(x=>eligibleSource(x)||x.id==='asmr-rain'));
+ const seen=new Set();for(const {item} of local.map(item=>({item,score:score(item,query)})).filter(x=>x.score>0||x.item.id==='asmr-rain'&&/rain|sleep|thunder/i.test(query)).sort((a,b)=>b.score-a.score).filter(x=>{const k=x.item.id||'radio'+x.item.index;if(seen.has(k))return false;seen.add(k);return true}).slice(0,6)){
+ add(item.title+' · '+(item.creator||item.school||'Radio'),()=>{state.followGuide=false;if(item.index!=null){if(audioStreams[item.index])selectStation(item.index);else window.open(stations[item.index][3],'_blank','noopener,noreferrer')}else if(item.id==='asmr-rain'&&!verifiedLive(item))showSource({...item,category:'lwa-tv',source:'YouTube · live status unconfirmed'});else selectFeature(item.id)});
+ }
+ const owner=mostRecentUser||window.BigLWAAccountStorage?.uid;
+ if(owner&&window.__biglwaOrbitPosts?.loadArchive){try{
+ const rows=await window.__biglwaOrbitPosts.loadArchive(owner,48);
+ if(!form.isConnected||serial!==request||owner!==(window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid))return;
+ for(const item of rows.filter(x=>['tiktok','snapchat'].includes(String(x.source).toLowerCase())&&x.archiveState!=='pending_delete'&&score(x,query)>0).slice(0,8)){
+ const url=item.sourceUrl||item.permalink,source=embeddedStreamLink(url);
+ if(source?.provider==='tiktok')add('Your synced TikTok · '+(item.caption||item.title||'Video').slice(0,90),()=>{state.followGuide=false;showSource(source)});
+ else if(String(item.source).toLowerCase()==='snapchat'){let u;try{u=new URL(url)}catch{continue}if(u.protocol==='https:'&&['www.snapchat.com','snapchat.com','story.snapchat.com'].includes(u.hostname))add('Your synced Snapchat · '+(item.caption||item.title||'Spotlight').slice(0,90),()=>window.open(u.href,'_blank','noopener,noreferrer'))}
+ }
+ }catch{}}
+ if(!results.children.length){const note=document.createElement('p');note.textContent='No provider results returned. Open the original search or tune a video link here.';results.append(note)}
+ const link=(label,url)=>{const el=document.createElement('a');el.href=url;el.target='_blank';el.rel='noopener noreferrer';el.textContent=label;results.append(el)};
+ link('Search YouTube ↗','https://www.youtube.com/results?search_query='+encodeURIComponent(query));link('Search Twitch ↗','https://www.twitch.tv/search?term='+encodeURIComponent(query));
+ if(window.__biglwaTikTokOrbit?.state?.connected||window.__biglwaTikTok?.state?.connected)link('Search TikTok ↗','https://www.tiktok.com/search?q='+encodeURIComponent(query));
+ if(officialLive&&Date.now()-data.checkedAt<60000&&form.isConnected&&serial===request){state.followGuide=false;showSource({...officialLive,url:'https://www.youtube.com/watch?v='+officialLive.videoId,category:state.category,searchResult:true,checkedAt:data.checkedAt,source:'Official YouTube channel · verified live when checked',id:'search:youtube:'+officialLive.videoId})}
+ });
 const form=document.createElement('form');form.className='stream-program-search';
 form.innerHTML='<label for="streamProgramQuery">Find your frequency</label><div class="stream-search-input"><input id="streamProgramQuery" type="search" maxlength="120" placeholder="Rain, 432 Hz, SpongeBob, a creator…" required><button type="submit">Find</button><button type="button" data-stream-clear-search hidden>×</button></div><small>Search any video or sound, not just the programming dial.</small><p class="stream-search-status" role="status" aria-live="polite"></p><div class="stream-program-results" aria-label="Choose a search result"></div>';
 copy.querySelector('p').after(form);
@@ -1224,15 +1367,15 @@ if(!valid.length){const hint=document.createElement('small');hint.className='str
 });
  }
  const wlaOpenFilms=[
-{kind:'film',title:'Sintel',year:'2010',description:'A young woman searches for a lost dragon.',source:'https://durian.blender.org/about/',credit:'© Blender Foundation | www.sintel.org · CC BY 3.0',license:'https://creativecommons.org/licenses/by/3.0/',video:'https://archive.org/download/Sintel/sintel-2048-surround.mp4'},
-{kind:'film',title:'Elephants Dream',year:'2006',description:'Two characters explore a surreal mechanical world.',source:'https://orange.blender.org/press/',credit:'© 2006 Blender Foundation / Netherlands Media Art Institute / www.elephantsdream.org · CC BY 2.5',license:'https://creativecommons.org/licenses/by/2.5/',video:'https://archive.org/download/ElephantsDream/ed_1024.mp4'},
-{kind:'film',title:'Tears of Steel',year:'2012',description:'Science-fiction adventure combining live action and visual effects.',source:'https://mango.blender.org/about/',credit:'© Blender Foundation / www.tearsofsteel.org · CC BY 3.0 · original credits retained',license:'https://creativecommons.org/licenses/by/3.0/',video:'https://archive.org/download/Tears-of-Steel/tears_of_steel_720p.mp4'},
-{kind:'film',title:'The General',year:'1926',description:'A silent comedy adventure starring Buster Keaton.',source:'https://archive.org/details/TheGeneral',credit:'The General (1926) · Internet Archive public-domain edition; rights may vary by country.',license:'https://creativecommons.org/publicdomain/mark/1.0/',video:'https://archive.org/download/TheGeneral/The_General_512kb.mp4',usPublicDomain:true}
+{kind:'film',title:'Sintel',image:'https://archive.org/services/img/Sintel',imdb:'tt1727587',year:'2010',description:'A young woman searches for a lost dragon.',source:'https://durian.blender.org/about/',credit:'© Blender Foundation | www.sintel.org · CC BY 3.0',license:'https://creativecommons.org/licenses/by/3.0/',video:'https://archive.org/download/Sintel/sintel-2048-surround.mp4'},
+{kind:'film',title:'Elephants Dream',image:'https://archive.org/services/img/ElephantsDream',imdb:'tt0807840',year:'2006',description:'Two characters explore a surreal mechanical world.',source:'https://orange.blender.org/press/',credit:'© 2006 Blender Foundation / Netherlands Media Art Institute / www.elephantsdream.org · CC BY 2.5',license:'https://creativecommons.org/licenses/by/2.5/',video:'https://archive.org/download/ElephantsDream/ed_1024.mp4'},
+{kind:'film',title:'Tears of Steel',image:'https://archive.org/services/img/Tears-of-Steel',year:'2012',description:'Science-fiction adventure combining live action and visual effects.',source:'https://mango.blender.org/about/',credit:'© Blender Foundation / www.tearsofsteel.org · CC BY 3.0 · original credits retained',license:'https://creativecommons.org/licenses/by/3.0/',video:'https://archive.org/download/Tears-of-Steel/tears_of_steel_720p.mp4'},
+{kind:'film',title:'The General',image:'https://archive.org/services/img/TheGeneral',imdb:'tt0017925',year:'1926',description:'A silent comedy adventure starring Buster Keaton.',source:'https://archive.org/details/TheGeneral',credit:'The General (1926) · Internet Archive public-domain edition; rights may vary by country.',license:'https://creativecommons.org/publicdomain/mark/1.0/',video:'https://archive.org/download/TheGeneral/The_General_512kb.mp4',usPublicDomain:true}
  ];
  const wlaTubiTitles=[
 {kind:'movie',title:'The General',year:'1926',tubi:'https://tubitv.com/movies/100011480/the-general'},
-{kind:'movie',title:'His Girl Friday',year:'1940',description:'A newspaper editor tries to persuade his former reporter to stay.',tubi:'https://tubitv.com/movies/100008716/his-girl-friday'},
-{kind:'movie',title:'Night of the Living Dead',year:'1968',description:'Survivors take shelter as the dead return.',tubi:'https://tubitv.com/movies/675222/night-of-the-living-dead'}
+{kind:'movie',title:'His Girl Friday',imdb:'tt0032599',year:'1940',description:'A newspaper editor tries to persuade his former reporter to stay.',tubi:'https://tubitv.com/movies/100008716/his-girl-friday'},
+{kind:'movie',title:'Night of the Living Dead',imdb:'tt0063350',year:'1968',description:'Survivors take shelter as the dead return.',tubi:'https://tubitv.com/movies/675222/night-of-the-living-dead'}
  ];
  const wlaFmhyDirectory='https://fmhy.net/video';
  const wlaCinejoyMatches={
@@ -1263,7 +1406,7 @@ if(!valid.length){const hint=document.createElement('small');hint.className='str
 id:'wla:'+(/^tt\d+$/.test(item.imdb||'')?item.imdb:wlaKey(item)),
 kind:'movie',title:item.title,year:item.year||'',
 description:item.description||'',
-url:item.source||(item.imdb?'https://www.imdb.com/title/'+item.imdb+'/':wlaFmhyDirectory),
+url:item.source||(item.imdb?'https://www.imdb.com/title/'+item.imdb+'/':'https://www.wikidata.org/'),
 source:'WLA · CINEMA',
 imdb:/^tt\d+$/.test(item.imdb||'')?item.imdb:''
  });
@@ -1296,8 +1439,7 @@ return entry.promise;
  const wlaPosterFallback=item=>/^tt\d+$/.test(item.imdb||'')?'https://images.metahub.space/poster/medium/'+item.imdb+'/img':'';
  const wlaCatalogChain=(query,direct)=>[
 {label:'Cinejoy',url:direct||'https://cinejoy.pk/search?q='+query,direct:!!direct},
-{label:'7Movies',url:'https://7movies.ws/?search='+query},
-{label:'FMHY video directory',url:wlaFmhyDirectory}
+{label:'7Movies',url:'https://7movies.ws/?search='+query}
  ];
  const wlaQuerySources=value=>{
 const title=String(value||'').trim();if(!title)return [];
@@ -1320,9 +1462,10 @@ const type=item.kind==='series'?'series':'movie';
 const data=await wlaJSON('https://v3-cinemeta.strem.io/meta/'+type+'/'+item.imdb+'.json',signal);
 const meta=data?.meta||{};
 const rating=Number(meta.imdbRating);
-if(Number.isFinite(rating)&&rating>0&&rating<=10)item.imdbRating=rating;
+if(Number.isFinite(rating)&&rating>0&&rating<=10){item.imdbRating=rating;item.ratingSource='IMDb';}
 const poster=wlaHttps(meta.poster);if(poster){if(item.image&&item.image!==poster)item.imageFallback=poster;else if(!item.image)item.image=poster}
 if(!item.description&&meta.description)item.description=wlaText(meta.description);
+const trailerIds=wlaMetadataTrailerIds(meta);if(trailerIds.length)item.trailerIds=trailerIds;
 }));
 for(const item of rows){const fallback=wlaPosterFallback(item);if(!item.image)item.image=fallback;else if(!item.imageFallback&&item.image!==fallback)item.imageFallback=fallback;}
 return rows;
@@ -1403,34 +1546,74 @@ const close=wlaEl('button','×','wla-access-note-close');close.type='button';clo
 head.append(close);const copy=wlaEl('div','','wla-access-note-copy');for(const paragraph of WLA_ACCESS_NOTE)copy.append(wlaEl('p',paragraph));
 note.append(head,copy);note.addEventListener('close',()=>note.remove(),{once:true});return note;
 }
-function showWlaAccess(){
-document.querySelector('dialog.wla-access-note')?.remove();const note=wlaAccessNote();root.append(note);if(note.showModal)note.showModal();else note.setAttribute('open','');
+function showWlaAccess(proceed){
+document.querySelector('dialog.wla-access-note')?.remove();const note=wlaAccessNote();
+if(proceed){const button=wlaEl('button','Proceed','wla-proceed');button.type='button';button.onclick=()=>{note.close?.();note.remove();proceed()};note.append(button)}
+root.append(note);if(note.showModal)note.showModal();else note.setAttribute('open','');
 }
  function restoreWlaStandby(){
-wlaEmulatorItem=null;
+wlaEmulatorItem=null;state.selected=null;setPlaying(false);
 const monitor=root?.querySelector('#streamMonitor');if(monitor)targetMedia(monitor);
 ensureMediaPortal().innerHTML=WLA_STANDBY;
  }
+ function wlaMetadataTrailerIds(meta){
+const ids=[...(Array.isArray(meta?.trailers)?meta.trailers:[]),...(Array.isArray(meta?.trailerStreams)?meta.trailerStreams:[])].filter(t=>t&&(!t.type||/^trailer$/i.test(t.type))).map(t=>t.ytId||t.source||'').filter(id=>typeof id==='string'&&/^[A-Za-z0-9_-]{11}$/.test(id));
+return [...new Set(ids)].slice(0,5);
+ }
+ function wlaCaseFinish(item){const key=[item.imdb||'',item.title||'',item.year||'',item.kind||''].join('|');let hash=2166136261;for(let i=0;i<key.length;i++){hash=Math.imul(hash^key.charCodeAt(i),16777619)}const finishes=['clear','blue','smoke','clear','wine','blue','violet','clear'];return finishes[(hash>>>0)%finishes.length]}
+ function wlaPreview(item){
+setPlaying(false);state.selected=null;wlaEmulatorItem=item;
+const monitor=root?.querySelector('#streamMonitor');if(monitor)targetMedia(monitor);
+const surface=ensureMediaPortal(),screen=wlaEl('div','','stream-screen wla-page-emulator'),stage=wlaEl('div','','wla-page-stage'),card=wlaEl('div','','wla-page-card'),art=wlaEl('div','','wla-page-art'),copy=wlaEl('div','','wla-page-card-copy');
+const poster=item.image||item.imageFallback||wlaPosterFallback(item);
+if(poster){const img=wlaEl('img');img.src=poster;img.alt=item.title+' poster';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>img.replaceWith(wlaEl('span',item.title,'wla-page-art-placeholder')),{once:true});art.append(img)}else art.append(wlaEl('span',item.title,'wla-page-art-placeholder'));
+copy.append(wlaEl('span',[item.kind==='series'?'Series':'Film',item.year].filter(Boolean).join(' · '),'wla-page-provider'),wlaEl('h3',item.title));
+if(item.imdbRating)copy.append(wlaEl('span','★ '+Number(item.imdbRating).toFixed(1)+' / 10','wla-page-rating'));
+copy.append(wlaEl('p',item.description||'No synopsis available.'));
+const actions=wlaEl('div','','wla-page-actions');actions.append(wlaTrailerButton(item));copy.append(actions);card.append(art,copy);stage.append(card);
+const footer=wlaEl('div','','wla-page-footer');footer.append(wlaEl('small',item.title+' · title information'));screen.append(stage,footer);surface.replaceChildren(screen);scheduleMediaPosition();return true;
+ }
+ function wlaTrailerButton(item){
+const button=wlaEl('button','Watch trailer','wla-page-primary wla-watch-trailer');button.type='button';
+const note=wlaEl('span','','wla-trailer-status');note.setAttribute('role','status');const wrap=wlaEl('div','','wla-trailer-control');wrap.append(button,note);
+button.onclick=async()=>{
+button.disabled=true;note.textContent='Finding trailer…';
+const active=()=>button.isConnected&&state.category==='lwa-tv'&&state.tvSection==='wla'&&wlaEmulatorItem===item;
+try{
+let ids=item.trailerIds||[];
+if(!ids.length&&/^tt\d+$/.test(item.imdb||'')){const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),6500);try{const data=await wlaJSON('https://v3-cinemeta.strem.io/meta/'+(item.kind==='series'?'series':'movie')+'/'+item.imdb+'.json',ctrl.signal);ids=wlaMetadataTrailerIds(data?.meta);if(ids.length)item.trailerIds=ids} catch{} finally{clearTimeout(timer)}}
+if(!ids.length){const matches=await findTrailerCandidates(item.title,item.year);ids=matches.map(t=>t.videoId)}
+if(!active())return;
+if(!ids.length){note.textContent='No matching trailer found.';return}
+const surface=ensureMediaPortal();setPlaying(false);state.selected={title:item.title+' · trailer',provider:'youtube',videoId:ids[0],category:'lwa-tv',searchResult:true};
+const screen=wlaEl('div','','stream-screen wla-page-emulator wla-trailer-screen'),chrome=wlaEl('div','','wla-page-chrome');
+const back=wlaEl('button','← Title details','wla-page-back');back.type='button';back.onclick=()=>wlaPreview(item);chrome.append(back,wlaEl('span',item.title+' · Trailer','wla-page-address'));
+const stage=wlaEl('div','','wla-page-stage wla-trailer-stage'),frame=wlaEl('iframe');frame.className='wla-trailer-frame';frame.title=item.title+' trailer';frame.src='https://www.youtube-nocookie.com/embed/'+ids[0]+'?rel=0&autoplay=1&playsinline=1&enablejsapi=1&origin='+encodeURIComponent(location.origin);frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';stage.append(frame);screen.append(chrome,stage);
+const footer=wlaEl('div','','wla-page-footer'),original=wlaAnchor('Watch trailer on YouTube ↗','https://www.youtube.com/watch?v='+ids[0],'wla-page-action');if(original)footer.append(original);screen.append(footer);surface.replaceChildren(screen);setStreamVolume(streamVolume);trackYouTubeFrame(frame);scheduleMediaPosition();
+}catch{if(active())note.textContent='Trailer lookup unavailable. Try again.'}finally{button.disabled=false}
+};return wrap;
+ }
  function openWlaExternal(item,forcedUrl){
-if(item.video&&!forcedUrl){const monitor=root?.querySelector('#streamMonitor');if(monitor)targetMedia(monitor);setPlaying(false);const video=document.createElement('video');video.src=item.video;video.controls=true;video.playsInline=true;video.preload='metadata';video.className='wla-film-player';const credit=wlaEl('small',item.credit||'Original licensed source','wla-player-credit');ensureMediaPortal().replaceChildren(video,credit);showWlaAccess();return true;}
+if(item.video&&!forcedUrl){const monitor=root?.querySelector('#streamMonitor');if(monitor)targetMedia(monitor);setPlaying(false);const video=document.createElement('video');video.src=item.video;video.controls=true;video.playsInline=true;video.preload='metadata';video.className='wla-film-player';const credit=wlaEl('small',item.credit||'Original licensed source','wla-player-credit');ensureMediaPortal().replaceChildren(video,credit);state.selected={title:item.title,provider:'wla-film'};setStreamVolume(streamVolume);showWlaAccess();return true;}
 const sources=wlaSearchSources(item);
-const primary=forcedUrl||sources[0]?.url||'';if(!primary)return false;
-wlaEmulatorItem={...item};setPlaying(false);
+const primary=wlaHttps(forcedUrl||item.official||item.tubi||sources[0]?.url||'');if(!primary)return false;
+wlaEmulatorItem=item;setPlaying(false);
 const monitor=root?.querySelector('#streamMonitor');if(monitor)targetMedia(monitor);
 let host=primary;try{host=new URL(primary).hostname.replace(/^www\./,'')}catch{}
 const surface=ensureMediaPortal(),screen=wlaEl('div','','stream-screen wla-page-emulator');
 const chrome=wlaEl('div','','wla-page-chrome');
 const dots=wlaEl('span','','wla-page-dots');dots.setAttribute('aria-hidden','true');dots.innerHTML='<i></i><i></i><i></i>';
 const back=wlaEl('button','← cinema','wla-page-back');back.type='button';back.dataset.wlaPageBack='';back.setAttribute('aria-label','Back to WLA cinema');
-const address=wlaEl('span','','wla-page-address');address.textContent=host+(primary.startsWith('http')?new URL(primary).pathname:'');
+const address=wlaEl('span','','wla-page-address');address.textContent='External provider';
 chrome.append(dots,address,back);
-const original=wlaAnchor('Open ↗',primary,'wla-page-action');if(original)chrome.append(original);
+const original=wlaAnchor('External provider ↗',primary,'wla-page-action');if(original)chrome.append(original);
 const stage=wlaEl('div','','wla-page-stage');
 if(!wlaFrameBlocked(primary)){
-const frame=document.createElement('iframe');frame.src=primary;frame.className='wla-page-frame';
-frame.title=item.title+' · '+host;frame.loading='eager';frame.referrerPolicy='strict-origin-when-cross-origin';
+const frame=document.createElement('iframe');frame.className='wla-page-frame';
+frame.title=item.title+' · External provider';frame.loading='eager';frame.referrerPolicy='strict-origin-when-cross-origin';
 frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups');
 stage.append(frame);
+const power=wlaEl('button','⏻ Power on','wla-page-primary wla-page-power');power.type='button';power.onclick=()=>showWlaAccess(()=>{frame.src=primary;power.remove()});stage.append(power);
 }else{
 const card=wlaEl('div','','wla-page-card'),art=wlaEl('div','','wla-page-art');
 const poster=item.image||item.imageFallback||wlaPosterFallback(item);
@@ -1440,20 +1623,20 @@ img.addEventListener('error',()=>img.replaceWith(wlaEl('span',item.title.slice(0
 art.append(img);
 }else art.append(wlaEl('span',item.title.slice(0,36),'wla-page-art-placeholder'));
 const copy=wlaEl('div','','wla-page-card-copy');
-copy.append(wlaEl('span',(item.kind==='series'?'Series':'Film')+' · '+host,'wla-page-provider'),wlaEl('h3',item.title));
+copy.append(wlaEl('span',[item.kind==='series'?'Series':'Film',item.year].filter(Boolean).join(' · '),'wla-page-provider'),wlaEl('h3',item.title));
 if(item.imdbRating)copy.append(wlaEl('span','★ '+Number(item.imdbRating).toFixed(1)+' / 10','wla-page-rating'));
 copy.append(wlaEl('p',item.description||'This provider keeps playback on its own site. WLA opens the matched title here and keeps the original link in one place.'));
 const actions=wlaEl('div','','wla-page-actions');
-const primaryLink=wlaAnchor('Open on '+host+' ↗',primary,'wla-page-primary');if(primaryLink)actions.append(primaryLink);
-for(const source of sources.slice(1)){const alt=wlaAnchor(source.label+' ↗',source.url,'wla-page-alternate');if(alt)actions.append(alt)}
-copy.append(actions,wlaEl('small','The provider blocks in-page frames. Availability and playback stay with its own site; WLA does not proxy or host this film.'));
+const primaryLink=wlaAnchor('External provider ↗',primary,'wla-page-primary');if(primaryLink)actions.append(primaryLink);
+// One external link is sufficient when the provider disallows embedding.
+actions.prepend(wlaTrailerButton(item));copy.append(actions,wlaEl('small','The provider blocks in-page frames. Availability and playback stay with its own site; WLA does not proxy or host this film.'));
 card.append(art,copy);stage.append(card);
 }
 
 const footer=wlaEl('div','','wla-page-footer');
 footer.append(wlaEl('small',item.title+' · external catalog, availability unverified'));
-for(const source of sources.slice(1)){const link=wlaAnchor(source.label+' ↗',source.url,'wla-page-link');if(link)footer.append(link)}
-screen.append(chrome,stage,footer);surface.replaceChildren(screen);showWlaAccess();return true;
+// Keep the provider URL accessible through the labeled hyperlink above.
+screen.append(chrome,stage,footer);surface.replaceChildren(screen);if(wlaFrameBlocked(primary))showWlaAccess();return true;
  }
  function openWlaExternalById(id){const item=wlaSearchHandles.get(id);return item?openWlaExternal(item):false}
  async function wlaGlobalSearch(query){
@@ -1464,7 +1647,7 @@ const norm=v=>String(v||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 const needle=norm(clean);if(!needle)return [];
 return found.rows.filter(item=>{const title=norm(item.title);return title===needle||(' '+title+' ').includes(' '+needle+' ')||(' '+needle+' ').includes(' '+title+' ')&&title.length>=4}).slice(0,12).map(item=>{
 const id=wlaHandleId(item);
-return {id,title:item.title,year:item.year,kind:item.kind,image:item.image,imageFallback:item.imageFallback||wlaPosterFallback(item),catalogLookup:wlaCatalogLookup(item),catalogSources:wlaSearchSources(item),description:item.description,playable:!!item.video,tubi:!!item.tubi,imdb:item.imdb||'',imdbRating:item.imdbRating||0};
+return {id,title:item.title,year:item.year,kind:item.kind,image:item.image,imageFallback:item.imageFallback||wlaPosterFallback(item),catalogLookup:wlaCatalogLookup(item),catalogSources:wlaSearchSources(item),description:item.description,playable:!!item.video,tubi:!!item.tubi,imdb:item.imdb||'',imdbRating:item.ratingSource==='IMDb'?item.imdbRating||0:0};
 });
  }
  function openWlaSearchResult(id){
@@ -1475,7 +1658,7 @@ paintCategories();renderGrid();renderCategory();return true;
  }
  function mountWla(copy,detail){
 state.followGuide=false;
-if(state.selected||!mediaPortal?.querySelector('.wla-cinema-standby,.wla-film-player,.wla-page-emulator')){
+if(!mediaPortal?.querySelector('.wla-film-player,.wla-trailer-screen')&&(state.selected||!mediaPortal?.querySelector('.wla-cinema-standby,.wla-page-emulator'))){
 setPlaying(false);state.selected=null;
 ensureMediaPortal().innerHTML=WLA_STANDBY;
 }
@@ -1485,7 +1668,7 @@ copy.querySelector('p').textContent='Find a title, choose a season or episode, a
 const picker=copy.querySelector('#streamDiscoveryPicker');
 picker.innerHTML='<form class="wla-title-search"><label for="wlaTitleQuery">Find a movie or series</label><div><input id="wlaTitleQuery" name="q" type="search" maxlength="180" required placeholder="Title, movie or show…"><button type="submit">Find</button></div></form><nav class="wla-browse" aria-label="Filter catalog"><button type="button" data-wla-filter="all" aria-pressed="true">All</button><button type="button" data-wla-filter="movie" aria-pressed="false">Movies</button><button type="button" data-wla-filter="series" aria-pressed="false">Series</button><button type="button" data-wla-filter="film" aria-pressed="false">Watch here</button><button type="button" data-wla-filter="tubi" aria-pressed="false">Free on Tubi</button><button type="button" data-wla-home>Browse today</button></nav>';
 picker.insertAdjacentHTML('beforeend','<p class="wla-status" role="status" aria-live="polite"></p><div class="wla-catalog-fallback" data-wla-catalog-fallback hidden></div><div class="wla-carousel"><button type="button" class="wla-arrow" data-wla-step="-1" aria-label="Previous titles">‹</button><div class="wla-results" tabindex="0" aria-label="Movie and series titles"></div><button type="button" class="wla-arrow" data-wla-step="1" aria-label="Next titles">›</button></div><div class="wla-selection" hidden></div>');
-detail.innerHTML='<details class="wla-catalog-credits"><summary>Catalog sources</summary><small class="wla-attribution">Series data: <a href="https://www.tvmaze.com/api" target="_blank" rel="noopener noreferrer">TVmaze</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. Movie metadata: <a href="https://www.wikidata.org/" target="_blank" rel="noopener noreferrer">Wikidata (CC0)</a>. Daily TV listings are refreshed from TVmaze’s US schedule; they do not imply streaming availability. Tubi links are reviewed listings, subject to provider availability; no sponsorship is implied. Ratings come from <a href="https://imdb.com/" target="_blank" rel="noopener noreferrer">IMDb</a> through Cinemeta. Cinejoy links open its own catalog; WLA does not extract, proxy or host third-party streams. Title lookups hand off to Cinejoy first, then 7Movies and the <a href="https://fmhy.net/video" target="_blank" rel="noopener noreferrer">FMHY video directory</a>.</small></details>';
+detail.innerHTML='<details class="wla-catalog-credits"><summary>Catalog sources</summary><small class="wla-attribution">Series data: <a href="https://www.tvmaze.com/api" target="_blank" rel="noopener noreferrer">TVmaze</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. Movie metadata: <a href="https://www.wikidata.org/" target="_blank" rel="noopener noreferrer">Wikidata (CC0)</a>. Daily TV listings are refreshed from TVmaze’s US schedule; they do not imply streaming availability. Tubi links are reviewed listings, subject to provider availability; no sponsorship is implied. Ratings come from <a href="https://imdb.com/" target="_blank" rel="noopener noreferrer">IMDb</a> through Cinemeta. External catalog links open their own sites; WLA does not extract, proxy or host third-party streams.</small></details>';
 const form=picker.querySelector('form'),input=form.querySelector('input'),status=picker.querySelector('.wla-status'),results=picker.querySelector('.wla-results'),selection=picker.querySelector('.wla-selection'),catalogBox=picker.querySelector('[data-wla-catalog-fallback]');  const arrows=[...picker.querySelectorAll('[data-wla-step]')];
 const updateArrows=()=>{const max=Math.max(0,results.scrollWidth-results.clientWidth);arrows[0].disabled=results.scrollLeft<2;arrows[1].disabled=results.scrollLeft>=max-2};
 arrows.forEach(btn=>btn.addEventListener('click',()=>{results.scrollBy({left:Number(btn.dataset.wlaStep)*Math.max(90,results.clientWidth-90),behavior:'smooth'});}));
@@ -1500,17 +1683,17 @@ const sources=wlaQuerySources(query);
 catalogBox.hidden=!sources.length;catalogBox.replaceChildren();
 if(!sources.length)return;
 catalogBox.append(node('small','Title search:'));
-for(const source of sources)catalogBox.append(link(source.label+' ↗',source.url,'wla-catalog-link'));
+for(const [index,source] of sources.entries())catalogBox.append(link('External provider '+(index+1)+' ↗',source.url,'wla-catalog-link'));
 }
 function renderRows(){
 if(!alive())return;
 results.replaceChildren();results.scrollLeft=0;selection.hidden=true;pickVersion++;
-const visible=rows.filter(item=>filter==='all'||(filter==='tubi'?!!item.tubi:filter===item.kind||(filter==='movie'&&item.kind==='film')));
+const visible=rows.filter(item=>filter==='all'||(filter==='tubi'?!!item.tubi:filter===item.kind||(filter==='movie'&&item.kind==='film'))).sort((a,b)=>Number(!!(b.image||wlaPosterFallback(b)))-Number(!!(a.image||wlaPosterFallback(a))));
 for(const item of visible){
-const card=node('div','','wla-result'),open=node('button','','wla-result-open');open.type='button';
+const card=node('div','','wla-result wla-movie-case'),open=node('button','','wla-result-open');open.type='button';open.setAttribute('aria-label','Open '+item.title);card.dataset.posterState='pending';card.dataset.wlaFinish=wlaCaseFinish(item);const spine=node('span','','wla-case-spine'),cap=node('span','','wla-case-cap'),emblem=node('img');spine.setAttribute('aria-hidden','true');cap.setAttribute('aria-hidden','true');emblem.src='/assets/loading-blocks-pixel-20261029.png';emblem.alt='';cap.append(emblem);card.append(spine,cap);
 const placeholder=()=>node('span',item.title.slice(0,70),'wla-poster-placeholder');
-if(item.image||wlaPosterFallback(item)){const image=node('img');image.alt=item.title+' poster';image.loading='lazy';image.referrerPolicy='no-referrer';image.addEventListener('error',()=>{const fallback=item.imageFallback||wlaPosterFallback(item);if(fallback&&image.src!==fallback&&!image.dataset.fallbackTried){image.dataset.fallbackTried='1';image.src=fallback}else image.replaceWith(placeholder())});image.src=item.image||wlaPosterFallback(item);open.append(image)}
-else open.append(placeholder());
+if(item.image||wlaPosterFallback(item)){const image=node('img');image.alt=item.title+' poster';image.loading='eager';image.referrerPolicy='no-referrer';image.addEventListener('load',()=>{card.dataset.posterState='ready';if(!results.scrollLeft&&!results.contains(document.activeElement)){const first=[...results.children].find(c=>c.dataset.posterState!=='ready');if(first&&first!==card)results.insertBefore(card,first)}updateArrows()});image.addEventListener('error',()=>{const fallback=item.imageFallback||wlaPosterFallback(item);if(fallback&&image.src!==fallback&&!image.dataset.fallbackTried){image.dataset.fallbackTried='1';image.src=fallback}else{card.dataset.posterState='missing';image.replaceWith(placeholder())}});image.src=item.image||wlaPosterFallback(item);open.append(image)}
+else{card.dataset.posterState='missing';open.append(placeholder())}
 const labels=node('span','','wla-result-label');labels.append(node('strong',item.title),node('small',[item.year,item.kind==='series'?'Series':item.kind==='film'?'Full film · watch here':'Movie'].filter(Boolean).join(' · ')));
 const tags=node('span','','wla-source-tags');
 if(item.video){tags.append(node('span','Free · watch here','wla-source-tag wla-source-own'))}
@@ -1532,23 +1715,22 @@ if(item.imdbRating)selection.append(node('small','IMDb ★ '+Number(item.imdbRat
 const back=node('button','Close details','wla-close-details');back.type='button';back.addEventListener('click',()=>{pickVersion++;selection.hidden=true});selection.prepend(back);
 if(item.credit){const credit=node('p',item.credit);const license=link(item.usPublicDomain?'Public-domain information':'License',item.license);if(license)credit.append(' · ',license);selection.append(credit)}
 if(item.video){
-const play=node('button','Play full film here');play.type='button';
-play.addEventListener('click',()=>{
-if(!alive())return;
+// A user selecting the title is already requesting playback; no second play button.
+if(alive()){
 const surface=ensureMediaPortal(),video=node('video');video.src=item.video;video.controls=true;video.playsInline=true;video.preload='metadata';video.className='wla-film-player';
-const credit=node('small',item.credit,'wla-player-credit');surface.replaceChildren(video,credit);
+const credit=node('small',item.credit,'wla-player-credit');surface.replaceChildren(video,credit);state.selected={title:item.title,provider:'wla-film'};setStreamVolume(streamVolume);
 video.addEventListener('error',()=>{status.textContent='This licensed source could not be played. Use its original source link below.'});
 Promise.resolve(video.play()).catch(()=>{});
-});selection.append(play);
+}
 if(item.usPublicDomain)selection.append(node('small','Public-domain edition in the US; local rights may differ.'));
-}else selection.append(node('p','Full playback is not available in WLA for this title. Choose an original provider if available.'));
+}else{wlaPreview(item);selection.append(node('p','Full playback is not available in WLA for this title. Choose an original provider if available.'),wlaTrailerButton(item));}
 if(item.tubi){const provider=link('Watch free on Tubi ↗',item.tubi);if(provider){provider.className='wla-tubi-watch';selection.append(provider,node('small','Opens Tubi’s own ad-supported player. Availability may vary by region or change over time.'));}}
 const source=link(item.kind==='series'?'TVmaze title information':item.kind==='film'?'Original film and rights information':(item.sourceLabel||'Movie information'),item.source);if(source)selection.append(source);
 const official=link('Official show website',item.official);if(official)selection.append(official);
 if(/^tt\d+$/.test(item.imdb||'')){const imdb=link('IMDb title page ↗','https://www.imdb.com/title/'+item.imdb+'/');if(imdb)selection.append(imdb)}
 
 const catalogSources=item.catalogSources||wlaSearchSources(item);
-if(catalogSources.length){const chain=node('div','','wla-catalog-fallback');chain.append(node('small','If WLA has no authorized stream, search this title elsewhere:'));for(const source of catalogSources)chain.append(link(source.label+' ↗',source.url,'wla-catalog-link'));selection.append(chain)}   const libraryItem=wlaLibraryItem(item),catalog=window.__biglwaLibraryCatalog;
+if(!item.video&&catalogSources.length){const chain=node('div','','wla-catalog-fallback');const external=node('button','⏻ Open provider screen','wla-catalog-link');external.type='button';external.onclick=()=>openWlaExternal(item);chain.append(external);selection.append(chain)}   const libraryItem=wlaLibraryItem(item),catalog=window.__biglwaLibraryCatalog;
 const save=node('button',catalog?.hasTitle?.(libraryItem)?'Saved to Library':'Save to Library','wla-save-library');save.type='button';save.setAttribute('aria-pressed',String(!!catalog?.hasTitle?.(libraryItem)));
 save.addEventListener('click',async()=>{
 if(save.disabled)return;save.disabled=true;
@@ -1680,7 +1862,7 @@ detail.innerHTML='<div class="stream-section-head"><div><span class="stream-eyeb
 }else if(state.category==='sqwibz'){
 detail.replaceChildren();
 }else{
-detail.innerHTML='<div class="stream-section-head"><div><span class="stream-eyebrow">LIVE / YOUTUBE + TWITCH</span><h3>relax, listen & watch</h3><p>Lofi Girl, rain ASMR, frequency-based music and Twitch broadcasts can play inside the monitor. Recordings are labeled separately. Offline and unverified broadcasts are excluded.</p></div></div><p class="stream-directory-note">Original players retain publisher attribution and their own embed restrictions.</p>';
+detail.innerHTML='<div class="stream-section-head"><div><span class="stream-eyebrow">LIVE / YOUTUBE + TWITCH</span><h3>rest, culture & live conversations</h3><p>Black community-centered creator selections, sound baths, music, interviews and confirmed live broadcasts. Recordings are labeled separately; unverified broadcasts do not enter the live rotation.</p></div></div><p class="stream-directory-note">Original players retain publisher attribution and their own embed restrictions.</p>';
 }
 renderFeaturedSlots();
 renderProgramReel();
@@ -1768,8 +1950,9 @@ ensureMediaPortal().innerHTML='<div class="stream-screen is-program"><div class=
 '<span>'+escapeHTML(categories.find(c=>c[0]===item.category)?.[2]||'CH')+' / '+escapeHTML(item.title)+'</span>'+
 '<a href="'+escapeHTML(item.youtubeUrl)+'" target="_blank" rel="noopener noreferrer">YouTube ↗</a></div>'+
 (mediaTag('youtube','https://www.youtube-nocookie.com/embed/'+item.videoId,item.title)||
-'<iframe title="'+escapeHTML(item.title)+'" src="https://www.youtube-nocookie.com/embed/'+escapeHTML(item.videoId)+'?rel=0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe>')+
+'<iframe title="'+escapeHTML(item.title)+'" src="https://www.youtube-nocookie.com/embed/'+escapeHTML(item.videoId)+'?rel=0&enablejsapi=1&origin='+encodeURIComponent(location.origin)+'" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe>')+
 '</div>';
+setStreamVolume(streamVolume);trackYouTubeFrame(mediaPortal.querySelector('iframe[src*="youtube-nocookie.com/embed/"]'));
 renderFeaturedSlots();
 scheduleMediaPosition();
 if(!options.silent)monitor.scrollIntoView({behavior:'smooth',block:'center'});
@@ -1887,7 +2070,71 @@ if(button.matches('[data-stream-feature]')){state.followGuide=false;selectFeatur
 if(button.matches('[data-stream-twitch]')){state.followGuide=false;selectTwitch(button.dataset.streamTwitch);return}
 if(button.matches('[data-stream-program]')){state.followGuide=false;selectProgram(button.dataset.streamProgram);return}
  }
- window.BigLWAStreamGuide={mount,searchWla:wlaGlobalSearch,openWlaSearchResult,openWlaExternal:openWlaExternalById,async openFeature(id){await loadCatalog();const source=[...tvSources(),...featured,...youtubeLive].find(item=>item.id===id);if(!source||!root||!eligibleSource(source))return false;state.category=source.category;state.tvSection=source.section||'entertainment';if(state.category==='podcast')state.radioSection='podcast';paintCategories();renderGrid();renderCategory();state.followGuide=false;selectFeature(id);return true;},parkInStudio,dock:dockStream,undock:undockStream,showNoSignal,prefillRequest,get broadcastStatus(){return verifiedLive(state.selected)?'LIVE NOW':playing?'PLAYING':state.selected?'READY':'STANDBY'},get lastWatchedTitle(){return state.selected?.title||''},get stations(){return stations.map(s=>({name:s[0],school:s[1],state:s[2],url:s[3]}))},get featured(){return [...recentVideos(),...featured].map(f=>({...f}))},get ballroom(){return ballroomChannels.map(item=>({...item}))},get guideSlots(){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour))}))},get twitch(){return twitchChannels.map(x=>({...x}))},get playlist(){return programmedCategories().map(([category])=>({category,slots:dailyPlaylist(category).map(x=>({...x}))}))},getDailyGuide(day,offset=0){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour,day,offset))}))}};})();
+ // Shared read-only catalog for the Studio FM dial. A frequency is only
+ // shown when explicitly listed in the station name, never invented.
+ let fmCatalogTask=null;
+ function radioStationRows(){return stations.map((s,index)=>{const match=String(s[0]).match(/\b(8[7-9]|9\d|10[0-8])\.\d\b/);return {index,name:s[0],school:s[1],state:s[2],frequency:match?Number(match[0]):null,ready:Boolean(audioStreams[index])}})}
+ async function refreshRadioStations(){if(catalogReady)return radioStationRows();if(!fmCatalogTask)fmCatalogTask=Promise.resolve().then(loadCatalog).catch(()=>{}).finally(()=>{fmCatalogTask=null});await fmCatalogTask;return radioStationRows()}
+ async function openRadioStation(index){
+  if(!Number.isInteger(index)||!stations[index])return {ok:false,message:'Station not found.'};
+  const source=audioStreams[index]||await resolveRadio(index);
+  if(!source)return {ok:false,message:'No verified HTTPS stream for this station. Choose another station or try its official site.'};
+  if(!root?.isConnected||!root.querySelector('#streamMonitor')||document.querySelector('#moduleWorkspace')?.dataset.moduleKey!=='stream'){
+   if(typeof window.openBIGLWAModule!=='function')return {ok:false,message:'Stream is not ready. Try again.'};
+   window.openBIGLWAModule('stream');
+  }
+  if(!root?.isConnected||!root.querySelector('#streamMonitor'))return {ok:false,message:'The radio player could not open.'};
+  document.querySelector('#studioAudio')?.pause();
+  state.category='podcast';state.radioSection='music';state.followGuide=false;
+  paintCategories();renderGrid();renderCategory();selectStation(index);state.followGuide=false;
+  return {ok:true};
+ }
+ const discoveryVideoCache=new Map(),discoveryQueryCache=new Map();
+ async function searchDiscoveryVideos(query){
+   const q=String(query||'').trim().slice(0,120);if(q.length<2)return [];
+   const key=q.toLowerCase(),cached=discoveryQueryCache.get(key);if(cached&&Date.now()-cached.time<300000)return cached.rows;
+   let rows=[];try{rows=(await authRequest('search?q='+encodeURIComponent(q),null,'GET')).items||[]}catch{}
+   if(!rows.some(x=>x.provider==='youtube')&&window.__biglwaGoogleOrbit?.hasActiveToken?.())try{rows=await window.__biglwaGoogleOrbit.searchVideos(q)}catch{}
+   const picks=rows.filter(x=>x.provider==='youtube'&&/^[\w-]{11}$/.test(x.videoId||'')&&x.title).slice(0,12).map(x=>({...x,id:'discovery-'+x.videoId,url:'https://www.youtube.com/watch?v='+x.videoId,category:'lwa-tv',source:'YouTube · original publisher'}));
+   for(const item of picks)discoveryVideoCache.set(item.videoId,item);
+   while(discoveryVideoCache.size>150)discoveryVideoCache.delete(discoveryVideoCache.keys().next().value);
+   discoveryQueryCache.set(key,{time:Date.now(),rows:picks});while(discoveryQueryCache.size>40)discoveryQueryCache.delete(discoveryQueryCache.keys().next().value);
+   return picks;
+ }
+ async function searchMusicVideos(query){
+   const q=String(query||'').trim().slice(0,120);if(q.length<2)return {rows:[],available:false};
+   let rows=[],available=false;
+   try{const data=await authRequest('search?kind=music&q='+encodeURIComponent(q),null,'GET');rows=Array.isArray(data.items)?data.items:[];available=['available','public search'].includes(data.providers?.youtube)||rows.some(x=>x.provider==='youtube');}catch{}
+   if(!rows.some(x=>x.provider==='youtube')&&window.__biglwaGoogleOrbit?.hasActiveToken?.()){
+    try{const found=await window.__biglwaGoogleOrbit.searchVideos(q);if(Array.isArray(found)){rows.push(...found);available=true;}}catch{}
+   }
+   if(!rows.some(x=>x.provider==='youtube')){try{rows.push(...[...tvSources(),...featured,...youtubeLive,...ballroomVideos].filter(x=>x.provider==='youtube'&&frequencyMatch(x,q)));}catch{}}
+   const picks=rows.filter(x=>x.provider==='youtube'&&/^[A-Za-z0-9_-]{11}$/.test(x.videoId||'')&&x.title).map(x=>({...x,id:'discovery-'+x.videoId,url:'https://www.youtube.com/watch?v='+x.videoId,category:'lwa-tv',source:'YouTube · original publisher'}));
+   for(const item of picks)discoveryVideoCache.set(item.videoId,item);
+   while(discoveryVideoCache.size>150)discoveryVideoCache.delete(discoveryVideoCache.keys().next().value);
+   return {rows:picks,available};
+ }
+ function openLinkedVideo(videoId,title='YouTube video'){
+   if(!root?.isConnected||document.querySelector('#moduleWorkspace')?.dataset.moduleKey!=='stream'||!/^[A-Za-z0-9_-]{11}$/.test(videoId))return false;
+   const cached=discoveryVideoCache.get(videoId);
+   if(!cached)discoveryVideoCache.set(videoId,{id:'discovery-'+videoId,videoId,provider:'youtube',title:String(title||'YouTube video').slice(0,180),url:'https://www.youtube.com/watch?v='+videoId,category:'lwa-tv',source:'YouTube · original publisher'});
+   return openDiscoveryVideo(videoId);
+ }
+ function openDiscoveryVideo(videoId){
+   if(!root?.isConnected||!/^[\w-]{11}$/.test(videoId))return false;
+   const item=discoveryVideoCache.get(videoId)||[...tvSources(),...featured,...youtubeLive,...ballroomVideos].find(x=>x.videoId===videoId);
+   if(!item)return false;
+   state.category=item.category==='live'?'live':'lwa-tv';state.tvSection=item.section||'entertainment';state.followGuide=false;paintCategories();renderGrid();renderCategory();
+   showSource({...item,category:state.category,recording:item.live!==true,searchResult:true,checkedAt:Date.now(),chatEligible:false});return true;
+ }
+ async function findTrailerCandidates(title,year){
+  const norm=v=>String(v||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();const needle=norm(title);if(!needle)return [];
+  const query=String(title).slice(0,150)+' '+String(year||'').slice(0,4)+' official trailer';
+  let rows=[];try{rows=(await authRequest('search?q='+encodeURIComponent(query),null,'GET')).items||[]}catch{}
+  if(!rows.length&&window.__biglwaGoogleOrbit?.hasActiveToken?.())try{rows=await window.__biglwaGoogleOrbit.searchVideos(query)}catch{}
+  return rows.filter(x=>x.provider==='youtube'&&/^[\w-]{11}$/.test(x.videoId||'')&&/\bofficial\b.*\btrailer\b|\btrailer\b.*\bofficial\b/i.test(x.title||'')&&(' '+norm(x.title)+' ').includes(' '+needle+' ')).slice(0,5).map(x=>({videoId:x.videoId,title:x.title,creator:x.creator||'YouTube publisher'}));
+ }
+ window.BigLWAStreamGuide={mount,setVolume:setStreamVolume,get volumeState(){return streamVolumeState()},get isPlaying(){return activePlayback()},findTrailerCandidates,searchDiscoveryVideos,searchMusicVideos,openDiscoveryVideo,openLinkedVideo,get radioStations(){return radioStationRows()},refreshRadioStations,openRadioStation,searchWla:wlaGlobalSearch,openWlaSearchResult,openWlaExternal:openWlaExternalById,async openFeature(id){await loadCatalog();const source=[...tvSources(),...featured,...youtubeLive].find(item=>item.id===id);if(!source||!root||!eligibleSource(source))return false;state.category=source.category;state.tvSection=source.section||'entertainment';if(state.category==='podcast')state.radioSection='podcast';paintCategories();renderGrid();renderCategory();state.followGuide=false;selectFeature(id);return true;},parkInStudio,dock:dockStream,undock:undockStream,showNoSignal,prefillRequest,get broadcastStatus(){return verifiedLive(state.selected)?'LIVE NOW':playing?'PLAYING':state.selected?'READY':'STANDBY'},get lastWatchedTitle(){return state.selected?.title||''},get stations(){return stations.map(s=>({name:s[0],school:s[1],state:s[2],url:s[3]}))},get featured(){return [...recentVideos(),...featured].map(f=>({...f}))},get ballroom(){return ballroomChannels.map(item=>({...item}))},get guideSlots(){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour))}))},get twitch(){return twitchChannels.map(x=>({...x}))},get playlist(){return programmedCategories().map(([category])=>({category,slots:dailyPlaylist(category).map(x=>({...x}))}))},getDailyGuide(day,offset=0){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour,day,offset))}))}};})();
 
 /* The approved illustration is reserved for the movable Dock.
 Do not re-skin, resize or replace the Studio preview. The real player

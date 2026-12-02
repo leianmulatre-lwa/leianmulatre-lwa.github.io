@@ -189,3 +189,39 @@ body.night-mode #studioApp #moduleWorkspace[data-module-key="calendar"] :is(.cal
  #studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-view-tabs{width:100%;justify-content:center}
  #studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-reader-head{align-items:flex-start;flex-direction:column}
 }
+
+/* Personal time grid: hour lanes, sticky date headers and independent horizontal week scroll. */
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-shell[data-calendar-layout="day"],
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-shell[data-calendar-layout="week"]{grid-template-columns:minmax(0,1.6fr) minmax(240px,.7fr)}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-board{min-width:0}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-day{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:3px!important;min-width:0;overflow:hidden}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-day .calendar-crush-chip{position:absolute;right:8px;top:8px}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-day .calendar-event-chip{display:block!important;max-width:100%;width:100%;min-width:0;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0!important;padding:3px 5px}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-day .calendar-event-chip-label{display:block!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-day .calendar-day-num{margin-bottom:5px}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-hour-scroll{--hour-height:52px;--hour-border:color-mix(in srgb,currentColor 17%,transparent);--hour-surface:var(--widget-bg,#fff9f1);height:min(67dvh,660px);min-height:300px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--hour-border);border-radius:7px;position:relative;isolation:isolate}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-hour-grid{display:grid;grid-template-columns:62px repeat(var(--calendar-column-count),minmax(100px,1fr));min-width:100%;width:100%;align-items:stretch}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-shell[data-calendar-layout="week"] .calendar-hour-grid{min-width:calc(62px + 7 * 100px)}
+#studioApp #moduleWorkspace[data-module-key="calendar"] :is(.calendar-hour-heading,.calendar-hour-corner){position:sticky;top:0;z-index:4;background:var(--hour-surface);color:inherit;border-bottom:1px solid var(--hour-border);border-right:1px solid var(--hour-border);padding:6px;min-width:0}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-hour-corner{left:0;z-index:6;font:600 10px system-ui;display:flex;align-items:end}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-hour-heading>button{display:block;width:100%;background:transparent;color:inherit;border:0;padding:5px;font:700 11px system-ui;cursor:pointer;white-space:normal}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-hour-heading>button[aria-pressed=true]{color:inherit;background:rgba(var(--aura-rgb,216,95,109),.25);border-radius:4px}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-hour-allday{display:grid;gap:3px;font:600 10px system-ui;padding-top:3px}
+#studioApp #moduleWorkspace[data-module-key="calendar"] :is(.calendar-hour-all-event,.calendar-hour-crush){display:block;padding:4px 6px;border-radius:4px;background:rgba(var(--aura-rgb,216,95,109),.2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-hour-crush[data-calendar-crush="mcm"]{background:#245577;color:#e4f2ff}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-hour-crush[data-calendar-crush="tct"]{background:#355a32;color:#eff9e9}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-hour-crush[data-calendar-crush="wcw"]{background:#71374f;color:#ffe8f0}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-hour-labels{position:sticky;left:0;z-index:3;background:var(--hour-surface);border-right:1px solid var(--hour-border);display:grid;grid-template-rows:repeat(24,var(--hour-height));font:10px system-ui;text-align:right}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-hour-labels span{padding:3px 6px}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-hour-column{position:relative;height:calc(24 * var(--hour-height));display:grid;grid-template-rows:repeat(48,calc(var(--hour-height)/2));border-right:1px solid var(--hour-border);min-width:0}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-hour-slot{border:0!important;border-top:1px dashed var(--hour-border)!important;border-radius:0!important;background:transparent!important;min-width:0;min-height:0;margin:0!important;padding:0!important;cursor:pointer}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-hour-slot:nth-child(odd){border-top-style:solid!important}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-hour-slot:hover,#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-hour-slot:focus-visible{background:rgba(var(--aura-rgb,216,95,109),.15)!important}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-hour-event{position:absolute;z-index:2;top:calc(var(--event-top)*var(--hour-height)/60);height:calc(var(--event-length)*var(--hour-height)/60);left:calc(var(--event-lane)*100%/var(--event-lanes) + 2px);width:calc(100%/var(--event-lanes) - 4px);box-sizing:border-box;overflow:hidden;text-align:left;padding:3px 5px!important;border:0!important;border-left:3px solid currentColor!important;border-radius:4px!important;background:color-mix(in srgb,var(--hour-surface) 65%,rgb(var(--aura-rgb,216,95,109)))!important;color:inherit;font:600 11px/1.2 system-ui;cursor:pointer}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-hour-event.is-google{background:color-mix(in srgb,var(--hour-surface) 65%,#4285f4)!important}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-hour-event :is(strong,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-hour-event small{font:10px system-ui}
+#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-now-line{position:absolute;top:calc(var(--now-minute)*var(--hour-height)/60);left:0;right:0;border-top:2px solid #d8404b;z-index:3;pointer-events:none}
+body.night-mode #studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-hour-scroll{--hour-surface:#302b2d}
+@media(max-width:850px){#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-shell[data-calendar-layout="day"],#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-shell[data-calendar-layout="week"]{grid-template-columns:minmax(0,1fr)}#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-hour-scroll{height:min(65dvh,580px)}}
+@media(max-width:560px){#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-day .calendar-crush-chip{right:3px;top:4px;font-size:8px!important}#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-day .calendar-event-chip{height:13px;font-size:8px!important;padding:1px 3px!important;border-radius:3px}#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-hour-scroll{--hour-height:52px}#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-toolbar{flex-wrap:wrap}#studioApp #moduleWorkspace[data-module-key="calendar"] .calendar-hour-grid{grid-template-columns:54px repeat(var(--calendar-column-count),minmax(100px,1fr))}}
