@@ -1,6 +1,4 @@
-/* BIG LWA full-page Windows 95 / old-internet treatment for Games and Lwazi.
-   Functional controls and content are existing DOM. Chrome only adds title/menu/address/status.
-   Scope all selectors to the two respective module pages, not global Studio widgets. */
+
 #studioApp #moduleWorkspace:is([data-module-key="games"],[data-module-key="tools"]){
  --retro-outer:#c6c6c6;--retro-blue:#094398;--retro-ink:#161616;
  background:linear-gradient(180deg,#dedfdf,#d1d5dc)!important;color:#202020!important;
@@ -13,8 +11,7 @@
 #studioApp #moduleWorkspace:is([data-module-key="games"],[data-module-key="tools"]) .module-heading{
  border-bottom-color:#90959b!important;
 }
-/* Exact same browser chrome for both full pages. Its X is a *real* Studio back button;
-   the vintage minus/square are decorative, never pretending to minimize an application. */
+
 #studioApp #moduleWorkspace .retro-window-chrome{
  position:relative!important;z-index:2!important;display:block!important;flex:none!important;
  width:100%!important;box-sizing:border-box!important;padding:0!important;margin:0!important;
@@ -48,7 +45,7 @@
  background:#c7c7c7!important;color:#171717!important;
  font:800 18px/1 Arial,sans-serif!important;
 }
-/* BIG LWA retro minimize, maximize and close colors. */
+
 #studioApp #moduleWorkspace .retro-window-controls>.retro-window-min{background:#e7be49!important}
 #studioApp #moduleWorkspace .retro-window-controls>.retro-window-max{background:#6db98b!important}
 #studioApp #moduleWorkspace .retro-window-controls>.retro-window-close{background:#d75d61!important}
@@ -82,7 +79,7 @@
 #studioApp #moduleWorkspace .retro-window-status>span:last-child{
  border-left:1px solid #777!important;padding-left:12px!important;
 }
-/* Games: retire the decorative joystick shell, not the actual emulator or directory. */
+
 #studioApp #moduleWorkspace[data-module-key="games"] .module-game-stage[data-biglwa-retro-browser="games"]{
  position:relative!important;display:block!important;min-width:0!important;min-height:0!important;
  margin:0!important;padding:3px!important;overflow:hidden!important;border:3px solid #565656!important;
@@ -150,7 +147,7 @@
 #studioApp #moduleWorkspace[data-module-key="games"] .module-game-directory-row{
  border-radius:0!important;background:#fff!important;border-color:#a8a8a8!important;
 }
-/* Lwazi: same browser frame, preserving every real editor launch, file input and vault. */
+
 #studioApp #moduleWorkspace[data-module-key="tools"] #craftSuite.craft-workshop[data-biglwa-retro-browser="lwazi"]{
  --folder-red:#b73450;--folder-outline:#676767;
  position:relative!important;display:block!important;margin:8px 0 14px!important;
@@ -192,8 +189,7 @@
  border-bottom:2px solid #808080!important;border-radius:0!important;
  background:#c6c6c6!important;color:#252525!important;
 }
-/* One continuous white panel: logo, copy, weekly block and stages share one
-   actual .craft-folder-front surface. No additional outlined or shaded rectangles. */
+
 #studioApp #moduleWorkspace[data-module-key="tools"] #craftSuite .craft-head.craft-folder-cover{
  padding:9px 12px!important;background:#f4f4f4!important;
 }
@@ -211,8 +207,8 @@
  background:transparent!important;padding:5px 0 2px!important;
  margin:0!important;min-height:23px!important;
 }
-/* Legacy stage-bar rules below are intentionally defeated by this selector. */
-/* The white Lwazi masthead and workshop stages are one header, not two panels. */
+
+
 #studioApp #moduleWorkspace[data-module-key="tools"] #craftSuite .craft-folder-inner.craft-folder-inner--tri{
  min-height:115px!important;padding:7px 10px!important;border-bottom:0!important;
 }
@@ -272,7 +268,7 @@
  border:2px solid #808080!important;border-top-color:#fff!important;border-left-color:#fff!important;
  border-radius:0!important;background:#f2f2f2!important;box-shadow:2px 3px 0 #aaa!important;
 }
-/* Keep authentic page usability on tablet / narrow Studio. */
+
 @media(max-width:800px){
  #studioApp #moduleWorkspace[data-module-key="tools"] #craftSuite .craft-folder-inner.craft-folder-inner--tri{
   grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;
@@ -309,11 +305,11 @@
 }
 
 
-/* The culture quiz needs its original scrollable block layout, not a flex player. */
+
 #studioApp #moduleWorkspace[data-module-key="games"] #arcadeScreen.module-game-viewport.is-quiz{
  display:block!important;overflow-y:auto!important;background:#fff!important;
 }
-/* Original game and advanced-editor player chrome adopts the same OS palette. */
+
 #studioApp #moduleWorkspace[data-module-key="games"] .module-game-viewport.is-playing>.arcade-player-head{
  background:#184e96!important;color:#fff!important;border-radius:0!important;
 }
@@ -331,4 +327,36 @@
  min-width:0!important;overflow:auto!important;
 }
 
-#studioApp #moduleWorkspace[data-module-key="tools"]{background:#71a6d7 url('/assets/studio-defaults/archive-windows-hill.webp') center top/100% auto no-repeat!important}
+#studioApp #moduleWorkspace[data-module-key="tools"]{background:#d4d4d4!important;background-image:none!important;color:#202020!important}
+
+/* One continuous L'wazi workspace with a single beveled perimeter. */
+html body #studioApp #moduleWorkspace[data-module-key="tools"]{background:#d4d4d4!important;background-image:none!important;--widget-ink:#252525;--widget-muted:#555}
+html body #studioApp #moduleWorkspace[data-module-key="tools"] #toolStudio{display:flex!important;flex-direction:column!important;gap:0!important;margin:0!important;padding:0!important;background:#f2f2f2!important;border:2px solid #888!important;border-top-color:#fff!important;border-left-color:#fff!important;box-shadow:2px 3px 0 #aaa!important;min-width:0}
+html body #studioApp #moduleWorkspace[data-module-key="tools"] #toolStudio>:is(#craftSuite,.tool-intake,.tool-directory,.tool-links,.tool-result,.tool-groups){margin:0!important;gap:0;min-height:0!important;max-width:none!important;width:100%!important;box-sizing:border-box!important;border:0!important;border-bottom:1px solid #9b9b9b!important;border-radius:0!important;box-shadow:none!important;background:#f2f2f2!important;color:#252525!important}
+html body #studioApp #moduleWorkspace[data-module-key="tools"] #toolStudio>:is(.tool-result,.tool-groups):empty{display:none!important}
+html body #studioApp #moduleWorkspace[data-module-key="tools"] #toolStudio>.tool-links{border-bottom:0!important}
+html body #studioApp #moduleWorkspace[data-module-key="tools"] #toolStudio>:is(.tool-intake,.tool-directory,.tool-links){padding:12px!important}
+html body #studioApp #moduleWorkspace[data-module-key="tools"] #toolStudio .tool-drop{background:#e7e7e7!important;border-radius:0!important;padding:25px 12px!important;color:#252525!important}
+html body #studioApp #moduleWorkspace[data-module-key="tools"] #toolStudio :is(.tool-drop strong,.tool-directory h2,.tool-links h2){color:#242424!important;-webkit-text-fill-color:#242424!important}
+html body #studioApp #moduleWorkspace[data-module-key="tools"] #toolStudio :is(.tool-drop span,.tool-drop em,.tool-directory p,.tool-links p,.tool-status,.tool-links .module-status){color:#4a4a4a!important;-webkit-text-fill-color:#4a4a4a!important;opacity:1!important}
+#studioApp #toolDirectoryFold{margin:0 0 8px!important}
+#studioApp #toolDirectoryFold>summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;padding:7px 9px;background:#ddd;color:#222;border:1px solid #8d8d8d;border-top-color:white;border-left-color:white;font:700 13px Tahoma,Arial,sans-serif}
+#toolDirectoryFold>summary::-webkit-details-marker{display:none}
+#toolDirectoryFold>summary span{font:600 11px Tahoma,Arial,sans-serif}
+#toolDirectoryFold[open]>summary span{color:#184e96}
+#toolDirectoryFold:not([open])>.tool-directory-grid{display:none!important}
+#toolDirectoryFold .tool-directory-grid{margin:8px 0!important;gap:6px!important}
+#toolStudio .tool-directory-search{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#252525;font:700 12px Tahoma,Arial,sans-serif}
+#toolStudio .tool-directory-search input{flex:1;min-width:min(220px,100%);padding:8px;border:1px inset #aaa;border-radius:0;background:white;color:#222;font:500 13px Tahoma,Arial,sans-serif}
+#toolDirectoryMatch:empty{display:none}
+#toolDirectoryMatch{margin-top:8px}
+#toolStudio .tool-directory-item{border-radius:0!important;background:#fafafa!important;color:#222!important;border:1px solid #b6b6b6!important;padding:9px!important;min-width:0}
+#toolStudio .tool-directory-body,#bl-studio-search-results .bl-free-tool-result .bl-search-card-body{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}
+#toolStudio .tool-directory-body :is(b,span,small){color:#303030!important}
+.tool-match-title{font-weight:750;font-size:14px}
+.tool-match-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.tool-match-actions a,.tool-match-actions button,.tool-directory-item [data-tool-discover],.bl-free-tool-result [data-tool-discover]{font:650 11px system-ui;padding:5px 7px;border:1px solid currentColor;border-radius:2px;color:inherit;background:transparent;text-decoration:none;cursor:pointer}
+.tool-discovery-results{display:grid;gap:6px;font:500 11px/1.4 system-ui}
+.tool-discovery-results:empty{display:none}
+.tool-discovery-results p{margin:3px 0}
+#toolStudio .tool-links .module-input{background:white!important;color:#252525!important;-webkit-text-fill-color:#252525!important;border:1px inset #aaa!important}

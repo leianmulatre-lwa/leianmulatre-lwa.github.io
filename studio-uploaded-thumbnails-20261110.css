@@ -1,7 +1,4 @@
-/* BIG LWA · Owner-supplied MyFeed frame (18 Nov 2026).
- * This exact vintage overlay is an AVIF encoding of the transparent upload.
- * Preserve the four REAL clickable member photo buttons behind the holes;
- * the frame is noninteractive and does not replace stored post media. */
+
 html body #studioApp #feed #biglwaFeedHero.biglwa-feed-hero:not(.biglwa-feed-world-preview) {
   position:relative!important;isolation:isolate!important;
   box-sizing:border-box!important;container-type:inline-size;
@@ -15,7 +12,7 @@ html body #studioApp #feed #biglwaFeedHero.biglwa-feed-hero:not(.biglwa-feed-wor
 html body #studioApp #feed #biglwaFeedHero.biglwa-feed-hero:not(.biglwa-feed-world-preview)[hidden] {display:none!important}
 html body #studioApp #feed #biglwaFeedHero.biglwa-feed-hero:not(.biglwa-feed-world-preview)::after {
   content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
-  /* Preserve all four apertures: no center cropping or vertical stretch. */
+  
   background:transparent url('/assets/biglwa-myfeed-filmstrip-20261118.avif') center / 100% 100% no-repeat;
   border:0;border-radius:0;filter:none;
 }
@@ -83,7 +80,7 @@ html body #studioApp #feed #biglwaFeedHero:not(.biglwa-feed-world-preview) .bigl
   html body #studioApp #feed #biglwaFeedHero:not(.biglwa-feed-world-preview) * {transition:none!important}
 }
 
-/* Booth uses the same artwork and film aperture geometry in both themes. */
+
 #studioApp #camera .photobooth-reference-preview > img {
   content:url('/assets/biglwa-booth-light-20261110.webp')!important;
   display:block!important;
@@ -120,7 +117,7 @@ body.night-mode #studioApp #camera .photobooth-reference-preview > img {
   box-shadow:none!important;
 }
 #studioApp #camera .contact-sheet.photobooth-reference-preview{--booth-no-signal:url('data:image/webp;base64,UklGRq4CAABXRUJQVlA4TKICAAAvT8EzAM0oatsGUvtt+UM+NgQR/Z8AMPyl0IlARwAkR5ISUdVzWmvhaSz1juMLvAU8XPkOrLOweAmefMCp2c4IY3o6p2sksiNiAj5H66/Q+iu0/hqtf43WX6D1F5j9P/t/9v/s/9n/s/9n/8/+n/0/+3/2/+z/2f9H9evm3NzPwcY+rq39mAhXAhC5uW/eRGNfNrf736D1m9juisGCCd8HTsxLHNtl5/3zvutPTT3+a91sjT51EKMNgFMdk9wQAZhrDERtzfSQbUkEC0kPkBwwxzz6ddd5nW1J6mXZhm1LUkiWIUuhCP0UobBsALYdtkcYlm1YlkIRsZT6CBM9wpIVkm3AtiWpD8kyYFuSwl2pLqARePvWYdsDpsGi2vV/2isEefErACQqWUqptZRFqV1XF113rjt3rgNsW1ZIlqwvbFuGAa9Yq+N01p/1y+j7UK/4IaCwJFkyLADmAIECkiBZSIIAseMtrLq3YKNNvbdsALCN8ZKlXjJGmyAAAyBBDJMACGN7CYAEAAojaQAwtt3bxMWZsbtNJI2RRtoJDtGb4cqENE6DTOxZt+A95815xeBGmiYAr/MYT0BP06BxWJojAFXsTg6cOjnOExmDJQAQ4IliK4kj13uhjmudPrj+GRi7hocWd1DSO+CwLwB3zVpPYzbGfcNJPI6bGCa4Y4wd633jSThusAcMgERlqbWUrnSl6xa1nuu6cx1g2JLkgGQJsm2tkyVHYhnLvu+jl3pJIYQlWZZhGzBXCIBc43VM3UtdQfZB6nHqVuqz1PnUpdRHyN5PAPdHLN+du4hfniJ7CdkFspeRvYrsRWTvIVuRXQwdheeuA3iC9LtUnimmmGKKqePXkyk1P54pppgqKabqZDx6LqXOpa6mrqUupR6maupcCg==');}
-/* Coordinates follow the transparent windows in the original 1200 × 903 artwork. */
+
 #studioApp #camera .contact-sheet.photobooth-reference-preview::before,
 #studioApp #camera .contact-sheet .booth-recent-film {
   position:absolute!important;
@@ -178,18 +175,17 @@ body.night-mode #studioApp #camera .photobooth-reference-preview > img {
   max-width:none!important;
   max-height:none!important;
   position:static!important;
-  content:normal!important; /* photos must not inherit neon replacement from old generic img rule */
+  content:normal!important; 
   opacity:1!important;
   filter:none!important;
   transform:scale(var(--booth-photo-zoom))!important;
   transform-origin:center var(--booth-photo-focus)!important;
 }
-/* Never reveal the signed-in member's private Booth strip in profile preview. */
-/* In public previews, samples are safe but member photos are not. */
+
+
 html.biglwa-preview-mode #studioApp #camera .booth-recent-film:not([data-samples-only="true"]) {display:none!important}
 html.biglwa-preview-mode #studioApp #camera .booth-recent-film[data-samples-only="true"] {display:grid!important}
-/* Only the temporary Boards-derived photography receives a Booth-style B/W
-   treatment. Actual member photos retain their original preview styling. */
+
 #studioApp #camera .contact-sheet .booth-recent-frame.booth-temporary-frame img.booth-temporary-photo {
   display:block!important;
   width:100%!important;height:100%!important;
@@ -206,7 +202,7 @@ html.biglwa-preview-mode #studioApp #camera .booth-recent-film[data-samples-only
 @media(prefers-reduced-motion:reduce){
   html body #studioApp #feed #biglwaFeedHero *{transition:none!important}
 }
-/* Both Studio views use the same stitched cover lettering. */
+
 #studioApp #diary .diary-page > :is(.studio-journal-initial,.biglwa-public-journal-initial) {
   position:absolute;
   z-index:5;
@@ -224,7 +220,7 @@ html.biglwa-preview-mode #studioApp #camera .booth-recent-film[data-samples-only
 html.biglwa-preview-mode #studioApp #diary .diary-page > .studio-journal-initial {
   display:none!important;
 }
-/* LWA & ORDER art occupies its available Studio tile with no invented frame. */
+
 #studioApp #politc>.biglwa-politc-title-art{
  display:block!important;width:min(99%,420px)!important;max-width:99%!important;
  height:auto!important;max-height:none!important;object-fit:contain!important;
@@ -234,12 +230,11 @@ html.biglwa-preview-mode #studioApp #diary .diary-page > .studio-journal-initial
 
 #studioApp #camera .contact-sheet.photobooth-reference-preview::after{content:none!important}
 
-/* Explicitly retire the old overlay for the new MyFeed renderer. */
+
 html body #studioApp #feed #biglwaFeedHero.biglwa-feed-world-preview{width:100%!important;aspect-ratio:auto!important;height:auto!important;margin:0 0 8px!important;padding:5px 4px 7px!important;container-type:normal!important}
 html body #studioApp #feed #biglwaFeedHero.biglwa-feed-world-preview::before,html body #studioApp #feed #biglwaFeedHero.biglwa-feed-world-preview::after{content:none!important;display:none!important;background:none!important}
 
-/* The legacy contact-sheet grid must never allocate a cell to the Booth art.
-   One full-size reference image masks four precisely aligned photo apertures. */
+
 html body #studioApp#studioApp #camera .contact-sheet.photobooth-reference-preview{
  display:block!important;grid-template-columns:none!important;grid-template-rows:none!important;gap:0!important;
  position:relative!important;aspect-ratio:1200 / 903!important;min-height:0!important;height:auto!important;
@@ -253,17 +248,14 @@ html body #studioApp#studioApp #camera .contact-sheet.photobooth-reference-previ
 html body #studioApp#studioApp #camera .contact-sheet.photobooth-reference-preview>.booth-recent-film{z-index:1!important}
 html body #studioApp#studioApp #camera .contact-sheet.photobooth-reference-preview>.booth-recent-film>.booth-recent-frame{position:relative!important;min-width:0!important;aspect-ratio:auto!important}
 
-/* Crop the extra black top/bottom matte, not the film windows; all four layers
-   retain the exact same 1200:903 coordinate plane. No square black corner or external shadow. */
+
 html body #studioApp#studioApp #camera .contact-sheet.photobooth-reference-preview{
  clip-path:inset(6.1% 3% 5.3% 3% round 3.2% / 4.25%)!important;
  border-radius:14px!important;box-shadow:none!important;background:transparent!important;
 }
 html body #studioApp#studioApp #camera .contact-sheet.photobooth-reference-preview>img:first-of-type{box-shadow:none!important;filter:none!important;outline:none!important}
 
-/* Fit each photo to the reference artwork, with a narrow under-mask bleed.
-   JS measures the transparent apertures independently for day and night.
-   The fallback coordinates are the established 1200 x 903 artwork plane. */
+
 html body #studioApp#studioApp #camera .contact-sheet.photobooth-reference-preview>.booth-recent-film{
  inset:0!important;width:100%!important;height:100%!important;display:grid!important;
  grid-template:none!important;gap:0!important;transform:none!important;

@@ -36,7 +36,7 @@ test('WLA shows source labels only for reviewed playback and provider entries',(
  const general=scope.rows.find(x=>x.title==='The General');assert(general.video&&general.tubi);
  assert(scope.rows.filter(x=>x.video).length>=4);assert(scope.rows.filter(x=>x.tubi).length>=3);
  assert.match(js,/api\.tvmaze\.com\/schedule\?country=US/);assert.match(js,/browseToday\(\)/);
- assert.match(js,/WLA · free here/);assert.match(js,/Tubi · free with ads/);assert.match(js,/Title info only/);
+ assert.match(js,/Free · watch here/);assert.match(js,/Tubi · free with ads/);assert.match(js,/Title info only/);
  assert.match(js,/no sponsorship is implied/);
 });
 
@@ -65,3 +65,5 @@ test('search and WLA share an encoded title-specific catalog lookup and fallback
  assert.match(extras,/bl-wla-catalog-icon/);assert.match(extras,/data-bl-image-fallback/);
  assert.match(extras,/recoverSearchImage/);assert.match(search,/wikipediaImages\(items\)\.catch/);
 });
+
+ test('local WLA films have source artwork and selection initiates playback',()=>{const js=read('stream-guide.js'),a=js.indexOf('const wlaOpenFilms='),b=js.indexOf('const wlaTubiTitles=',a);const scope={};vm.runInNewContext(js.slice(a,b)+';this.films=wlaOpenFilms;',scope);assert(scope.films.every(x=>x.image));assert.match(js,/dataset.posterState='ready'/);assert.doesNotMatch(js,/node\('button','Play full film here'\)/);assert.match(js,/Promise.resolve\(video.play\(\)\)/);assert.match(js,/External provider ↗/);assert.match(read('module-pages.js'),/await unlinkOrbitProvider\(k\)/);});

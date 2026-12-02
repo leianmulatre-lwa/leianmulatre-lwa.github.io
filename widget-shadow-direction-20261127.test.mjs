@@ -7,3 +7,21 @@ test('Booth and Stream participate in blur and depth controls',()=>{
  assert(!blur.includes('#camera'),'Booth is not excluded from blur');
  assert.match(blur,/:not\(\.music-card\)/,'The bespoke music player stays excluded');
 });
+
+test('mobile wallpaper is flat and no longer reserves a decorative gutter',()=>{
+ const css=read('studio-alignment-20261020.css');
+ assert.match(css,/#pageWallpaper>\.lwa-wallpaper-room\{display:none!important\}/);
+ assert.doesNotMatch(css,/--lwa-wall-content-inset|rotateY\(var\(--lwa-wall-angle\)/);
+ assert.match(css,/--biglwa-widget-edge:8px/);
+ assert.match(css,/padding-left:0!important;padding-right:0!important/);
+ assert.match(code,/function ensureWallpaperRoom\(\)/);
+});
+
+test('desktop toolbar retains a reversible device preference',()=>{
+ const css=read('studio-alignment-20261020.css'),ui=read('ui-coherence.js'),hub=read('studio-onboarding.js');
+ new vm.Script(ui);new vm.Script(hub);
+ assert.match(ui,/biglwaDesktopToolbarSideV1/);
+ assert.match(hub,/id="lwaDesktopToolbarSide"/);
+ assert.match(css,/data-lwa-toolbar-side="left"/);
+ assert.match(read('user-search-results.js'),/biglwa:desktop-toolbar-side/);
+});

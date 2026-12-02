@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('./'+p,import.meta.url),'utf8');
+const s=read('studio-experience.js'),start=s.indexOf('const ART_FADE_MS=650'),end=s.indexOf("if(typeof MutationObserver!=='undefined'){",start),block=s.slice(start,end);
+assert(start>=0&&end>start);
+assert.match(block,/await node.decode\(\)/);
+assert.match(block,/revealPortrait\(node,url,kind,valid\)/);
+assert.match(block,/node.style.setProperty\('opacity','0','important'\)/);
+assert.match(block,/node.style.setProperty\('opacity','\.88','important'\)/);
+assert.match(block,/retirePortrait\(previous\)/);
+assert.match(block,/request===portraitRequest&&scope===artworkScope\(\)/);
+assert.match(block,/prefers-reduced-motion/);
+assert.match(block,/resetPortraitPrivacy/);
+for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html'])assert.match(read(path),/artfade=20261201-1/);
+console.log('PASS Music Box artwork fade, stale-request guard and account reset wiring');

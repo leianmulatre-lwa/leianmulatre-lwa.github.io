@@ -5,3 +5,4 @@ Disallow: /studio
 Disallow: /archive
 # Public policy routes and marketing pages remain crawlable.
 Sitemap: https://biglwa.com/sitemap.xml
+Sitemap: https://biglwa.com/public-records/sitemap.xml

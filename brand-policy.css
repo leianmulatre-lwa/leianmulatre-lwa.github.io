@@ -6,7 +6,6 @@
   font-display: swap;
 }
 
-/* Login display type and the corrected laptop-screen crop. */
 #loginPage .login-laptop-copy h1,
 #loginPage .login-card-head h2,
 #loginPage #loginTitle,
@@ -109,7 +108,6 @@
   color: #8f2b3d;
 }
 
-/* Policy routes share the login curtain while retaining their cream cards. */
 .policy-page {
   position: relative;
   isolation: isolate;
@@ -197,7 +195,6 @@
   opacity: .9;
 }
 
-/* Public information stays editorial-light even when Studio is in dark mode. */
 .policy-page .policy-card {
   color: #221f1d !important;
   color-scheme: light;
@@ -222,7 +219,6 @@
   display: none !important;
 }
 
-/* Privacy 01–03 and Rights 01–03 are one six-card visual sequence. */
 #privacyPage .privacy-principles,
 #rightsPage .rights-grid,
 #rightsPage .rights-grid-three {
@@ -273,7 +269,6 @@
   line-height: 1.58 !important;
 }
 
-/* Sensible first paint if JavaScript has not split the Rights labels yet. */
 #rightsPage .rights-grid > div:not(.policy-principle) {
   min-width: 0;
   padding: 20px;
@@ -376,7 +371,6 @@
   }
 }
 
-/* Standalone About route. */
 body.about-site {
   min-height: 100vh;
   padding: 0 0 30px;
@@ -454,7 +448,6 @@ body.about-site {
   margin-right: clamp(24px, 5vw, 64px);
 }
 
-/* The six About feature cards continue the same rainbow rhythm. */
 .about-site .features article {
   --about-card-rim: #bd3f47;
   min-width: 0;
@@ -468,7 +461,6 @@ body.about-site {
 .about-site .features article:nth-child(5) { --about-card-rim: #416fa9; }
 .about-site .features article:nth-child(6) { --about-card-rim: #7955a0; }
 
-/* Shared public footer keeps About, legal pages, and login in one family. */
 .public-page-footer {
   display: block;
   color: rgba(255, 246, 236, .9);
@@ -504,7 +496,6 @@ body.about-site {
   padding: 30px clamp(20px, 4vw, 36px) 46px;
 }
 
-/* The same supporter marquee closes every public information page. */
 .public-page-footer .public-supporters {
   min-width: 0;
   margin-top: 28px;
@@ -586,7 +577,6 @@ body.about-site {
   opacity: 1;
 }
 
-/* Login uses one continuous copy of the policy-page curtain. */
 #loginPage.login-page {
   background-color: #170006 !important;
   background-image:
@@ -624,7 +614,6 @@ body.about-site {
   }
 }
 
-/* A blurred lower band creates breathing room and houses real supporters later. */
 #loginPage .login-public-tail {
   position: relative;
   z-index: 2;
@@ -856,8 +845,6 @@ body.about-site {
   .policy-page .policy-card::before{width:124px;height:94px;margin-top:-34px}
 }
 
-/* Supporter carousel: logos only. Remove the padded white tiles, borders and
-   shadows from both login and public pages. PNG alpha stays transparent. */
 #loginPage .supporter-logo,
 .public-page-footer .supporter-logo{
  display:flex!important;align-items:center!important;justify-content:center!important;
@@ -892,8 +879,6 @@ body.about-site {
  #loginPage .supporter-group,.public-page-footer .supporter-group{gap:20px!important;padding-right:20px!important}
 }
 
-/* Logo-only supporters: show the real transparent PNG marks without white
-   tile frames, blank backgrounds or inner spacing on login and public pages. */
 #loginPage .login-supporters,
 #loginPage .supporter-carousel,
 .public-page-footer .public-supporters,
@@ -923,9 +908,6 @@ body.about-site {
   object-fit:contain!important;filter:none!important;mix-blend-mode:normal!important;
 }
 
-
-/* 2026-10-15: bring back cohesive framed supporter marks, regardless of
-   the asset file format; previous PNG-only overrides remain superseded. */
 #loginPage .supporter-logo.supporter-logo-tile,
 .public-page-footer .supporter-logo.supporter-logo-tile {
   display:flex!important;align-items:center!important;justify-content:center!important;
@@ -958,9 +940,6 @@ body.about-site {
   .public-page-footer .supporter-logo.supporter-logo-tile img{max-width:94px!important;max-height:40px!important}
 }
 
-
-/* Supporter marquee v3: a single translucent ivory ribbon, fading into the curtain.
-   Generous spacing, no image cropping, no hard per-logo white boxes. */
 #loginPage .supporter-viewport,
 .public-page-footer .supporter-viewport {
   position:relative!important;
@@ -1050,9 +1029,6 @@ body.about-site {
   background-image:none!important;
 }
 
-
-/* New-account Studio defaults: a softened red theatre curtain, never an upload.
-   Explicit approved wallpapers retain priority; removing one returns to this look. */
 #pageWallpaper:not(.custom-image):not(.biglwa-video-wallpaper){
   background-color:#5d1b32!important;
   background-image:linear-gradient(180deg,rgba(72,9,32,.17),rgba(238,198,186,.23)),url("/assets/login-curtain-film-grain-v2.webp")!important;
@@ -1060,7 +1036,7 @@ body.about-site {
   background-size:cover!important;
   background-repeat:no-repeat!important;
 }
-/* Before a member sets a picture, the initial is part of BIG LWA's type identity. */
+
 #studioApp .mini-avatar:not(.has-photo),
 #studioApp .profile-avatar:not(.has-photo),
 #studioApp .profile-picture-initial,
@@ -1069,8 +1045,7 @@ body.about-site {
   font-weight:400!important;
   font-variant-ligatures:normal!important;
 }
-/* Once an account photo exists, an asynchronously repainted initial must never
-   overlay that photo. Keep the letter only on genuine no-photo placeholders. */
+
 #studioApp .mini-avatar.has-photo,
 #studioApp .profile-avatar.has-photo{
   font-size:0!important;
@@ -1078,16 +1053,12 @@ body.about-site {
   text-shadow:none!important;
 }
 
-/* Show the default red curtain in the Wallpaper tab as well. Uploaded media
-   sets an inline background image; the selector intentionally excludes it. */
 #studioApp #wallpaperPreview:not([style*="background-image"]){
   background-color:#5d1b32!important;
   background-image:linear-gradient(180deg,rgba(72,9,32,.14),rgba(238,198,186,.20)),url("/assets/login-curtain-film-grain-v2.webp")!important;
   background-size:cover!important;background-position:center!important;
 }
 
-
-/* 2026-10-23 compact login widget and shared public white ribbon */
 #loginPage .login-card{
   position:relative!important;
   width:min(386px,100%)!important;
@@ -1121,7 +1092,7 @@ body.about-site {
 #loginPage .login-card .login-card-lights .window-light.red{background:#e85f65!important}
 #loginPage .login-card .login-card-lights .window-light.yellow{background:#efc84b!important}
 #loginPage .login-card .login-card-lights .window-light.green{background:#59a96c!important}
-/* The white PNG ribbon on login and Important/About pages uses one height. */
+
 #loginPage .login-supporters .supporter-viewport,
 .public-page-footer .public-supporters .supporter-viewport{
   display:block!important;
@@ -1170,9 +1141,6 @@ body.about-site {
   .public-page-footer .public-supporters .supporter-viewport{overflow-x:auto!important}
 }
 
-/* 2026-10-23 footer balance: full-width supporter ribbon.
-   Align public/affidavit and login endings on one centered vertical axis.
-   The login marquee formerly occupied an absolutely positioned 46vw sidebar. */
 #loginPage .login-public-tail{
   display:flex!important;
   flex-direction:column!important;
@@ -1249,8 +1217,6 @@ body.about-site {
   .policy-page .policy-public-footer nav{gap:10px 18px!important}
 }
 
-
-/* Login laptop: actual Studio-inspired public preview under Betty Boop. */
 #loginPage .login-screen-video{isolation:isolate}
 #loginPage .login-screen-video .login-studio-desktop{
  position:absolute;inset:0;z-index:0;box-sizing:border-box;overflow:hidden;
@@ -1367,8 +1333,7 @@ body.about-site {
  background:rgba(255,249,238,.85);border-top:1px solid rgba(88,54,65,.2);
  font-size:clamp(5px,.57vw,9px);
 }
-/* The laptop already has three window dots. Make those same dots interactive
-   instead of layering a second cartoon toolbar over the opposite corner. */
+
 #loginPage .login-laptop .login-laptop-lights{
  left:auto!important;right:15.6%!important;top:11.4%!important;
  z-index:9!important;gap:clamp(2px,.3vw,5px)!important;
@@ -1398,8 +1363,6 @@ body.about-site {
  pointer-events:none!important;
 }
 
-/* Search-intent links are discoverable HTML anchors, not a second strip under
-   the laptop. They appear in a curtain-and-card panel within Studio preview. */
 #loginPage .login-explore-links{display:none!important}
 #loginPage .login-screen-video .login-studio-desktop .login-explore-links.is-open{
  position:absolute;inset:13% 4% 6% 17%;z-index:10;
@@ -1436,8 +1399,6 @@ body.about-site {
  outline:2px solid #fff2d9!important;outline-offset:0;
 }
 
-/* Use the existing search-like region in the mini Studio header to open
-   the tucked-away links; no extra landing-page navigation row. */
 #loginPage .login-mini-top>button.login-mini-explore-toggle{
  flex:1;max-width:58%;min-width:0;box-sizing:border-box;
  background:#f1e6db;border:1px solid rgba(129,33,51,.28);
@@ -1479,7 +1440,6 @@ body.about-site {
  }
 }
 
-/* Public discovery remains visible even when the cartoon is dismissed. */
 #loginPage .login-explore-links .login-explore-intro{
  flex:0 0 100%;display:block;margin:4px auto 6px;
  color:#ffebdf;text-align:center;

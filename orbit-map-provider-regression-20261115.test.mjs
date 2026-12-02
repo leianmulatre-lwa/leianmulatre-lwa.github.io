@@ -43,7 +43,7 @@ test('Full Orbit listens to successful Google OAuth and shows the two true token
  assert.match(pages,/if\(activeModuleKey==='orbit'\)renderOrbitPage\(\)/);
  assert.match(pages,/calendar:window\.__biglwaGoogleOrbit\}/);
  assert.doesNotMatch(pages,/drive:window\.__biglwaGoogleOrbit/);
- assert.match(pages,/else if\(\['youtube','calendar'\]\.includes\(k\)\)/);
+ assert.match(pages,/async function unlinkOrbitProvider\(k\)/);assert.match(pages,/youtube:window\.__biglwaGoogleOrbit,calendar:window\.__biglwaGoogleOrbit/);assert.match(pages,/else if\(clients\[k\]\?\.disconnect\)await clients\[k\]\.disconnect\(\)/);
  assert.doesNotMatch(google,/drive\.metadata\.readonly/);
 });
 test('Map provider options are accessible on demand and the tall turn list is bounded',()=>{

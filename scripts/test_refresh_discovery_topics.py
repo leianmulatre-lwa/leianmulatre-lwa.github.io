@@ -84,7 +84,8 @@ class RefreshDiscoveryTopicsTest(unittest.TestCase):
         self.assertEqual(topics['v'], '20261118-1')
         self.assertRegex(topics['note'], r'No arbitrary URLs, no viewer counts, no ranking')
         expected = ['gt6-live', 'live-gaming', 'storage-transfer',
-                    'file-type-changers', 'online-video-editors']
+                    'file-type-changers', 'online-video-editors', 'black-culture',
+                    'sports-tech', 'ideas-history', 'screen-culture']
         self.assertEqual([topic['id'] for topic in topics['topics']], expected)
         source_ids = {source['id'] for source in sources['channels']}
         for topic in topics['topics']:
@@ -111,7 +112,8 @@ class RefreshDiscoveryTopicsTest(unittest.TestCase):
         self.assertTrue(isinstance(latest.get('trends'), list))
         self.assertEqual([trend['id'] for trend in latest['trends']],
                          ['gt6-live', 'live-gaming', 'storage-transfer',
-                          'file-type-changers', 'online-video-editors'])
+                          'file-type-changers', 'online-video-editors', 'black-culture',
+                    'sports-tech', 'ideas-history', 'screen-culture'])
         for trend in latest['trends']:
             self.assertEqual(trend['generatedAt'], latest['generatedAt'])
             self.assertTrue(isinstance(trend['totalMatches'], int))

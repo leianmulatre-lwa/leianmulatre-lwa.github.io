@@ -43,7 +43,8 @@ assert.match(iosCSS,/min-width:var\(--ios-reserved\)!important;max-width:var\(--
 assert.match(client,/biglwaIosBottomDockModeV1/);
 assert.match(client,/Always on bottom/);
 assert.match(client,/Reveal when bottom edge is touched/);
-assert.match(client,/edge\.addEventListener\('pointerdown',reveal\)/);
+assert.match(client,/const edge=button\('Show bottom dock',\(\)=>reveal\(\)\)/);
+assert.match(client,/edge\.addEventListener\('pointerdown',event=>event\.stopPropagation\(\)\)/);
 assert.match(client,/matchMedia\('\(orientation: portrait\)'\)\.addEventListener\('change',close\)/);
 assert.match(iosCSS,/--ios-reserved:0px!important/);
 assert.match(iosCSS,/inset:auto 0 0 0!important/);
@@ -66,3 +67,65 @@ assert.match(iosCSS,/biglwa-ios-shortcuts-readonly/);
 
 assert.match(read('studio-spatial-drag-20261029.js'),/return available>=468\?2:1/);
 console.log('PASS iOS restore drawer dismissal and viewport-aware widget packing');
+
+assert.match(iosCSS,/display:grid!important;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
+assert.doesNotMatch(iosCSS,/hero-widget-rail\{\s*display:grid!important;grid-template-columns:repeat\(3/);
+assert.match(client,/Right side toolbar/);
+assert.match(client,/lwa-ios-hide-protrudes/);
+assert.doesNotMatch(client,/pull=button\('Expand or collapse Skeleton Key toolbar/);
+assert.match(iosCSS,/bottom:var\(--ios-viewport-bottom,0px\)!important/);
+assert.match(client,/visualViewport\?\.addEventListener\('resize',viewportChanged/);
+console.log('PASS two upper tracks, left rail, aligned overlay handle, and visual viewport dock anchor');
+
+// Landscape packs a third lower column using available width, not viewport
+// width. Portrait and the established desktop counts stay unchanged.
+const packing=read('studio-spatial-drag-20261029.js');
+const columnSource=packing.slice(packing.indexOf('const columns=()=>'),packing.indexOf('const isCard='));
+const columnCount=(available,landscape,ios=true,viewport=1100)=>vm.runInNewContext(columnSource+'\ncolumns()',{
+ document:{documentElement:{classList:{contains:()=>ios}}},
+ findParent:()=>({clientWidth:available}),
+ window:{matchMedia:q=>({matches:q==='(orientation:landscape)'?landscape:q==='(max-width:620px)'?viewport<=620:q==='(max-width:980px)'?viewport<=980:false})}
+});
+for(const [width,expected] of [[400,1],[468,2],[639,2],[640,3],[740,3]])assert.equal(columnCount(width,true),expected);
+assert.equal(columnCount(740,false),2);
+assert.equal(columnCount(840,true,false,844),2);
+assert.equal(columnCount(1200,true,false,1400),4);
+assert.match(iosCSS,/columns:3 208px!important/);
+assert.match(iosCSS,/@container studio-upper \(min-width:640px\)/);
+assert.match(iosCSS,/grid-template-columns:var\(--studio-upper-tracks/);
+assert.match(packing,/iosThree&&maxSaved<=2/);
+for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
+ const shell=read(path);
+ assert.match(shell,/biglwa-pwa\.css\?[^"']*mobilepacking=20261129-1/);
+ assert.match(shell,/studio-spatial-drag-20261029\.js\?[^"']*mobilepacking=20261129-1/);
+}
+console.log('PASS landscape compact upper track, 3-column actual-width packing, portrait/desktop fallback and cache versions');
+
+// Row-major packing: a long first column cannot monopolize later rows.
+const rowSource=packing.slice(packing.indexOf('const rowOrder='),packing.indexOf('const bucketsFor='));
+const widgets=[{id:'a',pos:{row:1,col:1}},{id:'b',pos:{row:2,col:1}},{id:'c',pos:{row:3,col:1}},{id:'d',pos:{row:1,col:2}},{id:'e',pos:{row:2,col:2}},{id:'f',pos:{row:4,col:1}},{id:'g',pos:null}];
+const rowIds=vm.runInNewContext(rowSource+'\nJSON.stringify(rowsFor({},3).map(row=>row.map(item=>item.el.id)))',{cards:()=>widgets,slot:el=>el.pos});
+assert.deepEqual(JSON.parse(rowIds),[['a','d','b'],['e','c','f'],['g']]);
+// Exercise the actual packing branch with unequal widget heights.
+const packSource=packing.slice(packing.indexOf('  if(rowPacked){'),packing.indexOf('  }else groups.forEach'));
+const positions={};const heights=[80,160,120,60,50,40];
+const groups=[0,1].map(row=>[0,1,2].map(col=>{const id=row*3+col;return {el:{id,style:{setProperty:(key,val)=>{(positions[id]??={})[key]=val}}}}}));
+vm.runInNewContext('let maxHeight=0;'+packSource+'}',{rowPacked:true,count:3,guideHeight:0,groups,columnWidth:200,GAP:14,measured:el=>heights[el.id],positions});
+assert.deepEqual([3,4,5].map(id=>positions[id].top),['94px','174px','134px']);
+assert.match(read('studio-alignment-20261020.css'),/--biglwa-widget-edge:8px/);
+assert.doesNotMatch(read('studio-alignment-20261020.css'),/--lwa-wall-content-inset/);
+assert.match(packing,/rowMode\(count\)\{?[\s\S]*?order\.splice/);
+assert.match(iosCSS,/grid-template-columns:repeat\(auto-fit,minmax/);
+assert.match(iosCSS,/grid-template-rows:repeat\(2,64px\)!important/);
+assert.match(iosCSS,/--ios-score-width:clamp\(200px,23vw,224px\)!important/);
+for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html'])assert.match(read(path),/mobilepacking=20261129-1&rowfill=20261129-2/);
+console.log('PASS mobile row-major packing, compact Orbit and wider profile');
+
+// Mobile Head remains separate from the Neck and independently packed Body.
+const headCss=iosCSS.slice(iosCSS.indexOf('/* Studio anatomy:'));
+assert.match(headCss,/@container studio-upper \(min-width:480px\)/);
+assert.match(headCss,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+assert.match(headCss,/--ios-banner-height:156px!important/);
+assert.match(headCss,/--studio-upper-card-height:clamp\(132px,22cqi,164px\)/);
+assert.doesNotMatch(headCss,/\.masonry|\.hero-action-bar/);
+for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html'])assert.match(read(path),/biglwa-pwa\.css\?[^"']*compacthead=20261202-1/);

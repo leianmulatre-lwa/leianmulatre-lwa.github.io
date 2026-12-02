@@ -1,7 +1,6 @@
-/* Veve uses the same image-first paper language as Collective Feed.
-   Cards vary in height naturally, with responsive columns and no fake engagement. */
+
 .module-workspace[data-module-key="veve"] .module-shell{max-width:1880px!important;width:100%!important}
-/* The page header is authoritative. Never hide it or duplicate it inside Veve. */
+
 .module-workspace[data-module-key="veve"] .module-heading{display:grid!important}
 .module-workspace[data-module-key="veve"] #biglwaVeve{padding-top:0!important}
 .module-workspace[data-module-key="veve"] #biglwaVeve .veve-top{justify-content:flex-end!important;margin:0 0 9px!important}
@@ -44,7 +43,7 @@
 .veve-photo-frame{position:relative;min-height:100px;overflow:hidden;border-radius:14px}
 .veve-photo-frame img{width:100%;height:auto;display:block;max-height:440px;object-fit:cover;background:#e3d8cf}
 .veve-provider{position:absolute;top:9px;left:9px;border:1px solid #fff7;border-radius:99px;background:#261f23dd;color:#fff;padding:6px 10px;font:700 11px/1.2 "CS Bergamot Stitched",Georgia,serif;letter-spacing:.01em}
-/* Public DeviantArt daily deviations: a read-only shelf with artist credit. */
+
 .veve-deviantart-daily{margin:0 0 20px;padding:15px;border:2px solid #45ad47;border-radius:17px;background:#f3f8f0;box-shadow:3px 4px 0 rgba(69,173,71,.18)}
 .veve-deviantart-heading{display:flex;align-items:baseline;flex-wrap:wrap;gap:9px;margin:0 0 13px}
 .veve-deviantart-heading span{font:800 10px/1.3 Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#2f6c32}
@@ -108,7 +107,7 @@
 #studioApp #mobileCreate .studio-veve-mark{display:block;font:500 23px/1 Georgia,serif!important;min-height:23px}
 #studioApp #mobileCreate.studio-veve-launcher>span:last-child{font-family:"CS Bergamot Stitched",Georgia,serif!important;font-weight:400!important;font-size:13px!important;text-transform:lowercase!important}
 
-/* Discovery is one continuous wall; resource cards are tiles, never a hyperlink footer. */
+
 .veve-photo-frame video.veve-inline-video{display:block;width:100%;height:auto;max-height:520px;object-fit:contain;background:#160f14;border-radius:13px}
 .veve-photo-frame img{cursor:zoom-in}
 .veve-video-fallback{display:grid;place-content:center;min-height:170px;background:linear-gradient(130deg,#2c282d,#684b56);color:#fff;font:700 14px system-ui}
@@ -135,8 +134,7 @@
 #biglwaVevePreview #vevePreviewOriginal[hidden]{display:none}
 @media(hover:none){.veve-media-open{opacity:1}}
 
-/* Photo enlargement retains the complete caption without forcing the user
-   to leave Veve or scaling the image outside the viewport. */
+
 #biglwaVevePreview #vevePreviewCaption:not([hidden]){
  display:block;max-width:min(860px,85vw);max-height:25vh;overflow-y:auto;
  margin:12px auto 5px;padding:13px 15px;border:1px solid #ffffff24;
@@ -155,7 +153,7 @@
  max-height:58vh;
 }
 #biglwaVevePreview #vevePreviewOriginal{max-width:860px;margin:12px auto 0!important}
-/* Artwork becomes the entry into actual Big LWA Arcade games. */
+
 #biglwaVeve .veve-game{
  padding:0!important;display:block!important;overflow:hidden!important;
  min-height:0!important;border-radius:15px!important;background:#d8e7df!important;
@@ -190,8 +188,7 @@
  #biglwaVevePreview:has(#vevePreviewCaption:not([hidden])) #vevePreviewStage :is(img,video){max-height:52vh}
 }
 
-/* Veve's photo cards are image-first: only hover/focus unveils optional
-   source provenance. Full captions stay in the photo lightbox. */
+
 #biglwaVeve .veve-photo{padding:0!important}
 #biglwaVeve .veve-photo .veve-caption{display:none!important}
 #biglwaVeve .veve-photo-details{
@@ -216,8 +213,7 @@
 @media(prefers-reduced-motion:reduce){#biglwaVeve .veve-photo-details{transition:none;transform:none}}
 
 
-/* Veve keeps the light-dot enlarge affordance; the redundant center arrow is gone.
-   Pinterest pins gain an actual private BIG LWA board action on hover/focus. */
+
 .veve-photo-frame{position:relative}
 .veve-media-open{display:none!important}
 .veve-pin-board-action{position:absolute;right:10px;bottom:11px;z-index:8;
@@ -248,7 +244,7 @@
 .veve-save-board-actions button:disabled{opacity:.65;cursor:wait}
 .veve-save-board-status{font-weight:700!important}
 
-/* The route owns its heading even while an older cached renderer loads. */
+
 .module-workspace[data-module-key="veve"] #biglwaVeve .veve-intro{display:none!important}
 
 
@@ -262,8 +258,36 @@
 
 .veve-empty-preview{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:12px 0}.veve-empty-preview a{flex:1 1 120px}
 
-/* Daily Deviations use ordinary Veve masonry cards and the green source rim. */
+
 #biglwaVeve .veve-photo[data-veve-origin="deviantart"] .veve-provider{background:#45ad47;color:#fff;border-color:#fff9}
 #biglwaVeve .veve-deviantart-caption{background:var(--veve-card-bg,#fffaf2);color:#292621!important}
 #biglwaVeve .veve-deviantart-caption strong,#biglwaVeve .veve-deviantart-caption span{color:inherit!important}
 #biglwaVeve .veve-deviantart-caption a{color:#28672e!important;font:750 10px/1.35 system-ui;text-decoration:underline}
+
+/* Veve cinema: physical DVD case with a separate spine. */
+#biglwaVeve .veve-tile.veve-cinema{--case-rim:#62507a;background:#25222b;color:#fff4e5;border:0;border-radius:5px 9px 9px 5px;padding:7px;box-shadow:4px 4px 0 var(--case-rim);overflow:hidden;box-sizing:border-box}
+#biglwaVeve .veve-cinema[data-cinema-color="imdb"]{--case-rim:#c79b26}
+#biglwaVeve .veve-cinema[data-cinema-color="history"]{--case-rim:#9d7352}
+#biglwaVeve .veve-cinema[data-cinema-color="library"]{--case-rim:#8c594b}
+#biglwaVeve .veve-film-case{display:grid!important;grid-template-columns:18px minmax(0,1fr);width:100%;padding:0!important;min-height:0;aspect-ratio:2/3;background:#111!important;color:#fff!important;border:1px solid #777!important;border-radius:3px 6px 6px 3px!important;overflow:hidden;text-align:left;cursor:pointer;box-shadow:inset 0 1px #fff4,0 2px 4px #0009}
+#biglwaVeve .veve-case-spine{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 2px;background:linear-gradient(90deg,#171717,#57545b 48%,#222);border-right:1px solid #aaa5;overflow:hidden}
+#biglwaVeve .veve-case-spine>span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 8px/1 system-ui;max-height:85%}
+#biglwaVeve .veve-case-spine>b{font:800 6px/1 system-ui}
+#biglwaVeve .veve-case-face{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;min-width:0;min-height:0;background:linear-gradient(145deg,#302b39,#17131e 70%);padding:6px;gap:4px;overflow:hidden}
+#biglwaVeve .veve-case-format{font:800 7px/1.2 system-ui;letter-spacing:.1em;color:#e8cfa7}
+#biglwaVeve .veve-case-art{position:relative;display:grid;place-items:center;overflow:hidden;min-height:0;background:radial-gradient(ellipse at 50% 35%,#775c58,#241e2a 70%);border:1px solid #fff2}
+#biglwaVeve .veve-case-art img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+#biglwaVeve .veve-case-play{z-index:1;display:grid;place-items:center;border:1px solid #fff8;background:#17121bc9;width:29px;height:29px;border-radius:50%;font-size:12px;color:white}
+#biglwaVeve .veve-case-face>strong{font:700 clamp(10px,1.2vw,15px)/1.15 Georgia,serif;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#biglwaVeve .veve-case-face>small,#biglwaVeve .veve-case-source{font:600 8px/1.3 system-ui;color:#e8cfa7}
+#biglwaVeve .veve-case-source{display:block;padding:5px 1px 0;overflow-wrap:anywhere}
+#biglwaVeve .veve-film-case:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+#biglwaVeve .veve-film-case:hover .veve-case-play{background:#8b303b}
+#biglwaVevePreview .veve-trailer-choice{display:block;max-width:100%;margin:7px auto;padding:9px;color:inherit;background:transparent;border:1px solid currentColor;cursor:pointer}
+
+/* Shared BIG LWA movie case geometry. */
+#biglwaVeve .veve-film-case{grid-template-columns:6px minmax(0,1fr);grid-template-rows:29px minmax(0,1fr)}
+#biglwaVeve .veve-case-spine{grid-column:1;grid-row:1/3;padding:0}
+#biglwaVeve .veve-case-cap{grid-column:2;grid-row:1;display:grid;place-items:center;background:linear-gradient(180deg,#171717,#57545b 48%,#222);border-bottom:1px solid #aaa5}
+#biglwaVeve .veve-case-cap img{display:block;width:24px!important;height:24px!important;object-fit:contain;image-rendering:pixelated}
+#biglwaVeve .veve-case-face{grid-column:2;grid-row:2;grid-template-rows:minmax(0,1fr) auto auto;padding:3px 4px 4px}

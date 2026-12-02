@@ -194,23 +194,52 @@
   if(!panel.isConnected||panel.dataset.werkRequest!==seq)return;
   renderResults(panel,role,location);
  }
+
+ // Public catalog metadata reviewed 2026-12-01; original scans stay at their host.
+ const ARCHIVE_ROOT='https://www.archivepdf.net/';
+ const ARCHIVE_RECORDS=[["Art’s and Crafts Lookbook","Undercover","2005","Scans","scans/undercover/art%27s-and-crafts-lookbook","Japanese fashion · runway · Jun Takahashi"],["Ruffo Vogue Italia Shearling Benefit Catalog","Various designers","1997","Scans","scans/various/ruffo-vogue-italia-shearling-benefit-catalog","Leather · materials · Alexander McQueen · Versace"],["Le Monde de Jean Paul Gaultier Part 1","Jean Paul Gaultier","2000","Scans","scans/jean-paul-gaultier/le-monde-de-jean-paul-gaultier-part-1","Exhibition catalog · fashion history"],["Details","Various designers","1989","Scans","scans/various/details","Magazine · runway photography · Martin Margiela"],["A Magazine Curated By Veronique Branquinho","Veronique Branquinho","2007","Scans","scans/veronique-branquinho/a-magazine-curated-by-veronique-branquinho","Belgian fashion · editorial · magazines"],["Gucci S/S02 Womenswear Lookbook","Gucci","2002","Scans","scans/gucci/gucci-s-s02-womenswear-lookbook","Tom Ford · spring summer"],["Gucci S/S00 Womenswear Lookbook","Gucci","2000","Scans","scans/gucci/gucci-s-s00-womenswear-lookbook","Tom Ford · disco · spring summer"],["Gucci A/W00 Womenswear Lookbook","Gucci","2000","Scans","scans/gucci/gucci-a-w00-womenswear-lookbook","Tom Ford · autumn winter"],["A/W 2025 Collection","beauty:beast","2025","Archives","archives/beautybeast/a-w-2025-collection","Japanese streetwear · designer archive"],["Football As The Muse: Fashion On The Pitch","adidas / Yohji Yamamoto","2025","Articles","articles/football-as-the-muse-fashion-on-the-pitch","Sportswear · football · design history"],["Takao Yamashita: Entering The Belly Of The beauty:beast","Takao Yamashita","2025","Articles","articles/takao-yamashita-entering-the-belly-of-the-beauty-beast","Interview · Japanese streetwear"],["Ann Demeulemeester A/W 2025 Backstage and Runway","Ann Demeulemeester","2025","Articles","articles/ann-demeulemeester-aw-2025-backstage-and-runway-coverage","Runway · backstage · styling"],["Beyond Monumentalism: Comme des Garçons, Junya Watanabe, & Noir Kei Ninomiya A/W 2025","Comme des Garçons / Junya Watanabe / Noir Kei Ninomiya","2025","Articles","articles/beyond-monumentalism-comme-des-garcons-junya-watanabe-noir-kei-ninomiya-aw-2025","Avant-garde · garment construction"],["Mugler & Alaïa: Two Decades of Artistic Affinities","Thierry Mugler / Azzedine Alaïa","2025","Articles","articles/mugler-and-alaia-two-decades-of-artistic-affinities","Exhibition · couture · tailoring"],["Magazine Alive: The CDG Pop-Up With Manga T-Shirts of Fashion Figures","Comme des Garçons","2025","Articles","articles/magazine-alive-the-cdg-pop-up-with-manga-t-shirts-of-fashion-figures","Manga · graphic design · pop-up"]];
+ const archiveNormalize=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ function archiveMatches(query='',kind='All'){
+  const words=archiveNormalize(query).split(' ').filter(Boolean);
+  return ARCHIVE_RECORDS.filter(row=>(kind==='All'||row[3]===kind)&&words.every(word=>archiveNormalize([row[0],row[1],row[2],row[3],row[5]].join(' ')).includes(word)));
+ }
+ function mountArchive(panel){
+  const host=$('#werkArchive',panel);if(!host)return;
+  const form=$('#werkArchiveForm',host),grid=$('#werkArchiveResults',host),state=$('#werkArchiveStatus',host);
+  const render=()=>{
+   const rows=archiveMatches(form.elements.archiveQuery.value,form.elements.archiveKind.value);
+   grid.replaceChildren();state.textContent=rows.length+' matching reference'+(rows.length===1?'':'s')+' · '+ARCHIVE_RECORDS.length+' indexed from ARCHIVE.pdf · checked Dec 1, 2026';
+   for(const [title,brand,year,kind,path,tags] of rows){
+    const card=document.createElement('article');card.className='politc-werk-source werk-archive-card';
+    const meta=document.createElement('span');meta.className='politc-werk-job-source';meta.textContent='ARCHIVE.pdf · '+kind;
+    const h=document.createElement('h4');h.textContent=title;
+    const p=document.createElement('p');p.textContent=brand+' · '+year;
+    const sub=document.createElement('small');sub.textContent=tags;
+    card.append(meta,h,p,sub,makeLink(ARCHIVE_ROOT+path,'View original '+(kind==='Scans'?'scan':'record')+' ↗'));grid.append(card);
+   }
+   if(!rows.length){const p=document.createElement('p');p.textContent='No matches in this starter index. Browse the full source collections above.';grid.append(p)}
+  };
+  form.addEventListener('submit',event=>{event.preventDefault();render()});form.addEventListener('input',render);render();
+ }
+
  function mount(){
   const board=$('#studioApp #moduleWorkspace[data-module-key="politc"] .politc-board');
   if(!board)return;
   const moduleBody=board.parentElement;
   let panel=$('#politcWerk',moduleBody);
-  if(panel){synchronize(panel);return;}
+  if(panel){if(panel.previousElementSibling!==board)board.after(panel);synchronize(panel);return;}
   panel=document.createElement('section');
   panel.id='politcWerk';panel.className='politc-panel politc-werk';
-  panel.setAttribute('aria-label','Werk job search desk');
-  panel.innerHTML='<header class="politc-werk-header"><div><p class="politc-werk-eyebrow">POLITC · WORK DESK</p><h2>werk</h2><p>Work is political. Search employer names or job titles, save searches, and follow original listings. The local index is a limited snapshot, not every opening.</p></div><span aria-hidden="true">✳</span></header>'+
+  panel.setAttribute('aria-label','Werk careers and creative research');
+  panel.innerHTML='<details class="politc-werk-fold"><summary class="politc-werk-summary"><span class="politc-werk-summary-title">werk</span><span>Careers · saved searches</span><span aria-hidden="true">⌄</span></summary><div class="politc-werk-fold-body">'+
    '<form id="politcWerkForm" class="politc-werk-form"><label>Role, employer, field or skill<input name="werkRole" type="search" maxlength="100" placeholder="SKIMS, casting, entertainment law, design…" autocomplete="off" required></label><label>Where?<input name="werkLocation" type="search" maxlength="100" value="United States" placeholder="City, state, or remote" autocomplete="off"></label><div class="politc-werk-actions"><button type="submit" class="politc-werk-find">Search jobs</button><button type="button" data-politc-werk-save>Save search</button><button type="button" data-werk-window-open>Werk Window</button></div></form>'+
    '<p id="politcWerkStatus" class="politc-werk-status" role="status">Search the latest published JobSpy listings by role and location.</p><div id="politcWerkResults" aria-label="JobSpy job search results"></div>'+
-   '<div class="politc-werk-saved"><div><h3>Saved searches</h3><small id="politcWerkPrivacyNote"></small></div><div id="politcWerkSavedList"></div></div>';
+   '<div class="politc-werk-saved"><div><h3>Saved searches</h3><small id="politcWerkPrivacyNote"></small></div><div id="politcWerkSavedList"></div></div></div></details>'+
+   '<section id="werkArchive" class="werk-archive"><header><span class="politc-werk-eyebrow">Werk · creative research</span><h2>ARCHIVE.pdf</h2><p>Fashion scans, designer collections and editorial references. Search indexed titles here, then open the original record for the full material.</p></header><nav class="werk-archive-links" aria-label="Archive PDF collections"><a href="https://www.archivepdf.net/scans" target="_blank" rel="noopener noreferrer">Fashion scans ↗</a><a href="https://www.archivepdf.net/archives" target="_blank" rel="noopener noreferrer">Designer archives ↗</a><a href="https://www.archivepdf.net/articles" target="_blank" rel="noopener noreferrer">Articles ↗</a></nav><form id="werkArchiveForm" class="werk-archive-form"><label>Search references<input name="archiveQuery" type="search" maxlength="120" placeholder="Gucci, Margiela, lookbooks, 2000…" autocomplete="off"></label><label>Collection<select name="archiveKind"><option>All</option><option>Scans</option><option>Archives</option><option>Articles</option></select></label><button type="submit">Search archive</button></form><p id="werkArchiveStatus" role="status"></p><div id="werkArchiveResults" class="politc-werk-source-grid"></div><small>Source-linked starter index, not a live mirror or PDF download service.</small></section>';
   // The Reading Room is mounted as a sibling before .politc-board.
   // Keep Werk ahead of both that desk and the election/tracker sections.
-  moduleBody.insertBefore(panel,moduleBody.querySelector('#politcResearchDesk')||board);
-  panel.dataset.werkOwner=owner();renderSaved(panel);
+  board.after(panel);
+  panel.dataset.werkOwner=owner();renderSaved(panel);mountArchive(panel);
   $('#politcWerkForm',panel).addEventListener('submit',event=>{event.preventDefault();void search(panel);});
   panel.addEventListener('click',event=>{
    const save=event.target.closest('[data-politc-werk-save]');
@@ -257,5 +286,5 @@
  for(const eventName of ['biglwa:session-verified','biglwa:public-profile-ready','biglwa:public-profile-ended'])window.addEventListener(eventName,sync);
  new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
- window.BigLWAPolitcWerk=Object.freeze({mount,readSaved,sourceTargets});
+ window.BigLWAPolitcWerk=Object.freeze({mount,readSaved,sourceTargets,archiveMatches});
 })();

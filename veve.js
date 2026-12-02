@@ -4,9 +4,9 @@
 (()=>{
   if(window.BigLWAVeve)return;
   const CDN='https://www.gstatic.com/firebasejs/12.18.0/';
-  const groups=['politc','photos','sqwibs','pinterest','rooms','games','books','closet','mcm','ads'];
-  const names={photos:'collective photos',sqwibs:'sqwib',pinterest:'pinterest vibe',rooms:'the lounge',politc:'politc',mcm:'mcm',games:'arcade',books:'books',closet:'closet',ads:'sponsored'};
-  const route={rooms:'rooms',politc:'politc',mcm:'calendar',games:'games',books:'library',closet:'closet',pinterest:'boards',photos:'feed',sqwibs:'notes'};
+  const groups=['politc','photos','sqwibs','pinterest','rooms','games','books','cinema','closet','mcm','ads'];
+  const names={photos:'collective photos',sqwibs:'sqwib',pinterest:'pinterest vibe',rooms:'the lounge',politc:'politc',mcm:'mcm',games:'arcade',books:'books',cinema:'movies & stream',closet:'closet',ads:'sponsored'};
+  const route={rooms:'rooms',politc:'politc',mcm:'calendar',games:'games',books:'library',cinema:'stream',closet:'closet',pinterest:'boards',photos:'feed',sqwibs:'notes'};
   const e=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const safeUrl=v=>{try{const p=new URL(String(v||''));return p.protocol==='https:'?p.href:''}catch{return ''}};
   const time=x=>x?.toMillis?.()||Date.parse(x||'')||0;
@@ -124,7 +124,7 @@
     const settings=p&&typeof p==='object'?p:{};
     return {
       sections:order(Array.isArray(settings.sections)?settings.sections:defaults.sections),
-      enabled:[...new Set(Array.isArray(settings.enabled)?settings.enabled.filter(x=>groups.includes(x)):defaults.enabled)],
+      enabled:[...new Set(Array.isArray(settings.enabled)?settings.enabled.filter(x=>groups.includes(x)).concat(Array.isArray(settings.sections)&&!settings.sections.includes('cinema')?['cinema']:[]):defaults.enabled)],
       sort:['latest','popular','daily','for-you'].includes(settings.sort)?settings.sort:'latest'
     };
   }
@@ -463,10 +463,65 @@
           '<h3>'+e(book.title)+'</h3><p>'+e(book.author)+'</p><button type="button" data-veve-reader="'+e(book.url)+'">Preview reading ↗</button></article>';
       }).join('');
     }
+    if(key==='cinema')return cinemaRows().map(cinemaMarkup).join('');
     if(key==='closet')return quickCard('closet','community closet','Browse your closet space. Member listings are not treated as publicly available until their owners choose to publish them.','closet');
     if(key==='ads')return quickCard('sponsored','No sponsored placements','Veve will identify paid placements clearly. Nothing is labeled as sponsored until a genuine approved campaign exists.',null);
     return '';
   }
+
+  // Reviewed chart selections, not a live IMDb ranking or paid placements.
+  const cinemaPicks=[
+    {id:'cinema:hunger',title:'The Hunger Games: Sunrise on the Reaping',year:'2026',source:'IMDb chart pick · Nov 30, 2026',credit:'Lionsgate Movies',videoId:'fS35YSjopjE',color:'imdb'},
+    {id:'cinema:odyssey',title:'The Odyssey',year:'2026',source:'IMDb chart pick · Nov 30, 2026',credit:'Universal Pictures',videoId:'f_bKjZeJBBI',color:'imdb'},
+    {id:'cinema:st5',title:'Stranger Things 5',year:'2025',source:'Stream · television',credit:'Netflix',videoId:'PssKpzB0Ah0',color:'stream'},
+    {id:'cinema:baldwin',title:'I Am Not Your Negro',year:'2016',source:'Historical / classroom cinema',credit:'Magnolia Pictures',videoId:'rNUYdgIyaPM',color:'history'},
+    {id:'cinema:metropolis',title:'Metropolis',year:'1927',source:'Film history / classroom cinema',credit:'Kino Lorber',videoId:'7PFNr-1svDk',color:'history'},
+    {id:'cinema:moonlight',title:'Moonlight',year:'2016',source:'Film studies / classroom cinema',credit:'A24',videoId:'9NJj12tJzqc',color:'history'}
+  ];
+  const filmTitle=value=>String(value||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  function cinemaRows(){
+    const account=window.BigLWAAccountStorage;
+    const own=!!state.uid&&account?.uid===state.uid&&!document.documentElement.classList.contains('biglwa-preview-mode')&&!window.BigLWAStudioPreview?.state?.()?.active;
+    const saved=own?(window.__biglwaLibraryCatalog?.privateMovies?.(state.uid)||[]):[];
+    const personal=saved.slice(0,5).map(item=>{
+      const match=cinemaPicks.find(p=>filmTitle(p.title)===filmTitle(item.title)&&(!item.year||p.year===String(item.year)));
+      return {...match,id:'library:'+item.id,title:item.title,year:String(item.year||match?.year||''),source:'Your Library · private',color:'library',private:true,videoId:match?.videoId||'',credit:match?.credit||''};
+    });
+    const used=new Set(personal.map(p=>filmTitle(p.title)+'|'+p.year));
+    return [...personal,...cinemaPicks.filter(p=>!used.has(filmTitle(p.title)+'|'+p.year))];
+  }
+  function cinemaMarkup(item){
+    const image=/^[\w-]{11}$/.test(item.videoId||'')?'https://i.ytimg.com/vi/'+item.videoId+'/hqdefault.jpg':'';
+    return '<article class="veve-tile veve-cinema" data-cinema-color="'+e(item.color)+'"><button type="button" class="veve-film-case" data-veve-cinema="'+e(item.id)+'" aria-haspopup="dialog" aria-label="Open trailer for '+e(item.title)+'"><span class="veve-case-spine" aria-hidden="true"></span><span class="veve-case-cap" aria-hidden="true"><img src="/assets/loading-blocks-pixel-20261029.png" alt="" width="24" height="24"></span><span class="veve-case-face"><span class="veve-case-art">'+(image?'<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="'+e(image)+'" alt="">':'')+'<span class="veve-case-play" aria-hidden="true">▶</span></span><strong>'+e(item.title)+'</strong><small>'+e(item.year||'Film')+' · '+e(image?'Official trailer':'Find trailer')+'</small></span></button><span class="veve-case-source">'+e(item.source)+'</span></article>';
+  }
+  function showCinemaTrailer(item,videoId,credit){
+    if(!/^[\w-]{11}$/.test(videoId||''))return;
+    const d=viewDialog(),stage=d.querySelector('#vevePreviewStage');
+    stage.replaceChildren();
+    const frame=document.createElement('iframe');frame.className='veve-embed-landscape';frame.title=item.title+' · trailer';
+    frame.src='https://www.youtube-nocookie.com/embed/'+videoId+'?autoplay=1&rel=0';
+    frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
+    const shell=document.createElement('div');shell.className='veve-embed-shell veve-embed-landscape';shell.append(frame);stage.append(shell);
+    d.querySelector('#vevePreviewCaption').hidden=false;
+    d.querySelector('#vevePreviewProvider').textContent=(credit||'Trailer source')+' · '+item.source;
+    d.querySelector('#vevePreviewCaptionText').textContent=item.title+(item.year?' ('+item.year+')':'')+' · Trailer. Playback is subject to the publisher’s embedding permissions.';
+    const original=d.querySelector('#vevePreviewOriginal');original.href='https://www.youtube.com/watch?v='+videoId;original.hidden=false;
+    if(!d.open)d.showModal();
+  }
+  async function openCinema(item){
+    if(!item)return;
+    if(/^[\w-]{11}$/.test(item.videoId||'')){showCinemaTrailer(item,item.videoId,item.credit);return}
+    const d=viewDialog(),stage=d.querySelector('#vevePreviewStage');stage.replaceChildren();
+    const status=document.createElement('p');status.textContent='Finding an official trailer for '+item.title+'…';stage.append(status);
+    d.querySelector('#vevePreviewCaption').hidden=true;const original=d.querySelector('#vevePreviewOriginal');original.hidden=true;
+    if(!d.open)d.showModal();
+    const matches=await (window.BigLWAStreamGuide?.findTrailerCandidates?.(item.title,item.year)||Promise.resolve([])).catch(()=>[]);
+    if(!d.open||!status.isConnected)return;
+    status.textContent=matches.length?'Choose the matching trailer from its publisher.':'No matching trailer was returned. You can search the original provider.';
+    for(const match of matches){const b=document.createElement('button');b.type='button';b.className='veve-trailer-choice';b.textContent=match.title+' · '+match.creator;b.onclick=()=>showCinemaTrailer(item,match.videoId,match.creator);stage.append(b)}
+    const search=document.createElement('a');search.href='https://www.youtube.com/results?search_query='+encodeURIComponent(item.title+' '+item.year+' official trailer');search.target='_blank';search.rel='noopener noreferrer';search.textContent='Search official trailers on YouTube ↗';stage.append(search);
+  }
+
   function settingsMarkup(){
     if(!state.showSettings)return '';
     const p=state.prefs||validPrefs(null);
@@ -555,7 +610,7 @@
         '<section id="vevePreviewCaption" aria-label="Full post caption" hidden><span id="vevePreviewProvider"></span><p id="vevePreviewCaptionText"></p></section>'+
         '<a id="vevePreviewOriginal" target="_blank" rel="noopener noreferrer" hidden>View original ↗</a>';
       d.addEventListener('click',ev=>{if(ev.target===d||ev.target.closest('[data-veve-close]'))d.close()});
-      d.addEventListener('close',()=>{d.querySelector('#vevePreviewStage').replaceChildren()});
+      d.addEventListener('close',()=>{d.querySelector('#vevePreviewStage').replaceChildren();d.querySelector('.biglwa-viewer-comments')?.remove();d.classList.remove('biglwa-comment-view')});
       document.body.append(d);
     }
     return d;
@@ -641,6 +696,7 @@
     d.querySelector('#vevePreviewProvider').textContent=String(post.source||'BIG LWA')+' · full caption';
     const original=d.querySelector('#vevePreviewOriginal');original.hidden=!link;if(link)original.href=link;
     d.showModal();
+    import('/viewer-comments-20261201.js?v=1').then(m=>{if(d.open&&target.contains(el))m.mountViewerComments(d,post)}).catch(()=>{});
   }
   function openGame(kind){
     // Use exactly the existing Arcade cabinet emulator, including its controls
@@ -730,6 +786,7 @@
         const p=findPhoto(b.dataset.veveView);
         if(p)openMedia(p);return;
       }
+      if(b.hasAttribute('data-veve-cinema')){await openCinema(cinemaRows().find(item=>item.id===b.dataset.veveCinema));return}
       if(b.hasAttribute('data-veve-game')){openGame(b.dataset.veveGame);return}
       if(b.hasAttribute('data-veve-bookmark')){
         const book=readingPicks.find(item=>item.id===b.dataset.veveBookmark);
@@ -757,7 +814,7 @@
         const frame=document.createElement('iframe');frame.className='veve-reading-frame';frame.title='Public-domain book preview';
         frame.src=b.dataset.veveReader;stage.append(frame);
         d.querySelector('#vevePreviewCaption').hidden=true;
-        const original=d.querySelector('#vevePreviewOriginal');original.hidden=false;original.href=frame.src;d.showModal();return;
+        const original=d.querySelector('#vevePreviewOriginal');original.hidden=false;original.href=frame.src;d.showModal();const id=String(b.dataset.veveReader).match(/(?:ebooks\/|files\/|pg)(\d+)/)?.[1];if(id)import('/viewer-comments-20261201.js?v=1').then(m=>{if(d.open&&stage.contains(frame))m.mountViewerComments(d,{id:'gutenberg:'+id},{kind:'book'})}).catch(()=>{});return;
       }
       if(b.hasAttribute('data-veve-route')){window.openBIGLWAModule?.(b.dataset.veveRoute);return}
       if(b.hasAttribute('data-veve-refresh')){await refresh();return}

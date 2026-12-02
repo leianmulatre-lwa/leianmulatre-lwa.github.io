@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const read=p=>readFileSync(new URL('./'+p,import.meta.url),'utf8');
+const w=read('politc-werk-20261114.js'),r=read('politc-research-desk-20261113.js'),css=read('politc-werk-20261114.css');
+const window={},document={readyState:'loading',addEventListener(){},querySelector(){return null},documentElement:{}};
+window.addEventListener=()=>{};
+vm.runInNewContext(w,{window,document,MutationObserver:class{observe(){}},URL});
+const search=window.BigLWAPolitcWerk.archiveMatches;
+assert.equal(search().length,15);assert.equal(search('Gucci','Scans').length,3);assert.equal(search('Mugler','Articles').length,1);assert.equal(search('no-such-title').length,0);
+assert.match(r,/\['werk','Werk'\]/);assert.match(r,/next==='werk'/);assert.match(css,/not\(\[data-politique-section="werk"\]\) #politcWerk/);
+assert.match(w,/mountArchive\(panel\)/);assert.match(w,/archivepdf\.net/);
+console.log('PASS dedicated Werk navigation and source-linked archive search');

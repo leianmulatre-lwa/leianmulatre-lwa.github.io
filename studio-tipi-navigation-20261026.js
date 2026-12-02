@@ -62,6 +62,46 @@
    }
    return mark;
  }
+ let refreshTask=null,refreshing=false;
+ // Give each provider a bounded wait. Never leave the masthead in the
+ // refresh state if an external provider stops responding.
+ function bounded(job,ms){
+   let timer;
+   return Promise.race([Promise.resolve().then(job),new Promise(resolve=>{timer=setTimeout(resolve,ms)})])
+     .finally(()=>clearTimeout(timer));
+ }
+ function refreshHome(){
+   if(moduleKey()||document.documentElement.classList.contains('biglwa-preview-mode')||window.__biglwaPublicStorageView)return;
+   if(refreshTask)return refreshTask;
+   if(!$brand())return;
+   refreshing=true;sync();
+   const jobs=[
+     ()=>window.BigLWAOrbitOAuth?.load?.(),
+     ()=>window.BigLWAFacebookPersonal?.load?.(),
+     ()=>window.__biglwaInstagramOrbit?.restore?.({silent:true}),
+     ()=>window.__biglwaPinterest?.restore?.(),
+     ()=>window.__biglwaTikTokOrbit?.restore?.(),
+     ()=>window.BigLWAOrbitAccountLinks?.refresh?.()
+   ];
+   refreshTask=(async()=>{
+     try{
+       const minimum=new Promise(resolve=>setTimeout(resolve,350));
+       await Promise.allSettled(jobs.map(job=>bounded(job,7000)));
+       await Promise.allSettled([
+         bounded(()=>window.BigLWAAccountInsights?.refresh?.(),5000),
+         bounded(()=>window.__biglwaFeed?.refresh?.(),5000)
+       ]);
+       window.__biglwaSyncProfileMetrics?.();
+       window.BigLWAUpperWidgets?.refresh?.();
+       window.BigLWAStudioAssetRecovery?.schedule?.();
+       window.dispatchEvent(new Event('biglwa:studio-refresh-complete'));
+       await minimum;
+     }finally{
+       refreshing=false;refreshTask=null;sync();
+     }
+   })();
+   refreshTask.catch(error=>console.warn('[BIGLWA] Studio refresh:',error));return refreshTask;
+ }
  function sync(){
    const brand=$brand();if(!brand)return false;
    let tipi=$('.biglwa-module-tipi',brand);
@@ -72,6 +112,17 @@
    if(!current){current=document.createElement('span');current.className='biglwa-topbar-current';
      current.setAttribute('aria-hidden','true');brand.append(current);}
    const key=moduleKey();
+   const homeRefresh=!key&&refreshing;
+   brand.classList.toggle('biglwa-brand-refreshing',homeRefresh);
+   if(homeRefresh)brand.setAttribute('aria-busy','true');else brand.removeAttribute('aria-busy');
+   if(!key){
+     if(homeRefresh){
+       if(current.firstElementChild?.dataset.symbolKey!=='feed'){
+         const feed=iconFor('feed');if(feed)current.replaceChildren(feed);
+       }
+     }else if(current.childNodes.length)current.replaceChildren();
+     delete current.dataset.symbolMarkup;
+   }
    const canonical=key?window.BigLWAWidgetSymbols?.markup(key)||'':'';
    brand.classList.toggle('biglwa-brand-in-module',Boolean(key));
    if(key&&(brand.dataset.biglwaActiveModule!==key||current.dataset.symbolMarkup!==canonical||!current.firstElementChild)){
@@ -87,7 +138,7 @@
    brand.dataset.biglwaActiveModule=key;
    brand.dataset.biglwaTipiReady='1';
    brand.setAttribute('aria-label',key?'Return to Studio':'Studio home');
-   brand.title=key?'Return to Studio':'Studio home';
+   brand.title=key?'Return to Studio':'Refresh Studio & MyFeed';
    if(brand.dataset.biglwaTipiBound!=='1'){
      brand.dataset.biglwaTipiBound='1';
      brand.addEventListener('click',event=>{
@@ -98,7 +149,7 @@
          if(back)back.click();
          else {try{history.pushState({},'','/studio')}catch{}
            window.dispatchEvent(new PopStateEvent('popstate'));}
-       }
+       }else refreshHome();
        queueMicrotask(sync);
      },true);
    }
@@ -126,5 +177,5 @@
    setTimeout(()=>clearInterval(timer),10000);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
- window.BigLWAStudioMark={sync,iconFor,get keys(){return window.BigLWAWidgetSymbols?.keys()||[]}};
+ window.BigLWAStudioMark={sync,iconFor,refreshHome,get keys(){return window.BigLWAWidgetSymbols?.keys()||[]}};
 })();

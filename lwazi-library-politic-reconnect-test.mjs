@@ -65,7 +65,7 @@ test('Politic has real in-site Wikimedia search and an honest WikiLeaks archive 
  assert.match(research,/Full-text search remains on its original website/);
  assert.doesNotMatch(research,/<iframe/i);
  assert.match(research,/biglwa:module-open/);
- assert.match(research,/event\.detail\?\.key==='politc'/);
+ assert.match(research,/\['politc','library'\]\.includes\(event\.detail\?\.key\)/);assert.match(research,/if\(inLibrary\)directory\('lawbrary',''\)/);assert.match(research,/www\.courtlistener\.com/);assert.match(search,/bl-public-poster/);assert.match(search,/bl-book-cover-placeholder/);
 });
 test('R apps retain existing Workshop manifest validation and provide deterministic launch hooks',()=>{
  assert.match(craft,/BigLWACraftLaunch/);

@@ -35,10 +35,11 @@ test('post-election desk is compact by default; original form controls are prese
  assert.match(pjs,/details\.append\(sum\)/);
  assert.doesNotMatch(pjs,/localStorage\.(?:removeItem|clear)\(/);
 });
-test('Election, results and Reading Room occupy one responsive row',()=>{
+test('Election and results occupy the independent deck; Reading Room is its own tab',()=>{
  const research=read('politc-research-desk-20261113.js');
  assert.match(pjs,/board\.insertBefore\(topRow,live\)/);
  assert.match(pjs,/topRow\.append\(election,section,reader\)/);
+ assert.match(pjs,/body\.insertBefore\(reader,board\)/);
  assert.match(pjs,/politc-three-up/);
  assert.match(pjs,/politc-card-expanded/);
  assert.match(pjs,/fold\.addEventListener\('toggle',sync\)/);
@@ -123,8 +124,8 @@ test('Live trackers appear above the matching accordion and retain order when ro
  assert.match(pjs,/next\.addEventListener\('click',\(\)=>rotate\(1\)\)/);
  assert.match(pjs,/live\.remove\(\)/);
  assert.match(pcss,/grid-template-columns:132px repeat\(3,minmax\(0,1fr\)\)/);
- assert.match(pcss,/height:305px!important/);
- assert.match(pcss,/overflow-y:auto!important/);
+ assert.doesNotMatch(pcss,/height:(?:305|270)px!important/);
+ assert.match(pcss,/height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important/);
  assert.match(pcss,/\.politc-live-rail/);
 });
 
@@ -174,7 +175,7 @@ test('Epstein research sources use four compact tiles without a nested scrollbar
  for(const host of ['epstein.observer','justice.gov/epstein','oversight.house.gov','vault.fbi.gov'])
   assert(links.includes(host),host);
  assert.match(pcss,/#politcEpsteinObserver \.politc-resources\{\s*display:grid!important;\s*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
- assert.match(pcss,/#politcEpsteinObserver\.politc-deck-tracker\{\s*height:auto!important;\s*min-height:305px!important;\s*max-height:none!important;\s*overflow-y:visible!important/);
+ assert.match(pcss,/#politcEpsteinObserver\.politc-deck-tracker\{\s*height:auto!important;\s*min-height:0!important;\s*max-height:none!important;\s*overflow-y:visible!important/);
  assert.match(pcss,/#politcEpsteinObserver \.politc-resources > a\.politc-source\{/);
  assert.match(pcss,/min-height:44px!important/);
  for(const path of shells){
@@ -204,4 +205,19 @@ test('Wider Map retains interactive canvas and lets right-hand tools scroll the 
  assert.match(mapcss,/touch-action:pan-y!important/);
  assert.match(mapcss,/body\.preview \.map-plan/,'Compact Studio preview keeps its own layout');
  assert.match(map,/map-lwa-experience-20261113\.css\?v=20261114-wider-map-page-scroll-v7/);
+});
+
+test('Politique has two Aura-stitched tabs and uses the account location',()=>{
+ const research=read('politc-research-desk-20261113.js'),css=read('politc-werk-20261114.css'),directory=read('firebase-directory.js');
+ assert.doesNotThrow(()=>new vm.Script(research));
+ assert.match(research,/\[\['politique','Politique'\],\['reading','Reading Room'\]\]/);
+ assert.match(css,/\.politique-section-tabs\{/);
+ assert.match(css,/border:1px dashed rgba\(var\(--section-rgb/);
+ assert.match(research,/biglwaOwnProfileV1:/);
+ assert.match(research,/saveProfileLocation\(value\)/);
+ assert.match(directory,/tx\.set\(ref,\{location,updatedAt:serverTimestamp\(\)\}/);
+ assert.match(research,/api\.gdeltproject\.org\/api\/v2\/doc\/doc/);
+ assert.match(research,/biglwa-politc-live\.leianmulatre-284\.workers\.dev\/politc/);
+ assert.doesNotMatch(research,/navigator\.geolocation/);
+ for(const path of shells)assert.match(read(path),/politiqueLive=20261202-1/);
 });

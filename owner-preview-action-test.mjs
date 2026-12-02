@@ -114,6 +114,9 @@ assert.equal(pd.documentElement.classList.contains('biglwa-owner-self-preview'),
 pw.__fakeIdentity={uid:'different-uid',username:'leian'};
 pw.__fireIdentity();
 assert.equal(pd.documentElement.classList.contains('biglwa-owner-self-preview'),false,'An unrelated UID cannot unlock owner preview controls');
+assert([...pd.querySelectorAll('#biglwaPreviewBanner [data-preview-guest]')].every(el=>el.hidden),'Signed-in visitors have no account creation or sign-in prompts');
+assert(!pd.querySelector('#biglwaPreviewBanner [data-preview-leave]').hidden,'Signed-in visitors retain the close control');
+pw.__fakeIdentity=null;pw.__fireIdentity();assert([...pd.querySelectorAll('#biglwaPreviewBanner [data-preview-guest]')].every(el=>!el.hidden),'Guest controls return after identity clears');
 pw.__fakeIdentity={uid:'owner-1',username:'leian'};
 pw.__fireIdentity();
 assert.equal(pd.documentElement.classList.contains('biglwa-owner-self-preview'),true,'Late verified UID enables owner-return state');

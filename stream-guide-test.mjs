@@ -17,8 +17,8 @@ assert.ok(stream.includes('syncYouTubeOrbitButton'),'YouTube button tracks actua
 assert.ok(style.includes('.stream-nav-actions .stream-media-link-form'),'Top tuner has responsive styles');
 assert.ok(!stream.includes("screen.dataset.biglwaFrameReady='1'"),'Studio thumbnail never activates the retired ornate skin');
 assert.ok(!style.includes('data-biglwa-frame-ready'),'Old Stream overlay selectors no longer resize the Studio player');
-assert.ok(style.includes('#biglwaStreamDock.stream-ornate-dock'),'Ornate frame belongs exclusively to Stream Dock');
-assert.ok(style.includes('aspect-ratio:4/3!important')&&style.includes('stream-night.avif'),'Dock artwork retains its natural proportions and dark-mode frame');
+assert.ok(!style.includes('#biglwaStreamDock.stream-ornate-dock'),'Floating dock has no collectible frames');
+assert.ok(!style.includes('stream-night.avif'),'Collectible frame artwork is removed from the dock stylesheet');
 assert.ok(index.includes('stream-guide.css?v=20261111-dock-frame-1')&&index.includes('stream-guide.js?v=20261111-dock-frame-1'),'Dock-only frame resources are cache-busted');
 const bucketRecords=new Map();
 const fakeR2={
@@ -233,7 +233,7 @@ await check('creator rotation uses authentic channel URLs and no hypothetical pl
  const allIds=new Set(tv.map(x=>x.id));
  // Live-only broadcasts need a fresh positive provider check before they can
  // enter the guide; channel-only URLs are never playable TV programs.
- const guideEligible=source=>!source.chatEligible&&source.provider!=='twitch';
+ const guideEligible=source=>!source.chatEligible&&source.provider!=='twitch'&&(source.section||'entertainment')==='entertainment';
  for(const source of catalog.filter(x=>x.category==='lwa-tv'&&guideEligible(x)&&(x.videoId||x.provider==='archive-video')))
   assert.ok(allIds.has(source.id),'TV guide missing a playable clip: '+source.title);
  for(const source of catalog.filter(x=>x.category==='lwa-tv'&&(!guideEligible(x)||!x.videoId&&x.provider!=='archive-video')))
@@ -260,7 +260,7 @@ await check('Live guide mixes embeddable YouTube sources and real Twitch channel
  assert.ok(stream.includes("id:'lofi-girl-live'"));
  assert.ok(stream.includes("id:'asmr-rain'"));
  assert.ok(!stream.includes("id:'weather-fox'"),'FOX Weather must be removed');
- assert.ok(stream.includes("id:'frequencies-528'"));
+ assert.ok(!stream.includes("id:'frequencies-528'"));assert.ok(live.some(x=>x.id==='handpan-432'));assert.ok(live.some(x=>x.id==='rain-field'));
  assert.ok(stream.includes('https://player.twitch.tv/?channel='));
  assert.ok(stream.includes('if(changing||!state.selected)tuneCurrent()'),'switching channels tunes the current pick');
  assert.ok(stream.includes("encodeURIComponent(window.location.hostname)"),'Twitch embed must pass the actual parent domain');
@@ -425,4 +425,30 @@ await check('official channel IDs, open video search, and optional flag publicat
  const begin=directory.indexOf('const cleanFlags='),end=directory.indexOf('\nasync function syncAccountProfile',begin);
  const flags=vm.runInNewContext(directory.slice(begin,end)+';cleanFlags');
  assert.equal(flags('🇭🇹 words 🏳️‍🌈 🇭🇹 🇺🇸'),'🇭🇹 🏳️‍🌈 🇺🇸');
+await check('visual search preserves exact Hz, source thumbnail and creator diversity',async()=>{
+ const a=stream.indexOf(' function searchThumbnail'),b=stream.indexOf(' function mountStreamSearch',a);
+ const api=vm.runInNewContext(stream.slice(a,b)+';({searchThumbnail,frequencyMatch,diverseSearch})',{URL});
+ assert.equal(api.searchThumbnail({videoId:'9QneqUhCVtU'}),'https://i.ytimg.com/vi/9QneqUhCVtU/hqdefault.jpg');
+ assert.equal(api.searchThumbnail({thumbnail:'https://example.com/fake.jpg'}),'');
+ assert.equal(api.frequencyMatch({title:'528 Hz'},'432 Hz'),false);
+ assert.equal(api.frequencyMatch({title:'432 Hz handpan'},'432 hz'),true);
+ const result=api.diverseSearch([{videoId:'aaaaaaaaaaa',title:'Rain',creator:'A'},{videoId:'bbbbbbbbbbb',title:'Rain',creator:'A'},{videoId:'ccccccccccc',title:'Rain',creator:'B'},{videoId:'ddddddddddd',title:'AI-generated Rain',creator:'C'}],'rain');
+ assert.deepEqual(Array.from(result,x=>x.videoId),['aaaaaaaaaaa','ccccccccccc','bbbbbbbbbbb']);
+ assert.match(stream,/stream-search-card/);assert.match(stream,/showSource\(\{\.\.\.item,category:state.category/);
+ assert.match(style,/\.stream-search-art img/);
+});
+
+await check('search results never navigate away; public ballroom video references have playable IDs',async()=>{
+ const a=stream.indexOf(' function playableSearchSource'),b=stream.indexOf(' function mountStreamSearch',a);
+ const playable=vm.runInNewContext(stream.slice(a,b)+';playableSearchSource',{audioStreams:{0:'https://example.com/audio.mp3'}});
+ assert.equal(playable({provider:'youtube',url:'https://www.youtube.com/@BALLROOMTHROWBACKS/videos'}),false);
+ assert.equal(playable({provider:'youtube',videoId:'9jJpM03lo3M'}),true);
+ assert.equal(playable({index:0}),true);assert.equal(playable({index:1}),false);
+ assert.equal(playable({provider:'twitch',twitchChannel:'creator',live:false}),false);
+ const start=stream.indexOf('const ballroomVideos=['),end=stream.indexOf('const youtubeLive=[',start);
+ const videos=vm.runInNewContext(stream.slice(start,end)+';ballroomVideos');
+ assert.equal(videos.length,3);assert(videos.every(playable));
+ const search=stream.slice(b,stream.indexOf(' const wlaOpenFilms=',b));
+ assert(!search.includes('window.open('));assert.match(search,/items.filter\(playableSearchSource\)/);
+ assert.match(stream,/source.searchResult\?'':mediaTag\('youtube'/);
 });

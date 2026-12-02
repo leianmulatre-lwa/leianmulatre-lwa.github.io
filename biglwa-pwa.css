@@ -13,3 +13,301 @@ html.biglwa-ios-shortcuts-readonly.biglwa-ios-dock-managing body #studioApp#stud
 html.biglwa-ios-shortcuts-readonly.biglwa-ios-dock-managing body #studioApp#studioApp#studioApp#studioApp aside.sidebar #studioSidebarAvailableDock:not(:has(.is-widget-removed)){display:none!important}html.biglwa-ios-shortcuts-readonly.biglwa-ios-dock-managing body #studioApp#studioApp#studioApp#studioApp aside.sidebar :is(.sidebar-navigation-row,.sidebar-shortcut-row){grid-template-columns:36px 22px!important;min-width:60px!important}html.biglwa-ios-shortcuts-readonly body #studioApp#studioApp .hero-action-bar :is([data-shortcut-route],[data-folder-members]){cursor:pointer!important;touch-action:pan-x!important}#studioApp .topbar .bl-nav-hints,#studioApp .topbar .bl-nav-hints-trigger,#biglwaPwaSettingsLink{display:none!important}@media (pointer:coarse){#studioApp .topbar #lwaProfileLoading>.lwa-profile-loading-label{display:none!important}}html.biglwa-ios body #studioApp#studioApp#studioApp :is(.profile-card,.hero-widget-rail .customizable-widget,.masonry>.card)[data-lwa-paint-offscreen="1"]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail{grid-column:1/-1!important;grid-row:2!important;display:flex!important;flex-wrap:wrap!important;gap:8px!important;width:100%!important;min-width:0!important;height:auto!important;max-height:none!important;align-items:stretch!important;}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail>#biglwaAuraAvatarPair{display:contents!important}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail>#biglwaAuraAvatarPair.are-both-hidden{display:none!important}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded){flex:1 1 calc((100% - 16px)/3)!important;width:auto!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail :is([data-upper-span="2"],.music-card:not([data-upper-span]):not(.studio-upper-square)):not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded){flex-basis:calc((200% - 8px)/3)!important;flex-grow:2!important}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard)[data-upper-span="3"]:not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded){flex-basis:100%!important}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):is([hidden],.widget-is-minimized,.widget-is-docked){display:none!important}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail>#biglwaAuraAvatarPair.is-aura-hidden>.aura-card,
 html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail>#biglwaAuraAvatarPair.is-avatar-hidden>#studioAvatarCard{display:none!important}@media(max-width:620px){html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded){flex-basis:calc((100% - 8px)/2)!important}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):is([data-upper-span="2"],[data-upper-span="3"],.music-card:not(.studio-upper-square)):not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded){flex-basis:100%!important}}html.biglwa-ios.biglwa-preview-mode body #studioApp#studioApp#studioApp #home.main{margin-inline:var(--ios-left) var(--ios-right)!important;width:auto!important}html.biglwa-ios body #studioApp#studioApp#studioApp #home:not(.module-view)>.masonry:not(.biglwa-free-layout){columns:2 230px!important;column-gap:8px!important;column-fill:balance!important}html.biglwa-ios body #studioApp#studioApp#studioApp #home:not(.module-view)>.masonry:not(.biglwa-free-layout)>.card:not(.widget-is-expanded){width:100%!important;max-width:none!important;min-width:0!important;break-inside:avoid!important}html.biglwa-ios.biglwa-preview-mode body #studioApp#studioApp#studioApp #home>.masonry:not(:has(>[data-biglwa-public-visible="1"]~[data-biglwa-public-visible="1"])){column-count:1!important}html.biglwa-ios-shortcuts-readonly body #studioApp#studioApp#studioApp#studioApp aside.sidebar .biglwa-ios-dock-close{display:none!important}@media(max-width:620px) and (orientation:portrait){html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard){grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto!important}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero>.profile-card:not(.profile-is-editing){grid-column:1/-1!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero .profile-card:not(.profile-is-editing) .biglwa-profile-role-statline{display:block!important;width:100%!important;min-width:0!important}html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{position:relative!important;inset:auto!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:8px 0 0!important}}
+
+html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ grid-auto-flow:row dense!important;grid-auto-rows:auto!important;align-items:stretch!important;gap:8px!important;
+}
+html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded){
+ grid-column:span 1!important;grid-row:auto!important;position:relative!important;inset:auto!important;
+ width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;align-self:stretch!important;
+}
+html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail :is([data-upper-span="2"],.music-card:not([data-upper-span]):not(.studio-upper-square)):not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded){grid-column:span 2!important}
+html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail [data-upper-span="3"]:not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded){grid-column:1/-1!important}
+@media(max-width:620px){
+ html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+html.biglwa-ios body #studioApp#studioApp .topbar #biglwaAccountActionDots{display:none!important}
+html.biglwa-ios:not(.biglwa-ios-dock-managing) body #studioApp#studioApp aside.sidebar :is(.sidebar-shortcut-drag,.sidebar-shortcut-action):not([data-restore-widget]):not([data-avatar-restore]){display:none!important}
+html.biglwa-ios:not(.biglwa-ios-dock-managing) body #studioApp#studioApp aside.sidebar :is(.is-minimized,.is-widget-removed) .sidebar-shortcut-action{display:grid!important}
+html.biglwa-ios #biglwaIosRailPull[hidden],#biglwaIosRailPull{display:none!important}
+html.biglwa-ios:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode) #biglwaIosRailPull:not([hidden]){
+ position:fixed;display:grid!important;place-items:center;z-index:1101;width:32px;height:38px;min-width:0;min-height:0;padding:0;border:0;background:transparent;touch-action:manipulation;color:inherit;
+}
+#biglwaIosRailPull>span{display:block;width:9px;height:22px;margin-right:15px;border:1px solid #a89a8a;border-right:0;border-radius:5px 0 0 5px;background:var(--skeleton-rail-surface,#f7ede8);box-shadow:-1px 1px 2px #0002;pointer-events:none}
+body.night-mode #biglwaIosRailPull>span{background:#30252a;border-color:#75655e}
+html.biglwa-ios body #studioApp#studioApp :is(.profile-card,.hero-widget-rail .customizable-widget){content-visibility:visible!important}
+
+
+html.biglwa-ios-bottom-dock body #studioApp#studioApp#studioApp#studioApp aside.sidebar#biglwaIosDockRail{
+ position:fixed!important;top:auto!important;left:0!important;right:0!important;bottom:var(--ios-viewport-bottom,0px)!important;
+ inset-block-start:auto!important;inset-block-end:var(--ios-viewport-bottom,0px)!important;
+ width:100%!important;min-width:0!important;max-width:none!important;
+ height:var(--ios-dock-height)!important;min-height:0!important;max-height:none!important;
+ transform:none!important;translate:none!important;transition:none!important;animation:none!important;
+ visibility:visible!important;pointer-events:auto!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html.biglwa-ios-bottom-dock.biglwa-ios-dock-managing body #studioApp#studioApp#studioApp#studioApp aside.sidebar#biglwaIosDockRail{
+ height:min(75dvh,470px)!important;
+}
+html.biglwa-ios-bottom-dock[data-biglwa-dock-mode="touch"]:not(.biglwa-ios-dock-revealed) body #studioApp#studioApp#studioApp#studioApp aside.sidebar#biglwaIosDockRail{
+ visibility:hidden!important;pointer-events:none!important;transform:translateY(105%)!important;
+}
+html.biglwa-ios-bottom-dock #biglwaIosDockEdge:not([hidden]){
+ bottom:calc(var(--ios-viewport-bottom,0px) + env(safe-area-inset-bottom,0px))!important;
+ height:38px!important;min-height:38px!important;z-index:1200!important;pointer-events:auto!important;
+}
+html.biglwa-ios-bottom-dock #biglwaIosDockEdge>span:first-child{
+ width:34px!important;height:3px!important;background:currentColor!important;opacity:.8!important;
+ box-shadow:0 0 0 1px #ffffff90;pointer-events:none!important;
+}
+html.biglwa-ios-bottom-dock:not([data-biglwa-dock-mode="touch"]) body #studioApp#studioApp#studioApp #home.main{
+ padding-bottom:calc(var(--ios-dock-height) + 10px)!important;
+}
+html.biglwa-ios-bottom-dock[data-biglwa-dock-mode="touch"] body #studioApp#studioApp#studioApp #home.main{
+ padding-bottom:calc(38px + env(safe-area-inset-bottom,0px))!important;
+}
+html.biglwa-ios body:not(:has(#studioApp.is-active)) :is(#biglwaIosDockEdge,#biglwaIosRailPull){display:none!important}
+
+
+html:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp aside.sidebar{
+ position:fixed!important;left:auto!important;right:0!important;top:var(--biglwa-dock-top,60px)!important;bottom:0!important;
+ border-left:1px solid var(--line)!important;border-right:0!important;
+}
+html:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #home.main{
+ margin-left:0!important;margin-right:var(--lwa-side-width,116px)!important;
+}
+html:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #home .widget-is-expanded{
+ left:18px!important;right:calc(var(--lwa-side-width,116px) + 18px)!important;
+ max-width:calc(100vw - var(--lwa-side-width,116px) - 36px)!important;
+}
+html:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode) body #studioApp#studioApp #pageWallpaper.page-wallpaper{left:0!important;right:var(--lwa-side-width,116px)!important}
+html:not(.biglwa-ios-bottom-dock) #studioApp #sidebarCollapse>span{display:inline-block;transform:scaleX(-1)!important}
+html:not(.biglwa-ios-bottom-dock) body.biglwa-sidebar-hidden #studioApp#studioApp aside.sidebar{transform:translateX(105%)!important}
+html:not(.biglwa-ios-bottom-dock) #biglwaSidebarShowTab{left:auto!important;right:0!important;transform:scaleX(-1)!important}
+html.biglwa-ios:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #home.main{
+ margin-left:var(--ios-left)!important;margin-right:var(--ios-reserved)!important;
+}
+html.biglwa-ios:not(.biglwa-ios-bottom-dock) body #studioApp#studioApp#studioApp #home .widget-is-expanded{
+ left:calc(var(--ios-left) + 8px)!important;right:calc(var(--ios-reserved) + 8px)!important;
+ max-width:none!important;
+}
+html.biglwa-ios body #studioApp#studioApp#studioApp .topbar{
+ position:fixed!important;top:0!important;left:0!important;right:0!important;margin:0!important;
+ transform:none!important;translate:none!important;z-index:1300!important;
+}
+html.biglwa-ios:not(.biglwa-ios-bottom-dock) body #studioApp#studioApp#studioApp aside.sidebar{
+ position:fixed!important;top:var(--biglwa-dock-top,60px)!important;bottom:var(--ios-viewport-bottom,0px)!important;
+ height:auto!important;max-height:none!important;transform:none!important;transition:none!important;
+ z-index:1200!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html.biglwa-ios:not(.biglwa-ios-bottom-dock) body #studioApp#studioApp#studioApp.lwa-ios-hide-protrudes aside.sidebar{overflow:visible!important}
+html.biglwa-ios:not(.biglwa-ios-bottom-dock) body #studioApp#studioApp#studioApp.lwa-ios-hide-protrudes .sidebar-top>#sidebarCollapse{
+ position:fixed!important;top:var(--lwa-hide-top,110px)!important;right:0!important;left:auto!important;
+ width:var(--lwa-hide-width,76px)!important;min-width:0!important;max-width:none!important;
+ height:34px!important;min-height:34px!important;margin:0!important;z-index:1210!important;
+ border-radius:8px 0 0 8px!important;background:var(--skeleton-rail-surface,#f7ede8)!important;
+}
+html.biglwa-ios:not(.biglwa-ios-bottom-dock) body #studioApp#studioApp#studioApp.lwa-ios-hide-protrudes .sidebar-top>#biglwaSkeletonQuickActions{margin-bottom:43px!important}
+#biglwaIosRailPull{display:none!important}
+html.biglwa-ios body #studioApp#studioApp#studioApp .sidebar-widget-restore-row .sidebar-widget-plus{display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+
+
+@media(max-width:700px) and (orientation:portrait) and (pointer:coarse){
+ html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp .topbar{
+  grid-template-columns: minmax(44px,1fr) 0 minmax(0,auto)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  filter:none!important;contain:none!important;transform:none!important;perspective:none!important;
+  overflow:visible!important;z-index:1400!important;
+ }
+ html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp .topbar>.search-wrap{
+  position:fixed!important;top:auto!important;left:max(8px,env(safe-area-inset-left,0px))!important;
+  right:max(8px,env(safe-area-inset-right,0px))!important;
+  bottom:calc(var(--ios-viewport-bottom,0px) + env(safe-area-inset-bottom,0px) + 8px)!important;
+  width:auto!important;min-width:0!important;max-width:none!important;height:46px!important;max-height:none!important;
+  margin:0!important;box-sizing:border-box!important;transform:none!important;
+  border:1px solid var(--line,#c5b5a6)!important;border-radius:7px!important;
+  background:var(--skeleton-rail-surface,#f7ede8)!important;box-shadow:0 3px 16px #23151b33!important;
+  overflow:visible!important;z-index:1450!important;
+ }
+ html.biglwa-ios-bottom-dock:not([data-biglwa-dock-mode="touch"]) body #studioApp#studioApp#studioApp#studioApp .topbar>.search-wrap,
+ html.biglwa-ios-bottom-dock.biglwa-ios-dock-revealed body #studioApp#studioApp#studioApp#studioApp .topbar>.search-wrap{
+  bottom:calc(var(--ios-viewport-bottom,0px) + var(--ios-dock-height,46px) + 8px)!important;
+ }
+ html.biglwa-ios-bottom-dock[data-biglwa-dock-mode="touch"]:not(.biglwa-ios-dock-revealed) body #studioApp#studioApp#studioApp#studioApp .topbar>.search-wrap{
+  bottom:calc(var(--ios-viewport-bottom,0px) + env(safe-area-inset-bottom,0px) + 42px)!important;
+ }
+ html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp .topbar>.search-wrap>:is(.bl-lwazi-history-popover,.bl-lwazi-mode-menu,.bl-lwazi-math-preview){
+  top:auto!important;bottom:calc(100% + 6px)!important;max-height:40dvh!important;overflow-y:auto!important;
+ }
+ html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp #home.main{
+  padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))!important;
+ }
+ html.biglwa-ios-bottom-dock body #studioApp#studioApp#studioApp#studioApp #home.main{
+  padding-bottom:calc(64px + var(--ios-dock-height,46px))!important;
+ }
+ html.biglwa-ios:not(.biglwa-ios-bottom-dock) body #studioApp#studioApp#studioApp#studioApp aside.sidebar{
+  bottom:calc(62px + env(safe-area-inset-bottom,0px))!important;
+ }
+ html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp #bl-studio-search-results{
+  padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))!important;
+ }
+ html.biglwa-ios-bottom-dock body #studioApp#studioApp#studioApp#studioApp #bl-studio-search-results{
+  padding-bottom:calc(70px + var(--ios-dock-height,46px))!important;
+ }
+ body.night-mode #studioApp#studioApp#studioApp#studioApp .topbar>.search-wrap{background:#30252a!important;color:#fff6ec!important}
+}
+
+
+@media (orientation:landscape){
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #home:not(.module-view)>.masonry:not(.biglwa-free-layout){
+  columns:3 208px!important;column-gap:8px!important;
+ }
+ @container studio-upper (min-width:640px){
+  html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp .hero:not(.lwa-score-in-upper-rail):has(#biglwaAuraAvatarPair)>#heroWidgetRail.hero-widget-rail{
+   --studio-upper-card-height:clamp(168px,26cqi,188px)!important;
+   grid-template-columns:var(--studio-upper-tracks,repeat(3,minmax(0,1fr)))!important;
+   grid-template-rows:var(--studio-upper-card-height)!important;
+   grid-auto-rows:var(--studio-upper-card-height)!important;
+   grid-auto-flow:row!important;gap:14px!important;align-items:stretch!important;
+  }
+  html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp .hero:not(.lwa-score-in-upper-rail) #heroWidgetRail>:is(.music-card,.guest-check-card,#biglwaAuraAvatarPair):not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(:popover-open):not(.widget-is-expanded){
+   grid-column:auto!important;grid-row:1!important;min-width:0!important;
+   width:100%!important;max-width:100%!important;box-sizing:border-box!important;
+  }
+  html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp .hero:not(.lwa-score-in-upper-rail) #heroWidgetRail>#biglwaAuraAvatarPair:not(.are-both-hidden):not([hidden]){
+   display:grid!important;grid-template-columns:var(--studio-pair-tracks,repeat(2,minmax(0,1fr)))!important;
+   grid-template-rows:var(--studio-upper-card-height)!important;gap:14px!important;
+  }
+  html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp .hero:not(.lwa-score-in-upper-rail) #heroWidgetRail #biglwaAuraAvatarPair>:is(.aura-card,#studioAvatarCard):not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded){
+   grid-column:auto!important;grid-row:1!important;
+  }
+  html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp .hero:not(.lwa-score-in-upper-rail) #heroWidgetRail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded){
+   height:var(--studio-upper-card-height)!important;min-height:var(--studio-upper-card-height)!important;max-height:var(--studio-upper-card-height)!important;
+  }
+  html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp .hero:not(.lwa-score-in-upper-rail) #heroWidgetRail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded)>.widget-window-controls{
+   top:6px!important;right:5px!important;gap:2px!important;padding:1px!important;
+  }
+  html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp .hero:not(.lwa-score-in-upper-rail) #heroWidgetRail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded)>.widget-window-controls>.window-light{
+   width:12px!important;height:12px!important;min-width:12px!important;min-height:12px!important;flex:0 0 12px!important;
+  }
+  html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp .hero:not(.lwa-score-in-upper-rail) #heroWidgetRail #biglwaAuraAvatarPair>.aura-card.studio-upper-square:not(:popover-open):not(.widget-is-expanded){
+   grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) auto!important;
+   gap:3px!important;padding:38px 6px 7px!important;justify-items:center!important;text-align:center!important;
+  }
+  html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp .hero:not(.lwa-score-in-upper-rail) #heroWidgetRail #biglwaAuraAvatarPair>.aura-card.studio-upper-square:not(:popover-open):not(.widget-is-expanded)>.aura-orb{
+   grid-column:1!important;grid-row:1!important;max-width:100%!important;max-height:100%!important;margin:auto!important;
+  }
+  html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp .hero:not(.lwa-score-in-upper-rail) #heroWidgetRail #biglwaAuraAvatarPair>.aura-card.studio-upper-square:not(:popover-open):not(.widget-is-expanded)>p{
+   grid-column:1!important;grid-row:2!important;font-size:11px!important;line-height:1.2!important;overflow-wrap:anywhere!important;
+  }
+  html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp .hero:not(.lwa-score-in-upper-rail) #heroWidgetRail :is(.aura-card,#studioAvatarCard,.guest-check-card):not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded)>.card-kicker{
+   font-size:11px!important;max-width:calc(100% - 46px)!important;gap:3px!important;
+  }
+  html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp .hero:not(.lwa-score-in-upper-rail) #heroWidgetRail :is(.aura-card,#studioAvatarCard,.guest-check-card):not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded)>.card-kicker img{
+   width:16px!important;height:16px!important;flex:0 0 16px!important;
+  }
+ }
+}
+
+
+@media (orientation:landscape){
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper):not([data-scoreboard-view="hidden"]) .hero:not(.lwa-score-in-upper-rail):has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard){
+  --ios-score-width:clamp(200px,23vw,224px)!important;
+  --lwa-score-side:clamp(235px,27vw,310px)!important;
+ }
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp #home:not(.module-view)>.masonry:not(.biglwa-free-layout){
+  columns:auto!important;display:grid!important;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,max(208px,calc((100% - 16px)/3))),1fr))!important;
+  grid-template-rows:none!important;grid-auto-rows:auto!important;grid-auto-flow:row!important;
+  align-items:start!important;align-content:start!important;gap:8px!important;
+ }
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp #home:not(.module-view)>.masonry:not(.biglwa-free-layout)>.card:not(.widget-is-expanded):not([hidden]):not(.widget-is-minimized):not(.widget-is-docked){
+  grid-column:auto!important;grid-row:auto!important;grid-area:auto!important;
+  margin:0!important;align-self:start!important;box-sizing:border-box!important;
+ }
+ 
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp #home:not(.module-view)>.masonry>#orbit:not(.studio-header-only):not(.widget-is-expanded):not(:popover-open){
+  min-height:0!important;height:auto!important;max-height:none!important;
+  padding-bottom:12px!important;aspect-ratio:auto!important;
+ }
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp #home:not(.module-view)>.masonry>#orbit:not(.studio-header-only):not(.widget-is-expanded):not(:popover-open) #orbitGrid{
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  grid-template-rows:repeat(2,64px)!important;grid-auto-rows:64px!important;
+  height:auto!important;min-height:0!important;max-height:none!important;gap:4px!important;
+  margin-block:6px!important;
+ }
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp #home:not(.module-view)>.masonry>#orbit:not(.studio-header-only):not(.widget-is-expanded):not(:popover-open) #orbitGrid>button[data-orbit-app]{
+  min-height:0!important;height:64px!important;max-height:64px!important;
+  padding:3px 1px!important;gap:0!important;overflow:hidden!important;
+ }
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp #home:not(.module-view)>.masonry>#orbit:not(.studio-header-only):not(.widget-is-expanded):not(:popover-open) #orbitGrid>button[data-orbit-app]>.orbit-glyph{
+  width:24px!important;height:24px!important;flex:0 0 24px!important;margin:0 auto 2px!important;font-size:10px!important;
+ }
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp #home:not(.module-view)>.masonry>#orbit:not(.studio-header-only):not(.widget-is-expanded):not(:popover-open) #orbitGrid>button[data-orbit-app]>:is(b,small){
+  font-size:8px!important;line-height:1.05!important;margin:0!important;overflow-wrap:anywhere!important;
+ }
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp #home:not(.module-view)>.masonry>#orbit:not(.studio-header-only):not(.widget-is-expanded):not(:popover-open) #orbitPlanetaryToggle{
+  margin-block:6px 0!important;min-height:36px!important;
+ }
+}
+
+/* Studio anatomy: Head = profile, scoreboard and upper widgets; Neck = shortcuts;
+   Body = lower masonry. Compact only the Head on mobile, never zoom the page. */
+@media (pointer:coarse){
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing)){row-gap:8px!important;--ios-banner-height:156px!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing)):not(.lwa-score-in-upper-rail):has(>.profile-card .biglwa-profile-scoreboard){grid-template-rows:auto auto auto!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing){min-height:var(--ios-banner-height)!important;height:auto!important;max-height:none!important;grid-template-columns:clamp(48px,9vw,76px) minmax(0,1fr)!important;gap:7px!important;padding:8px!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing) .profile-identity-rail{gap:4px!important;height:auto!important;min-height:0!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing) .profile-identity-rail>.profile-avatar{width:min(100%,72px)!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:none!important;aspect-ratio:1!important;flex:0 0 auto!important;transform:none!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing) .profile-identity-rail>#editProfileBtn{width:100%!important;max-width:100%!important;min-height:24px!important;height:auto!important;flex:0 0 auto!important;font-size:9px!important;padding:4px 2px!important;transform:none!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing) .profile-copy{gap:3px!important;padding:0!important;min-height:0!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing) .profile-name-line{gap:3px!important;margin:0!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing) .profile-name-line :is(h1,h2,.profile-handle){font-size:clamp(17px,3vw,26px)!important;line-height:1.05!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing) .profile-copy>.biglwa-stories-ribbon{flex:0 0 auto!important;min-height:0!important;height:auto!important;max-height:none!important;margin:0!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing) .biglwa-stories-ribbon .biglwa-stories-track{gap:5px!important;justify-content:flex-start!important;padding:2px!important;max-height:none!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing) .biglwa-story-bubble{flex:0 0 34px!important;width:34px!important;min-width:34px!important;max-width:34px!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing) .profile-copy>.real-rank.real-rank{position:static!important;inset:auto!important;margin:auto 0 0!important;min-height:16px!important;height:auto!important;gap:3px!important;flex-wrap:wrap!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing) .profile-copy>.real-rank.real-rank>.rank-track{min-width:18px!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{padding:7px 6px!important;min-height:0!important;justify-content:flex-start!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard>.biglwa-scoreboard-header{flex:0 0 18px!important;height:18px!important;min-height:18px!important;line-height:18px!important;padding-inline:18px 42px!important;font-size:8px!important;white-space:normal!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard>.biglwa-scoreboard-header::before{width:14px!important;height:14px!important;font-size:14px!important;line-height:14px!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard .biglwa-scoreboard-lights{top:0!important;right:0!important;height:16px!important;gap:2px!important;padding:1px!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard .biglwa-scoreboard-lights>.window-light{width:11px!important;height:11px!important;min-width:11px!important;min-height:11px!important;flex:0 0 11px!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard>.biglwa-score-clock{position:relative!important;inset:auto!important;gap:1px!important;margin:2px 0 4px!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard .biglwa-score-clock-face{min-height:20px!important;padding:1px 4px!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard .biglwa-score-clock-face>b{font-size:16px!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard :is(.biglwa-score-clock-zone,.biglwa-score-clock-label){font-size:8px!important;line-height:9px!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard>.stats.stats{grid-template-rows:repeat(2,minmax(34px,auto))!important;gap:3px!important;padding:0!important;min-height:0!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard>.stats.stats>[data-profile-stat]{min-height:34px!important;padding:1px 0!important;font-size:8px!important;gap:2px!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard>.stats.stats [data-profile-stat] b{min-height:20px!important;padding:1px 2px!important;font-size:clamp(10px,2vw,16px)!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard>.stats.stats::after{height:28px!important;width:30px!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>#heroWidgetRail.hero-widget-rail{--studio-upper-card-height:142px!important;gap:8px!important;grid-auto-rows:var(--studio-upper-card-height)!important;grid-template-rows:none!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>#heroWidgetRail.hero-widget-rail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(.widget-is-expanded):not(.avatar-is-expanded):not(:popover-open){height:var(--studio-upper-card-height)!important;min-height:var(--studio-upper-card-height)!important;max-height:var(--studio-upper-card-height)!important;min-width:0!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>#heroWidgetRail.hero-widget-rail>.music-card:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(.widget-is-expanded):not(:popover-open){height:calc(var(--studio-upper-card-height) - 14px)!important;min-height:calc(var(--studio-upper-card-height) - 14px)!important;max-height:calc(var(--studio-upper-card-height) - 14px)!important;margin-top:14px!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>#heroWidgetRail.hero-widget-rail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(.widget-is-expanded):not(.avatar-is-expanded):not(:popover-open):not(.music-card)>.widget-window-controls{top:5px!important;right:5px!important;gap:2px!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>#heroWidgetRail.hero-widget-rail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(.widget-is-expanded):not(.avatar-is-expanded):not(:popover-open):not(.music-card)>.widget-window-controls>.window-light{width:12px!important;height:12px!important;min-width:12px!important;min-height:12px!important;flex:0 0 12px!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>#heroWidgetRail.hero-widget-rail :is(.aura-card,#studioAvatarCard,.guest-check-card):not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(.widget-is-expanded):not(:popover-open)>.card-kicker{font-size:10px!important;gap:3px!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>#heroWidgetRail.hero-widget-rail .guest-check-card:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(.widget-is-expanded):not(:popover-open) .guest-check-sheet{padding:25px 5px 4px!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>#heroWidgetRail.hero-widget-rail .aura-card:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(.widget-is-expanded):not(:popover-open).studio-upper-square{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) auto!important;padding:27px 4px 4px!important;gap:2px!important;text-align:center!important;justify-items:center!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>#heroWidgetRail.hero-widget-rail .aura-card:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(.widget-is-expanded):not(:popover-open).studio-upper-square>.aura-orb{grid-column:1!important;grid-row:1!important;max-width:100%!important;max-height:100%!important;margin:auto!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>#heroWidgetRail.hero-widget-rail .aura-card:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(.widget-is-expanded):not(:popover-open).studio-upper-square>p{grid-column:1!important;grid-row:2!important;font-size:9px!important;line-height:1.1!important;}
+ @container studio-upper (min-width:480px){
+  html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>#heroWidgetRail.hero-widget-rail{--studio-upper-card-height:clamp(132px,22cqi,164px)!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-flow:row!important;align-items:start!important;}
+  html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>#heroWidgetRail.hero-widget-rail>:is(.music-card,.guest-check-card,#biglwaAuraAvatarPair):not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(.widget-is-expanded):not(:popover-open){grid-column:span 1!important;grid-row:auto!important;width:100%!important;max-width:100%!important;min-width:0!important;}
+  html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>#heroWidgetRail.hero-widget-rail>#biglwaAuraAvatarPair:not(.are-both-hidden):not([hidden]){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:var(--studio-upper-card-height)!important;gap:6px!important;height:var(--studio-upper-card-height)!important;min-height:0!important;max-height:none!important;}
+  html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>#heroWidgetRail.hero-widget-rail>#biglwaAuraAvatarPair:is(.is-aura-hidden,.is-avatar-hidden):not(.are-both-hidden){grid-template-columns:minmax(0,1fr)!important;}
+  html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>#heroWidgetRail.hero-widget-rail>#biglwaAuraAvatarPair>:is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(.widget-is-expanded):not(.avatar-is-expanded):not(:popover-open){grid-column:auto!important;grid-row:1!important;width:100%!important;}
+  html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>#heroWidgetRail.hero-widget-rail:not(:has(>.music-card:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(.widget-is-expanded):not(:popover-open))){grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+  html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>#heroWidgetRail.hero-widget-rail:not(:has(>.guest-check-card:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(.widget-is-expanded):not(:popover-open))){grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+  html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>#heroWidgetRail.hero-widget-rail:not(:has(>#biglwaAuraAvatarPair:not(.are-both-hidden):not([hidden]))){grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+  html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))>#heroWidgetRail.hero-widget-rail>.music-card:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(.widget-is-expanded):not(:popover-open) .stereo-shell{grid-template-columns:minmax(18px,18%) minmax(0,1fr) minmax(18px,18%)!important;gap:3px!important;}
+ }
+}
+@media (pointer:coarse) and (orientation:landscape) and (min-width:650px){
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing)):not(.lwa-score-in-upper-rail):has(>.profile-card .biglwa-profile-scoreboard){--ios-score-width:clamp(180px,25vw,220px)!important;--lwa-score-side:var(--ios-score-width)!important;--ios-banner-gap:8px!important;--lwa-score-gap:8px!important;grid-template-columns:minmax(0,1fr) var(--ios-score-width)!important;column-gap:8px!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing)):not(.lwa-score-in-upper-rail)> .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{position:absolute!important;inset:0 auto auto calc(100% + 8px)!important;width:var(--ios-score-width)!important;min-width:0!important;max-width:none!important;height:100%!important;min-height:0!important;max-height:none!important;margin:0!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) #home:not(.module-view)>.hero:not(:has(>.profile-card.profile-is-editing))[data-scoreboard-view="hidden"],html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)[data-scoreboard-view="hidden"] #home:not(.module-view)>.hero{grid-template-columns:minmax(0,1fr)!important;}
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper)[data-scoreboard-view="hidden"] #home:not(.module-view)>.hero>.profile-card:not(.profile-is-editing){grid-column:1/-1!important;}
+}

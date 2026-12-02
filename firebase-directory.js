@@ -1,7 +1,3 @@
-/* BIGLWA shared account + username directory
- * Firebase Authentication owns sign-in credentials. Firestore owns the member profile
- * and username directory so account data can live in one cloud-backed place.
- */
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyAPUT8_pLNxdh5tbGpAmXBJiID3jVcA9DY",
   authDomain: "biglwa.firebaseapp.com",
@@ -35,9 +31,6 @@ const safePhotoPosition=value=>{
   return {x:axis(value?.x),y:axis(value?.y)};
 };
 
-/* Which hosts a public social link is allowed to point at. A visitor clicking a link on
-  someone else's profile is leaving the site, so the address has to be one we recognise
-  rather than whatever string ended up in the document. */
 const SOCIAL_HOSTS={
   facebook:["facebook.com","www.facebook.com","fb.com","www.fb.com"],
   threads:["threads.com","www.threads.com","threads.net","www.threads.net"],
@@ -52,7 +45,6 @@ const SOCIAL_HOSTS={
 
 function localUsername(){
   let saved=null;
-  // Unscoped old profile data must never become the current member's username.
   try{const uid=window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid; if(uid)saved=JSON.parse(localStorage.getItem("biglwaOwnProfileV1:"+uid)||"null")}catch{}
   const username=clean(document.getElementById("loginUsername")?.value)||clean(saved?.username);
   return validUsername(username)?normalize(username):"";
@@ -109,6 +101,7 @@ async function syncAccountProfile(profile={},options={}){
   const privateMode=previous.accountVisibility==='private';
   tx.set(newRef,{
   accountVisibility:privateMode?'private':'public',
+  publicRoles:!privateMode&&previous.communityProfile?.showRoles!==false&&Array.isArray(previous.communityProfile?.roles)?previous.communityProfile.roles.filter(x=>typeof x==='string').slice(0,3):[],
   username,
   usernameLower:username,
   name:clean(profile.name)||clean(user.displayName),
@@ -150,6 +143,31 @@ async function syncAccountProfile(profile={},options={}){
 
 export async function saveProfile(profile,options={}){
   return syncAccountProfile(profile,options);
+}
+
+// Update only location, not a stale copy of the rest of the profile.
+async function saveProfileLocation(value){
+  if(window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))throw Error('Sign in to your own Studio first.');
+  const location=safeText(value,80);
+  const {db,auth}=await getFirebase();await auth.authStateReady();
+  const user=auth.currentUser;if(!user)throw Error('Sign in to save your location.');
+  const {doc,runTransaction,serverTimestamp,deleteField}=await import("https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js");
+  await runTransaction(db,async tx=>{
+    const ref=doc(db,"users",user.uid),snap=await tx.get(ref);
+    if(!snap.exists())throw Error('Save your profile first.');
+    const data=snap.data(),username=normalize(data.usernameLower||data.username);
+    if(!validUsername(username))throw Error('Save your profile username first.');
+    const publicRef=doc(db,"usernames",username),publicSnap=await tx.get(publicRef);
+    if(publicSnap.exists()&&publicSnap.data()?.uid!==user.uid)throw Error('Profile identity changed. Reload Studio.');
+    tx.set(ref,{location,updatedAt:serverTimestamp()},{merge:true});
+    if(publicSnap.exists())tx.set(publicRef,{location:data.accountVisibility==='private'?deleteField():location,updatedAt:serverTimestamp()},{merge:true});
+  });
+  if(auth.currentUser?.uid!==user.uid)throw Error('Account changed. Reload Studio.');
+  try{const key="biglwaOwnProfileV1:"+user.uid;const old=JSON.parse(localStorage.getItem(key)||"{}");localStorage.setItem(key,JSON.stringify({...old,location}));}catch{}
+  const remote=window.__biglwaRemoteCustomization;
+  if(remote?.uid===user.uid)window.__biglwaRemoteCustomization={...remote,profile:{...remote.profile,location}};
+  window.dispatchEvent(new CustomEvent('biglwa:profile-location-saved',{detail:{uid:user.uid,location}}));
+  return location;
 }
 
 async function privatePreset(user,key,changes){
@@ -197,17 +215,12 @@ async function saveCustomizations(custom={}){
   }catch(err){console.warn('[BIGLWA] Customization sync unavailable:',err);return false;}
 }
 
-/* Public projection of a member's look. Written into the already-public
- * usernames doc so signed-out visitors can render a studio preview without
- * ever reading the owner-only users doc. Settings only, never media. */
 function sanitizeLayout(raw){
  const value=raw&&typeof raw==='object'?raw:{},order={};
  const cleanIds=items=>Array.isArray(items)?[...new Set(items.filter(x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(x)))].slice(0,80):[];
  for(const key of ['heroWidgetRail','biglwaStudioMasonry'])if(value.order?.[key])order[key]=cleanIds(value.order[key]);
  return {order,docked:cleanIds(value.docked)};
 }
-/* The small, explicitly edited Highlight presentation may be mirrored publicly.
-  Never publish authentication state, full source archives, or private drafts. */
 function sanitizeHighlightEdits(raw){
   if(!raw||typeof raw!=="object")return {version:1,imported:{},custom:[]};
   const cover=value=>{
@@ -276,9 +289,7 @@ async function savePublicLook(custom={}){
   overlay:safeNumber(wallpaper.overlay,0)
   }
   };
-  /* Record the username on the owner-only account doc first: that binding is what the
-  security rules trust, and writing it repairs a public profile whose uid is stale. */
-  await setDoc(doc(db,"users",user.uid),{usernameLower:username.toLowerCase(),updatedAt:serverTimestamp()},{merge:true});
+  if(auth.currentUser?.uid!==user.uid)return false;
   await setDoc(doc(db,"usernames",username),{uid:user.uid,look,updatedAt:serverTimestamp()},{merge:true});
   return true;
   }catch(err){
@@ -287,10 +298,6 @@ async function savePublicLook(custom={}){
   }
 }
 
-/* The social links are written by the connection mirror, but a public document is not
- * trusted just because it is readable: a link is only kept if it is https and on the
- * provider's own host. Anything else is dropped here as well as on the way in, so a
- * hand-edited document still cannot put an arbitrary address in front of a visitor. */
 function readSocials(raw){
   if(!raw||typeof raw!=="object")return [];
   return Object.entries(raw).flatMap(([id,entry])=>{
@@ -313,8 +320,6 @@ function readSocials(raw){
   }).slice(0,8);
 }
 
-/* The only journal publication endpoint: explicit owner action, private by
- * default. Never mirror local screenplay/Sqwip or Sqwib Note content here. */
 async function publishJournal(rawText,viewable){
   const {db,auth}=await getFirebase();
   await auth.authStateReady();
@@ -342,6 +347,33 @@ async function mergePublicMedia(data){
   if(data.uid){try{const response=await fetch('https://biglwa-instagram-api.leianmulatre-284.workers.dev/media/profile-state/'+encodeURIComponent(data.uid),{cache:'no-store',signal:AbortSignal.timeout(6000)});if(response.ok){const media=await response.json();if(media.uid===data.uid){if(media.photoKnown)data.profilePhotoUrl=media.profilePhotoUrl;if(media.profilePhotoPosition)data.profilePhotoPosition=media.profilePhotoPosition;if(media.wallpaperKnown)data.look={...(data.look||{}),wallpaperMedia:media.wallpaperMedia};data.widgetAudience=media.widgetAudience||{}}}}catch{}}
 }
 
+const PUBLIC_RECORD_FIELDS=['name','bio','location','website','mood','profilePhotoUrl'];
+function publicRecordAllow(data){
+  return data.publicRecordPublished===true&&Array.isArray(data.publicRecordFields)?data.publicRecordFields:null;
+}
+function publicRecordAllows(data,key){
+  const allow=publicRecordAllow(data);
+  return !!allow&&(allow.includes(key)||(key==='profilePhotoUrl'&&allow.includes('photo')));
+}
+function applyPublicRecordVisibility(data){
+  if(!publicRecordAllow(data))return;
+  for(const key of PUBLIC_RECORD_FIELDS)if(!publicRecordAllows(data,key))data[key]='';
+}
+function normalizePublicRecordImages(list,max=6){
+  return (Array.isArray(list)?list.slice(0,max):[]).map(image=>typeof image==='string'?{url:clean(image),caption:''}:{url:clean(image?.url),caption:safeText(image?.caption,120)}).filter(image=>/^https:\/\//.test(image.url));
+}
+function chosenPublicRecordImages(data){
+  return publicRecordAllows(data,'images')?normalizePublicRecordImages(data.publicRecordImages,6):[];
+}
+async function fetchPublicRecordImages(username){
+  try{
+  const response=await fetch('https://biglwa-instagram-api.leianmulatre-284.workers.dev/media/public-record/'+encodeURIComponent(username),{cache:'no-store',signal:AbortSignal.timeout(4000)});
+  if(!response.ok)return [];
+  const data=await response.json(),record=data?.record||data||{};
+  return normalizePublicRecordImages(record.chosenImages||record.publicRecordImages||record.images,6);
+  }catch{return []}
+}
+
 async function loadPublicProfile(rawUsername){
   const username=normalize(rawUsername);
   if(!validUsername(username))return null;
@@ -352,6 +384,8 @@ async function loadPublicProfile(rawUsername){
   if(!snap.exists())return null;
   const data={...(snap.data()||{})};
   await mergePublicMedia(data);
+  applyPublicRecordVisibility(data);
+  const chosenImages=chosenPublicRecordImages(data);
   const look=data.look&&typeof data.look==="object"?data.look:null;
   return {
   uid:clean(data.uid),
@@ -368,6 +402,7 @@ async function loadPublicProfile(rawUsername){
   auraText:clean(data.auraText),
   profilePhotoUrl:/^https:\/\/biglwa-instagram-api\.leianmulatre-284\.workers\.dev\/media\/profile-photo\//.test(String(data.profilePhotoUrl||''))?String(data.profilePhotoUrl):'',
   profilePhotoPosition:safePhotoPosition(data.profilePhotoPosition),
+  chosenImages,
   studioAvatarPublic:(()=>{
   const avatar=data.studioAvatarPublic,url=String(avatar?.url||'');
   const owned= /^https:\/\/biglwa-instagram-api\.leianmulatre-284\.workers\.dev\/media\/(?:profile-photo|feed-image)\//.test(url);
@@ -411,8 +446,6 @@ async function loadPublicProfile(rawUsername){
   blur:safeNumber(look.wallpaper&&look.wallpaper.blur,0),
   overlay:safeNumber(look.wallpaper&&look.wallpaper.overlay,0)
   },
-  /* Only an approved wallpaper is ever mirrored here, so a signed-out visitor can
-  render it while held or rejected media stays invisible. */
   wallpaperMedia:(()=>{
   const media=look.wallpaperMedia;
   if(!media||typeof media!=="object")return null;
@@ -484,7 +517,7 @@ async function downloadAccountToDevice(){
   window.dispatchEvent(new CustomEvent("biglwa:customization-remote",{detail:remote}));
   }
   window.__biglwaAccountHydrated=true;
-  if(remote?.uid===owner&&!window.__biglwaPublicStorageView&&auth.currentUser?.uid===owner)await savePublicLook(remote.customization);
+  // Restoration is read-only. Public mirroring is triggered by explicit edits.
   return !!remote;
   }catch(err){
   console.warn("[BIGLWA] Account download skipped:",err);
@@ -511,11 +544,17 @@ export async function searchUsers(rawQuery){
   return Promise.all(snap.docs.map(async d=>{
   const x=d.data()||{};
   const visible=x.accountVisibility!=='private';
-  if(visible)await mergePublicMedia(x);
+  if(visible){await mergePublicMedia(x);applyPublicRecordVisibility(x);}
+  const chosenImages=visible&&publicRecordAllows(x,'images')?await fetchPublicRecordImages(x.username||d.id):[];
   return {
   profilePhotoUrl:visible?x.profilePhotoUrl||'':'',
   auraColor:visible?x.look?.auraColor||'':'',
+  bannerColor:visible?safeText(x.look?.widgetColor,32):'',
+  bannerRadius:visible?safeNumber(x.look?.widgetRadius,12):null,
+  accountVisibility:visible?'public':'private',
+  publicRoles:visible&&Array.isArray(x.publicRoles)?x.publicRoles.filter(v=>typeof v==='string').slice(0,3):[],
   profilePhotoPosition:safePhotoPosition(x.profilePhotoPosition),
+  chosenImages,
   username:x.username||d.id,name:x.name||"",url:x.url||("/"+encodeURIComponent(x.username||d.id)),bio:x.accountVisibility==='private'?'':x.bio||"",location:x.accountVisibility==='private'?'':x.location||"",website:x.accountVisibility==='private'?'':x.website||"",mood:x.accountVisibility==='private'?'':x.mood||"",moodStyle:x.accountVisibility==='private'?'':x.moodStyle||""};
   }));
   }catch(err){
@@ -531,7 +570,6 @@ async function autoSyncSignedInAccount(){
   if(!user)return;
   const loginUsername=document.getElementById("loginUsername");
   let saved=null;
-  // Do not auto-publish another user's legacy device profile.
   try{const uid=window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid;if(uid===user.uid)saved=JSON.parse(localStorage.getItem("biglwaOwnProfileV1:"+uid)||"null")}catch{}
   const username=clean(loginUsername?.value)||clean(saved?.username);
   if(!validUsername(username))return;
@@ -574,7 +612,6 @@ async function loadArchiveForUsername(rawUsername){
   }
 }
 
-// Private analytics and people added. These fields are never copied to usernames.
 async function ownAccountContext(){
  const {db,auth}=await getFirebase();await auth.authStateReady();
  const owner=auth.currentUser?.uid;if(!owner)throw Error('Sign in to manage your connections.');
@@ -584,26 +621,49 @@ async function ownAccountContext(){
 async function getAccountOverview(){
  const c=await ownAccountContext(),snapshot=await c.fire.getDoc(c.ref);
  if(c.auth.currentUser?.uid!==c.owner)throw Error('Account changed. Try again.');
- const data=snapshot.data()||{};
- return {uid:c.owner,peopleConnections:data.peopleConnections||{},analyticsMonths:data.analyticsMonths||{},connections:data.connections||{},orbitConnectedProfiles:data.orbitConnectedProfiles||{},realRank:data.realRank||null};
+ const data=snapshot.data()||{};let roster=null;
+ try{const token=await c.auth.currentUser.getIdToken();const response=await fetch('https://biglwa-instagram-api.leianmulatre-284.workers.dev/social/friends',{headers:{Authorization:'Bearer '+token},cache:'no-store'});if(response.ok){const value=await response.json();if(Array.isArray(value.people)&&Array.isArray(value.incoming)&&Array.isArray(value.outgoing))roster=value}}catch{}
+ if(c.auth.currentUser?.uid!==c.owner)throw Error('Account changed. Try again.');
+ return {uid:c.owner,peopleConnections:roster?Object.fromEntries(roster.people.map(p=>[p.uid,p])):null,friendRequests:roster?{incoming:roster.incoming,outgoing:roster.outgoing}:null,analyticsMonths:data.analyticsMonths||{},connections:data.connections||{},orbitConnectedProfiles:data.orbitConnectedProfiles||{},realRank:data.realRank||null};
 }
 async function addPerson(username){
- const c=await ownAccountContext(),name=normalize(username);
- if(!/^[a-z0-9._-]{1,30}$/.test(name))throw Error('Invalid username.');
- const target=await c.fire.getDoc(c.fire.doc(c.db,'usernames',name)),person=target.data();
- if(!target.exists()||!person?.uid)throw Error('This account could not be found.');
- if(person.uid===c.owner)throw Error('This is your own account.');
- if(c.auth.currentUser?.uid!==c.owner)throw Error('Account changed. Try again.');
- await c.fire.setDoc(c.ref,{peopleConnections:{[person.uid]:{uid:person.uid,username:person.username||name,name:String(person.name||'').slice(0,100),addedAt:new Date().toISOString()}}},{merge:true});
- return getAccountOverview();
+ const c=await ownAccountContext(),name=normalize(username);if(!/^[a-z0-9._-]{1,30}$/.test(name))throw Error('Invalid username.');
+ const token=await c.auth.currentUser.getIdToken();const response=await fetch('https://biglwa-instagram-api.leianmulatre-284.workers.dev/social/friends',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({username:name})});
+ const result=await response.json();if(!response.ok||!['accepted','outgoing','incoming'].includes(result.status))throw Error(result.error||'Friend request service is updating. Try again.');
+ if(c.auth.currentUser?.uid!==c.owner)throw Error('Account changed. Try again.');return {...await getAccountOverview(),requestStatus:result.status};
 }
 async function recordAnalyticsMonth(month,snapshot){
- if(!/^\d{4}-\d{2}$/.test(month))throw Error('Invalid analytics month.');
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||month>new Date().toISOString().slice(0,7))throw Error('Invalid analytics month.');
  const c=await ownAccountContext();
- const sources=(snapshot.sources||[]).slice(0,12).map(s=>({id:String(s.id).slice(0,24),handle:String(s.handle||'').slice(0,80),accountKey:String(s.accountKey||s.sourceUserId||'').slice(0,80),followers:Number.isFinite(s.followers)&&s.followers>=0?s.followers:null,likes:Number.isFinite(s.likes)&&s.likes>=0?s.likes:null,monthlyViews:Number.isFinite(s.monthlyViews)&&s.monthlyViews>=0?s.monthlyViews:null,monthlyStat:Number.isFinite(s.monthlyStat)&&s.monthlyStat>=0?s.monthlyStat:null,monthlyStatLabel:String(s.monthlyStatLabel||'').slice(0,60),lastCheckedAt:String(s.lastCheckedAt||'').slice(0,40),reach:s.reach?.month===month&&s.reach?.metric==='reach'&&Number.isFinite(s.reach.value)&&s.reach.value>=0?{month,metric:'reach',value:s.reach.value}:null}));
- const data={sources,connections:Math.max(0,Number(snapshot.connections)||0),observedAt:new Date().toISOString()};
- await c.fire.setDoc(c.ref,{analyticsMonths:{[month]:data}},{merge:true});
- return data;
+ const amount=v=>Number.isFinite(v)&&v>=0?v:null;
+ const date=v=>v&&Number.isFinite(Date.parse(v))?new Date(v).toISOString():'';
+ const inMonth=v=>!!v&&v.slice(0,7)===month;
+ const sources=(snapshot.sources||[]).slice(0,12).map(s=>{
+  const audience=date(s.audienceObservedAt??s.lastCheckedAt),likes=date(s.likesObservedAt??s.lastCheckedAt),tracker=date(s.monthlyStatObservedAt),views=date(s.monthlyViewsObservedAt??s.lastCheckedAt);
+  return {id:String(s.id).slice(0,24),handle:String(s.handle||'').slice(0,80),accountKey:String(s.accountKey||s.sourceUserId||'').slice(0,80),
+   followers:inMonth(audience)?amount(s.followers):null,following:inMonth(audience)?amount(s.following):null,likes:inMonth(likes)?amount(s.likes):null,
+   monthlyViews:inMonth(views)?amount(s.monthlyViews):null,monthlyInteractions:inMonth(views)?amount(s.monthlyInteractions):null,monthlyStat:inMonth(tracker)?amount(s.monthlyStat):null,
+   monthlyStatLabel:String(s.monthlyStatLabel||'').slice(0,60),lastCheckedAt:date(s.lastCheckedAt),audienceObservedAt:audience,likesObservedAt:likes,monthlyStatObservedAt:tracker,monthlyViewsObservedAt:views,
+   source:String(s.source||'').slice(0,120),reach:s.reach?.month===month&&s.reach?.metric==='reach'&&amount(s.reach.value)!==null?{month,metric:'reach',value:s.reach.value}:null};
+ }).filter(s=>[s.followers,s.following,s.likes,s.monthlyViews,s.monthlyInteractions,s.monthlyStat,s.reach?.value].some(v=>v!=null));
+ return c.fire.runTransaction(c.db,async tx=>{
+  const account=await tx.get(c.ref);if(c.auth.currentUser?.uid!==c.owner)throw Error('Account changed. Try again.');
+  const previous=account.data()?.analyticsMonths?.[month]||{},merged=[...(previous.sources||[])];
+  for(const row of sources){
+   const index=merged.findIndex(old=>old.id===row.id&&(old.accountKey&&row.accountKey&&old.accountKey===row.accountKey||old.handle&&row.handle&&old.handle.toLowerCase()===row.handle.toLowerCase()&&(!old.accountKey||!row.accountKey||old.accountKey.startsWith('tracker:')||row.accountKey.startsWith('tracker:'))));
+   if(index<0){merged.push(row);continue}
+   const old=merged[index],next={...old,...row,accountKey:row.accountKey.startsWith('tracker:')&&old.accountKey&&!old.accountKey.startsWith('tracker:')?old.accountKey:row.accountKey};
+   for(const [field,stamp] of [['followers','audienceObservedAt'],['following','audienceObservedAt'],['likes','likesObservedAt'],['monthlyViews','monthlyViewsObservedAt'],['monthlyInteractions','monthlyViewsObservedAt'],['monthlyStat','monthlyStatObservedAt']]){
+    const oldDate=date(old[stamp]||(['followers','following','likes','monthlyViews','monthlyInteractions'].includes(field)?old.lastCheckedAt:''));
+    if(row[field]===null||(amount(old[field])!==null&&inMonth(oldDate)&&oldDate>row[stamp])){next[field]=old[field]??null;next[stamp]=oldDate;if(field==='monthlyStat')next.monthlyStatLabel=old.monthlyStatLabel||''}
+   }
+   if(!row.reach)next.reach=old.reach||null;
+   next.lastCheckedAt=[date(old.lastCheckedAt),row.lastCheckedAt].sort().at(-1)||'';
+   merged[index]=next;
+  }
+  const data={sources:merged.slice(0,24),connections:snapshot.connections==null?(previous.connections??null):Math.max(0,Number(snapshot.connections)||0),observedAt:new Date().toISOString()};
+  tx.set(c.ref,{analyticsMonths:{[month]:data}},{merge:true});return data;
+ });
 }
 
 async function profileLocker(slot, value, expectedRevision, owner){
@@ -624,7 +684,7 @@ async function profileLocker(slot, value, expectedRevision, owner){
   return {revision:0,preset:null,legacyUnavailable:true};
   }
 }
-window.BigLWAUserDirectory={profileLocker,getAccountOverview,addPerson,recordAnalyticsMonth,saveProfile,searchUsers,syncAccountProfile,saveCustomizations,loadProfile,loadPublicProfile,loadArchiveForUsername,publishJournal};
+window.BigLWAUserDirectory={saveProfileLocation,profileLocker,getAccountOverview,addPerson,recordAnalyticsMonth,saveProfile,searchUsers,syncAccountProfile,saveCustomizations,loadProfile,loadPublicProfile,loadArchiveForUsername,publishJournal};
 
 (async()=>{
   try{

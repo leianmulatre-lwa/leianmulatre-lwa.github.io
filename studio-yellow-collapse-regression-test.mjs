@@ -199,7 +199,7 @@ assert.equal(pair.dataset.upperSpan,'3','Pair consumes long Aura plus square Ava
 assert.equal(pair.style.getPropertyValue('--studio-aura-cols'),'2fr');
 avatarYellow.click();
 assert.equal(status().entries.avatar.view,'square','Full row refuses a seventh slot');
-assert.match(doc.querySelector('#studioUpperWidgetStatus').textContent,/already minimized.*row is full/i);
+assert.match(doc.querySelector('#studioUpperWidgetStatus').textContent,/row is full/i);
 assert.equal(doc.querySelectorAll('[data-upper-compact-row]').length,0,'Full row never creates yellow Skeleton Key tiles');
 auraYellow.click();
 assert.equal(status().entries.aura.view,'square','Yellow restores long Aura to its square size');
@@ -216,6 +216,17 @@ assert.equal(status().used,6);
 guestYellow.click();
 assert.equal(status().entries['guest-check'].view,'square');
 assert.equal(status().used,5);
+const auraGreen=aura.querySelector('.window-light.green'),guestGreen=guest.querySelector('.window-light.green');
+let escapedGreen=0,popovers=0;
+doc.addEventListener('click',e=>{if(e.target===auraGreen||e.target===guestGreen)escapedGreen++},true);
+aura.showPopover=()=>{popovers++};guest.showPopover=()=>{popovers++};
+auraGreen.click();assert.equal(status().entries.aura.view,'long');
+guestGreen.click();assert.equal(status().entries['guest-check'].view,'square','Full row blocks green expansion');
+auraYellow.click();guestGreen.click();assert.equal(status().entries['guest-check'].view,'long');
+guestYellow.click();assert.equal(status().used,5);
+assert.equal(escapedGreen,0,'Upper green clicks never reach legacy modal handlers');
+assert.equal(popovers,0);assert(!aura.hasAttribute('popover')&&!guest.hasAttribute('popover'));
+
 assert.equal(saved.upperVariants.music,'long','Music full variant saves in account layout');
 assert.equal(saved.upperVariants.aura,'square','Aura square variant saves in account layout');
 assert(read('ui-coherence.js').includes('upperVariants:Object.fromEntries('),

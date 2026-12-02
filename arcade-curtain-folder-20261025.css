@@ -1,7 +1,4 @@
-/* BIG LWA Games: continuous red-curtain arcade and folder marquee, 2026-10-25.
-   This final Studio-only layer intentionally overrides old split cabinets.
-   The playable screen, game tiles, links and joysticks remain DOM controls.
-   Two finishes maximum: 1 = Classic Velvet, 2 = Ruby Stage. */
+
 #studioApp #games .games-library.games-library{
   --arcade-curtain-high:#a8253d;
   --arcade-curtain-mid:#6d1428;
@@ -54,8 +51,7 @@
   --arcade-gold-mid:#eec36a;
   --arcade-gold-low:#a96a2b;
 }
-/* The top is one recognizable file folder: raised tab + deep overlapping pocket.
-   Original BIG LWA logo on the pocket stays; no ARCADE wordmark on the tab. */
+
 #studioApp #games .games-arcade-brand.games-arcade-brand{
   position:relative!important;isolation:isolate!important;z-index:4!important;
   flex:0 0 clamp(82px,10.6vw,128px)!important;
@@ -91,7 +87,7 @@
   width:60%!important;height:36%!important;max-height:none!important;
   object-fit:contain!important;display:block!important;transform:none!important;
 }
-/* The familiar window dots also toggle between the two painted curtain finishes. */
+
 #studioApp #games .games-arcade-brand .arcade-folder-dots{
   position:absolute!important;z-index:5!important;left:14%!important;top:10%!important;
   display:flex!important;align-items:center!important;justify-content:center!important;
@@ -112,8 +108,7 @@
 #studioApp #games .arcade-folder-dots:focus-visible{
   outline:3px solid #ffefb7!important;outline-offset:1px!important;
 }
-/* Side cheeks expose rich red curtains. The screen is a transparent overlay PNG
-   over the ORIGINAL click-through game tiles, never a screenshot or iframe cover. */
+
 #studioApp #games .arcade-folder-depth.arcade-folder-depth{
   position:relative!important;z-index:2!important;isolation:isolate!important;
   display:flex!important;flex:1 1 0!important;min-height:0!important;
@@ -147,8 +142,7 @@
   background:url('/assets/arcade/screen-bezel-transparent.png') center /100% 100% no-repeat!important;
   box-shadow:none!important;filter:none!important;
 }
-/* The control deck is ONE shape that continues into the bottom of the cabinet,
-   not a floating strip above a disconnected brown base. */
+
 #studioApp #games .arcade-control-deck.arcade-control-deck{
   position:absolute!important;z-index:4!important;
   left:5.4%!important;right:5.4%!important;bottom:0!important;
@@ -206,8 +200,7 @@
   background:radial-gradient(ellipse at 50% 48%,#15100f,#060505 70%,#704d3a 86%,#1e0d08)!important;
   box-shadow:inset 0 2px 2px #fff2,0 3px 0 #9a6643!important;
 }
-/* Classic Velvet and Ruby Stage are the only two colorways; neither changes
-   any thumbnail, logo, search action, emulator URL or joystick gameplay. */
+
 @media(max-width:650px){
  #studioApp #games .games-library.games-library{
   min-height:340px!important;gap:7px!important;

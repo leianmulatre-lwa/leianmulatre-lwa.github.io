@@ -1,5 +1,4 @@
-/* BIG LWA type and politc theme bridge — account theme variables are inherited from Studio.
-   These styles affect presentation, not nominations, content permissions or stored user data. */
+
 @font-face{
   font-family:"LWA Cedarville Journal";
   src:url("/cedarville-pnkfun1-cursive-font/CedarvillePnkfun1Cursive-Z2Px.ttf") format("truetype");
@@ -10,7 +9,7 @@
   src:url("/cuteness-font/Cuteness-G0EZ.ttf") format("truetype");
   font-display:swap;font-style:normal;font-weight:400;
 }
-/* The pills denoting originating Orbit services are deliberately stitched. */
+
 #studioApp #moduleWorkspace[data-module-key="feed"] .biglwa-unified-source,
 #studioApp #moduleWorkspace[data-module-key="feed"] .biglwa-feed-import-rail b,
 #studioApp #moduleWorkspace[data-module-key="feed"] .biglwa-feed-import-rail strong,
@@ -32,7 +31,7 @@
 #studioApp #moduleWorkspace[data-module-key="archive"] .archive-filter-chip{
  font-size:13px!important;line-height:1.2!important;padding:7px 12px!important;
 }
-/* Journal reads like handwritten stationery. Controls retain legible UI typography. */
+
 #studioApp #moduleWorkspace[data-module-key="diary"] #moduleWritingArea,
 #studioApp #moduleWorkspace[data-module-key="diary"] .journal-reading-sheet,
 #studioApp #moduleWorkspace[data-module-key="diary"] .module-diary-cover-label span,
@@ -55,7 +54,7 @@
  line-height:1.65!important;
  white-space:pre-wrap;overflow-wrap:anywhere;
 }
-/* Notes can be cute without rendering small controls or privacy notices unreadable. */
+
 #studioApp #moduleWorkspace[data-module-key="notes"] #moduleWritingArea,
 #studioApp #moduleWorkspace[data-module-key="notes"] .qwiky-note-input,
 #studioApp #moduleWorkspace[data-module-key="notes"] .module-qwiky-label strong,
@@ -82,8 +81,7 @@
  font-size:clamp(18px,2vw,23px)!important;line-height:1.45!important;
 }
 
-/* POLITC: all surfaces follow the user's widget background, radius, blur and Aura.
-   No fixed sepia ink/paper theme; dark mode and custom backdrop both inherit naturally. */
+
 #studioApp #moduleWorkspace[data-module-key="politc"]{
  --politc-ink:var(--widget-ink,#272321);
  --politc-border:rgba(var(--aura-rgb,216,95,109),.30);
@@ -199,7 +197,7 @@
 }
 
 
-/* Compact source identifiers without losing the stitched fabric detail. */
+
 #studioApp #moduleWorkspace[data-module-key="feed"] .biglwa-unified-source{
   font-size:10.5px!important;
   line-height:1.25!important;
@@ -210,7 +208,7 @@
   font-size:11px!important;
   padding:6px 9px!important;
 }
-/* Sqwib's heading already exists at the top of the page. Keep only privacy metadata. */
+
 #studioApp #moduleWorkspace[data-module-key="notes"] .sqwib-private-kicker{
   display:flex;justify-content:flex-end;align-items:center;
   margin:0 0 12px;padding:0 0 9px;
@@ -218,7 +216,7 @@
   letter-spacing:.08em;text-transform:uppercase;
   border-bottom:1px solid rgba(93,68,28,.19);
 }
-/* The Veve action sits beside Save instead of below the sticky note. */
+
 #studioApp #moduleWorkspace[data-module-key="notes"] #moduleWritingForm>.module-actions{
   display:flex;align-items:center;justify-content:flex-start;gap:10px;
   flex-wrap:wrap;margin-top:12px;
@@ -264,7 +262,7 @@
   font-weight:400!important;font-synthesis:none!important;
 }
 #studioApp #notes .note-paper{font-size:clamp(19px,2.1vw,24px)!important}
-/* One compact rectangular CTA system for the Studio widgets. */
+
 #studioApp .masonry .card .card-cta{
   display:inline-flex!important;align-items:center!important;justify-content:center!important;
   align-self:flex-start!important;
@@ -310,8 +308,7 @@
 }
 
 
-/* FULL ORBIT VIEW IS THE PLANETARY: fit all authenticated and link-only destinations
-   in a responsive dense grid. The Studio card retains its own compact toggle. */
+
 #studioApp #moduleWorkspace[data-module-key="orbit"] .module-orbit{
   display:grid!important;
   grid-template-columns:repeat(4,minmax(0,1fr))!important;
@@ -395,7 +392,7 @@
     grid-template-columns:minmax(0,1fr)!important;
   }
 }
-/* Narrower compose band; keep media picker, caption, and import status operable. */
+
 #studioApp #moduleWorkspace[data-module-key="feed"] .biglwa-feed-compose-card{
   padding:13px 16px 14px!important;
 }
@@ -458,8 +455,7 @@
 }
 
 
-/* The Studio card carries the Cuteness font, but older embedded module CSS
-   pins preview paragraphs to 17px Comic Sans. Override that exact selector. */
+
 #studioApp #notes .note-paper.has-saved-writing .studio-writing-preview-text{
   font-family:"LWA Cuteness Notes","Comic Sans MS","Bradley Hand",cursive!important;
   font-size:clamp(25px,2.45vw,32px)!important;

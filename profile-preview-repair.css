@@ -41,7 +41,10 @@ html.biglwa-preview-mode #studioApp .masonry>.public-widget-face{display:block!i
 
 #studioApp .real-rank.rank-under-note .real-rank-explanation{display:none!important}
 
-html.biglwa-preview-mode #camera .public-widget-safe-face{padding:0;border:0;background:none;overflow:hidden}html.biglwa-preview-mode .public-booth-image{display:block;width:100%;height:180px;object-fit:cover;object-position:center 25%}body.night-mode .public-booth-image{content:url('/assets/booth-dark-20261029.webp')}
+html.biglwa-preview-mode #studioApp#studioApp #camera>.public-booth-face{display:block!important;min-height:0!important;height:auto!important;padding:0!important;border:0!important;background:#191617!important;overflow:hidden!important;margin:8px 0 0!important;border-radius:8px}
+html.biglwa-preview-mode #studioApp#studioApp #camera>.public-booth-face .public-booth-image{display:block!important;width:100%!important;height:auto!important;max-height:none!important;object-fit:contain!important;object-position:center!important;margin:0!important}
+html.biglwa-preview-mode body.night-mode #studioApp#studioApp #camera .public-booth-image{content:url('/assets/biglwa-booth-dark-20261110.webp')}
+html.biglwa-preview-mode #studioApp#studioApp #camera>[data-private-preview-hidden="1"]{display:none!important}
 #biglwaSkeletonSymbols .tour-symbol-item{display:flex;align-items:center;gap:9px}#biglwaSkeletonSymbols .tour-symbol-description{flex:1}#biglwaSkeletonSymbols .widget-audience-lock{width:25px!important;font-size:15px!important;border:0;background:transparent;cursor:pointer;padding:4px}
 /* Match the final chrome rules loaded by the live profile module. */
 #studioApp .profile-card:not(.profile-is-editing) .real-rank.rank-under-note{position:absolute!important;left:180px!important;right:20px!important;bottom:32px!important;padding:0!important;min-height:20px!important}
@@ -128,3 +131,53 @@ body.night-mode #studioBugDialog{background:#242229;color:#f8f4ef}
 #studioBugDialog img{max-width:100%;max-height:9rem;object-fit:contain}
 #studioBugDialog footer{display:flex;gap:10px;justify-content:flex-end}
 #studioBugDialog button{padding:6px 12px;cursor:pointer}
+
+/* Compact, adjacent to the bug button; the expanded mixer floats over content. */
+html #studioApp .topbar.profile-header-repaired:has(#studioAudioMixer).topbar{grid-template-columns:clamp(44px,6vw,76px) minmax(0,1fr) auto auto auto max-content max-content!important;gap:8px!important}
+#studioApp .topbar #studioAudioMixer{grid-column:4!important;grid-row:1;display:flex;align-items:center;gap:4px;position:relative;min-width:0;color:inherit}
+#studioApp .topbar.profile-header-repaired:has(#studioAudioMixer) #lwaProfileLoading{grid-column:5!important}
+#studioApp .topbar.profile-header-repaired:has(#studioAudioMixer) #studioWeather{grid-column:6!important}
+#studioApp .topbar.profile-header-repaired:has(#studioAudioMixer) .top-actions{grid-column:7!important}
+#studioAudioMixer .studio-audio-toggle,#studioAudioMixer select{font:600 11px/1 system-ui;background:transparent;color:inherit;border:1px solid currentColor;border-radius:4px;padding:4px;cursor:pointer}
+#studioAudioMixer>.studio-audio-toggle{width:24px;height:24px}
+#studioAudioMixer>input{width:clamp(32px,5vw,76px);min-width:0;margin:0;accent-color:var(--aura-color,#8d4b62);cursor:pointer}
+#studioAudioMixer .studio-audio-panel{position:absolute;z-index:10000;top:calc(100% + 9px);right:0;width:min(280px,84vw);box-sizing:border-box;padding:12px;background:#fffbf3;color:#2c2326;border:1px solid #8a7771;border-radius:5px;box-shadow:0 8px 24px #0005}
+#studioAudioMixer .studio-audio-panel[hidden]{display:none!important}
+#studioAudioMixer .studio-audio-panel strong{font:700 14px/1.4 system-ui}
+#studioAudioMixer .studio-audio-rows{display:grid;gap:10px;margin:12px 0}
+#studioAudioMixer .studio-audio-row{display:grid;grid-template-columns:minmax(0,1fr) 85px 35px;align-items:center;gap:5px;font:12px/1.2 system-ui}
+#studioAudioMixer .studio-audio-row input{width:100%;accent-color:var(--aura-color,#8d4b62)}
+#studioAudioMixer .studio-audio-note{font:11px/1.4 system-ui;display:block}
+body.night-mode #studioAudioMixer .studio-audio-panel{background:#242229;color:#f8f4ef}
+@media(max-width:620px){#studioAudioMixer>input,#studioAudioMixer>select{display:none!important}html #studioApp .topbar.profile-header-repaired:has(#studioAudioMixer).topbar{gap:5px!important}}
+
+/* Icon-only header; the mixer is a vertical fader bank, not an inline toolbar. */
+#studioAudioMixer>.studio-audio-toggle{display:grid;place-items:center;padding:2px}
+#studioAudioMixer .studio-audio-panel{width:max-content;min-width:184px;max-width:min(330px,90vw);right:0}
+#studioAudioMixer .studio-audio-status{font:600 11px/1.4 system-ui;margin:6px 0;overflow-wrap:anywhere}
+#studioAudioMixer .studio-audio-rows{display:flex;align-items:stretch;gap:10px;overflow-x:auto;max-width:100%;padding:3px}
+#studioAudioMixer .studio-audio-row{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;min-width:72px;max-width:95px;text-align:center}
+#studioAudioMixer .studio-audio-row>span{font-weight:650;min-height:27px;overflow-wrap:anywhere}
+#studioAudioMixer .studio-audio-row>small{font-size:10px;opacity:.68}
+#studioAudioMixer .studio-audio-row.is-playing>small{color:#27834a;opacity:1;font-weight:700}
+#studioAudioMixer .studio-audio-row input{writing-mode:vertical-lr;direction:rtl;appearance:auto;width:24px!important;height:112px!important;min-height:112px;margin:4px auto;cursor:ns-resize}
+
+/* Classic fader: long thin rail, compact squared cap, deliberately off-center toolbar glyph. */
+#studioAudioMixer{--fader-track:#111214;--fader-cap:#111214}
+#studioAudioMixer>.studio-audio-toggle:has(.studio-fader-icon){border:0!important;background:transparent!important;box-shadow:none!important;position:relative;width:24px!important;height:32px!important;padding:0!important;display:grid!important;place-items:center}
+#studioAudioMixer .studio-fader-icon{display:block;position:relative;width:16px;height:30px;pointer-events:none}
+#studioAudioMixer .studio-fader-icon::before{content:"";position:absolute;top:1px;bottom:1px;left:7px;width:2.5px;border-radius:2px;background:var(--fader-track);box-shadow:none}
+#studioAudioMixer .studio-fader-icon::after{content:"";position:absolute;left:3px;right:3px;top:7px;height:8px;border-radius:2px;background:var(--fader-cap);box-shadow:none}
+#studioAudioMixer>.studio-audio-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#studioAudioMixer .studio-fader{position:relative;display:block;width:44px;height:132px;min-height:132px;margin:4px auto;isolation:isolate;flex:none}
+#studioAudioMixer .studio-fader-track{position:absolute;left:50%;top:2px;bottom:2px;width:5px;transform:translateX(-50%);background:var(--fader-track);border-radius:3px;box-shadow:none;pointer-events:none}
+#studioAudioMixer .studio-fader-travel{position:absolute;inset:9px 0;pointer-events:none}
+#studioAudioMixer .studio-fader-cap{position:absolute;left:50%;top:var(--fader-position,0%);transform:translate(-50%,-50%);width:21px;height:18px;border-radius:4px;background:var(--fader-cap);box-shadow:0 1px 2px #0003;pointer-events:none}
+#studioAudioMixer .studio-fader input{position:absolute;inset:0;display:block;writing-mode:vertical-lr;direction:rtl;width:44px!important;height:132px!important;min-height:132px!important;margin:0!important;padding:0!important;opacity:0;cursor:ns-resize;touch-action:none;z-index:2}
+#studioAudioMixer .studio-fader input::-webkit-slider-thumb{appearance:none;width:21px;height:18px}
+#studioAudioMixer .studio-fader input::-moz-range-thumb{width:21px;height:18px;border:0}
+#studioAudioMixer .studio-fader:focus-within{outline:2px solid var(--aura-color,currentColor);outline-offset:3px;border-radius:8px}
+#studioAudioMixer .studio-fader:has(input:disabled){opacity:.45}
+#studioAudioMixer .studio-fader input:disabled{cursor:not-allowed}
+body.night-mode #studioAudioMixer{--fader-track:#ddd9d2;--fader-cap:#f2eee8}
+body.night-mode #studioAudioMixer .studio-fader-cap{box-shadow:0 1px 2px #0006}

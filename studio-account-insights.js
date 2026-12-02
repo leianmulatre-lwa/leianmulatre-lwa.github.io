@@ -1,7 +1,18 @@
 (()=>{
  'use strict';
  const q=(s,r=document)=>r.querySelector(s),uid=()=>window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid||'';
- const monthOf=date=>{const d=new Date(date);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+ const monthOf=date=>{if(date==null||date==='')return '';const d=new Date(date);return Number.isFinite(+d)?d.toISOString().slice(0,7):''};
+ const dated=value=>value&&Number.isFinite(Date.parse(value))?new Date(value).toISOString():'';
+ // A check timestamp is not a measurement timestamp for third-party cached data.
+ function observedMonthRows(rows,month){
+  return rows.map(row=>{
+   const audience=dated(row.audienceObservedAt??row.lastCheckedAt),likes=dated(row.likesObservedAt??row.lastCheckedAt),tracker=dated(row.monthlyStatObservedAt),views=dated(row.monthlyViewsObservedAt??row.lastCheckedAt);
+   const audienceOK=!!audience&&monthOf(audience)===month,likesOK=!!likes&&monthOf(likes)===month,trackerOK=!!tracker&&monthOf(tracker)===month,viewsOK=!!views&&monthOf(views)===month;
+   return {...row,followers:audienceOK?row.followers:null,following:audienceOK?row.following:null,likes:likesOK?row.likes:null,
+    monthlyStat:trackerOK?row.monthlyStat:null,monthlyViews:viewsOK?row.monthlyViews:null,monthlyInteractions:viewsOK?row.monthlyInteractions:null,
+    reach:row.reach?.month===month?row.reach:null,lastCheckedAt:[audienceOK?audience:'',likesOK?likes:'',trackerOK?tracker:'',viewsOK?views:''].sort().at(-1)||'',audienceObservedAt:audience,likesObservedAt:likes,monthlyStatObservedAt:tracker,monthlyViewsObservedAt:views};
+  }).filter(row=>[row.followers,row.following,row.likes,row.monthlyStat,row.monthlyViews,row.monthlyInteractions,row.reach?.value].some(v=>v!=null));
+ }
  let overview=null,owner='',selected=monthOf(Date.now()),pending=false,lastSnapshot='',connectionAPI=null;
  const number=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=0?Number(v):null;
  const format=v=>v==null?'Not supplied':new Intl.NumberFormat().format(v);
@@ -40,6 +51,7 @@
    return linkHandle(record.link,'facebook.com')||linkHandle(record.link);
  };
  const cacheKey=accountUid=>'biglwaFollowerObservationsV2:'+accountUid;
+ const matchesAccount=(row,old)=>!!old&&!!row&&row.id===old.id&&(row.accountKey&&old.accountKey?row.accountKey===old.accountKey:!!(row.accountKey&&old.handle&&String(old.handle)===row.accountKey||row.handle&&old.handle&&row.handle.toLowerCase()===String(old.handle).toLowerCase()));
  function previousCounts(accountUid){
    if(!accountUid)return {};
    try{const data=JSON.parse(localStorage.getItem(cacheKey(accountUid))||'{}');
@@ -58,7 +70,7 @@
     const accountKey=sourceUserId||username;
     const fresh=number(count),prev=last[id];
     const external=id==='tiktok'&&window.BigLWAExternalTiktok?.snapshot?.();
-    const externalMine=!!external&&external.uid===accountUid;
+    const externalMine=!!external&&!external.trackerOnly&&external.uid===accountUid&&(!external.sourceUserId||!sourceUserId||external.sourceUserId===sourceUserId)&&(!username||!external.handle||username.toLowerCase()===String(external.handle).toLowerCase());
     const externalCount=externalMine?number(external.followers):null;
     const priorKey=prev?.accountKey||prev?.sourceUserId||'';
     const stableId=sourceUserId||'';
@@ -68,27 +80,30 @@
     const sameHandle=!differsStable&&!!handle&&!!prev?.handle&&String(prev.handle).toLowerCase()===handle.toLowerCase();
     const sameAccount=!!prev&&(sameStable||sameHandle);
     const checked=String(checkedAt||record.countCheckedAt||'');
-    const fallback=sameAccount&&prev?.provenance!=='external'?number(prev.followers):null;
-    const recoveredByProvider=fresh===null&&fallback===null&&externalCount!==null&&external?.verifiedFromProvider===true;
-    const externalVerified=fresh===null&&fallback===null&&externalCount!==null&&!recoveredByProvider;
-    const value=fresh??fallback??externalCount;
-    const observedAt=recoveredByProvider?new Date().toISOString():externalVerified?String(external.checkedAt||''):
-      fresh!==null?(sameAccount&&prev.followers===fresh&&prev.observedAt?prev.observedAt:(checked||new Date().toISOString())):sameAccount?prev.observedAt||'':'';
-    if(fresh!==null)updates[id]={followers:fresh,handle,accountKey,sourceUserId,observedAt,metric,provenance:'provider'};
+    const fallback=sameAccount?number(prev.followers):null;
+    const recoveredByProvider=fresh===null&&externalCount!==null&&external?.verifiedFromProvider===true;
+    const externalVerified=fresh===null&&!recoveredByProvider&&externalCount!==null;
+    const value=fresh??externalCount??fallback;
+    const observedAt=recoveredByProvider||externalVerified?dated(external.sourceObservedAt||(recoveredByProvider?external.checkedAt:'')):
+      fresh!==null?dated(checked)||(sameAccount?dated(prev.observedAt):''):sameAccount?dated(prev.observedAt):'';
+    if(fresh!==null||externalCount!==null)updates[id]={followers:fresh??externalCount,handle,accountKey,sourceUserId,observedAt,metric,provenance:fresh!==null||recoveredByProvider?'provider':'external'};
     const providerLikes=record.verifiedFromProvider===false?null:number(record.stats?.likes??record.likes);
     const externalLikes=externalMine?number(external.likes):null;
     const receivedLikes=providerLikes??externalLikes;
+    const following=number(record.stats?.following??record.following??record.following_count)??(externalMine?number(external.following):null)??(sameAccount?number(prev.following):null);
+    if(id==='tiktok'&&(fresh!==null||externalCount!==null||following!==null))updates[id]={...(sameAccount?prev:{}),...updates[id],handle,accountKey,sourceUserId,following};
     const monthlyReach=record.stats?.monthlyReach??record.monthlyReach??record.reach??null;
     const monthlyViews=number(record.stats?.monthlyViews??record.monthlyViews);
     const monthlyInteractions=number(record.stats?.monthlyInteractions??record.monthlyInteractions);
-    const monthlyStat=externalMine?number(external.monthlyStat):null;
+    const trackerDate=externalMine?dated(external.trackerObservedAt):'';
+    const monthlyStat=externalMine&&(!trackerDate||monthOf(trackerDate)===monthOf(Date.now()))?number(external.monthlyStat):null;
     const monthlyStatLabel=externalMine?String(external.monthlyStatLabel||''):'';
-    rows.push({id,followers:value,likes:receivedLikes,monthlyViews,monthlyInteractions,monthlyStat,monthlyStatLabel,
-      lastCheckedAt:observedAt,reach:monthlyReach,
+    rows.push({id,followers:value,following,likes:receivedLikes,monthlyViews,monthlyInteractions,monthlyStat,monthlyStatLabel,
+      lastCheckedAt:observedAt,audienceObservedAt:observedAt,likesObservedAt:providerLikes!==null?dated(checked):externalMine?dated(external.verifiedFromProvider&&number(external.likes)!==null?external.sourceObservedAt||external.checkedAt:external.trackerObservedAt||external.sourceObservedAt):'',monthlyStatObservedAt:trackerDate,monthlyViewsObservedAt:dated(record.insightsCheckedAt||checked),reach:monthlyReach,
       handle,username,accountKey,sourceUserId,link:record.link||'',metric,
       displayName:id==='facebook'?String(record.name||record.displayName||'').trim().slice(0,75):'',
-      isLastKnown:fresh===null&&fallback!==null,verified:(fresh!==null&&!!checked)||recoveredByProvider,
-       externalVerified,source:externalVerified?'External public source':recoveredByProvider?'TikTok OAuth user.info.stats':null});
+      isLastKnown:fresh===null&&externalCount===null&&fallback!==null,verified:(fresh!==null&&!!checked)||recoveredByProvider,
+       externalVerified,source:externalVerified?(external.source||'External public source'):recoveredByProvider?'TikTok OAuth user.info.stats':null});
   };
   const merged={...(activeOverview.connections||{})};
   for(const [id,row]of Object.entries(activeOverview.orbitConnectedProfiles||{})){
@@ -104,13 +119,21 @@
   const publicTiktok=window.BigLWAExternalTiktok?.snapshot?.();
   const publicHandle=publicTiktok?.uid===accountUid&&(merged.tiktok||tikProfile||tikLink)?cleanHandle(publicTiktok.handle):'';
   const tikHandle=cleanHandle(tikProfile?.username)||linkHandle(tikProfile?.profile_deep_link,'tiktok.com')||
-    linkHandle(tikProfile?.link,'tiktok.com')||linkHandle(tikLink,'tiktok.com')||
-    linkHandle(merged.tiktok?.link,'tiktok.com')||publicHandle;
-  if(tikHandle){
-    const existing=merged.tiktok||{};
-    merged.tiktok={...existing,...(tikProfile||{}),username:tikHandle,
-      link:String(tikProfile?.profile_deep_link||tikProfile?.link||tikLink||existing.link||''),
-      sourceUserId:String(tikProfile?.open_id||existing.sourceUserId||'')};
+    linkHandle(tikProfile?.link,'tiktok.com')||cleanHandle(merged.tiktok?.username)||linkHandle(tikLink,'tiktok.com')||
+    linkHandle(merged.tiktok?.link,'tiktok.com')||(!publicTiktok?.trackerOnly?publicHandle:'');
+  if(tikProfile||merged.tiktok){
+    const prior=merged.tiktok||{};
+    const switched=!!tikProfile?.open_id&&!!prior.sourceUserId&&String(tikProfile.open_id)!==String(prior.sourceUserId);
+    const existing=switched?{}:prior;
+    // The live OAuth profile is usable before its account record finishes saving, even with basic-only identity.
+    const stats={...(existing.stats||{})};
+    for(const [key,field] of [['followers','follower_count'],['following','following_count'],['likes','likes_count']]){
+      const n=number(tikProfile?.[field]);if(n!==null)stats[key]=n;
+    }
+    merged.tiktok={...existing,...(tikProfile||{}),username:switched?(cleanHandle(tikProfile?.username)||linkHandle(tikProfile?.profile_deep_link,'tiktok.com')):tikHandle,stats,
+      link:String(tikProfile?.profile_deep_link||tikProfile?.link||(switched?'':tikLink||existing.link)||''),
+      sourceUserId:String(tikProfile?.open_id||existing.sourceUserId||''),
+      countCheckedAt:number(tikProfile?.follower_count)!==null?(tiktok?.profileCheckedAt||existing.countCheckedAt||last.tiktok?.observedAt||new Date().toISOString()):existing.countCheckedAt||''};
   }
   const personal=window.BigLWAFacebookPersonal?.get?.();
   const business=window.__biglwaFacebookOrbit?.state;
@@ -126,9 +149,10 @@
       link:fbProfile.link||linked.facebook||base.link||''};
   }
   const insta=window.__biglwaInstagramOrbit?.state;
-  if(insta?.connected&&insta.profile){
-    const prev=merged.instagram||{},profile=insta.profile;
+  if(insta?.connected&&insta.uid===accountUid&&insta.profile){
+    const profile=insta.profile,old=merged.instagram||{},prev=(profile.id&&old.sourceUserId&&String(profile.id)!==String(old.sourceUserId))||(profile.username&&old.username&&String(profile.username).toLowerCase()!==String(old.username).toLowerCase()&&!profile.id)?{}:old;
     merged.instagram={...prev,...profile,
+      countCheckedAt:number(profile.followers_count)!==null?(insta.profileCheckedAt||prev.countCheckedAt||''):prev.countCheckedAt||'',insightsCheckedAt:insta.insightsCheckedAt||prev.insightsCheckedAt||'',
       sourceUserId:String(profile.id||prev.sourceUserId||''),
       username:cleanHandle(profile.username)||prev.username,
       stats:{...(prev.stats||{}),...(profile.stats||{}),
@@ -162,38 +186,40 @@
  function summarize(rows,month){
   const followerRows=rows.filter(s=>s.followers!=null);
   const likeRows=rows.filter(s=>s.likes!=null);
+  const followingRows=rows.filter(s=>s.following!=null);
   const reachValue=source=>{
    if(source.reach?.month===month&&source.reach?.metric==='reach'&&number(source.reach?.value)!=null)return Number(source.reach.value);
    const views=number(source.monthlyViews);if(views!=null)return views;
    return number(source.monthlyStat);
   };
   const reachRows=rows.filter(source=>reachValue(source)!=null);
-  return {likes:likeRows.length?likeRows.reduce((n,s)=>n+s.likes,0):null,followers:followerRows.length?followerRows.reduce((n,s)=>n+s.followers,0):null,reach:reachRows.length?reachRows.reduce((n,s)=>n+reachValue(s),0):null,coverage:followerRows.length,reachCoverage:reachRows.length};
+  return {following:followingRows.length?followingRows.reduce((n,s)=>n+s.following,0):null,likes:likeRows.length?likeRows.reduce((n,s)=>n+s.likes,0):null,followers:followerRows.length?followerRows.reduce((n,s)=>n+s.followers,0):null,reach:reachRows.length?reachRows.reduce((n,s)=>n+reachValue(s),0):null,coverage:followerRows.length,reachCoverage:reachRows.length};
  }
  function publishProfileMetrics(){
   if(document.documentElement.classList.contains('biglwa-preview-mode')||window.__biglwaPublicStorageView)return;
   const accountUid=uid(),known=!!accountUid;
   const currentMonth=monthOf(Date.now());
   const rows=known?sources():[];
-  const current=summarize(rows,currentMonth);
   const saved=overview?.uid===accountUid?overview.analyticsMonths?.[currentMonth]:null;
-  const matchedSaved=(saved?.sources||[]).filter(old=>old&&rows.some(row=>
-    row.id===old.id&&((row.accountKey&&old.accountKey&&row.accountKey===old.accountKey)||
-      (row.accountKey&&old.handle&&String(old.handle)===row.accountKey)||
-      (row.handle&&old.handle&&row.handle.toLowerCase()===String(old.handle).toLowerCase()))));
+  for(const row of rows){if(row.id!=='tiktok')continue;const prior=(saved?.sources||[]).find(old=>matchesAccount(row,old));if(prior){row.followers??=number(prior.followers);row.following??=number(prior.following);row.likes??=number(prior.likes);}}
+  const current=summarize(rows,currentMonth);
+  const matchedSaved=(saved?.sources||[]).filter(old=>rows.some(row=>matchesAccount(row,old)));
   const savedSummary=matchedSaved.length?summarize(matchedSaved,currentMonth):{likes:null,reach:null};
   const followers=current.followers;
   window.__biglwaProfileMetrics={
     uid:accountUid,
     followers,
+    following:current.following,
     followersDisplay:metricFormat('followers',followers),
+    followerCoverage:current.coverage,followerSourceCount:rows.length,
+    followersIncomplete:current.coverage<rows.length,
     likes:current.likes??savedSummary.likes,
     reach:current.reach??savedSummary.reach,
     reachMonth:currentMonth,
     likesSource:current.likes!==null?'connected providers':savedSummary.likes!==null?'last saved observation':'unavailable',
     reachSource:current.reach!==null?'connected providers':savedSummary.reach!==null?'last saved observation':'unavailable',
     sources:rows,
-    connections:overview?.uid===accountUid?Object.keys(overview.peopleConnections||{}).length:null
+    connections:overview?.uid===accountUid&&overview.peopleConnections?Object.keys(overview.peopleConnections).length:null
   };
   window.dispatchEvent(new Event('biglwa:profile-metrics'));
  }
@@ -242,13 +268,21 @@
   const rank=q('#studioApp .profile-card .real-rank')||q('#skeletonRankMount .real-rank');if(rank){const label=typeof overview?.realRank==='string'?overview.realRank:'Chopped';const strong=q('strong',rank);if(strong&&strong.textContent!==label)strong.textContent=label;rank.setAttribute('aria-label','Real Rank: '+label);}
   const host=q('#skeletonAnalytics');if(!host)return;
   if(!q('.skeleton-analytics-grid',host)){
-   host.innerHTML='<label>Account analytics <select aria-label="Analytics month"></select></label><div class="skeleton-analytics-grid"><div><strong data-metric="accounts">—</strong>Synced accounts</div><div><strong data-metric="followers">—</strong>Followers · snapshot</div><div><strong data-metric="likes">—</strong>Likes received · snapshot</div><div><strong data-metric="reach">—</strong>Monthly reach</div><div><strong data-metric="people">—</strong>People added</div></div><p class="analytics-coverage"></p><section class="skeleton-provider-breakdown" aria-label="Audience by connected platform"><h3>By connected app</h3><div class="analytics-sources"></div></section><p class="analytics-status" role="status"></p>';
+   host.innerHTML='<label>Account analytics <select aria-label="Analytics month"></select></label><div class="skeleton-analytics-grid"><div><strong data-metric="accounts">—</strong>Synced accounts</div><div><strong data-metric="followers">—</strong>Followers · snapshot</div><div><strong data-metric="likes">—</strong>Likes received · snapshot</div><div><strong data-metric="reach">—</strong>Monthly reach</div><div><strong data-metric="people">—</strong>Accepted connections</div></div><p class="analytics-coverage"></p><section class="skeleton-provider-breakdown" aria-label="Audience by connected platform"><h3>By connected app</h3><div class="analytics-sources"></div></section><p class="analytics-status" role="status"></p>';
    const select=q('select',host);for(let i=0;i<12;i++){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);const o=document.createElement('option');o.value=monthOf(d);o.textContent=d.toLocaleDateString(undefined,{month:'short',year:'numeric'});select.append(o)}select.value=selected;select.onchange=()=>{selected=select.value;render()};
   }
   const current=selected===monthOf(Date.now()),saved=overview?.analyticsMonths?.[selected];
-  const rows=current?sources():(saved?.sources||[]),stats=summarize(rows,selected);
+  const historical=window.BigLWAExternalTiktok?.historicalObservation?.();
+  const legacyRows=(saved?.sources||[]).map(row=>{
+   // A legacy November copy of the exact October tracker is not evidence of a November reading.
+   if(row.id==='tiktok'&&historical&&String(row.handle||'').toLowerCase()===historical.handle.toLowerCase()&&!row.audienceObservedAt&&row.followers===historical.followers&&row.likes===historical.likes&&monthOf(historical.audienceObservedAt)!==selected)return {...row,audienceObservedAt:historical.audienceObservedAt,likesObservedAt:historical.likesObservedAt,monthlyStatObservedAt:historical.monthlyStatObservedAt};
+   return row;
+  });
+  const archived=observedMonthRows(legacyRows,selected);
+  if(historical&&monthOf(historical.audienceObservedAt)===selected&&!archived.some(row=>row.id==='tiktok'&&String(row.handle||'').toLowerCase()===historical.handle.toLowerCase()))archived.push(historical);
+  const rows=current?sources():archived,stats=summarize(rows,selected);
   const known=!!overview&&owner===uid();
-  const values={accounts:known&&(current||saved)?rows.length:null,followers:stats.followers,likes:stats.likes,reach:stats.reach,people:known?(current?Object.keys(overview.peopleConnections).length:saved?.connections??null):null};
+  const values={accounts:known&&(current||saved)?rows.length:null,followers:stats.followers,likes:stats.likes,reach:stats.reach,people:known?(current?(overview.peopleConnections?Object.keys(overview.peopleConnections).length:null):saved?.connections??null):null};
   const metricKinds={accounts:'count',followers:'followers',likes:'likes',reach:'reach',people:'count'};
   for(const [key,value]of Object.entries(values)){const node=q('[data-metric="'+key+'"]',host);const text=value==null?'Not supplied':metricFormat(metricKinds[key],value);if(node.textContent!==text)node.textContent=text}
   const coverage=q('.analytics-coverage',host);coverage.textContent=stats.coverage+' of '+rows.length+' connected sources have reported audience counts (provider or externally sourced). Likes are cumulative provider counts. Reach includes an explicit monthly reach metric, monthly views, and the TikTok monthly tracker statistic; other per-video views and engagement estimates are not treated as monthly reach. Other sources are unavailable, not zero.';
@@ -274,37 +308,48 @@
         segments.push(metricFormat('reach',row.monthlyStat)+' monthly reach ('+label+')');
       }
       if(row.reach?.month===selected&&row.reach.metric==='reach'&&number(row.reach.value)!=null)segments.push(metricFormat('reach',row.reach.value)+' reported reach');
-      meta.textContent=segments.join(' · ')+(row.isLastKnown?' · last known':row.lastCheckedAt?' · checked '+new Date(row.lastCheckedAt).toLocaleDateString():'');
+      if(row.audienceObservedAt&&row.followers!=null)segments.push('followers observed '+new Date(row.audienceObservedAt).toLocaleDateString());
+      meta.textContent=segments.join(' · ')+(row.lastCheckedAt?' · observed '+new Date(row.lastCheckedAt).toLocaleDateString():' · observation date unavailable')+(row.isLastKnown||row.lastCheckedAt&&monthOf(row.lastCheckedAt)!==monthOf(Date.now())&&current?' · last known':'');
       copy.append(title,meta);entry.append(icon,copy);list.append(entry);
     }
     if(!rows.length)list.textContent='Connect an account in Orbit to show verified social statistics.';
   }
-  q('.analytics-status',host).textContent=!uid()?'Sign in to see your private analytics.':!known?'Account data has not loaded yet.':!current&&!saved?'No observation saved for this month.':saved?.observedAt?'Observation: '+new Date(saved.observedAt).toLocaleString():'Latest available provider data; missing data is not zero.';
+  q('.analytics-status',host).textContent=!uid()?'Sign in to see your private analytics.':!known?'Account data has not loaded yet.':!current&&!rows.length?'No dated observation available for this month.':saved?.observedAt?'History last saved: '+new Date(saved.observedAt).toLocaleString():'Latest available provider data; missing data is not zero.';
  }
  async function refresh(){
   attachSearch();
   const api=window.__biglwaConnections;if(api&&connectionAPI!==api){connectionAPI=api;api.onConnectionsChange(()=>{refresh()})}
   if(owner!==uid()){owner=uid();overview=null;lastSnapshot=''}
+  // Paint available live provider metrics before any network read.
+  publishProfileMetrics();
   if(owner&&!pending&&window.BigLWAUserDirectory?.getAccountOverview){pending=true;const expected=owner;try{const data=await window.BigLWAUserDirectory.getAccountOverview();if(uid()===expected&&data.uid===expected)overview=data}catch{}finally{pending=false}}
   render();saveObservation();
  }
+ let savingHistory=false,historyAgain=false;const historySignatures=new Map();
  async function saveObservation(){
   if(!overview||overview.uid!==uid()||!window.BigLWAUserDirectory?.recordAnalyticsMonth)return;
-  const month=monthOf(Date.now()),previous=overview.analyticsMonths?.[month]?.sources||[];
-  const snapshot={sources:sources().map(({id,handle,displayName,username,accountKey,sourceUserId,followers,likes,monthlyViews,monthlyInteractions,monthlyStat,monthlyStatLabel,lastCheckedAt,reach})=>{
-    const old=previous.find(item=>item.id===id&&(
-      (accountKey&&item.accountKey&&accountKey===item.accountKey)||
-      (handle&&item.handle&&String(item.handle).toLowerCase()===handle.toLowerCase())));
-    const validReach=value=>value?.month===month&&value.metric==='reach'&&number(value.value)!=null
-      ?{month,metric:'reach',value:Number(value.value)}:null;
-    return {id,handle,displayName,accountKey,username:username||cleanHandle(old?.username)||handle,followers,
-      likes:likes??number(old?.likes),monthlyViews:monthlyViews??number(old?.monthlyViews),
-      monthlyInteractions:monthlyInteractions??number(old?.monthlyInteractions),
-      monthlyStat:monthlyStat??number(old?.monthlyStat),monthlyStatLabel:monthlyStatLabel||old?.monthlyStatLabel||'',lastCheckedAt,
-      reach:validReach(reach)||validReach(old?.reach)};
-  }),connections:Object.keys(overview.peopleConnections||{}).length};
-  const signature=uid()+month+JSON.stringify(snapshot);if(signature===lastSnapshot)return;lastSnapshot=signature;
-  const expected=uid();try{const saved=await window.BigLWAUserDirectory.recordAnalyticsMonth(month,snapshot);if(uid()===expected&&overview?.uid===expected){overview.analyticsMonths[month]=saved;render()}}catch{lastSnapshot='';const status=q('#skeletonAnalytics .analytics-status');if(status)status.textContent='Current data shown; monthly observation could not be saved.'}
+  if(savingHistory){historyAgain=true;return}savingHistory=true;
+  const expected=uid(),month=monthOf(Date.now());
+  try{
+   const live=sources(),historical=window.BigLWAExternalTiktok?.historicalObservation?.();
+   const candidates=[...live,...(historical?[historical]:[])];
+   const months=new Set([month,...candidates.flatMap(row=>[row.audienceObservedAt,row.likesObservedAt,row.monthlyStatObservedAt,row.monthlyViewsObservedAt,row.reach?.month]).map(v=>/^\d{4}-\d{2}$/.test(v||'')?v:monthOf(v)).filter(v=>v&&v<=month)]);
+   for(const key of months){
+    if(uid()!==expected||overview?.uid!==expected)break;
+    const rows=observedMonthRows(candidates,key);
+    // Prefer the most recent source for the same handle; the original tracker is only a backfill.
+    const unique=[];for(const row of rows){const existing=unique.findIndex(x=>x.id===row.id&&(x.accountKey&&row.accountKey&&x.accountKey===row.accountKey||x.handle&&row.handle&&x.handle.toLowerCase()===row.handle.toLowerCase()));if(existing<0)unique.push(row);else if(String(row.lastCheckedAt||'')>String(unique[existing].lastCheckedAt||''))unique[existing]=row;}
+    if(!unique.length&&key!==month)continue;
+    const snapshot={sources:unique,connections:key===month&&overview.peopleConnections?Object.keys(overview.peopleConnections).length:null};
+    const prior=overview.analyticsMonths?.[key];
+    const same=prior&&unique.every(row=>prior.sources?.some(old=>old.id===row.id&&old.accountKey===row.accountKey&&['followers','following','likes','monthlyViews','monthlyInteractions','monthlyStat','audienceObservedAt','likesObservedAt','monthlyStatObservedAt','monthlyViewsObservedAt'].every(k=>(old[k]??null)===(row[k]??null))&&JSON.stringify(old.reach||null)===JSON.stringify(row.reach||null)))&&(snapshot.connections===null||snapshot.connections===prior.connections);
+    const signature=JSON.stringify(snapshot),signatureKey=expected+':'+key;
+    if(same||historySignatures.get(signatureKey)===signature||(!unique.length&&snapshot.connections===null))continue;
+    const saved=await window.BigLWAUserDirectory.recordAnalyticsMonth(key,snapshot);
+    if(uid()===expected&&overview?.uid===expected){historySignatures.set(signatureKey,signature);overview.analyticsMonths[key]=saved;render()}
+   }
+  }catch{const status=q('#skeletonAnalytics .analytics-status');if(status)status.textContent='Current data shown; monthly observation could not be saved.'}
+  finally{savingHistory=false;if(historyAgain){historyAgain=false;void saveObservation()}}
  }
  function attachSearch(){
   const mounts=[q('#studioApp #connect'),q('#studioApp #moduleWorkspace[data-module-key="connect"]')].filter(Boolean);
@@ -314,7 +359,7 @@
    const box=document.createElement('form');box.className='connect-user-search';box.setAttribute('role','search');box.innerHTML='<input type="search" placeholder="Find user" aria-label="Find user" autocomplete="off"><div class="connect-user-results" aria-live="polite"></div>';
    const header=q('.card-head,.module-heading',mount);if(header)header.after(box);else mount.prepend(box);
    let timer,sequence=0;const input=q('input',box),list=q('.connect-user-results',box);
-   async function search(){const term=input.value.trim(),request=++sequence;list.replaceChildren();if(term.length<2)return;list.textContent='Searching…';try{const api=window.BigLWAUserDirectory;if(!api?.searchUsers)throw Error('User search is loading. Try again.');const found=await api.searchUsers(term);if(request!==sequence||input.value.trim()!==term||!box.isConnected)return;list.replaceChildren();if(!found.length){list.textContent='No matching users.';return}for(const person of found){const row=document.createElement('div'),link=document.createElement('a'),button=document.createElement('button');link.href='/'+encodeURIComponent(person.username);link.textContent=person.name?person.name+' · @'+person.username:'@'+person.username;button.type='button';const added=Object.values(overview?.peopleConnections||{}).some(p=>p.username===person.username);button.textContent=added?'Added':'Add';button.disabled=added;button.onclick=async()=>{button.disabled=true;try{const data=await api.addPerson(person.username);if(data.uid!==uid())return;overview=data;owner=data.uid;button.textContent='Added';render();saveObservation()}catch(error){button.disabled=false;button.textContent='Add';let notice=q('.connect-search-status',box);if(!notice){notice=document.createElement('p');notice.className='connect-search-status';notice.role='status';box.append(notice)}notice.textContent=error.message}};row.append(link,button);list.append(row)}}catch(error){if(request===sequence)list.textContent=error.message}}
+   async function search(){const term=input.value.trim(),request=++sequence;list.replaceChildren();if(term.length<2)return;list.textContent='Searching…';try{const api=window.BigLWAUserDirectory;if(!api?.searchUsers)throw Error('User search is loading. Try again.');const found=await api.searchUsers(term);if(request!==sequence||input.value.trim()!==term||!box.isConnected)return;list.replaceChildren();if(!found.length){list.textContent='No matching users.';return}for(const person of found){const row=document.createElement('div'),link=document.createElement('a'),button=document.createElement('button');link.href='/'+encodeURIComponent(person.username);link.textContent=person.name?person.name+' · @'+person.username:'@'+person.username;button.type='button';const added=Object.values(overview?.peopleConnections||{}).some(p=>p.username===person.username);const pending=overview?.friendRequests?.outgoing?.some(p=>p.username===person.username),received=overview?.friendRequests?.incoming?.some(p=>p.username===person.username);button.textContent=added?'Connected':pending?'Requested':received?'Respond in Connect':'Connect';button.disabled=added||pending||received;button.onclick=async()=>{button.disabled=true;try{const data=await api.addPerson(person.username);if(data.uid!==uid())return;overview=data;owner=data.uid;button.textContent=data.requestStatus==='accepted'?'Connected':data.requestStatus==='incoming'?'Respond in Connect':'Requested';render();saveObservation();window.BigLWASocial?.refresh?.()}catch(error){button.disabled=false;button.textContent='Connect';let notice=q('.connect-search-status',box);if(!notice){notice=document.createElement('p');notice.className='connect-search-status';notice.role='status';box.append(notice)}notice.textContent=error.message}};row.append(link,button);list.append(row)}}catch(error){if(request===sequence)list.textContent=error.message}}
    input.addEventListener('input',()=>{clearTimeout(timer);sequence++;timer=setTimeout(search,250)});box.onsubmit=event=>{event.preventDefault();clearTimeout(timer);search()};
   }
  }
@@ -322,6 +367,10 @@
  window.addEventListener('biglwa:external-stats-updated',()=>{publicPublishAt=0});
  window.addEventListener('biglwa:instagram-restored',refresh);
  for(const event of ['biglwa:identity-updated','biglwa:user-directory-ready','biglwa:session-verified','biglwa:external-stats-updated'])window.addEventListener(event,refresh);
+ document.addEventListener('biglwa:tiktok-status',refresh);
+ window.addEventListener('online',refresh);
+ window.addEventListener('biglwa:orbit-links-synced',refresh);
+ let rosterSignature='';window.addEventListener('biglwa:social-roster-updated',()=>{const key=uid()+':'+JSON.stringify((window.BigLWASocial?.people||[]).map(p=>p.uid).sort());if(key===rosterSignature)return;rosterSignature=key;publicPublishAt=0;refresh()});
  document.addEventListener('biglwa:module-open',refresh);document.addEventListener('biglwa:new-orbit-status',refresh);document.addEventListener('biglwa:google-state',refresh);document.addEventListener('biglwa:facebook-personal-status',refresh);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refresh,{once:true});else refresh();
  setTimeout(refresh,1200);

@@ -1,10 +1,6 @@
-/* Archive and Highlights spatial system — 2026-10-29.
-   No media migrations, no imports overwritten, no changes to Live switches.
-   Fill available space with a Pinterest-style column flow instead of equal-
-   height CSS grid rows. The layout is scoped to Archive only. */
 
-/* A Highlight's editor is now a compact, content-height card. Shorter
-   highlights do not leave blanks beside taller imported collections. */
+
+
 html body #studioApp #moduleWorkspace[data-module-key="archive"] #archiveHighlightsPanel .highlight-edit-list{
   display:block!important;
   columns:2!important;
@@ -131,8 +127,7 @@ html body #studioApp #moduleWorkspace[data-module-key="archive"] #archiveHighlig
 html body #studioApp #moduleWorkspace[data-module-key="archive"] #archiveHighlightsPanel .highlight-cover-advanced>label{
   max-width:100%!important;margin-top:6px!important;
 }
-/* Real media cards: the browser width dictates how many photos fit, not a
-   hard-coded three cards plus empty white space. At wide sizes 5–8 per row. */
+
 html body #studioApp #moduleWorkspace[data-module-key="archive"] #archiveHighlightsPanel .highlight-item-gallery{
   display:grid!important;
   grid-template-columns:repeat(auto-fit,minmax(clamp(96px,9.5vw,135px),1fr))!important;
@@ -167,8 +162,7 @@ html body #studioApp #moduleWorkspace[data-module-key="archive"] #archiveHighlig
   column-span:all!important;
 }
 
-/* The same gap-filling behavior applies to every Archive category, not only
-   Instagram. Source colors, Live buttons and media aspect ratios are unchanged. */
+
 html body #studioApp #moduleWorkspace[data-module-key="archive"] .archive-page-list,
 html body #studioApp #moduleWorkspace[data-module-key="archive"] .archive-page-list:not(:has(.archive-source-group)){
   display:block!important;

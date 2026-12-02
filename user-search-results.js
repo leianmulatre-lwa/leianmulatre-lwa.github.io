@@ -5,8 +5,6 @@
     function plainSnippet(s){var el=document.createElement('textarea');el.innerHTML=String(s||'').replace(/<[^>]*>/g,' ');return el.value.replace(/\s+/g,' ').trim()}
     function localUsers(q){var out=[];try{var v=JSON.parse(localStorage.getItem('biglwaUserDirectory')||'[]');if(Array.isArray(v))out=out.concat(v)}catch(e){}if(Array.isArray(window.__biglwaUsers))out=out.concat(window.__biglwaUsers);var seen={};return out.filter(function(u){var key=String(u&&u.username||'').toLowerCase();if(seen[key]||!key||/private/i.test(String(u.accountVisibility||u.visibility||u.privacy||'')))return false;if(String(u.username||u.name||'').toLowerCase().indexOf(q)==-1)return false;seen[key]=1;return true}).slice(0,8)}
     async function searchUsers(q){var hits=[];try{if(window.BigLWAUserDirectory&&window.BigLWAUserDirectory.searchUsers)hits=await window.BigLWAUserDirectory.searchUsers(q)}catch(e){}if(!hits.length)hits=localUsers(q);return hits.slice(0,8)}
-    // Coalesce concurrent identical public discovery fetches. No persistent,
-    // cross-user, credentialed or stale cache: clear immediately on settle.
     var pendingSourceJSON=new Map();
     function fetchJSON(url){
       var key=String(url||'');
@@ -26,11 +24,52 @@
     var sourceLibraryPromise=fetchJSON('/lwazi-source-library-v02.json?v=20261114-risk-context-v3').catch(function(){return null});
     function sourceLibraryMatches(library,q){if(!library||!Array.isArray(library.public_sources))return [];var needle=String(q||'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();var stop={what:1,when:1,where:1,which:1,whose:1,can:1,could:1,would:1,should:1,help:1,explore:1,search:1,lwazi:1,please:1,about:1,with:1,from:1,that:1,there:1,these:1,those:1,does:1,have:1,more:1,just:1,thing:1,things:1,find:1,show:1,into:1,look:1};var words=needle.split(' ').filter(function(w){return w.length>2&&!stop[w]});if(!words.length)return [];return library.public_sources.map(function(source){var hay=[source.title,source.creator,source.topic,source.role,source.usage,source.notes].join(' ').toLowerCase();var score=words.reduce(function(total,word){return total+(hay.indexOf(word)!==-1?1:0)},0)+(hay.indexOf(needle)!==-1?4:0);return {source:source,score:score}}).filter(function(item){return item.score>0}).sort(function(a,b){return b.score-a.score||String(a.source.id).localeCompare(String(b.source.id))}).slice(0,6).map(function(item){return item.source})}
     function sourceLibraryCard(source){var access=String(source.access||'Public source').replace(/_/g,' ').replace(/\b\w/g,function(c){return c.toUpperCase()});return '<article class="bl-search-card bl-source-card"><div class="bl-search-card-body"><span class="bl-search-kicker">'+esc(/official|government|clinical|medical|legal|regulator/i.test(String(source.role||'')+' '+String(source.topic||''))?'Official or clinical reference':'Community and academic research')+'</span><h3>'+esc(source.title||'Research source')+'</h3><p class="bl-search-muted">'+esc(source.creator||'Community or academic source')+' \u00b7 '+esc(access)+'</p><p>'+esc(source.usage||source.topic||'')+'</p><a class="bl-search-go" href="'+esc(source.url)+'" target="_blank" rel="noopener noreferrer">Open source &#8594;</a></div></article>'}
-    async function searchWikipedia(q){var data=await fetchJSON('https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(q)+'&format=json&origin=*');return (data.query&&data.query.search||[]).slice(0,5)}
-    async function searchBooks(q){var data=await fetchJSON('https://openlibrary.org/search.json?q='+encodeURIComponent(q)+'&limit=8&fields=key,title,author_name,first_publish_year,cover_i,isbn,ratings_average,ratings_count,id_goodreads');return (data.docs||[]).slice(0,5)}
-    async function searchSongs(q){var data=await fetchJSON('https://itunes.apple.com/search?term='+encodeURIComponent(q)+'&entity=song&limit=6');return (data.results||[]).filter(function(s){return s.trackName&&s.artistName}).slice(0,5)}
-    async function wikipediaImages(items){if(!items.length)return {};var titles=items.map(function(item){return item.title}).join('|');var data=await fetchJSON('https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&piprop=thumbnail&pithumbsize=500&titles='+encodeURIComponent(titles)+'&format=json&origin=*');var pages=(data.query&&data.query.pages)||{};var out={};Object.keys(pages).forEach(function(id){if(pages[id].thumbnail)out[pages[id].title]=pages[id].thumbnail.source});return out}
+    async function searchWikipedia(q){var data=await fetchJSON('https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(q)+'&srlimit=28&format=json&origin=*');return (data.query&&data.query.search||[]).slice(0,28)}
+    async function searchBooks(q){var data=await fetchJSON('https://openlibrary.org/search.json?q='+encodeURIComponent(q)+'&limit=32&fields=key,title,author_name,first_publish_year,cover_i,isbn,ratings_average,ratings_count,id_goodreads');return (data.docs||[]).map((item,index)=>({item,index})).sort((a,b)=>(b.item.cover_i?2:b.item.isbn?.[0]?1:0)-(a.item.cover_i?2:a.item.isbn?.[0]?1:0)||a.index-b.index).slice(0,32).map(x=>x.item)}
+    async function searchSongs(q){var data=await fetchJSON('https://itunes.apple.com/search?term='+encodeURIComponent(q)+'&entity=song&limit=32');return (data.results||[]).filter(function(s){return s.trackName&&s.artistName}).slice(0,32)}
+    async function wikipediaImages(items){
+      if(!items.length)return {};
+      var out={},ids=items.map(x=>Number(x.pageid)).filter(x=>Number.isSafeInteger(x)&&x>0),titles=items.map(x=>x.title);
+      try{
+        var data=await fetchJSON('https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&piprop=thumbnail&pithumbsize=700&pilicense=free&redirects=1&format=json&origin=*'+(ids.length===items.length?'&pageids='+ids.join('|'):'&titles='+encodeURIComponent(titles.join('|'))));
+        Object.values(data.query?.pages||{}).forEach(page=>{var image=page.thumbnail?.source;if(!/^https:\/\/upload\.wikimedia\.org\//i.test(image||''))return;var item=items.find(x=>Number(x.pageid)===Number(page.pageid)||x.title===page.title);if(item)out[item.title]=image;out[page.title]=image});
+      }catch{}
+      await Promise.all(items.filter(x=>!out[x.title]&&!/\bmay refer to\b/i.test(plainSnippet(x.snippet))).slice(0,5).map(async item=>{try{
+        var d=await fetchJSON('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(item.title.replace(/ /g,'_')));
+        var src=d.thumbnail?.source;if(d.type!=='disambiguation'&&/^https:\/\/upload\.wikimedia\.org\//i.test(src||''))out[item.title]=src;
+      }catch{}}));
+      return out;
+    }
 
+    // Reuse L'wazi's public-figure source without opening the search UI.
+    const stereoPortraitCache=new Map();
+    window.BigLWAArtistPortrait=async function(name){
+      const key=String(name||'').trim().toLowerCase();
+      if(!key||/^(add artist|unknown artist|choose a published track|artist|—)$/.test(key))return '';
+      if(stereoPortraitCache.has(key))return stereoPortraitCache.get(key);
+      const task=(async()=>{
+        const musician=/singer|musician|rapper|songwriter|band|recording artist|composer|music producer|vocalist|musical artist|music group|record producer/i;
+        const normalize=s=>String(s||'').toLowerCase().replace(/\s*\([^)]*\)$/,'').trim();
+        // Resolve stage-name redirects first, and verify the resulting biography.
+        const direct=await fetchJSON('https://en.wikipedia.org/w/api.php?action=query&redirects=1&prop=pageimages%7Cextracts&piprop=thumbnail&pithumbsize=180&exintro=1&explaintext=1&exchars=600&titles='+encodeURIComponent(name)+'&format=json&origin=*').catch(()=>null);
+        for(const p of Object.values(direct?.query?.pages||{})){
+          if(p.thumbnail?.source&&musician.test(p.extract||'')&&/^https:\/\/upload\.wikimedia\.org\//.test(p.thumbnail.source))return p.thumbnail.source;
+        }
+        const summary=await fetchJSON('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(String(name).trim().replace(/ /g,'_'))).catch(()=>null);
+        if(summary?.type!=='disambiguation'&&musician.test([summary?.description,summary?.extract].join(' '))&&/^https:\/\/upload\.wikimedia\.org\//.test(summary?.thumbnail?.source||''))return summary.thumbnail.source;
+        const rows=await searchWikipedia(name+' musician');
+        const hit=rows.find(w=>normalize(w.title)===key);
+        if(!hit)return '';
+        const data=await fetchJSON('https://en.wikipedia.org/w/api.php?action=query&prop=pageimages%7Cextracts&piprop=thumbnail&pithumbsize=180&exintro=1&explaintext=1&exchars=600&titles='+encodeURIComponent(hit.title)+'&format=json&origin=*');
+        const url=Object.values(data?.query?.pages||{}).find(p=>p.thumbnail&&musician.test(p.extract||''))?.thumbnail?.source||'';
+        return /^https:\/\/upload\.wikimedia\.org\//.test(url)?url:'';
+      })().catch(()=>{stereoPortraitCache.delete(key);return ''});
+      if(stereoPortraitCache.size>=64)stereoPortraitCache.delete(stereoPortraitCache.keys().next().value);
+      stereoPortraitCache.set(key,task);task.then(url=>{if(!url&&stereoPortraitCache.get(key)===task)stereoPortraitCache.delete(key)});return task;
+    };
+    const trackArtCache=new Map();
+    window.BigLWATrackArtwork=async function(artist,title){const normalize=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim(),a=normalize(artist),t=normalize(title);if(!a||!t||/^(unknown artist|add artist)$/.test(a))return '';const key=a+'|'+t;if(trackArtCache.has(key))return trackArtCache.get(key);const data=await fetchJSON('https://itunes.apple.com/search?entity=song&limit=12&term='+encodeURIComponent(artist+' '+title)).catch(()=>({results:[]}));const row=(data.results||[]).find(x=>normalize(x.artistName)===a&&normalize(x.trackName)===t);const url=String(row?.artworkUrl100||'');if(/^https:\/\/[^/]*mzstatic\.com\//i.test(url)){if(trackArtCache.size>=64)trackArtCache.delete(trackArtCache.keys().next().value);trackArtCache.set(key,url);return url}return ''};
+    window.dispatchEvent(new Event('biglwa:artist-portrait-ready'));
     var widgetRoutes={
       journal:'diary',diary:'diary',stream:'stream',videos:'stream',calendar:'calendar',orbit:'orbit',feed:'feed','my feed':'feed','myfeed':'feed',
       connect:'connect',camera:'camera','photo booth':'camera',booth:'camera',archive:'archive',library:'library',
@@ -68,19 +107,55 @@
       });
     }
     function onKey(e){if(e.key==='Escape')close()}
-    // Search is part of the Studio layout: outside interactions never dismiss it.
     close=function(){document.querySelector('#studioApp .bl-lwazi-history-popover')?.setAttribute('hidden','');if(!panel)return;if(layoutObserver)layoutObserver.disconnect();if(layoutRailObserver)layoutRailObserver.disconnect();panel.remove();panel=null;document.body.classList.remove('bl-search-is-open');var search=document.getElementById('globalSearch');if(search)search.setAttribute('aria-expanded','false');document.removeEventListener('keydown',onKey,true)};
     function mount(q){close();panel=document.createElement('aside');panel.className='bl-search-panel';panel.id='bl-studio-search-results';panel.setAttribute('role','region');panel.setAttribute('aria-label','Lwazi discovery search');var search=document.getElementById('globalSearch');var anchor=(search&&search.closest('header'))||search&&search.closest('[role="banner"]')||document.querySelector('#studioApp>header')||search&&search.parentElement||document.body.firstElementChild;if(anchor&&anchor.parentNode)anchor.insertAdjacentElement('afterend',panel);else document.body.insertBefore(panel,document.body.firstElementChild);document.body.classList.add('bl-search-is-open');observeSearchLayout();if(window.__biglwaLwaziSearchUi)window.__biglwaLwaziSearchUi.bind(panel);if(window.BigLWAMusicDiscovery)window.BigLWAMusicDiscovery.attachSearch(panel);if(window.BigLWADiscoveryExtras)window.BigLWADiscoveryExtras.attach(panel);if(search){search.setAttribute('aria-controls',panel.id);search.setAttribute('aria-expanded','true')}document.addEventListener('keydown',onKey,true)}
     function internalButton(label,route){return '<button type="button" class="bl-search-go bl-search-route'+(label==='Open in Library'?' bl-search-primary-action':'')+'" data-lwazi-route="'+esc(route)+'">'+esc(label)+' &#8599;</button>'}
+
+    // Public source metadata only. Never infer gender, race or ancestry from names,
+    // photographs, skin tone or a general biography search match.
+    async function publicFigureMetadata(items){
+      const ids=items.map(w=>Number(w.pageid)).filter(n=>Number.isSafeInteger(n)&&n>0);
+      if(!ids.length)return {};
+      try{
+        const pages=await fetchJSON('https://en.wikipedia.org/w/api.php?action=query&prop=pageprops&ppprop=wikibase_item&pageids='+ids.join('|')+'&format=json&origin=*');
+        const refs=Object.values(pages.query?.pages||{}).filter(p=>/^Q\d+$/.test(p.pageprops?.wikibase_item||''));
+        if(!refs.length)return {};
+        const info=await fetchJSON('https://www.wikidata.org/w/api.php?action=wbgetentities&ids='+[...new Set(refs.map(p=>p.pageprops.wikibase_item))].join('|')+'&props=claims&format=json&origin=*');
+        const out={};
+        const values=(e,key)=>(e?.claims?.[key]||[]).filter(c=>c.rank!=='deprecated').map(c=>c.mainsnak?.datavalue?.value?.id).filter(Boolean);
+        for(const page of refs){
+          const e=info.entities?.[page.pageprops.wikibase_item],human=values(e,'P31').includes('Q5'),gender=values(e,'P21');
+          out[page.pageid]={human,woman:human&&gender.length>0&&gender.every(v=>v==='Q6581072'||v==='Q1052281')};
+        }
+        return out;
+      }catch{return {}}
+    }
+    // Editorially selected public youth stories; not an ancestry classification.
+    function herstoryYouthStories(query,all){
+      const stories=[{title:'Tay-K · Taymor McIntyre',tags:/\btay[\s-]?k\b|\btaymor\b|\bmcintyre\b|\bjuvenile\b|\byouth\b|\bincarceration\b|\brap\b|\bprison\b/i,summary:'A rapper prosecuted as an adult for conduct at age 16 and convicted of murder in 2019, with another murder conviction in 2025. His story invites scrutiny of youth sentencing, development, media incentives and rehabilitation while recognizing the victims and their families.',url:'https://apnews.com/article/c8b40c3c8209dfc01fed6de3f281c30b',source:'Associated Press · youth justice'}];
+      return stories.filter(x=>all||x.tags.test(query)).map(x=>'<article class="bl-search-card bl-public-poster bl-herstory-editorial"><div class="bl-search-card-body"><span class="bl-search-kicker">Herstory · '+esc(x.source)+'</span><h3>'+esc(x.title)+'</h3><p>'+esc(x.summary)+'</p><a class="bl-search-go bl-search-primary-action" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">Read original story ↗</a></div></article>');
+    }
+
     function bookCover(b){if(b.cover_i)return 'https://covers.openlibrary.org/b/id/'+encodeURIComponent(b.cover_i)+'-M.jpg?default=false';if(b.isbn&&b.isbn[0])return 'https://covers.openlibrary.org/b/isbn/'+encodeURIComponent(b.isbn[0])+'-M.jpg?default=false';return ''}
     function userCard(u){
-      var handle=String(u.username||'').replace(/^@/,''),name=u.name||handle;
+      var handle=String(u.username||'').replace(/^@/,''),privateProfile=u.accountVisibility==='private',name=privateProfile?handle:String(u.name||handle);
       var initials=name.trim().split(/\s+/).map(function(part){return part[0]}).join('').slice(0,2).toUpperCase();
-      var aura=/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(u.auraColor)?u.auraColor:'#7777a9';
-      var photo=String(u.profilePhotoUrl||''),pos=u.profilePhotoPosition||{};
+      function hex(value){return /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(value||''))?String(value):''}
+      var aura=(!privateProfile&&hex(u.auraColor))||'#7777a9',plate=!privateProfile&&hex(u.bannerColor),radius=Number(u.bannerRadius);
+      var radiusStyle=(!privateProfile&&u.bannerRadius!=null&&Number.isFinite(radius))?';--person-radius:'+Math.max(0,Math.min(20,radius))+'px':'';
+      var plateStyle=plate?';--person-plate:'+plate:'';
+      if(plate){var rgb=plate.length===4?plate.slice(1).split('').map(x=>parseInt(x+x,16)):plate.slice(1).match(/../g).map(x=>parseInt(x,16));var lum=rgb.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});plateStyle+=';--person-ink:'+((.2126*lum[0]+.7152*lum[1]+.0722*lum[2])>.179?'#171514':'#fff6ed')}
+      var photo=privateProfile?'':String(u.profilePhotoUrl||''),pos=u.profilePhotoPosition||{};
       var position=[pos.x,pos.y].map(function(n){return (Number.isFinite(n)?Math.max(0,Math.min(100,n)):50)+'%'}).join(' ');
-      var image=/^https:\/\/(?:api\.biglwa\.com|biglwa-instagram-api\.leianmulatre-284\.workers\.dev)\/media\/profile-photo\//.test(photo)?'<img src="'+esc(photo)+'" style="object-position:'+position+'" alt="" loading="lazy" onerror="this.hidden=true">':'';
-      return '<article class="bl-search-card bl-user-card"><div class="bl-search-card-media bl-person-photo" style="--person-aura:'+aura+'"><span aria-hidden="true">'+esc(initials)+'</span>'+image+'</div><div class="bl-search-card-body"><h3>@'+esc(handle)+'</h3><p>'+esc(name)+'</p>'+(u.bio?'<p>'+esc(u.bio)+'</p>':'')+'<a class="bl-search-go" href="'+esc('/'+encodeURIComponent(handle))+'">View profile &#8594;</a></div></article>';
+      var image=/^https:\/\/(?:api\.biglwa\.com|biglwa-instagram-api\.leianmulatre-284\.workers\.dev)\/media\/profile-photo\//.test(photo)?'<img src="'+esc(photo)+'" style="object-position:'+position+'" alt="" loading="lazy" decoding="async" onerror="this.hidden=true">':'';
+      var roles=!privateProfile&&Array.isArray(u.publicRoles)?u.publicRoles.filter(r=>typeof r==='string'&&r.length<=32).slice(0,3):[];
+      var roleMarkup=roles.length?'<div class="bl-profile-result-roles" aria-label="Community roles" style="display:flex;flex-wrap:wrap;gap:3px;margin:4px 0">'+roles.map(r=>'<span style="font:600 10px system-ui;border:1px solid currentColor;border-radius:4px;padding:2px 5px">'+esc(r)+'</span>').join('')+'</div>':'';
+      var href='/'+encodeURIComponent(handle);
+      var selfUid=String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||''),selfHandle=String(window.__biglwaIdentity?.username||'').replace(/^@/,'').toLowerCase();
+      var own=!!(selfUid&&u.uid&&String(u.uid)===selfUid)||!!(selfHandle&&selfHandle===handle.toLowerCase());
+      var connected=(window.BigLWASocial?.people||[]).some(p=>(u.uid&&p.uid===u.uid)||String(p.username||'').toLowerCase()===handle.toLowerCase());
+      var boo=own?'':connected?'<span class="bl-boo-connected">Boo ✓</span>':'<button class="bl-boo-request" type="button" data-bl-boo="'+esc(handle)+'" data-bl-boo-uid="'+esc(u.uid||'')+'" aria-label="Send Boo request to @'+esc(handle)+'"><span class="bl-boo-mark" aria-hidden="true">'+sectionSymbol('People')+'</span><span class="bl-boo-label">Boo request</span></button>';
+      return '<article class="bl-search-card bl-user-card bl-profile-banner-result" style="--person-aura:'+aura+plateStyle+radiusStyle+'"><span class="bl-profile-emblem" aria-hidden="true"></span><div class="bl-search-card-media bl-person-photo"><span aria-hidden="true">'+esc(initials)+'</span>'+image+'</div><div class="bl-search-card-body"><h3>@'+esc(handle)+'</h3>'+(name.toLowerCase()!==handle.toLowerCase()?'<p class="bl-profile-result-name">'+esc(name)+'</p>':'')+(!privateProfile&&u.bio?'<p class="bl-profile-result-bio">'+esc(String(u.bio).slice(0,180))+'</p>':'')+roleMarkup+'<a class="bl-search-go bl-profile-result-link" href="'+esc(href)+'" aria-label="View @'+esc(handle)+' profile">View profile &#8594;</a>'+boo+'<span class="bl-boo-status" role="status"></span></div></article>';
     }
     function bookCard(b){
       var cover=bookCover(b),fallback=b.cover_i&&b.isbn?.[0]?'https://covers.openlibrary.org/b/isbn/'+encodeURIComponent(b.isbn[0])+'-M.jpg?default=false':'',meta=(b.author_name||[]).slice(0,2).join(', ')+(b.first_publish_year?' · '+b.first_publish_year:'');
@@ -95,15 +170,13 @@
         '" data-bl-book-year="'+esc(b.first_publish_year||'')+
         '" data-bl-book-cover="'+esc(cover)+'"'+
         (libraryUrl?' data-bl-destination="'+esc(libraryUrl)+'"':'')+'>'+
-        (cover?'<div class="bl-book-jacket" tabindex="0" aria-label="Preview book cover"><span class="bl-book-spine" aria-hidden="true"></span><img class="bl-search-card-media" src="'+esc(cover)+'" data-bl-image-fallback="'+esc(fallback)+'" alt="Cover of '+esc(b.title||'this book')+'" loading="lazy"></div>':'')+
+        '<div class="bl-book-jacket" tabindex="0" aria-label="Preview book cover"><span class="bl-book-spine" aria-hidden="true"></span>'+'<span class="bl-book-cover-placeholder" aria-hidden="true">'+esc(b.title||'Untitled')+'</span>'+(cover?'<img class="bl-search-card-media" src="'+esc(cover)+'" data-bl-image-fallback="'+esc(fallback)+'" alt="Cover of '+esc(b.title||'this book')+'" loading="lazy" decoding="async">':'')+'</div>'+
         '<div class="bl-search-card-body"><span class="bl-search-kicker veve-eyebrow">Book</span><h3>'+esc(b.title||'Untitled')+'</h3>'+
         '<p class="bl-search-muted">'+esc(meta)+'</p>'+rating+
         '<button type="button" class="bl-search-go bl-search-route bl-search-primary-action" data-lwazi-route="library" data-lwazi-book-open="1">Open in Library &#8599;</button>'+
         '</div></article>';
     }
     function songCard(s){
-      // Only Apple-provided licensed preview clips play in-site; full tracks
-      // remain on the publisher. Never cache or proxy preview audio.
       var originalArt=String(s.artworkUrl100||''),art=originalArt.replace(/100x100bb(?=\.(?:jpg|png|webp)(?:\?|$))/i,'600x600bb');
       var original=String(s.trackViewUrl||'');
       var songUrl=/^https:\/\/(?:music|itunes)\.apple\.com\//i.test(original)?original:'';
@@ -126,13 +199,12 @@
     }
     function publicSqwibCard(p,u){var username=String(u.username||'').replace(/^@/,'');return '<article class="bl-search-card bl-sqwib-card"><div class="bl-search-card-body"><span class="bl-search-kicker">Public Sqwidz · @'+esc(username)+'</span><p>'+esc(String(p.text||'').slice(0,420))+'</p><a class="bl-search-go" href="'+esc(u.url||('/'+encodeURIComponent(username)))+'">View public profile &#8594;</a></div></article>'}
     async function publicUserPosts(users){if(!users.length||!window.BigLWASqwibs||typeof window.BigLWASqwibs.publicSqwibs!=='function')return [];var visible=users.filter(function(u){return !/private/i.test(String(u.accountVisibility||u.visibility||u.privacy||''))});if(!visible.length)return [];var posts=await window.BigLWASqwibs.publicSqwibs(90);var cards=[];posts.forEach(function(p){if(p.visibility!=='public'||!p.text)return;var u=visible.find(function(u){return (u.uid&&p.uid&&String(u.uid)===String(p.uid))||(p.username&&String(p.username).toLowerCase()===String(u.username||'').toLowerCase())});if(u&&cards.length<8)cards.push(publicSqwibCard(p,u))});return cards}
-    function wikiCard(w,image,type){return '<article class="bl-search-card bl-media-card">'+(image?'<img class="bl-search-card-media" src="'+esc(image)+'" alt="'+esc(w.title)+'" loading="lazy">':'<div class="bl-search-card-media bl-media-placeholder">'+esc(type==='movie'?'Cinema':'Research')+'</div>')+'<div class="bl-search-card-body"><span class="bl-search-kicker">'+esc(type==='movie'?'Film, history & culture':'Public figure, politics & history')+'</span><h3>'+esc(w.title)+'</h3><p>'+esc(plainSnippet(w.snippet))+'</p>'+'<a class="bl-search-go" href="https://en.wikipedia.org/wiki/'+encodeURIComponent(String(w.title||'').replace(/\s+/g,'_'))+'" target="_blank" rel="noopener noreferrer">Open free article &#8594;</a>'+internalButton(type==='movie'?'Open in Archive':'Explore in Lwazi','archive')+'</div></article>'}
+    function wikiCard(w,image,type){return '<article class="bl-search-card bl-media-card'+(type==='person'||type==='politics'||type==='research'?' bl-public-poster bl-archive-portrait':'')+'">'+(image?'<img class="bl-search-card-media" src="'+esc(image)+'" alt="'+esc(w.title)+'" loading="lazy">':'<div class="bl-search-card-media bl-media-placeholder">'+esc(type==='movie'?'Cinema':'Research')+'</div>')+'<div class="bl-search-card-body"><span class="bl-search-kicker">'+esc(type==='movie'?'Film, history & culture':type==='politics'?'Politics & public life':type==='person'?'Public figure · biography':'Research & culture')+'</span><h3>'+esc(w.title)+'</h3><p>'+esc(plainSnippet(w.snippet))+'</p>'+'<a class="bl-search-go" href="https://en.wikipedia.org/wiki/'+encodeURIComponent(String(w.title||'').replace(/\s+/g,'_'))+'" target="_blank" rel="noopener noreferrer">Open free article &#8594;</a>'+internalButton(type==='movie'?'Open in Archive':'Explore in Lwazi','archive')+'</div></article>'}
     function simpleCard(type,title,meta,body,image,route){return '<article class="bl-search-card bl-media-card">'+(image?'<img class="bl-search-card-media" src="'+esc(image)+'" alt="'+esc(title)+'" loading="lazy">':'<div class="bl-search-card-media bl-media-placeholder">'+esc(type)+'</div>')+'<div class="bl-search-card-body"><span class="bl-search-kicker">'+esc(type)+'</span><h3>'+esc(title)+'</h3>'+ (meta?'<p class="bl-search-muted">'+esc(meta)+'</p>':'')+(body?'<p>'+esc(body.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim())+'</p>':'')+internalButton('Open in '+route.replace(/^./,function(c){return c.toUpperCase()}),route)+'</div></article>'}
     function lwaziSiteCard(title,description,url){
       return '<article class="bl-search-card bl-source-card bl-lwazi-site-card"><div class="bl-search-card-body"><span class="bl-search-kicker">BIG LWA · LWA & Order</span><h3>'+esc(title)+'</h3><p>'+esc(description)+'</p><a class="bl-search-go bl-search-primary-action" href="'+esc(url)+'">Read more &#8599;</a></div></article>';
     }
     function sectionId(title){return 'bl-section-'+String(title).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
-    // Use the same symbols as the Studio/Skeleton Key, not unrelated emoji or initials.
     function sectionSymbol(title){
       const route=/^all$/i.test(title)?'veve':/images?/i.test(title)?'feed':/politic|politque/i.test(title)?'politc':/research/i.test(title)?'tools':/stream|video/i.test(title)?'stream':/people|users/i.test(title)?'connect':/books|herstory/i.test(title)?'library':/sqwidz/i.test(title)?'notes':/songs/i.test(title)?'music':/place|map/i.test(title)?'map':/games?/i.test(title)?'games':/widget/i.test(title)?'studio':null;
       if(route&&window.BigLWADiscoveryExtras?.symbol){const art=window.BigLWADiscoveryExtras.symbol(route);return /^herstory$/i.test(title)?'<span class="bl-herstory-symbol">'+art+'</span>':art;}
@@ -168,9 +240,13 @@
       var visible=!!(rail&&bounds&&getComputedStyle(rail).visibility!=='hidden'&&getComputedStyle(rail).display!=='none'&&bounds.width>0);
       // Widget-style responsive gutter: use the *current* Skeleton Key edge,
       // not the fixed search field position. Collapsing the rail gives space back.
-      var safeX=visible?bounds.right+12:parent.left+12;
+      var side=visible&&bounds.height>bounds.width;
+      var rightSide=side&&bounds.left>parent.left+parent.width/2;
+      var safeX=side&&!rightSide?bounds.right+12:parent.left+12;
       var left=Math.max(12,Math.ceil(safeX-parent.left));
+      var right=rightSide?Math.max(12,Math.ceil(parent.right-bounds.left+12)):12;
       if(panel.style.getPropertyValue('--bl-search-left')!==left+'px')panel.style.setProperty('--bl-search-left',left+'px');
+      if(panel.style.getPropertyValue('--bl-search-right')!==right+'px')panel.style.setProperty('--bl-search-right',right+'px');
     }
     function observeSearchLayout(){
       fitSearchPanel();
@@ -184,10 +260,9 @@
       }
     }
     window.addEventListener('resize',fitSearchPanel);
+    window.addEventListener('biglwa:desktop-toolbar-side',()=>requestAnimationFrame(fitSearchPanel));
     new MutationObserver(fitSearchPanel).observe(document.body,{attributes:true,attributeFilter:['class']});
-    function section(title,cards,category){if(!cards||!cards.length)return '';var ui=window.__biglwaLwaziSearchUi;var markup=cards.map(function(card,i){return ui&&ui.decorateCard?ui.decorateCard(card,i,title):card});return '<section class="bl-search-section" data-bl-category="'+esc(category||'research')+'" id="'+sectionId(title)+'"><h2><span class="bl-search-section-icon" aria-hidden="true">'+sectionSymbol(title)+'</span>'+esc(title)+'</h2><div class="bl-search-grid">'+markup.join('')+'</div></section>'}
-    // Safe, small Markdown renderer for model answers and chat follow-ups.
-    // Escape source text before introducing our own markup; no raw model HTML is trusted.
+    function section(title,cards,category){if(!cards||!cards.length)return '';var ui=window.__biglwaLwaziSearchUi;var markup=cards.map(function(card,i){return ui&&ui.decorateCard?ui.decorateCard(card,i,title):card});var sid=sectionId(title);var compact=/^(BigLWA users|Games|Stream videos|Veve video vibes|Cinema & video|WLA · Movies & series|Politics & public life|Public figures|Public Figures & Politics|Herstory|Research & culture|Books|Songs)$/.test(title);return '<section class="bl-search-section'+(compact?' bl-compact-reel':'')+'" data-bl-category="'+esc(category||'research')+'" id="'+sid+'"><div class="bl-reel-heading"><h2><span class="bl-search-section-icon" aria-hidden="true">'+(title==='BigLWA users'?'<span class="bl-profile-section-emblem" aria-hidden="true"></span>':sectionSymbol(title))+'</span>'+esc(title)+'</h2><div class="bl-reel-arrows"><button type="button" data-bl-reel-step="-1" aria-label="Previous '+esc(title)+'" aria-controls="'+sid+'-reel" disabled>‹</button><span class="bl-reel-count" aria-hidden="true"></span><button type="button" data-bl-reel-step="1" aria-label="More '+esc(title)+'" aria-controls="'+sid+'-reel">›</button></div></div><div class="bl-search-grid bl-search-reel" id="'+sid+'-reel" role="region" aria-label="'+esc(title)+' results" tabindex="0"'+(cards.length===1?' data-bl-single="true"':'')+'>'+markup.join('')+'</div></section>'}
     function lwaziInline(raw){
       var source=String(raw||''),out='',from=0;
       var tokens=/\*\*([^*\n]+)\*\*|__([^_\n]+)__|(?<!\*)\*([^*\n]+)\*(?!\*)|(?<!_)_([^_\n]+)_(?!_)|`([^`\n]+)`|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g;
@@ -221,12 +296,10 @@
         block.push(line);
       });
       flushBlock();flushBullets();
-      // Only recognized Markdown markers become markup; mathematical symbols remain text.
       target.innerHTML=parts.join('')||'<p></p>';
     }
     function renderThreadReply(node,value){renderAnswer(node,value);var prefix=document.createElement('strong');prefix.className='bl-lwazi-turn-prefix';prefix.textContent='L’wazi · ';node.prepend(prefix)}
 
-    // Photo previews stay within Studio. Genuine review data requires a licensed provider.
     function renderLwaziPhotoPreview(host,query,items,images){
       if(!host||!Array.isArray(items)||!images)return;
       var placeIntent=/\b(?:where|place|places|near|nearby|visit|travel|trip|restaurant|cafe|coffee|hotel|museum|gallery|park|beach|landmark|shop|store|city|neighborhood|directions)\b/i.test(query);
@@ -256,10 +329,6 @@
 
 
 
-    // Bounded, first-party conversational responses. Complex questions remain with the model.
-    // These do not claim consciousness, racial experience, or verified outside knowledge.
-    // Evidence gathering is a choice about the requested TASK, not the grammar
-    // of the question. "why", "how", "explain", and subject nouns aren't commands.
     function wantsResearchSources(question){
       var q=String(question||'').toLowerCase().trim();
       return /\b(?:citations?|cite|bibliograph(?:y|ies)|peer[- ]reviewed|fact[- ]check(?:ing)?|verify|verification)\b/.test(q)||
@@ -308,14 +377,12 @@
     }
 
     var browserSessionPromise=null;
-    // Simple identity, social, and mathematical prompts work even without inference.
     function fastLwaziResponse(q){
-      // Stable, evidence-backed public-interest grounding for identified
-      // harmful subcultures; independent of the selected free AI model.
       var context=typeof window!=='undefined'?window.BigLWACriticalContext?.lookup(q):null;
       if(context)return context.answer;
       var social=conversationIntent(q);
       if(social)return social.reply;
+      var resource=window.BigLWADiscoveryExtras?.resourceAnswer?.(q);if(resource)return resource;
       if(/^(?:what is\s+)?2\s*\+\s*2\s*\??$/i.test(String(q||'').trim()))return '4';
       return null;
     }
@@ -325,7 +392,6 @@
       var hookIssue=null;
       if(hooks.length){
         try{
-          // Keep a cold source-library download from blocking the answer.
           var libraryForHook=window.__biglwaLwaziDeepThinking?await Promise.race([sourceLibraryPromise,new Promise(function(resolve){setTimeout(function(){resolve(null)},120)})]):null;
           var hookController=new AbortController();
           var hookStop,hookTimeout=new Promise(function(_,reject){hookStop=setTimeout(function(){hookController.abort();reject(Error('Lwazi provider timed out'))},window.__biglwaLwaziDeepThinking?27000:13000)});
@@ -344,13 +410,9 @@
         }catch(e){console.warn('[Lwazi] Secure provider endpoint unavailable:',e)}
         finally{clearTimeout(stop)}
       }
-      // Known pilot/auth/quota/time-limit failures are actionable: do not hide them behind
-      // an additional, potentially slow browser-model attempt.
       var knownFailure=explainModelFailure(hookIssue);
       if(knownFailure)return knownFailure;
       if(hookIssue)return 'L’wazi could not get a response from its live model. Search results are ready below.';
-      // Browser-local inference is an explicit choice, not a second lengthy
-      // attempt when the Cloudflare request fails or a bridge is missing.
       if(!window.__biglwaEnableBrowserLwazi)return 'L’wazi’s live AI connection is unavailable on this page. Discovery and Studio navigation still work.';
       try{
         var lm=(window.LanguageModel)||(window.ai&&window.ai.languageModel);
@@ -374,8 +436,6 @@
       if(saved&&options.restore){
         lwaziMode=['npc','deep'].includes(saved.mode)?saved.mode:'off';syncLwaziMode();
       }
-      // A pasted file URL can carry a short-lived signed access token.
-      // Do not quietly persist those URLs in L’wazi's searchable history.
       var isFileLink=Boolean(window.BigLWALinkTools?.parse(q));
       var historyId=isFileLink?null:(saved?.id||history?.add(q,lwaziMode)||null);
       activeHistoryId=historyId;
@@ -386,11 +446,9 @@
       if(!isFileLink&&navCommand&&window.BigLWANavigationCommands.navigate(navCommand)){close();return}
       var route=!isFileLink&&routeCommand(q);if(route){goRoute(route);return}
       mount(q);var current=panel;var clean=String(q).replace(/^@/,'').trim();
-      // Explicit HTTP(S) links receive purpose-specific file controls rather than
-      // being sent to general discovery/AI sources as search keywords.
       if(window.BigLWALinkTools?.renderForQuery(current,clean))return;
       var mathResult=window.BigLWAMath?.solve(clean)||null;
-      panel.innerHTML='<div class="bl-search-head"><article class="bl-lwazi-answer" role="status" aria-live="polite" hidden><div class="bl-lwazi-answer-body">L’wazi is thinking…</div></article><button type="button" class="bl-search-close" aria-label="Close search results">&#10005;</button></div><section class="bl-lwazi-conversation" aria-label="Continue talking with L’wazi" hidden><p class="bl-lwazi-conversation-label">Continue this conversation with L’wazi</p><div class="bl-lwazi-conversation-turns" role="log" aria-live="polite"></div><form class="bl-lwazi-continue-form"><input class="bl-lwazi-continue-input" type="text" maxlength="450" aria-label="Follow up with L’wazi" placeholder="Ask a follow-up…" autocomplete="off"><button class="bl-lwazi-continue-send" type="submit">Send ↗</button></form></section><nav class="bl-search-category-nav" aria-label="Search result categories"><button type="button" data-bl-match="all"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('All')+'</span>All</button><button type="button" data-bl-match="users"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('People')+'</span>People</button><button type="button" data-bl-match="sqwidz"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('Sqwidz')+'</span>Sqwidz</button><button type="button" data-bl-match="books"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('Books')+'</span>Books</button><button type="button" data-bl-match="songs"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('Songs')+'</span>Songs</button><button type="button" data-bl-match="research"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('Research')+'</span>Research</button><button type="button" data-bl-match="politics"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('Politics')+'</span>Politics</button><button type="button" data-bl-match="stream"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('Stream')+'</span>Stream</button></nav><div class="bl-search-loading">Finding people, books, songs and sources…</div>';
+      panel.innerHTML='<div class="bl-search-head"><article class="bl-lwazi-answer" role="status" aria-live="polite" hidden><div class="bl-lwazi-answer-body">L’wazi is thinking…</div></article><button type="button" class="bl-search-close" aria-label="Close search results">&#10005;</button></div><section class="bl-lwazi-conversation" aria-label="Continue talking with L’wazi" hidden><p class="bl-lwazi-conversation-label">Continue this conversation with L’wazi</p><div class="bl-lwazi-conversation-turns" role="log" aria-live="polite"></div><form class="bl-lwazi-continue-form"><input class="bl-lwazi-continue-input" type="text" maxlength="450" aria-label="Follow up with L’wazi" placeholder="Ask a follow-up…" autocomplete="off"><button class="bl-lwazi-continue-send" type="submit">Send ↗</button></form></section><nav class="bl-search-category-nav" aria-label="Search result categories"><button type="button" data-bl-match="all"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('All')+'</span>All</button><button type="button" data-bl-match="users"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('People')+'</span>People</button><button type="button" data-bl-match="sqwidz"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('Sqwidz')+'</span>Sqwidz</button><button type="button" data-bl-match="books"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('Books')+'</span>Books</button><button type="button" data-bl-match="songs"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('Songs')+'</span>Songs</button><button type="button" data-bl-match="research"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('Research')+'</span>Research</button><button type="button" data-bl-match="politics"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('Politics')+'</span>Figures & Politics</button><button type="button" data-bl-match="stream"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('Stream')+'</span>Stream</button></nav><div class="bl-search-loading">Finding people, books, songs and sources…</div>';
       panel.querySelector('.bl-search-close').addEventListener('click',close);
       if(mathResult){
         var mathCard=document.createElement('div');mathCard.className='bl-lwazi-math-answer';
@@ -403,8 +461,6 @@
         mathCard.append(mathLabel,mathValue,mathCopy);
         current.querySelector('.bl-search-head')?.insertBefore(mathCard,current.querySelector('.bl-search-close'));
       }
-      // Only the selected NPC/Deep mode requests an answer. Search-only
-      // never calls an AI provider or fabricates an assistant response.
       var aiActive=lwaziMode!=='off'&&!mathResult&&!options.imageOnly;
       var criticalContext=!options.imageOnly?window.BigLWACriticalContext?.lookup(clean):null;
       var answerArea=current.querySelector('.bl-lwazi-answer');
@@ -416,8 +472,6 @@
       answerArea.hidden=!aiActive&&!criticalContext;threadArea.hidden=!aiActive;
       if(criticalContext){
         if(!aiActive){
-          // Search-only remains provider-free; this is an authored safety
-          // context note, never a fabricated model answer.
           answerArea.setAttribute('aria-label','Research context and safety');
           renderAnswer(answerBody,criticalContext.answer);
         }
@@ -439,9 +493,6 @@
       function persistTurns(){
         if(historyId)history?.update(historyId,{mode:lwaziMode,turns:turns});
       }
-      // The header is the opening answer only. Once somebody replies, the
-      // conversation becomes a single chronological transcript so no answer
-      // appears in two places and a user bubble never trails the latest reply.
       var threaded=turns.length>2;
       function showTurns(){
         if(!turnArea)return;
@@ -475,8 +526,6 @@
         var follow=String(input.value||'').trim().slice(0,450);
         if(!follow||send.disabled)return;
         input.value='';
-        // Build context before appending this turn; do not repeat the newest
-        // user message twice in the model prompt.
         var prior=turns.slice(-6).map(function(t){return (t.role==='user'?'User: ':'L’wazi: ')+t.text.slice(0,220)}).join('\n');
         var fullPrompt=('You are L’wazi inside BIG LWA. Reply to the latest user conversationally, with wit, warmth, personality, and a little playful confidence when it fits; no corporate chatbot filler or forced slang. Be precise and acknowledge uncertainty.\n'+prior+'\nUser: '+follow+'\nL’wazi:').slice(-1850);
         threaded=true;
@@ -486,8 +535,6 @@
         send.disabled=true;
         var liveTurn=turns.at(-1);
         try{
-          // Use our fast, authored small-talk voice for appropriate follow-ups;
-          // the same model handles substantive follow-up questions.
           var quick=fastLwaziResponse(follow);
           var response=quick||await askLwazi(fullPrompt,[],function(partial){
             if(panel!==current||turns.at(-1)!==liveTurn)return;
@@ -511,13 +558,10 @@
         }
       });
       if(options.imageOnly||mathResult){
-        // Image selection and deterministic math should never launch unrelated
-        // Books/Songs/Wikipedia searches, or spend a free model inference.
         current.querySelector('.bl-search-category-nav')?.setAttribute('hidden','');
         current.querySelector('.bl-search-loading')?.remove();
         return;
       }
-      // One delegated handler for the canonical categories and their extended searches.
       var extraTabs=[['images','Images'],['places','Places & Maps'],['herstory','Herstory'],['widgets','Widgets'],['games','Games']];
       var extraNav=panel.querySelector('.bl-search-category-nav');
       extraTabs.forEach(function(tab){
@@ -535,8 +579,9 @@
           if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
         });
         var sections=Array.from(current.querySelectorAll('.bl-search-section'));
-        var named={users:'BigLWA users',sqwidz:'Public Sqwidz',books:'Books',songs:'Songs',research:'Community-centered research sources',politics:'Politics & public life',widgets:'Studio widgets',places:'Places & Maps'};
+        var named={users:'BigLWA users',sqwidz:'Public Sqwidz',books:'Books',songs:'Songs',politics:'Public Figures & Politics',herstory:'Herstory',widgets:'Studio widgets',places:'Places & Maps'};
         var sectionName=named[category];
+        const herstoryEmpty=current.querySelector('.bl-herstory-empty');if(herstoryEmpty)herstoryEmpty.hidden=category!=='herstory';
         var matches=sections.filter(function(section){
           if(section.id===sectionId('SoundCloud'))return category==='songs';
           if(category==='all')return true;
@@ -544,9 +589,9 @@
             (' '+(section.getAttribute('data-bl-category')||'')+' ').includes(' '+category+' ');
         });
         sections.forEach(function(section){section.style.display=matches.includes(section)?'':'none'});
+        window.__biglwaLwaziSearchUi?.syncReels?.(current);
         current.querySelectorAll('.bl-lwazi-map-promo').forEach(function(promo){promo.hidden=category!=='songs'});
         if(fromClick&&matches.length)matches[0].scrollIntoView({behavior:'smooth',block:'nearest'});
-        // Categories are real search pages, not hidden redirects to widgets.
         if(fromClick&&['songs','widgets','places','stream','herstory','images','games'].includes(category)){
           renderDiscovery(discoveryParts);
         }
@@ -575,25 +620,20 @@
       var songPromise=(isSocialGreeting?Promise.resolve([]):searchSongs(clean)).then(function(items){return items.map(songCard)}).catch(function(){return []});
       var bookPromise=(isSocialGreeting?Promise.resolve([]):searchBooks(clean)).then(function(items){return items.map(bookCard)}).catch(function(){return []});
       var wikiDataPromise=(isSocialGreeting?Promise.resolve([]):searchWikipedia(clean)).catch(function(){return []});
-       var wikiDetailsPromise=wikiDataPromise.then(function(items){return wikipediaImages(items).then(function(images){return {items:items,images:images}})}).catch(function(){return {items:[],images:{}}});
-       var wikiPromise=wikiDetailsPromise.then(function(data){return data.items.map(function(w){return wikiCard(w,data.images[w.title],/film|movie|cinema|director/i.test(clean+' '+w.title)?'movie':'research')})}).catch(function(){return []});
+       var wikiDetailsPromise=wikiDataPromise.then(function(items){return Promise.all([wikipediaImages(items),publicFigureMetadata(items)]).then(function([images,metadata]){return {items:items,images:images,metadata:metadata}})}).catch(function(){return {items:[],images:{}}});
+       var wikiPromise=wikiDetailsPromise.then(function(data){return data.items.map(function(w){var facts=w.title+' '+plainSnippet(w.snippet);var type=/\b(politician|senator|prime minister|president of|governor of)\b/i.test(facts)?'politics':/\b(?:born|was an?|is an?)\b[^.]{0,100}\b(?:actor|actress|singer|rapper|musician|artist|writer|author|poet|activist|scientist|athlete|director|journalist|lawyer|philosopher|historian|educator|politician)\b|\b(?:actor|actress|singer|rapper|musician|artist|writer|author|poet|activist|scientist|athlete|journalist|philosopher|historian)\s*\(born\b/i.test(facts)?'person':/\b(film|movie|cinema|television series)\b/i.test(facts)?'movie':/\b(political|electoral|government|court|parliament|legislature)\b/i.test(facts)?'politics':'research';var person=data.metadata?.[w.pageid];if(person?.human&&type==='research')type='person';return {type:type,image:!!data.images[w.title],woman:!!person?.woman,html:wikiCard(w,data.images[w.title],type)}})}).catch(function(){return []});
        if(aiActive){wikiDetailsPromise.then(function(data){if(panel!==current||!current.isConnected)return;renderLwaziPhotoPreview(photoPreview,clean,data.items,data.images)})}
-       // Wikipedia results are fetched once for cards, not twice to block the answer.
       var libraryPromise=isSocialGreeting?Promise.resolve([]):sourceLibraryPromise.then(function(library){return sourceLibraryMatches(library,clean)}).catch(function(){return []});
        var needsResearchSources=lwaziMode!=='off'&&wantsResearchSources(clean);
-       // Normal English questions go straight to the model. Explicit evidence requests
-       // may gather citation candidates first; discovery cards load independently below.
        var sourcePreparation=needsResearchSources?Promise.all([libraryPromise,Promise.race([wikiDataPromise,new Promise(function(resolve){setTimeout(function(){resolve([])},1200)})])]):Promise.resolve([[],[]]);
        var answerPromise=lwaziMode==='off'||(options.restore&&storedTurns.length)?null:immediate?Promise.resolve(immediate):sourcePreparation.then(function(parts){var sources=parts[0].map(function(source){return {title:source.title,snippet:String(source.creator||'')+' · '+String(source.topic||'')+' · '+String(source.usage||source.notes||''),url:String(source.url||'')}});parts[1].slice(0,3).forEach(function(w){sources.push({title:w.title,snippet:String(w.snippet||'').replace(/<[^>]+>/g,''),url:'https://en.wikipedia.org/wiki/'+encodeURIComponent(String(w.title||'').replace(/\s+/g,'_'))})});return askLwazi(clean,sources,function(partial){if(panel!==current||!current.isConnected)return;var answerBox=current.querySelector('.bl-lwazi-answer-body');if(answerBox)renderAnswer(answerBox,partial)})});
-       // Never replace a response already streaming with a late source-library status.
 
-      // Render each source as it becomes ready, not after the slowest
-      // image/people/library request. One provider cannot hold up the others.
-      var discoveryParts=Array.from({length:9},()=>[]),discoveryCompleted=0;
+      var discoveryParts=Array.from({length:10},()=>[]),discoveryCompleted=0;
       var catalogPromise=window.BigLWADiscoveryCatalog?.load().then(function(data){return data.stories})||Promise.resolve([]);
       var vibePromise=isSocialGreeting?Promise.resolve([]):window.BigLWAVeve?.searchMedia(clean).catch(function(){return []})||Promise.resolve([]);
 
       var wlaPromise=isSocialGreeting?Promise.resolve([]):Promise.resolve(window.BigLWAStreamGuide?.searchWla?.(clean)||[]).catch(function(){return []});
+      var cinemaPromise=isSocialGreeting?Promise.resolve([]):Promise.resolve(window.BigLWAStreamGuide?.searchDiscoveryVideos?.(clean)||[]).catch(()=>[]);
       function sourceJobCard(job){
         if(!job||!/^https:\/\//i.test(String(job.url||'')))return '';
         var original=String(job.url||'');
@@ -609,13 +649,14 @@
 
       function renderDiscovery(parts){
         if(panel!==current||!current.isConnected)return;
-         var wikiCards=parts[2],politics=wikiCards.filter(function(x){return /politic|electoral|vote|government|president|law|court|parliament/i.test(x)}),films=wikiCards.filter(function(x){return /cinema|film|movie|video|episode|director/i.test(x)}),general=wikiCards.filter(function(x){return !politics.includes(x)&&!films.includes(x)});
+         var wikiCards=parts[2],figures=wikiCards.filter(x=>x.type==='politics'||x.type==='person').sort((a,b)=>Number(b.image)-Number(a.image)).map(x=>x.html),general=wikiCards.filter(x=>x.type==='research').sort((a,b)=>Number(b.image)-Number(a.image)).map(x=>x.html),women=wikiCards.filter(x=>x.woman&&(x.type==='person'||x.type==='politics')).sort((a,b)=>Number(b.image)-Number(a.image)).map(x=>x.html);
+         var herstory=[...women,...(isSocialGreeting?[]:herstoryYouthStories(clean,activeCategory==='herstory')),...(window.BigLWADiscoveryExtras?.herstoryCards(parts[6],clean,activeCategory==='herstory')||[])];
          var firstParty=conversation&&isSocialGreeting?section('About BIG LWA',[
            lwaziSiteCard('About BIG LWA','Meet the project, the people, and the ideas behind this Studio.','/about/'),
            lwaziSiteCard('Privacy at BIG LWA','What privacy and agency mean here.','/privacy/')
          ],'all studio identity'):'';
          var hairModels=window.BigLWAHairVisuals?.markup(clean)||'';
-         var html=firstParty+(hairModels?section('Hair visual models',[hairModels],'hair images research'):'' )+section('BigLWA users',parts[0].map(userCard),'people users images')+section('Public Sqwidz',parts[4],'sqwidz social posts')+section('Books',parts[1],'books images')+section('Songs',parts[5],'songs music videos audio')+(activeCategory==='songs'&&window.BigLWADiscoveryExtras?window.BigLWADiscoveryExtras.placePromo():'')+(activeCategory==='songs'&&!isSocialGreeting&&window.BigLWAMusicDiscovery?section('SoundCloud',[window.BigLWAMusicDiscovery.searchMarkup(clean)],'songs music soundcloud'):'')+section('Politics & public life',politics,'politics history research')+section('Cinema & video',films,'stream videos movies images')+section('Herstory',general,'research herstory places maps people politics images');
+         var html=firstParty+(hairModels?section('Hair visual models',[hairModels],'hair images research'):'' )+section('BigLWA users',parts[0].map(userCard),'people users images') +section('Public Figures & Politics',figures,'people politics history images')+section('Public Sqwidz',parts[4],'sqwidz social posts')+section('Books',parts[1],'books images')+section('Songs',parts[5],'songs music videos audio')+(activeCategory==='songs'&&window.BigLWADiscoveryExtras?window.BigLWADiscoveryExtras.placePromo():'')+(activeCategory==='songs'&&!isSocialGreeting&&window.BigLWAMusicDiscovery?section('SoundCloud',[window.BigLWAMusicDiscovery.searchMarkup(clean)],'songs music soundcloud'):'') +section('Cinema & video',window.BigLWADiscoveryExtras?.videoCards(clean,false,parts[9])||[],'stream videos movies images')+section('Herstory',herstory,'herstory')+section('Research & culture',general,'research history');
         var extras=window.BigLWADiscoveryExtras;
         if(extras){
           const matchingFeatures=extras.discoveryIntentCards?.(clean)||[];
@@ -624,24 +665,29 @@
           if(matchingTools.length)html=section('Free tools & creative alternatives',matchingTools,'all studio widgets games')+html;
           html+=section('Veve image vibes',extras.mediaCards(parts[7].filter(function(p){return !p.video})),'images');
           html+=section('Veve video vibes',extras.mediaCards(parts[7].filter(function(p){return p.video})),'stream videos');
-          html+=section('Herstory · women in STEM',extras.herstoryCards(parts[6],clean,activeCategory==='herstory'),'herstory');
-          html+=section('Stream videos',extras.videoCards(clean,activeCategory==='stream'),'stream videos images');
+
+          if(activeCategory==='stream'&&!parts[9].length)html+=section('Stream videos',extras.videoCards(clean,true),'stream videos images');
           html=section('WLA · Movies & series',extras.wlaCards?.(parts[8])||[],'stream videos movies images')+html;
           if(activeCategory==='widgets')html+=section('Studio widgets',extras.widgetCards(),'widgets studio');
           html+=section('Games',extras.gameCards?.(clean,activeCategory==='games')||[],'games');
           if(activeCategory==='places')html+=section('Places & Maps',extras.placeCards(),'places maps');
         }
-        html+=section('Community-centered research sources',parts[3].map(sourceLibraryCard),'research herstory politics');
+        const resourceCards=window.BigLWADiscoveryExtras?.resourceCards?.(clean)||[];if(resourceCards.length)html=section('L’wazi · free resources',resourceCards,'all research books tools widgets')+html;
+        html+=section('Community-centered research sources',parts[3].map(sourceLibraryCard),'research politics');
         var resultArea=current.querySelector('.bl-search-discovery');
         if(!resultArea){
           var loading=current.querySelector('.bl-search-loading');
           if(loading){resultArea=document.createElement('div');resultArea.className='bl-search-discovery';loading.replaceWith(resultArea)}
         }
         if(resultArea){
-          resultArea.innerHTML=html||(isSocialGreeting?'':discoveryCompleted>=9?'<p class="bl-search-empty">No public results found.</p>':'');
+          if(activeCategory==='herstory'&&!herstory.length&&!isSocialGreeting)html+='<p class="bl-herstory-empty">No verified Herstory matches yet. Try a woman’s name, youth justice or another topic.</p>';
+          const offsets=new Map(Array.from(resultArea.querySelectorAll('.bl-search-reel'),r=>[r.id,r.scrollLeft]));
+          resultArea.innerHTML=html||(isSocialGreeting?'':discoveryCompleted>=10?'<p class="bl-search-empty">No public results found.</p>':'');
+          resultArea.querySelectorAll('.bl-search-reel').forEach(r=>{if(offsets.has(r.id))r.scrollLeft=offsets.get(r.id)});
         }if(window.__biglwaLwaziSearchUi)window.__biglwaLwaziSearchUi.refresh(current);
-        // Search always starts in All; preserve a user's later manual tab selection.
         activateCategory(activeCategory,false);
+        window.__biglwaLwaziSearchUi?.syncReels?.(current);
+        panel.querySelectorAll('.bl-book-jacket').forEach(function(jacket){const open=function(e){e.preventDefault();e.stopPropagation();const c=jacket.closest('.bl-search-book');if(!c)return;import('/viewer-comments-20261201.js?v=1').then(m=>m.openBookComments({id:c.dataset.blBookKey,title:c.dataset.blBookTitle,author:c.dataset.blBookAuthor,cover:c.dataset.blBookCover})).catch(()=>{})};jacket.addEventListener('click',open);jacket.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')open(e)})});
         panel.querySelectorAll('[data-lwazi-route]').forEach(function(button){button.addEventListener('click',function(){
           if(button.dataset.lwaziBookOpen==='1'){
             var card=button.closest('.bl-search-book');
@@ -651,7 +697,7 @@
           goRoute(button.dataset.lwaziRoute);
         })});
       }
-      [userPromise,bookPromise,wikiPromise,libraryPromise,postPromise,songPromise,catalogPromise,vibePromise,wlaPromise].forEach(function(job,i){
+      [userPromise,bookPromise,wikiPromise,libraryPromise,postPromise,songPromise,catalogPromise,vibePromise,wlaPromise,cinemaPromise].forEach(function(job,i){
         Promise.resolve(job).then(function(found){
           discoveryParts[i]=Array.isArray(found)?found:[];
         }).catch(function(){discoveryParts[i]=[]}).finally(function(){
@@ -672,7 +718,6 @@
     }
     window.__biglwaUserCards=openPanel;window.__biglwaUserCardsClose=close;
     function boothSearchSymbol(){
-      // The card icon is the canonical Booth mark shared with the Studio.
       var source=document.querySelector('#studioApp #camera .card-head .card-icon')||
         document.querySelector('#studioApp [data-sidebar-route-row="camera"] .sidebar-route-icon')||
         document.querySelector('#studioApp [data-shortcut-row="camera"] .sidebar-route-icon');
@@ -683,7 +728,6 @@
     function installLwaziButton(){
       var search=document.getElementById('globalSearch');if(!search)return;
       var wrap=search.closest('.search-wrap')||search.parentNode;if(!wrap)return;
-      // The old floating autocomplete used this flag. Discovery now belongs in the Studio flow.
       if(!search.dataset.linkPasteBound){search.dataset.linkPasteBound='1';search.addEventListener('paste',()=>setTimeout(()=>{const value=search.value.trim();if(/^https?:\/\/\S+$/i.test(value)&&window.BigLWALinkTools?.parse(value))openPanel(value)},0))}
       search.__biglwaSearchBound=1;
       if(wrap.tagName&&wrap.tagName.toLowerCase()==='label'){
@@ -691,8 +735,14 @@
         while(wrap.firstChild)div.appendChild(wrap.firstChild);wrap.replaceWith(div);wrap=div;
       }
       wrap.classList.add('bl-search-ready');
-      // The existing magnifying-glass glyph is no longer a separate control.
-      // L'wazi occupies this leading position; do not leave two symbols there.
+      if(!wrap.dataset.blSearchTapBound){
+        wrap.dataset.blSearchTapBound='1';
+        wrap.addEventListener('click',function(event){
+          if(event.target===wrap&&search.isConnected&&!search.disabled){
+            search.focus({preventScroll:true});
+          }
+        });
+      }
       wrap.querySelectorAll('.search-icon').forEach(function(icon){icon.remove()});
       if(!wrap.querySelector('.bl-lwazi-button')){
         var button=document.createElement('button');button.type='button';button.className='bl-lwazi-button';
@@ -758,8 +808,6 @@
       }
       if(!wrap.querySelector('.bl-camera-button')){
         var camera=document.createElement('button');camera.type='button';camera.className='bl-camera-button';camera.title='Search by image';camera.setAttribute('aria-label','Search by image');
-        // Keep the image-search behavior, but use the existing Booth widget
-        // symbol, not a generic camera icon or a framed control.
         camera.innerHTML=boothSearchSymbol();
         var picker=document.createElement('input');picker.type='file';picker.accept='image/*';picker.hidden=true;picker.className='bl-search-file-input';picker.style.setProperty('display','none','important');picker.setAttribute('aria-label','Choose image to search');wrap.appendChild(picker);
         camera.onclick=function(e){e.stopPropagation();picker.click()};
@@ -904,6 +952,8 @@
     lwaziUiStyle.textContent="\n/* Search follows the header like Google; the rail cannot cover the result canvas. */\n.bl-search-panel{display:flex!important;flex-direction:column!important;box-sizing:border-box!important;max-width:100%!important;padding:8px 22px 25px var(--bl-search-left,22px)!important;overflow:visible!important}\n.bl-search-panel>.bl-search-category-nav{order:-3!important}\n.bl-search-panel>.bl-lwazi-answer{order:-2!important}\n.bl-search-panel>.bl-search-head{order:-1!important}\n.bl-search-panel>.bl-search-loading,.bl-search-panel>.bl-search-empty,.bl-search-panel>.bl-search-section,.bl-search-panel>.bl-search-guidance{order:1!important}\n.bl-search-category-nav{display:flex!important;align-items:stretch!important;flex-wrap:nowrap!important;gap:0!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:auto!important;overflow-y:hidden!important;margin:0 0 13px!important;padding:0!important;border:0!important;border-bottom:1px solid rgba(125,112,102,.19)!important;scrollbar-width:thin}\n.bl-search-category-nav button{position:relative!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;gap:7px!important;box-sizing:border-box!important;height:43px!important;min-height:43px!important;padding:2px 13px 5px!important;border:0!important;border-bottom:3px solid transparent!important;border-radius:0!important;background:transparent!important;color:inherit!important;font:500 12px/1.2 system-ui!important;white-space:nowrap!important;cursor:pointer!important}\n.bl-search-category-nav button+button::before{content:'';position:absolute;left:0;top:14px;width:1px;height:13px;background:rgba(119,108,100,.22)}\n.bl-search-category-nav button.is-active{border-bottom-color:rgba(var(--aura-rgb,183,75,98),.95)!important;color:inherit!important;font-weight:700!important}\n.bl-search-category-nav button:focus-visible{outline:2px solid rgba(var(--aura-rgb,183,75,98),.78)!important;outline-offset:-3px!important}\n.bl-search-category-nav .bl-search-tab-symbol{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 21px!important;width:21px!important;height:21px!important;min-width:21px!important;margin:0!important;line-height:1!important;font-size:17px!important;vertical-align:middle!important}\n.bl-search-category-nav .bl-search-tab-symbol img,.bl-search-category-nav .bl-search-tab-symbol svg{display:block!important;position:static!important;width:19px!important;height:19px!important;max-width:19px!important;max-height:19px!important;min-width:0!important;min-height:0!important;object-fit:contain!important;flex:0 0 auto!important}\n.bl-search-section-icon{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:21px!important;height:21px!important;margin-right:7px!important;vertical-align:middle!important}\n.bl-search-section-icon svg,.bl-search-section-icon img{width:19px!important;height:19px!important;max-width:19px!important;max-height:19px!important;object-fit:contain!important}\n.bl-search-section h2{display:flex!important;align-items:center!important;font-size:12px!important;line-height:1.25!important;margin-bottom:8px!important}\n.bl-lwazi-answer{margin:0 0 12px!important;padding:10px 13px!important;max-width:min(100%,1100px)!important}\n.bl-lwazi-answer-body{font-size:13px!important;line-height:1.45!important}\n.bl-search-head{margin:5px 0 2px!important}\n.bl-search-head h1{font-size:22px!important;margin:3px 0 8px!important}\n.bl-search-close{width:30px!important;height:30px!important;min-width:30px!important}\n.search-wrap #globalSearch::-webkit-search-cancel-button{-webkit-appearance:none!important;appearance:none!important;display:none!important}\n.bl-search-clear{position:absolute!important;right:4px!important;top:50%!important;width:30px!important;height:30px!important;transform:translateY(-50%)!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#2585ad!important;font-size:20px!important;line-height:1!important;z-index:7!important;cursor:pointer!important}\n.bl-camera-button,.bl-file-button{right:42px!important}\n.bl-lwazi-button{right:82px!important;width:36px!important;height:36px!important}\n.bl-voice-button{right:124px!important}\n.search-wrap #globalSearch{padding-right:164px!important}\n.bl-lwazi-stitch{position:relative!important;display:grid!important;place-items:center!important;width:36px!important;height:36px!important;border-radius:50%!important;background:#fff8ef!important;isolation:isolate!important}\n.bl-lwazi-ring{position:absolute!important;inset:0!important;width:36px!important;height:36px!important;overflow:visible!important}\n.bl-lwazi-glyph{position:relative!important;display:block!important;width:19px!important;height:25px!important;max-width:19px!important;max-height:25px!important;border:0!important;border-radius:0!important;background:transparent!important;object-fit:contain!important}\nbody.night-mode .bl-search-category-nav button{background:transparent!important;color:#eee5df!important}\nbody.night-mode .bl-lwazi-stitch{background:#f8eee7!important}\n@media(max-width:700px){.bl-search-panel{padding-right:12px!important;padding-bottom:16px!important}.bl-search-category-nav button{height:39px!important;min-height:39px!important;padding:2px 10px 4px!important;font-size:11px!important;gap:5px!important}.bl-search-category-nav .bl-search-tab-symbol{width:19px!important;height:19px!important;flex-basis:19px!important}.bl-search-category-nav .bl-search-tab-symbol svg,.bl-search-category-nav .bl-search-tab-symbol img{width:17px!important;height:17px!important}.search-wrap #globalSearch{padding-right:144px!important}.bl-voice-button{right:108px!important}.bl-lwazi-button{right:70px!important}.bl-camera-button{right:34px!important}.bl-search-clear{right:2px!important;width:26px!important}}\n\n/* Search input controls: Lwazi leads; mic, Booth and clear align like Google. */\n#studioApp .search-wrap.bl-search-ready .search-icon{display:none!important;visibility:hidden!important}\n#studioApp .search-wrap.bl-search-ready{position:relative!important}\n#studioApp .search-wrap.bl-search-ready #globalSearch{padding-left:42px!important;padding-right:128px!important}\n#studioApp .search-wrap.bl-search-ready .bl-lwazi-button{left:9px!important;right:auto!important;top:50%!important;width:36px!important;height:36px!important;transform:translateY(-50%)!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important}\n#studioApp .search-wrap.bl-search-ready .bl-voice-button{left:auto!important;right:84px!important;top:50%!important;width:30px!important;height:30px!important;transform:translateY(-50%)!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important}\n#studioApp .search-wrap.bl-search-ready .bl-camera-button{position:absolute!important;left:auto!important;right:45px!important;top:50%!important;width:30px!important;height:30px!important;transform:translateY(-50%)!important;display:grid!important;place-items:center!important;padding:0!important;border:0!important;border-radius:50%!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:inherit!important;cursor:pointer!important;z-index:6!important}\n#studioApp .search-wrap.bl-search-ready .bl-booth-symbol{display:grid!important;place-items:center!important;width:22px!important;height:22px!important;margin:0!important;font:500 22px/1 system-ui,sans-serif!important;white-space:nowrap!important}\n#studioApp .search-wrap.bl-search-ready .bl-booth-symbol img,#studioApp .search-wrap.bl-search-ready .bl-booth-symbol svg{position:static!important;display:block!important;width:21px!important;height:21px!important;max-width:21px!important;max-height:21px!important;object-fit:contain!important}\n#studioApp .search-wrap.bl-search-ready .bl-search-clear{left:auto!important;right:7px!important;top:50%!important;width:30px!important;height:30px!important;transform:translateY(-50%)!important}\n#studioApp .search-wrap.bl-search-ready .bl-camera-button:focus-visible{outline:2px solid rgba(var(--aura-rgb,183,75,98),.9)!important;outline-offset:1px!important}\n@media(max-width:700px){#studioApp .search-wrap.bl-search-ready #globalSearch{padding-left:42px!important;padding-right:112px!important}#studioApp .search-wrap.bl-search-ready .bl-lwazi-button{left:5px!important}#studioApp .search-wrap.bl-search-ready .bl-voice-button{right:76px!important}#studioApp .search-wrap.bl-search-ready .bl-camera-button{right:40px!important}#studioApp .search-wrap.bl-search-ready .bl-search-clear{right:3px!important;width:26px!important}}\n";
     lwaziUiStyle.textContent+="\n/* Lwazi discovery v3: stable symbols, no duplicated introduction, flat answer. */\n.bl-search-panel>.bl-search-category-nav{order:-3!important}\n.bl-search-panel>.bl-search-head{order:-2!important;display:flex!important;justify-content:flex-end!important;min-height:30px!important;margin:1px 0 0!important}\n.bl-search-panel>.bl-lwazi-answer{order:-1!important}\n.bl-lwazi-answer{border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;padding:0 0 8px!important;margin:0 0 9px!important;max-width:100%!important}\n.bl-lwazi-answer-body{margin-top:5px!important;max-width:1060px!important;font-size:14px!important;line-height:1.6!important}\nbody.night-mode .bl-lwazi-answer{background:transparent!important;border:0!important}\n.bl-search-category-nav{align-items:center!important;min-height:48px!important}\n.bl-search-category-nav button{height:44px!important;min-height:44px!important;align-items:center!important;padding:0 12px!important;line-height:1.25!important}\n.bl-search-category-nav .bl-search-tab-symbol{display:inline-flex!important;align-self:center!important;position:relative!important;top:0!important;transform:none!important;height:23px!important;min-height:23px!important;width:23px!important;flex:0 0 23px!important;align-items:center!important;justify-content:center!important;vertical-align:middle!important}\n.bl-search-category-nav .bl-search-tab-symbol>svg,\n.bl-search-category-nav .bl-search-tab-symbol>img,\n.bl-search-category-nav .bl-search-tab-symbol>span{position:static!important;inset:auto!important;margin:0!important;transform:none!important;vertical-align:middle!important;max-width:20px!important;max-height:20px!important;object-fit:contain!important}\n.bl-search-category-nav .bl-veve-symbol{display:inline-grid!important;place-items:center!important;font-size:21px!important;line-height:1!important;color:inherit}\n.bl-search-category-nav .bl-herstory-symbol{display:inline-grid!important;place-items:center!important;transform:rotate(90deg)!important;line-height:1!important}\n.bl-search-category-nav .bl-search-tab-symbol .bl-herstory-symbol{transform:rotate(90deg)!important;transform-origin:center center!important;}\n.bl-search-category-nav .bl-herstory-symbol>svg,.bl-search-category-nav .bl-herstory-symbol>img{display:block!important;width:19px!important;height:19px!important;object-fit:contain!important}\n.bl-search-section[data-bl-category~=\"herstory\"] .bl-media-card{flex-direction:row!important;align-items:stretch!important}\n.bl-search-section[data-bl-category~=\"herstory\"] .bl-media-card .bl-search-card-media{width:112px!important;min-width:112px!important;height:auto!important;min-height:116px!important;object-fit:cover!important}\n#studioApp .search-wrap.bl-search-ready .bl-lwazi-button[aria-pressed=\"true\"] .bl-lwazi-stitch{background:rgb(var(--aura-rgb,183,75,98))!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.24),0 0 0 2px rgba(var(--aura-rgb,183,75,98),.23)!important}\n#studioApp .search-wrap.bl-search-ready .bl-lwazi-button[aria-pressed=\"true\"] .bl-lwazi-glyph{filter:brightness(0) invert(1)!important}\n#studioApp .search-wrap.bl-search-ready .bl-lwazi-button[aria-pressed=\"true\"] .bl-lwazi-ring{filter:brightness(1.2)!important}\n@media(max-width:700px){.bl-search-category-nav button{height:41px!important;min-height:41px!important;padding:0 10px!important}.bl-search-category-nav .bl-search-tab-symbol{flex-basis:20px!important;width:20px!important;height:20px!important}}\n";
     document.head.appendChild(style);
+    lwaziUiStyle.textContent+="\n/* Mobile search: controls occupy real layout cells instead of covering the input.\n   Keep the desktop header and the existing history/mode popovers unchanged. */\n@media (pointer:coarse), (max-width:720px){\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready{\n  display:flex!important;align-items:center!important;justify-content:flex-start!important;\n  position:relative!important;z-index:8!important;isolation:isolate;overflow:visible!important;\n  min-width:0!important;width:100%!important;max-width:100%!important;\n  gap:2px!important;padding:0 3px!important;box-sizing:border-box!important;pointer-events:auto!important;touch-action:manipulation;\n }\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready>input#globalSearch{\n  order:1!important;position:relative!important;inset:auto!important;z-index:2!important;\n  display:block!important;flex:1 1 0!important;width:0!important;min-width:0!important;max-width:none!important;\n  padding:0 3px!important;margin:0!important;height:100%!important;max-height:none!important;min-height:36px!important;\n  font-size:16px!important;box-sizing:border-box!important;pointer-events:auto!important;touch-action:auto!important;\n  user-select:text!important;-webkit-user-select:text!important;\n }\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready>:is(.bl-lwazi-button,.bl-voice-button,.bl-camera-button,.bl-search-clear){\n  position:relative!important;inset:auto!important;transform:none!important;margin:0!important;\n  flex:0 0 30px!important;width:30px!important;min-width:30px!important;max-width:30px!important;\n  height:38px!important;min-height:38px!important;max-height:44px!important;\n  z-index:3!important;pointer-events:auto!important;touch-action:manipulation;\n }\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready>.bl-lwazi-button{order:0!important}\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready>.bl-voice-button{order:2!important}\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready>.bl-camera-button{order:3!important}\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready>.bl-search-clear{order:4!important}\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready>:is(.bl-lwazi-button,.bl-voice-button,.bl-camera-button,.bl-search-clear) :is(svg,img,span){pointer-events:none!important}\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready::before,\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready::after{pointer-events:none!important}\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready:focus-within{z-index:12!important}\n #studioApp#studioApp .topbar #lwaProfileLoading{pointer-events:none!important}\n #studioApp#studioApp .topbar .studio-brand-row{overflow:hidden!important}\n}\n@media(max-width:560px){\n #studioApp#studioApp .topbar:has(.search-wrap.bl-search-ready){\n  grid-template-columns:50px minmax(0,1fr) auto!important;gap:4px!important;\n }\n #studioApp#studioApp .topbar .top-actions{min-width:0!important;gap:3px!important}\n #studioApp#studioApp .topbar .top-actions .welcome{display:none!important}\n #studioApp#studioApp .topbar .top-actions .studio-weather{max-width:28px!important;overflow:hidden!important;margin:0!important}\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready>:is(.bl-lwazi-button,.bl-voice-button,.bl-camera-button,.bl-search-clear){\n  flex-basis:26px!important;width:26px!important;min-width:26px!important;max-width:26px!important;\n }\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready .bl-lwazi-stitch{max-width:26px!important;max-height:26px!important}\n}\n";
+    lwaziUiStyle.textContent+=' #studioApp #bl-studio-search-results{padding-right:var(--bl-search-right,22px)!important}';
     document.head.appendChild(lwaziUiStyle);
   }catch(e){console.warn('[BIGLWA] discovery search unavailable:',e)}
 })();

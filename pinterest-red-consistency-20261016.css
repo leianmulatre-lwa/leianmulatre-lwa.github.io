@@ -1,13 +1,10 @@
-/* BIG LWA Pinterest color consistency, Oct 2026.
-   Source identity is RED throughout. Preserve sphere embossing, hover motion,
-   all media, and the red/yellow/green window-control dots. */
+
 :root {
   --lwa-pinterest-red:#e60023;
   --lwa-pinterest-light:#ff5165;
   --lwa-pinterest-dark:#970019;
 }
-/* The featured Studio planet must not fall back to the old amber/orange
-   Pinterest gradient from the original Studio shell. */
+
 #studioApp #orbit #orbitGrid > button[data-orbit-app="pinterest"],
 #studioApp .orbit-grid button[data-orbit-app="pinterest"] {
   --orbit-source-color:var(--lwa-pinterest-red);
@@ -31,7 +28,7 @@
 #studioApp #orbit #orbitGrid > button[data-orbit-app="pinterest"]:is(:hover,:focus-visible) {
   box-shadow:3px 4px 0 #cb0020!important;
 }
-/* Full Orbit card, spherical marker, and saved Pinterest quick-link. */
+
 #studioApp #moduleWorkspace[data-module-key="orbit"] .module-orbit-row[data-orbit-row="pinterest"] {
   --orbit-source-color:var(--lwa-pinterest-red);
   box-shadow:3px 3px 0 var(--lwa-pinterest-red)!important;
@@ -51,8 +48,7 @@
 #studioApp .orbit-quick-link[data-source="pinterest"] {
   --accent:var(--lwa-pinterest-red)!important;
 }
-/* Pinterest media uses the same red shadows across boards/feed/archive/Veve.
-   Never recolor actual uploaded Pins or common window light controls. */
+
 #studioApp #feedPageList > :is(.pinterest-feed-item,.biglwa-pinterest-card,.biglwa-pin-post[data-source="pinterest"]),
 #studioApp #moduleWorkspace[data-module-key="archive"] .instagram-archive-card.archive-src-pinterest,
 #pinterestBoards :is(.pinterest-pin,.pn-saved-pin,.pinterest-board) {
@@ -68,7 +64,7 @@
   box-shadow:2px 2px 0 #e60023!important;
 }
 
-/* Full-size Pinterest-inspired Studio widget; not the full Boards module. */
+
 #studioApp #boards.biglwa-studio-boards-full-preview{
  display:flex!important;flex-direction:column!important;min-width:0!important;
 }
@@ -131,8 +127,7 @@
  #studioApp #boards .biglwa-studio-board-gallery{min-height:140px!important;gap:5px!important;margin:6px 0 9px!important}
 }
 
-/* Studio Boards: one portrait with exactly four companion squares. This
-   governs the thumbnail only; the full Boards page and member pins are safe. */
+
 #studioApp #boards.biglwa-studio-boards-full-preview #biglwaStudioBoardsPreview,
 #studioApp #boards.biglwa-studio-boards-full-preview .studio-pinterest-board-preview{display:none!important}
 #studioApp #boards.biglwa-studio-boards-full-preview .biglwa-studio-board-gallery{

@@ -19,21 +19,24 @@
       "name": "CoryxKenshin",
       "channelId": "UCiYcA0gJzg855iSKMrX3oHg",
       "section": "entertainment",
-      "tags": "gaming horror comedy"
+      "tags": "gaming horror comedy",
+      "editorialPriority": true
     },
     {
       "id": "larray",
       "name": "Larray",
       "channelId": "UCt_DaLB_NDqPVxezyvcfRtg",
       "section": "entertainment",
-      "tags": "comedy creator culture vlogs"
+      "tags": "comedy creator culture vlogs",
+      "editorialPriority": true
     },
     {
       "id": "quenlin",
       "name": "Quenlin Blackwell",
       "channelId": "UCRE2zmVNW9wG2dndMoV4JKQ",
       "section": "entertainment",
-      "tags": "comedy cooking culture"
+      "tags": "comedy cooking culture",
+      "editorialPriority": true
     },
     {
       "id": "teaspill",
@@ -61,7 +64,8 @@
       "name": "Olandria Carthen",
       "channelId": "UCCrMtZZu7njEbDo9s35TKCQ",
       "section": "entertainment",
-      "tags": "fashion style modeling vlog culture"
+      "tags": "fashion style modeling vlog culture",
+      "editorialPriority": true
     },
     {
       "id": "jacksepticeye",
@@ -89,7 +93,8 @@
       "name": "Stei Campbell",
       "channelId": "UCjX3-aWTOYq2r0n6CnKVRdw",
       "section": "entertainment",
-      "tags": "vlogs comedy humor"
+      "tags": "vlogs comedy humor",
+      "editorialPriority": true
     },
     {
       "id": "lofi",
@@ -111,6 +116,13 @@
       "channelId": "UCzuqE7-t13O4NIDYJfakrhw",
       "section": "news",
       "tags": "news politics organizing justice"
+    },
+    {
+      "id": "ucla-cyber",
+      "name": "ACM Cyber at UCLA",
+      "channelId": "UCqVUxDRogRCmYgCYfyuOEUA",
+      "section": "news",
+      "tags": "UCLA technology cybersecurity education computer science"
     }
   ],
   "feeds": [
@@ -121,7 +133,7 @@
     },
     {
       "id": "aises",
-      "name": "AISES \u00b7 Indigenous STEM",
+      "name": "AISES · Indigenous STEM",
       "url": "https://aises.org/feed/",
       "pattern": "woman|women|girl|she |her |sister"
     },
