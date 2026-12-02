@@ -285,6 +285,8 @@ prev.addEventListener('click',()=>rotate(-1));
 next.addEventListener('click',()=>rotate(1));
 showTrackers();
 topRow.replaceWith(deck);
+// The Reading Room is a separate tab, not an invisible card taking deck space.
+body.insertBefore(reader,board);
 live.remove();
 }
 }else{
