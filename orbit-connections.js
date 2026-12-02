@@ -26,6 +26,7 @@ const SOURCES = [
     client: "__biglwaInstagramOrbit",
     read: (p) => ({
       username: p.username,
+      sourceUserId: p.id||p.user_id,
       name: p.name,
       avatarUrl: p.profile_picture_url,
       followers: p.followers_count,
@@ -211,16 +212,16 @@ async function syncSource(source, uid) {
       if(retry.status===401)return {outcome:"stale"};
       if(!retry.ok)return {outcome:"stale"};
       profile=await retry.json();
-    }else if (response.status === 401 && source.id === "pinterest") {
+    }else if (response.status === 401 && ["pinterest","tiktok"].includes(source.id)) {
       // A stale local credential is not proof that the account was disconnected.
-      try { localStorage.removeItem("biglwaPinterestSession:" + uid); } catch {}
-      session = await recoverPinterestSession(uid);
+      try { localStorage.removeItem(source.sessionKey + ":" + uid); } catch {}
+      session = source.id==='tiktok'?await recoverTikTokSession(uid):await recoverPinterestSession(uid);
       if (!session) return { outcome: "no-session" };
       headers = { Authorization: "Bearer " + session };
       const retry = await fetch(WORKER + source.profile, { headers });
       if (retry.status === 401) {
         // Pinterest grant expiry requires reconnect, not removing the account link.
-        try { localStorage.removeItem("biglwaPinterestSession:" + uid); } catch {}
+        try { localStorage.removeItem(source.sessionKey + ":" + uid); } catch {}
         return { outcome: "no-session" };
       }
       if (!retry.ok) return { outcome: "stale" };
@@ -245,8 +246,8 @@ async function syncSource(source, uid) {
   const old=current[source.id];
   // TikTok's stable open_id survives changes to the visible display name.
   const sameAccount=!!old&&(
-    (details.sourceUserId&&old.sourceUserId&&clean(details.sourceUserId)===clean(old.sourceUserId))||
-    (!!details.username&&clean(old.username).toLowerCase()===clean(details.username).toLowerCase())
+    details.sourceUserId&&old.sourceUserId?clean(details.sourceUserId)===clean(old.sourceUserId):
+    !!details.username&&clean(old.username).toLowerCase()===clean(details.username).toLowerCase()
   );
   const followers=count(details.followers);
   const preserved=sameAccount?count(old.stats?.followers):null;
@@ -277,12 +278,13 @@ async function syncSource(source, uid) {
   const record = {
     id: source.id,
     label: source.label,
-    username: clean(details.username),
-    sourceUserId: clean(details.sourceUserId||old?.sourceUserId),
+    username: clean(details.username||(sameAccount?old.username:'')),
+    sourceUserId: clean(details.sourceUserId||(sameAccount?old.sourceUserId:'')),
     name: clean(details.name),
     avatarUrl: clean(details.avatarUrl),
-    link: clean(details.link),
+    link: clean((!details.username&&sameAccount?old.link:'')||details.link),
     stats,
+    syncStatus:{identity:'verified',stats:followers!==null?'synced':preserved!==null?'last_known':profile.syncStatus?.stats||'unavailable'},
     connectedAt: sameAccount?old.connectedAt||new Date().toISOString():new Date().toISOString(),
     // lastCheckedAt tracks the account profile request, while countCheckedAt
     // tracks the most recent actual follower response (not a basic-only call).
