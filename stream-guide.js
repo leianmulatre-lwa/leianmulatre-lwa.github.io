@@ -1478,8 +1478,11 @@ return id;
  const wlaFrameBlockedHosts=['cinejoy.pk','7movies.ws','fmhy.net','tubitv.com','youtube.com','youtube-nocookie.com','archive.org'];
  const wlaFrameBlocked=url=>{
 try{
-const host=new URL(url).hostname.replace(/^www\./,'').toLowerCase();
-return wlaFrameBlockedHosts.some(blocked=>host===blocked||host.endsWith('.'+blocked));
+const parsed=new URL(url),host=parsed.hostname.replace(/^www\./,'').toLowerCase();
+// Arbitrary websites are not embeddable players. Only explicit publisher embed endpoints may frame.
+if(parsed.protocol==='https:'&&!parsed.username&&!parsed.password&&!parsed.port&&host==='player.vimeo.com'&&/^\/video\/\d+\/?$/.test(parsed.pathname))return false;
+if(wlaFrameBlockedHosts.some(blocked=>host===blocked||host.endsWith('.'+blocked)))return true;
+return true;
 }catch{return true}
  };
  function wlaEl(tag,text,cls){const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el}
@@ -1553,24 +1556,23 @@ const footer=wlaEl('div','','wla-page-footer'),original=wlaAnchor('Watch trailer
  function openWlaExternal(item,forcedUrl){
 if(item.video&&!forcedUrl){const monitor=root?.querySelector('#streamMonitor');if(monitor)targetMedia(monitor);setPlaying(false);const video=document.createElement('video');video.src=item.video;video.controls=true;video.playsInline=true;video.preload='metadata';video.className='wla-film-player';const credit=wlaEl('small',item.credit||'Original licensed source','wla-player-credit');ensureMediaPortal().replaceChildren(video,credit);state.selected={title:item.title,provider:'wla-film'};setStreamVolume(streamVolume);showWlaAccess();return true;}
 const sources=wlaSearchSources(item);
-const primary=wlaHttps(forcedUrl||item.official||item.tubi||sources[0]?.url||'');if(!primary)return false;
-wlaEmulatorItem=item;setPlaying(false);
+const primary=wlaHttps(forcedUrl||item.tubi||sources[0]?.url||item.official||'');if(!primary)return false;
+wlaEmulatorItem=item;setPlaying(false);state.selected=null;
 const monitor=root?.querySelector('#streamMonitor');if(monitor)targetMedia(monitor);
-let host=primary;try{host=new URL(primary).hostname.replace(/^www\./,'')}catch{}
 const surface=ensureMediaPortal(),screen=wlaEl('div','','stream-screen wla-page-emulator');
 const chrome=wlaEl('div','','wla-page-chrome');
 const dots=wlaEl('span','','wla-page-dots');dots.setAttribute('aria-hidden','true');dots.innerHTML='<i></i><i></i><i></i>';
 const back=wlaEl('button','← cinema','wla-page-back');back.type='button';back.dataset.wlaPageBack='';back.setAttribute('aria-label','Back to WLA cinema');
 const address=wlaEl('span','','wla-page-address');address.textContent='External provider';
 chrome.append(dots,address,back);
-const original=wlaAnchor('External provider ↗',primary,'wla-page-action');if(original)chrome.append(original);
+
 const stage=wlaEl('div','','wla-page-stage');
 if(!wlaFrameBlocked(primary)){
 const frame=document.createElement('iframe');frame.className='wla-page-frame';
 frame.title=item.title+' · External provider';frame.loading='eager';frame.referrerPolicy='strict-origin-when-cross-origin';
 frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups');
 stage.append(frame);
-const power=wlaEl('button','⏻ Power on','wla-page-primary wla-page-power');power.type='button';power.onclick=()=>showWlaAccess(()=>{frame.src=primary;power.remove()});stage.append(power);
+frame.src=primary;
 }else{
 const card=wlaEl('div','','wla-page-card'),art=wlaEl('div','','wla-page-art');
 const poster=item.image||item.imageFallback||wlaPosterFallback(item);
@@ -1580,20 +1582,20 @@ img.addEventListener('error',()=>img.replaceWith(wlaEl('span',item.title.slice(0
 art.append(img);
 }else art.append(wlaEl('span',item.title.slice(0,36),'wla-page-art-placeholder'));
 const copy=wlaEl('div','','wla-page-card-copy');
-copy.append(wlaEl('span',[item.kind==='series'?'Series':'Film',item.year].filter(Boolean).join(' · '),'wla-page-provider'),wlaEl('h3',item.title));
+copy.append(wlaEl('span',[item.kind==='series'?'Series':'Film',item.year,'External provider'].filter(Boolean).join(' · '),'wla-page-provider'),wlaEl('h3',item.title));
 if(item.imdbRating)copy.append(wlaEl('span','★ '+Number(item.imdbRating).toFixed(1)+' / 10','wla-page-rating'));
-copy.append(wlaEl('p',item.description||'This provider keeps playback on its own site. WLA opens the matched title here and keeps the original link in one place.'));
+copy.append(wlaEl('p',item.description||'No synopsis available.'));
 const actions=wlaEl('div','','wla-page-actions');
 const primaryLink=wlaAnchor('External provider ↗',primary,'wla-page-primary');if(primaryLink)actions.append(primaryLink);
 // One external link is sufficient when the provider disallows embedding.
-actions.prepend(wlaTrailerButton(item));copy.append(actions,wlaEl('small','The provider blocks in-page frames. Availability and playback stay with its own site; WLA does not proxy or host this film.'));
+actions.prepend(wlaTrailerButton(item));copy.append(actions,wlaEl('small','This source has no supported in-page player. Open the external provider to check availability; WLA does not proxy or host this film.'));
 card.append(art,copy);stage.append(card);
 }
 
 const footer=wlaEl('div','','wla-page-footer');
 footer.append(wlaEl('small',item.title+' · external catalog, availability unverified'));
 // Keep the provider URL accessible through the labeled hyperlink above.
-screen.append(chrome,stage,footer);surface.replaceChildren(screen);if(wlaFrameBlocked(primary))showWlaAccess();return true;
+screen.append(chrome,stage,footer);surface.replaceChildren(screen);scheduleMediaPosition();if(wlaFrameBlocked(primary))showWlaAccess();return true;
  }
  function openWlaExternalById(id){const item=wlaSearchHandles.get(id);return item?openWlaExternal(item):false}
  async function wlaGlobalSearch(query){
@@ -1636,11 +1638,8 @@ const alive=()=>copy.contains(results)&&state.category==='lwa-tv'&&state.tvSecti
 function node(tag,text,cls){const el=document.createElement(tag);if(text)el.textContent=text;if(cls)el.className=cls;return el}
 function link(label,url,cls){const safe=wlaHttps(url);if(!safe)return null;const a=node('a',label);a.href=safe;a.target='_blank';a.rel='noopener noreferrer';if(cls)a.className=cls;return a}
 function renderCatalogFallback(query){
-const sources=wlaQuerySources(query);
-catalogBox.hidden=!sources.length;catalogBox.replaceChildren();
-if(!sources.length)return;
-catalogBox.append(node('small','Title search:'));
-for(const [index,source] of sources.entries())catalogBox.append(link('External provider '+(index+1)+' ↗',source.url,'wla-catalog-link'));
+// Results own their provider action through the skull; never expose redundant search links above the reel.
+catalogBox.hidden=true;catalogBox.replaceChildren();
 }
 function renderRows(){
 if(!alive())return;
@@ -1659,7 +1658,7 @@ if(item.imdbRating)tags.append(node('span','IMDb ★ '+Number(item.imdbRating).t
 if(!item.video&&!item.tubi)tags.append(node('span',item.daily?'Today’s TV · info only':'Title info only','wla-source-tag wla-source-info'));
 labels.append(tags);open.append(labels);
 const skullBtn=node('button','','wla-skull-open');skullBtn.type='button';skullBtn.dataset.wlaSkullOpen=wlaHandleId(item);
-skullBtn.title='View '+item.title+' in WLA';skullBtn.setAttribute('aria-label',skullBtn.title);skullBtn.append(node('span','','wla-skull-mask'));
+skullBtn.title='External provider for '+item.title;skullBtn.setAttribute('aria-label',skullBtn.title);skullBtn.append(node('span','','wla-skull-mask'));
 card.append(open,skullBtn);card.addEventListener('click',event=>{if(event.target.closest('[data-wla-skull-open]'))return;select(item)});results.append(card);
 }
 if(!visible.length)results.append(node('p','No matching titles in this filter.'));
@@ -1686,8 +1685,7 @@ const source=link(item.kind==='series'?'TVmaze title information':item.kind==='f
 const official=link('Official show website',item.official);if(official)selection.append(official);
 if(/^tt\d+$/.test(item.imdb||'')){const imdb=link('IMDb title page ↗','https://www.imdb.com/title/'+item.imdb+'/');if(imdb)selection.append(imdb)}
 
-const catalogSources=item.catalogSources||wlaSearchSources(item);
-if(!item.video&&catalogSources.length){const chain=node('div','','wla-catalog-fallback');const external=node('button','⏻ Open provider screen','wla-catalog-link');external.type='button';external.onclick=()=>openWlaExternal(item);chain.append(external);selection.append(chain)}   const libraryItem=wlaLibraryItem(item),catalog=window.__biglwaLibraryCatalog;
+const libraryItem=wlaLibraryItem(item),catalog=window.__biglwaLibraryCatalog;
 const save=node('button',catalog?.hasTitle?.(libraryItem)?'Saved to Library':'Save to Library','wla-save-library');save.type='button';save.setAttribute('aria-pressed',String(!!catalog?.hasTitle?.(libraryItem)));
 save.addEventListener('click',async()=>{
 if(save.disabled)return;save.disabled=true;
