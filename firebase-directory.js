@@ -609,7 +609,7 @@ async function recordAnalyticsMonth(month,snapshot){
  const date=v=>v&&Number.isFinite(Date.parse(v))?new Date(v).toISOString():'';
  const inMonth=v=>!!v&&v.slice(0,7)===month;
  const sources=(snapshot.sources||[]).slice(0,12).map(s=>{
-  const audience=date(s.audienceObservedAt||s.lastCheckedAt),likes=date(s.likesObservedAt||s.lastCheckedAt),tracker=date(s.monthlyStatObservedAt),views=date(s.monthlyViewsObservedAt||s.lastCheckedAt);
+  const audience=date(s.audienceObservedAt??s.lastCheckedAt),likes=date(s.likesObservedAt??s.lastCheckedAt),tracker=date(s.monthlyStatObservedAt),views=date(s.monthlyViewsObservedAt??s.lastCheckedAt);
   return {id:String(s.id).slice(0,24),handle:String(s.handle||'').slice(0,80),accountKey:String(s.accountKey||s.sourceUserId||'').slice(0,80),
    followers:inMonth(audience)?amount(s.followers):null,following:inMonth(audience)?amount(s.following):null,likes:inMonth(likes)?amount(s.likes):null,
    monthlyViews:inMonth(views)?amount(s.monthlyViews):null,monthlyInteractions:inMonth(views)?amount(s.monthlyInteractions):null,monthlyStat:inMonth(tracker)?amount(s.monthlyStat):null,
