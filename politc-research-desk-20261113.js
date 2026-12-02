@@ -352,7 +352,7 @@ const appendNational=host=>{
   host.append(link(line('House',c.house),'https://github.com/unitedstates/congress-legislators'),link(line('Senate',c.senate),'https://github.com/unitedstates/congress-legislators'));
  }
  if(p?.state==='ok'&&p.total>0)host.append(link('Project 2025 · '+p.weightedPct+'% weighted tracker progress','https://www.project2025.observer/en'));
- host.append(el('small','',(Date.now()-Date.parse(national.checkedAt)>900000?'Last verified (may be stale) · ':'Checked · ')+stamp(national.checkedAt)));
+ host.append(el('small','',(Date.now()-Date.parse(national.checkedAt)>900000?'Last verified (may be stale) · ':'Checked · ')+stamp(national.checkedAt)));const sources=el('details');sources.append(el('summary','','Other tracker sources · open for updates'));for(const [label,url] of archiveSources)sources.append(link(label,url));host.append(sources);
 };
 function pulseCard(){
  const card=$('#studioApp #politc');if(!card||!own())return null;
