@@ -8,22 +8,13 @@ test('Booth and Stream participate in blur and depth controls',()=>{
  assert.match(blur,/:not\(\.music-card\)/,'The bespoke music player stays excluded');
 });
 
-test('mobile wallpaper return wall shares the live crop and is decorative only',()=>{
- const css=read('studio-alignment-20261020.css'),start=css.indexOf('/* Mobile Studio set:');
- assert(start>=0);const room=css.slice(start);
+test('mobile wallpaper is flat and no longer reserves a decorative gutter',()=>{
+ const css=read('studio-alignment-20261020.css');
+ assert.match(css,/#pageWallpaper>\.lwa-wallpaper-room\{display:none!important\}/);
+ assert.doesNotMatch(css,/--lwa-wall-content-inset|rotateY\(var\(--lwa-wall-angle\)/);
+ assert.match(css,/--biglwa-widget-edge:8px/);
+ assert.match(css,/padding-left:0!important;padding-right:0!important/);
  assert.match(code,/function ensureWallpaperRoom\(\)/);
- assert.match(code,/room\.setAttribute\('aria-hidden','true'\)/);
- assert.match(room,/@media\(max-width:900px\), \(pointer:coarse\)/);
- assert.match(room,/:not\(\.module-view\)/);
- assert.match(room,/:not\(\.biglwa-video-wallpaper\)/);
- assert.match(room,/background-image:inherit;background-size:inherit;background-position:inherit;background-repeat:inherit/);
- assert.match(room,/transform-origin:var\(--lwa-wall-seam\) 50%;\s*transform:perspective\(280px\) rotateY\(var\(--lwa-wall-angle\)\) scaleX\(1\.16\)/);
- assert.doesNotMatch(room,/--lwa-wall-outer:100%/);
- assert.match(room,/--lwa-wall-outer:0%;--lwa-wall-seam:var\(--lwa-wall-return\)/);
- assert.match(room,/clip-path:polygon\(var\(--lwa-wall-outer\) 100%,var\(--lwa-wall-seam\) calc\(100% - var\(--lwa-wall-foot\)\),var\(--lwa-wall-seam\) 100%\)/);
- assert.match(room,/pointer-events:none/);
- assert.match(room,/padding-left:var\(--lwa-wall-content-inset\)!important/);
- assert.doesNotMatch(room,/grid-template|z-index:[2-9]/);
 });
 
 test('desktop toolbar retains a reversible device preference',()=>{
