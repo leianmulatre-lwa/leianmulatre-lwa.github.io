@@ -671,3 +671,24 @@ body.night-mode .politc-result-status{color:#f0c4d0}
  outline:2px solid #ab4c69;outline-offset:3px;
 }
 #studioApp [data-module-key="politc"] .politc-panel :is(p,li){line-height:1.5;overflow-wrap:anywhere}
+
+/* Content-sized independent cards: never squeeze source text into a fixed-height flex box. */
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-deck-lane > section.politc-deck-tracker,
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-deck-lane > section#politcEpsteinObserver.politc-deck-tracker{
+ height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;
+ display:flex!important;flex-direction:column!important;gap:5px!important;padding:12px!important;
+}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-deck-tracker>*{flex:0 0 auto!important;min-width:0!important;max-width:100%;overflow-wrap:anywhere}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-deck-tracker :is(.politc-live-state,.politc-live-chamber){
+ height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;position:static!important;
+}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-deck-tracker .politc-live-chamber{margin:5px 0!important}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-deck-tracker .politc-note{margin:4px 0!important;position:static!important;height:auto!important;line-height:1.5!important}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-deck-tracker .politc-live-chamber small{display:block!important;white-space:normal!important;line-height:1.45!important}
+#studioApp #moduleWorkspace[data-module-key="politc"] #politcEpsteinObserver .politc-resources > a.politc-source small{
+ display:block!important;max-height:none!important;-webkit-line-clamp:unset;line-clamp:unset;overflow:visible!important;
+}
+#studioApp #moduleWorkspace[data-module-key="politc"] #politcEpsteinObserver :is(#politcJmailStatus,#politcJmailResults):empty{display:none!important}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-independent-deck{gap:10px!important}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-deck-lane.politc-three-up{gap:10px!important}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-live-rail{gap:7px!important}
