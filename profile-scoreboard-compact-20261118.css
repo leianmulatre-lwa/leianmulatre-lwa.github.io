@@ -407,7 +407,7 @@ html body #studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-sco
 }
 html body #studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard:not([data-scoreboard-plate="clear"]){
 background-color:#45080e!important;
-background-image:var(--biglwa-red-pixel-cloth,repeating-linear-gradient(0deg,#00000024 0 2px,#d42c3324 2px 4px),repeating-linear-gradient(90deg,#00000026 0 3px,#ef526218 3px 6px),linear-gradient(90deg,#3d090f 0%,#5c121c 8%,#6a1520 13%,#4d0b13 19%,#37080e 25%,#5b111b 32%,#6b1520 38%,#480a12 45%,#36080e 50%,#5c121c 58%,#6a141f 64%,#480a12 71%,#37080e 76%,#5b111b 83%,#6a1520 89%,#490b13 96%,#3d090f 100%))!important;
+background-image:var(--biglwa-red-pixel-cloth,repeating-linear-gradient(0deg,#15000670 0 2px,#f06b7659 2px 4px),repeating-linear-gradient(90deg,#1c00065e 0 3px,#ff78834a 3px 6px),linear-gradient(90deg,#3d090f 0%,#5c121c 8%,#6a1520 13%,#4d0b13 19%,#37080e 25%,#5b111b 32%,#6b1520 38%,#480a12 45%,#36080e 50%,#5c121c 58%,#6a141f 64%,#480a12 71%,#37080e 76%,#5b111b 83%,#6a1520 89%,#490b13 96%,#3d090f 100%))!important;
 background-size:var(--biglwa-red-pixel-size,4px 4px,6px 6px,100% 100%)!important;
 background-position:center top!important;
 border-color:#a85c60 #450c13 #2e070c #80383e!important;
@@ -442,7 +442,15 @@ text-shadow:0 0 5px color-mix(in srgb,var(--score-ink) 36%,transparent)!importan
 /* Protect pixel face from the earlier solid/night-mode background shorthands. */
 html body #studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-profile-scoreboard:not([data-scoreboard-plate="clear"]){
  background-color:#45080e!important;
- background-image:var(--biglwa-red-pixel-cloth,repeating-linear-gradient(0deg,#00000024 0 2px,#d42c3324 2px 4px),repeating-linear-gradient(90deg,#00000026 0 3px,#ef526218 3px 6px),linear-gradient(90deg,#3d090f 0%,#5c121c 8%,#6a1520 13%,#4d0b13 19%,#37080e 25%,#5b111b 32%,#6b1520 38%,#480a12 45%,#36080e 50%,#5c121c 58%,#6a141f 64%,#480a12 71%,#37080e 76%,#5b111b 83%,#6a1520 89%,#490b13 96%,#3d090f 100%))!important;
+ background-image:var(--biglwa-red-pixel-cloth,repeating-linear-gradient(0deg,#15000670 0 2px,#f06b7659 2px 4px),repeating-linear-gradient(90deg,#1c00065e 0 3px,#ff78834a 3px 6px),linear-gradient(90deg,#3d090f 0%,#5c121c 8%,#6a1520 13%,#4d0b13 19%,#37080e 25%,#5b111b 32%,#6b1520 38%,#480a12 45%,#36080e 50%,#5c121c 58%,#6a141f 64%,#480a12 71%,#37080e 76%,#5b111b 83%,#6a1520 89%,#490b13 96%,#3d090f 100%))!important;
  background-size:var(--biglwa-red-pixel-size,4px 4px,6px 6px,100% 100%)!important;
  background-position:center top!important;
+}
+
+/* Shared red cloth stays on the actual scoreboard shell, including when swapped out of the banner. */
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .biglwa-profile-scoreboard:not([data-scoreboard-plate="clear"]){
+ background-color:#45080e!important;
+ background-image:var(--biglwa-red-pixel-cloth,repeating-linear-gradient(0deg,#15000670 0 2px,#f06b7659 2px 4px),repeating-linear-gradient(90deg,#1c00065e 0 3px,#ff78834a 3px 6px),linear-gradient(90deg,#3d090f 0%,#5c121c 8%,#6a1520 13%,#4d0b13 19%,#37080e 25%,#5b111b 32%,#6b1520 38%,#480a12 45%,#36080e 50%,#5c121c 58%,#6a141f 64%,#480a12 71%,#37080e 76%,#5b111b 83%,#6a1520 89%,#490b13 96%,#3d090f 100%))!important;
+ background-size:var(--biglwa-red-pixel-size,4px 4px,6px 6px,100% 100%)!important;
+ background-position:center top!important;background-repeat:repeat,repeat,no-repeat!important;background-blend-mode:normal!important;
 }
