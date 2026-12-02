@@ -183,3 +183,23 @@ body.night-mode #moduleWorkspace[data-module-key="politc"] .politique-daily-quot
 #studioApp #moduleWorkspace[data-module-key="politc"] #werkArchiveStatus{font:600 11px system-ui!important}
 #studioApp #moduleWorkspace[data-module-key="politc"] #werkArchive>small{display:block;margin-top:12px;font:500 11px system-ui}
 @media(max-width:600px){#studioApp #moduleWorkspace[data-module-key="politc"] .werk-archive-form{grid-template-columns:1fr}#moduleWorkspace[data-module-key="politc"] .politique-section-tabs{gap:10px}}
+
+/* Politique + Reading Room use the same Aura-stitched control as Stream. */
+#studioApp #moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody:not([data-politique-section="reading"])>#politcWerk{display:block!important}
+#studioApp #moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody[data-politique-section="reading"]>#politcWerk{display:none!important}
+html body #studioApp #moduleWorkspace[data-module-key="politc"] .politique-section-tabs{
+ display:flex;gap:5px!important;width:max-content;max-width:100%;box-sizing:border-box;
+ margin:0 0 14px auto!important;padding:6px!important;
+ background:rgba(var(--section-rgb,var(--aura-rgb,216,95,109)),.13)!important;
+ border:1px dashed rgba(var(--section-rgb,var(--aura-rgb,216,95,109)),.48)!important;
+ outline:1px solid rgba(var(--section-rgb,var(--aura-rgb,216,95,109)),.12);outline-offset:3px;
+ box-shadow:0 3px 0 rgba(var(--section-rgb,var(--aura-rgb,216,95,109)),.12)!important;border-radius:12px!important;
+}
+html body #studioApp #moduleWorkspace[data-module-key="politc"] .politique-section-tabs button{
+ border:0!important;border-radius:8px!important;padding:9px 18px!important;
+ background:transparent!important;color:var(--widget-ink,currentColor);font:700 13px system-ui;
+}
+html body #studioApp #moduleWorkspace[data-module-key="politc"] .politique-section-tabs button[aria-selected="true"]{
+ background:rgba(var(--section-rgb,var(--aura-rgb,216,95,109)),.82)!important;color:#fffaf2!important;
+}
+@media(max-width:420px){html body #studioApp #moduleWorkspace[data-module-key="politc"] .politique-section-tabs button{padding:9px 12px!important}}
