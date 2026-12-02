@@ -326,3 +326,15 @@
     min-width:80px!important;font-size:10px!important;
   }
 }
+
+/* Common Aura-colored stitched section navigation, matching Stream. */
+html body #studioApp#studioApp #moduleWorkspace :is(.module-heading-versions,.politique-section-tabs,.booth-tabs,.calendar-modes,.diary-section-nav,.visualz-tabs,.room-mode-tabs,.stream-heading-versions,[role="tablist"]):has(>button){
+ --lwa-section-rgb:var(--section-rgb,var(--aura-rgb,216,95,109));box-sizing:border-box!important;max-width:100%!important;flex-wrap:wrap!important;gap:5px!important;padding:6px!important;background:rgba(var(--lwa-section-rgb),.13)!important;border:1px dashed rgba(var(--lwa-section-rgb),.58)!important;outline:1px solid rgba(var(--lwa-section-rgb),.16)!important;outline-offset:2px!important;border-radius:11px!important;box-shadow:0 3px 0 rgba(var(--lwa-section-rgb),.12)!important;
+}
+html body #studioApp#studioApp #moduleWorkspace :is(.module-heading-versions,.politique-section-tabs,.booth-tabs,.calendar-modes,.diary-section-nav,.visualz-tabs,.room-mode-tabs,.stream-heading-versions,[role="tablist"])>button{
+ border:1px solid transparent!important;border-radius:7px!important;background:transparent!important;color:var(--widget-ink,currentColor)!important;padding:8px clamp(7px,1vw,16px)!important;min-height:34px!important;box-sizing:border-box!important;
+}
+html body #studioApp#studioApp #moduleWorkspace :is(.module-heading-versions,.politique-section-tabs,.booth-tabs,.calendar-modes,.diary-section-nav,.visualz-tabs,.room-mode-tabs,.stream-heading-versions,[role="tablist"])>button:is([aria-selected="true"],[aria-pressed="true"],.is-active,.active){background:rgba(var(--lwa-section-rgb,var(--aura-rgb,216,95,109)),.88)!important;color:var(--aura-text-ink,#fffaf2)!important;border-color:rgba(var(--lwa-section-rgb,var(--aura-rgb,216,95,109)),.8)!important}
+html body #studioApp#studioApp #moduleWorkspace :is(.module-heading-versions,.politique-section-tabs,.booth-tabs,.calendar-modes,.diary-section-nav,.visualz-tabs,.room-mode-tabs,[role="tablist"])>button:focus-visible{outline:2px solid rgb(var(--aura-rgb,216,95,109))!important;outline-offset:2px!important}
+#studioApp #moduleWorkspace .trophy-widget-entry[hidden],#studioApp #moduleWorkspace .trophy-version-pane[hidden]{display:none!important}
+#studioApp #moduleWorkspace .trophy-widget-achievements{margin:8px 0;font-size:12px}

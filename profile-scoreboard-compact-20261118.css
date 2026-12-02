@@ -454,3 +454,10 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp .biglwa-profile-sco
  background-size:var(--biglwa-red-pixel-size,4px 4px,6px 6px,100% 100%)!important;
  background-position:center top!important;background-repeat:repeat,repeat,no-repeat!important;background-blend-mode:normal!important;
 }
+
+/* Subtle pixel LED face; preserve Alarm Clock type, current Aura ink and housing. */
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .biglwa-profile-scoreboard :is([data-profile-stat] b,.biglwa-score-clock-face){
+ background-image:radial-gradient(circle at 1px 1px,rgba(255,255,255,.085) .65px,transparent .9px),linear-gradient(180deg,#111013,#030305)!important;background-size:3px 3px,100% 100%!important;background-position:left top!important;background-repeat:repeat,no-repeat!important;
+ text-shadow:0 0 2px currentColor,0 0 6px color-mix(in srgb,currentColor 24%,transparent)!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .biglwa-profile-scoreboard .biglwa-score-clock-face b{text-shadow:0 0 2px currentColor,0 0 5px color-mix(in srgb,currentColor 20%,transparent)!important}
