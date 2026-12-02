@@ -24,6 +24,11 @@ const start=pages.indexOf('  function renderCamera()'),end=pages.indexOf('  /* V
 assert(start>=0&&end>start,'Booth editor found');
 const photo=pages.slice(start,end);
 assert.match(photo,/id="boothVanity"/,'Booth has a vanity around its camera stage');
+assert.equal((photo.match(/class="vanity-bulb"/g)||[]).length,6,'Three vanity bulbs per side');
+assert.doesNotMatch(photo,/class="light-bar /,'No legacy light strips');
+const vanityCss=read('booth-room-20261114.css');
+assert.match(vanityCss,/\.vanity-bulb\{[\s\S]*?aspect-ratio:1\/1!important;border-radius:50%/,'Bulbs stay circular');
+assert.match(vanityCss,/data-lights="off"\] \.vanity-bulb/,'Off state removes glow');
 assert.match(photo,/id="boothProfilePhoto"/,'Booth uses member portrait rather than thumbnail');
 assert.doesNotMatch(photo,/src="\/assets\/booth-light-20261029\.webp"/,'Studio thumbnail is not inserted into the Booth stage');
 assert.match(photo,/id="boothLightLevel" type="range"/,'Vanity screen-light intensity can be adjusted');

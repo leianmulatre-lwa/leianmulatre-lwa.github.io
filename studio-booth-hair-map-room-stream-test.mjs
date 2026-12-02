@@ -10,15 +10,16 @@ const rooms=read('room-discovery-signals-20261114.js'),stream=read('stream-guide
 const streamCss=read('stream-guide.css');
 const shells=['index.html','studio/index.html','404.html','live-studio-shell.html'];
 
-test('Booth presents only one circle and uses exterior LEDs with dynamic, effective slider',()=>{
+test('Booth presents one profile portrait and six exterior vanity bulbs with a dynamic slider',()=>{
  const start=studio.indexOf('function renderCamera(){'),end=studio.indexOf('function renderVideoBooth(){',start);
  const source=studio.slice(start,end>start?end:start+17000);
  assert(source.includes('id="boothProfilePhoto"')||source.includes('boothProfilePhoto'));
  assert.match(boothCss,/#boothProfileFallback\[hidden\]/,'Initial must be hidden whenever a portrait exists');
  assert.match(boothCss,/#boothProfilePhoto\[hidden\]/);
- assert.match(boothCss,/#boothVanity .light-bar.left/);
- assert.match(boothCss,/#boothVanity .light-bar.right/);
- assert.match(boothCss,/\.light-bar.top,[\s\S]*?\.light-bar.bottom\{\s*display:none!important/,'No lights on top of the video display');
+ assert.match(boothCss,/#boothVanity .vanity-bulb-column.left/);
+ assert.match(boothCss,/#boothVanity .vanity-bulb-column.right/);
+ assert.equal((source.match(/class="vanity-bulb"/g)||[]).length,6);
+ assert.doesNotMatch(source,/class="light-bar /,'No strip lights');
  assert.match(boothCss,/aspect-ratio:16\/10!important/,'Camera mirror is much wider');
  assert.match(boothCss,/min-height:clamp\(330px,42vw,635px\)/,'Camera mirror is substantially larger');
  assert.match(boothCss,/--vanity-spill/);
