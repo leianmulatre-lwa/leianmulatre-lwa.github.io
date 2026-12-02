@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 
 const tools = readFileSync(new URL("./tools-studio.js", import.meta.url), "utf8");
 const pages = readFileSync(new URL("./module-pages.js", import.meta.url), "utf8");
+const catalog = readFileSync(new URL("./lwazi-tool-catalog-20261202.js", import.meta.url), "utf8");
+const linkTools = readFileSync(new URL("./lwazi-link-tools-20261114.js", import.meta.url), "utf8");
 
 let pass = 0, fail = 0;
 function check(name, cond) {
@@ -63,11 +65,11 @@ check("a hosted converter is offered for every kind", ["archive","document","fon
 check("archives are sent out rather than pretended", tools.includes("Opening and rebuilding zip, rar and 7z files needs a server-side tool."));
 check("a named directory of converters is offered", tools.includes("const ONLINE_TOOLS = ["));
 check("each entry says what it is good at", tools.includes("best:'Almost anything to almost anything'"));
-check("outbound links are safe", (tools.match(/rel="noopener nofollow"/g)||[]).length >= 2);
+check("outbound links are safe", tools.includes('rel="noopener nofollow"') && catalog.includes('rel="noopener noreferrer"') && catalog.includes('target="_blank"'));
 check("leaving the device is said plainly", tools.includes("your file leaves this device"));
-check("Media from a link uses inline playback, not Cobalt", tools.includes("Find downloads") && tools.includes("renderForQuery(downloads") && tools.includes("toolLinkPreview") && !tools.includes("cobalt.tools/"));
+check("Media from a link uses inline playback, not Cobalt", tools.includes("Convert / download") && tools.includes("renderForQuery(downloads") && tools.includes("toolLinkPreview") && !tools.includes("cobalt.tools/"));
 check("previews only use trusted official provider embed domains",tools.includes("www.youtube-nocookie.com/embed/")&&tools.includes("www.tiktok.com/player/v1/")&&tools.includes("w.soundcloud.com/player/"));
-check("no watermark claim is faked", tools.includes("playback-only post") && tools.includes("direct file link"));
+check("no watermark claim is faked", linkTools.includes("Play here · no downloadable file supplied.") && linkTools.includes("Original file offered by the creator.") && tools.includes("files you have permission to use"));
 check("a link must be a real link", tools.includes("That needs to be a full link starting with https://"));
 
 console.log("\n=== WIRED INTO THE PAGE ===");

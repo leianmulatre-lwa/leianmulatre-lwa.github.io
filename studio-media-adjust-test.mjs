@@ -52,6 +52,7 @@ q('#mediaAdjustSave').click();await new Promise(resolve=>setTimeout(resolve,1));
 assert.equal(saved.zoom,.65);
 const input=w.document.createElement('input');input.type='file';input.accept='image/*';w.document.body.append(input);
 await new Promise(resolve=>setTimeout(resolve,1));
-assert.equal(input.nextElementSibling.textContent,'Import framed image');
+assert.equal(input.nextElementSibling,null,'Generic image inputs keep their own buttons; no framed-import button is injected.');
+assert(source.includes('framedFile')&&source.includes('BIGLWAMediaAdjust={open,parsePosition,positionString,framedFile}'),'Adjust flows still share the framed-file export.');
 dom.window.close();
 console.log('PASS wallpaper and profile photo drag-to-align; correct layout, persistent account position, cancel/reset, public mirror');

@@ -1469,7 +1469,9 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
      ['vsco','VS','VSCO','#b51668'],['bereal','BR','BeReal','#777b83'],
      ['substack','S','Substack','#da521b'],['xbox','XB','Xbox','#a3d65e'],
     ['website','WWW','My website','rgb(var(--aura-rgb,216,95,109))']
-  ];
+  ,
+    ['whatsapp','WA','WhatsApp','#25d366']
+];
   const ORBIT_OAUTH_PROVIDERS=['x','snapchat','tumblr','threads'];
   async function unlinkOrbitProvider(k){
     const clients={instagram:window.__biglwaInstagramOrbit,tiktok:window.__biglwaTikTokOrbit,pinterest:window.__biglwaPinterest,youtube:window.__biglwaGoogleOrbit,calendar:window.__biglwaGoogleOrbit};
@@ -1734,7 +1736,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
        orbitLinkEditor(k,n,links[k]||'')+'</div>';
      }
      return `<div class="module-orbit-row is-profile-link" data-orbit-row="${k}"><header><b>${n}</b><em class="orbit-state${links[k]?' is-on':''}">${links[k]?'Linked':'Not linked'}</em></header><div class="orbit-main"><div class="orbit-link-summary">${links[k]?'Your profile link is saved.':'Save your profile URL.'}</div></div><div class="module-actions"><button class="module-action" type="button" data-orbit-edit-link="${k}">${links[k]?'Edit URL':'Link via URL'}</button><button class="module-action ghost" type="button" data-orbit-open="${k}" ${links[k]?'':'disabled'}>Open</button>${orbitBadge(g,t)}</div>`+orbitLinkEditor(k,n,links[k]||'')+'</div>';
-     }).join('')}</div></section></div>`;
+     }).join('')}</div></section><section class="module-card wide" id="biglwaMessengerPackages" aria-label="Messenger packages"></section></div>`;
     enforceOrbitCardGeometry();
     renderOrbitAccountManagement();
     /* Looked up after the markup exists, so the status line is the node that is actually
@@ -5067,3 +5069,35 @@ say('That connection is still loading. Try again in a moment.');return;}
 
 /* Trophy Case → personal sticker shelf (explicit member action). */
 document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-trophy-sticker]');if(!b)return;const row=b.closest('.trophy-entry');b.disabled=true;try{await import('/creative-sticker-shelf-20261129.js');await window.BigLWAStickerShelf.trophy(row.querySelector('h3').textContent,row.querySelector('.trophy-kind').textContent);b.textContent='saved'}catch(error){b.textContent='retry sticker';b.title=error.message}finally{b.disabled=false}});
+
+/* BIG LWA Messenger readiness panel. Read-only inventory of OAuth/link packages already available in Orbit; starts no login and sends no message. */
+(()=>{
+'use strict';
+if(window.BigLWAMessenger)return;
+const css='#biglwaMessengerPackages{margin-top:16px}#biglwaMessengerPackages .messenger-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}#biglwaMessengerPackages .messenger-head h2{margin:0}#biglwaMessengerPackages .messenger-head p{margin:0;flex:1 1 320px;min-width:0}#biglwaMessengerPackages .messenger-totals{padding:4px 9px;border:1px solid #694a8140;border-radius:999px;background:#fffaf5b8;font:700 10px/1.4 system-ui;color:#513f45;white-space:nowrap}#biglwaMessengerPackages .messenger-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:10px}#biglwaMessengerPackages .messenger-card{display:grid;gap:7px;min-width:0;padding:11px 12px;border:1px solid #69548133;border-radius:12px;background:#fffaf59e}#biglwaMessengerPackages .messenger-card header{display:flex;align-items:center;gap:7px;min-width:0}#biglwaMessengerPackages .messenger-dot{width:11px;height:11px;flex:0 0 11px;border-radius:50%;box-shadow:1px 2px 0 #462d5033}#biglwaMessengerPackages .messenger-card h3{margin:0;font:700 13px/1.3 system-ui}#biglwaMessengerPackages .messenger-state{margin-left:auto;padding:2px 6px;border-radius:999px;background:#ece4dc;color:#5d4c52;font:800 8px/1.5 system-ui;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}#biglwaMessengerPackages .messenger-state[data-state=ready]{background:#dcecdf;color:#315c3c}#biglwaMessengerPackages .messenger-state[data-state=partial]{background:#f7e7c8;color:#6b511c}#biglwaMessengerPackages .messenger-state[data-state=setup]{background:#eadfe5;color:#6d4055}#biglwaMessengerPackages .messenger-items{display:flex;flex-wrap:wrap;gap:4px;margin:0;padding:0;list-style:none}#biglwaMessengerPackages .messenger-items li{padding:2px 6px;border:1px solid #69548129;border-radius:6px;background:#fffa;font:600 9px/1.5 system-ui;color:#59484d;overflow-wrap:anywhere}#biglwaMessengerPackages .messenger-note{margin:0;font:500 10px/1.45 system-ui;color:#75665f}#biglwaMessengerPackages .messenger-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}#biglwaMessengerPackages .messenger-actions button{padding:5px 9px;border:1px solid #b99fa5;border-radius:7px;background:#fffaf5;color:#543e47;cursor:pointer;font:700 9px/1.3 system-ui}@media(max-width:520px){#biglwaMessengerPackages .messenger-grid{grid-template-columns:1fr}}';
+document.head.append(Object.assign(document.createElement('style'),{id:'biglwa-messenger-style',textContent:css}));
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P=[
+{id:'instagram',name:'Instagram',tint:'#ffab63',items:['instagram_business_basic','instagram_business_manage_messages','instagram_business_manage_insights'],note:'Messaging access is requested only by Live sync · pro on a creator or business account. It still needs a real phone connect before it is a live channel.'},
+{id:'tiktok',name:'TikTok',tint:'#772dcc',items:['user.info.basic','authorized public videos','secondary account when approved'],note:'Current TikTok packages cover profile and public media discovery. TikTok does not expose a direct chat package here.'},
+{id:'snapchat',name:'Snapchat',tint:'#ffeb00',items:['Login Kit external ID','display name','Bitmoji avatar'],note:'Login Kit identity is configured. Public Profile/Spotlight and messaging require separate approvals and are not claimed here.'},
+{id:'whatsapp',name:'WhatsApp',tint:'#25d366',items:['WABA app access pending','Cloud API phone pending','approved templates pending'],note:'Meta Developer is not signed in here, so no Cloud API app, token, or phone number was created. You can save a WhatsApp link in Orbit now.'}
+];
+function status(p){
+ if(p.id==='instagram'){const s=window.__biglwaInstagramOrbit?.state||{};return s.connected&&!s.needsReauth?['Connected','ready']:(s.needsReauth||s.error||s.sessionLookupError?['Reconnect','partial']:['Not connected','idle'])}
+ if(p.id==='tiktok'){const s=window.__biglwaTikTokOrbit?.state||{};return s.connected&&!s.videoPermissionPending?['Connected','ready']:(s.connected||s.lastError||s.videoLoadError?['Profile only','partial']:['Not connected','idle'])}
+ if(p.id==='snapchat'){const row=window.BigLWAOrbitOAuth?.get?.('snapchat'),h=window.BigLWAOrbitOAuth?.configured?.('snapchat')||{};return row?.verifiedFromProvider&&!row.needsReauth?['Connected','ready']:(row?['Reconnect','partial']:(h.configured?['Configured','partial']:['Setup needed','setup']))}
+ const links=window.BigLWAOrbitAccountLinks?.get?.()||{};return links.whatsapp?['Link saved','ready']:['Meta pending','setup'];
+}
+function render(root){
+ const ready=P.filter(p=>status(p)[1]==='ready').length;
+ root.innerHTML='<div class="messenger-head"><h2>Messenger readiness</h2><p>Packages already granted or saved by your Orbit connections. This is a read-only inventory; it starts no login and sends no message.</p><span class="messenger-totals">'+ready+' connected · '+P.length+' tracked</span></div><div class="messenger-grid">'+P.map(p=>{const s=status(p);return '<article class="messenger-card" data-messenger-card="'+esc(p.id)+'"><header><i class="messenger-dot" style="background:'+esc(p.tint)+'" aria-hidden="true"></i><h3>'+esc(p.name)+'</h3><span class="messenger-state" data-state="'+esc(s[1])+'">'+esc(s[0])+'</span></header><ul class="messenger-items">'+p.items.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul><p class="messenger-note">'+esc(p.note)+'</p><div class="messenger-actions"><button type="button" data-messenger-open="'+esc(p.id)+'">Manage in Orbit</button></div></article>'}).join('')+'</div>';
+}
+function ensure(){const root=document.getElementById('biglwaMessengerPackages');if(!root||root.dataset.messengerReady==='1')return;root.dataset.messengerReady='1';if(root.dataset.messengerBound!=='1'){root.dataset.messengerBound='1';root.addEventListener('click',e=>{const b=e.target.closest('[data-messenger-open]');if(!b)return;e.preventDefault();e.stopPropagation();window.openBIGLWAModule?.('orbit');document.querySelector('#moduleWorkspace[data-module-key="orbit"] [data-orbit-row="'+b.dataset.messengerOpen+'"]')?.scrollIntoView?.({block:'center',behavior:'smooth'})})}render(root)}
+const refresh=()=>{const root=document.getElementById('biglwaMessengerPackages');if(root?.isConnected)render(root)};
+document.addEventListener('biglwa:module-open',e=>{if(e.detail?.key==='orbit')ensure()});
+document.addEventListener('biglwa:new-orbit-status',refresh);document.addEventListener('biglwa:tiktok-status',refresh);
+new MutationObserver(()=>ensure()).observe(document.documentElement,{childList:true,subtree:true});
+if(document.readyState!=='loading')ensure();else document.addEventListener('DOMContentLoaded',ensure,{once:true});
+window.BigLWAMessenger=Object.freeze({ensure,refresh,snapshot:()=>P.map(p=>({...p,status:status(p)}))});
+})();
