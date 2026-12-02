@@ -142,7 +142,7 @@
   const clean=String(title||'').trim().slice(0,120);
   const simple=clean.replace(/\s*\([^)]*\)/g,' ').replace(/\s*\[[^\]]*\]/g,' ').replace(/\b(?:tiktok version|full version|sped up|slowed down|audio only)\b/gi,' ').replace(/\s+/g,' ').trim();
   const hints=String(description||'').match(/\b(?:feat(?:uring)?\.?|ft\.?|by|artist:)\s+([^\n,;]{2,45})/i)?.[1]?.trim()||'';
-  return [...new Set([clean,simple,hints&&simple+' '+hints,artist&&simple+' '+String(artist).slice(0,35),simple&&simple+' mashup'].filter(x=>x&&x.length>=2).map(x=>x.slice(0,120)))].slice(0,4);
+  return [...new Set([clean,artist&&simple+' '+String(artist).slice(0,35),simple,hints&&simple+' '+hints,simple&&simple+' audio',simple&&simple+' mashup'].filter(x=>x&&x.length>=2).map(x=>x.slice(0,120)))].slice(0,5);
  }
  function rankMusicVideos(rows,title,duration,artist=''){
   const norm=x=>String(x||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -268,8 +268,8 @@
   }
   async function relatedVideos(name,meta={}){
    const q=String(name||'').trim().slice(0,120),artist=String(meta.user?.username||meta.author_name||'').slice(0,70),duration=Number(meta.duration||0)/1000,key=q.toLowerCase()+'|'+artist+'|'+duration;
-   if(!q||key===relatedKey||soundcloud?.searchParams.has('secret_token')||['on.soundcloud.com','soundcloud.app.goo.gl'].includes(soundcloud?.hostname||''))return;
-   const api=window.BigLWAStreamGuide;relatedKey=key;const generation=++relatedGeneration;
+   if(!q||key===relatedKey||soundcloud?.searchParams.has('secret_token')||/^(?:SoundCloud track|Linked song)$/i.test(q))return;
+   relatedKey=key;const generation=++relatedGeneration;
    related.hidden=false;related.replaceChildren(tag('h3','','Related on YouTube'),tag('p','','Finding related tracks…'));
    const valid=()=>card.isConnected&&generation===relatedGeneration;
    const results=[];let available=false;
@@ -277,11 +277,12 @@
    for(const query of queries){
     if(!valid())return;
     try{
+     const api=window.BigLWAStreamGuide;
      if(api?.searchMusicVideos){const response=await api.searchMusicVideos(query);results.push(...response.rows);available=available||response.available;}
      else if(api?.searchDiscoveryVideos){const rows=await api.searchDiscoveryVideos(query);results.push(...rows);available=available||rows.length>0;}
     }catch{}
     if(rankMusicVideos(results,q,duration,artist).some(x=>x.matchScore>=86))break;
-    if(!available&&!results.length)break;
+    // An empty or unavailable first query is not evidence that alternate title searches will fail.
    }
    if(!valid())return;
    related.replaceChildren(tag('h3','','Related on YouTube'));
@@ -304,7 +305,7 @@
    if(!fromWidget&&widgetMetadataSeen)return;
    const name=typeof data.title==='string'?data.title.trim().slice(0,180):'';
    if(fromWidget&&name)widgetMetadataSeen=true;
-   if(name){heading.textContent=name;filename=safeName(name);relatedVideos(name,data);}
+   if(name){const author=String(data.user?.username||data.author_name||'');const cleanName=!fromWidget&&author&&name.toLowerCase().endsWith(' by '+author.toLowerCase())?name.slice(0,-author.length-4):name;heading.textContent=cleanName;filename=safeName(cleanName);relatedVideos(cleanName,data);}
    const artwork=providerArt(data.artwork_url||data.thumbnail_url);
    if(artwork&&card.style?.setProperty)card.style.setProperty('--bl-provider-art','url('+JSON.stringify(artwork)+')');
    // Only explicit creator-enabled original downloads, never audio playback URLs.
@@ -355,6 +356,8 @@
   async function inspectSoundcloud(){
    setControls();showSoundcloud();
    verdict.textContent='Loading track…';
+   // The URL-derived title is already meaningful even if oEmbed fails or the iframe is slow.
+   if(soundcloud.pathname.split('/').filter(Boolean).length>=2&&!soundcloud.searchParams.has('secret_token'))relatedVideos(heading.textContent);
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
    try{
     const endpoint=new URL('https://soundcloud.com/oembed');endpoint.searchParams.set('format','json');endpoint.searchParams.set('url',soundcloud.href);
@@ -363,7 +366,7 @@
     const metadata=await response.json();
     if(metadata.provider_name&&String(metadata.provider_name).toLowerCase()!=='soundcloud')throw Error('Unexpected provider');
     applySoundMetadata(metadata);
-   }catch{if(card.isConnected&&!localSelected){verdict.textContent=soundDownload?'Original file offered by the creator.':'Play here · no downloadable file supplied.';if(!relatedKey&&soundcloud.pathname.split('/').filter(Boolean).length>=2)relatedVideos(songQuery(soundcloud));}}
+   }catch{if(card.isConnected&&!localSelected){verdict.textContent=soundDownload?'Original file offered by the creator.':'Play here · no downloadable file supplied.';if(!relatedKey&&soundcloud.pathname.split('/').filter(Boolean).length>=2)relatedVideos(heading.textContent||songQuery(soundcloud));}}
    finally{clearTimeout(timer)}
   }
   function showYoutube(){
