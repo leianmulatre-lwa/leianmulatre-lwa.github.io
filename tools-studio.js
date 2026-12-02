@@ -282,14 +282,15 @@ root.innerHTML=`
     </section>
     <section class="module-card wide tool-links">
       <h2>Media from a link</h2>
-      <p>Paste a direct video, audio, image or ordinary file link. Download the original or convert supported media in your browser.</p>
+      <p>Paste a link, choose a format and save available media.</p>
       <form class="module-form two" id="toolLinkForm">
         <input class="module-input" name="url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste a media or file link…">
-        <button class="module-action" type="submit">Find downloads</button>
+        <button class="module-action" type="submit">Convert / download</button>
+        <label class="tool-link-auto"><input type="checkbox" name="autoSave" checked> Auto-save direct files</label><label class="tool-link-format">Preferred format <select name="format"><option value="original">Original</option><option value="mp3">MP3</option><option value="mp4">MP4</option><option value="wav">WAV</option><option value="webm">WebM</option><option value="png">PNG</option><option value="jpeg">JPG</option></select></label>
       </form>
       <div class="module-status" id="toolLinkStatus">No media selected.</div>
       <div id="toolLinkDownloads"></div><div class="tool-link-preview" id="toolLinkPreview" aria-live="polite"></div>
-      <p class="tool-note">For a playback-only post, use its official download or direct file link, or drop your authorized copy into the converter above. No ad is required to download. For authorized media that needs a desktop extractor, <a href="https://github.com/yt-dlp/yt-dlp#installation" target="_blank" rel="noopener noreferrer">yt-dlp installation and documentation ↗</a>. The desktop tool is not running on BIG LWA’s servers.</p>
+      <p class="tool-note">Convert and save files you have permission to use. No ad required.</p>
     </section>`;
 // Independently load creative editors; file conversions and video trim still
 // work even when the external ArtCraft release build is unavailable.
@@ -323,14 +324,14 @@ let linkRequest=0;
 root.querySelector('#toolLinkForm').addEventListener('submit',async event=>{
 event.preventDefault();
 const request=++linkRequest;
-const link=String(new FormData(event.target).get('url')||'').trim();
+const formData=new FormData(event.target),link=String(formData.get('url')||'').trim(),autoSave=formData.get('autoSave')==='on',preferredFormat=String(formData.get('format')||'original');
 const note=root.querySelector('#toolLinkStatus'),preview=root.querySelector('#toolLinkPreview');
 preview.replaceChildren();
 const downloads=root.querySelector('#toolLinkDownloads');downloads.querySelector('.bl-link-close')?.click();downloads.replaceChildren();
 if(!link){note.textContent='Paste a link first.';return}
 note.textContent='Checking your link…';
 if(!window.BigLWALinkTools){
-try{await import('/lwazi-link-tools-20261114.js?v=20261114-link-inspector-v1&provider=20261201-1&transfer=20261128-2&workshop=20261128-3')}catch{}
+try{await import('/lwazi-link-tools-20261114.js?v=20261114-link-inspector-v1&provider=20261201-1&transfer=20261128-2&workshop=20261128-3&quickconvert=20261201-1')}catch{}
 }
 if(request!==linkRequest||!root.isConnected)return;
 if(!window.BigLWALinkTools){note.textContent='Download tools could not load. Please refresh and try again.';return}
@@ -339,11 +340,11 @@ if(!url){note.textContent='That needs to be a full link starting with https://';
 if(url.protocol!=='https:'||url.username||url.password||url.port){
 note.textContent='Use a secure https:// media link.';return
 }
-if(!window.BigLWALinkTools.renderForQuery(downloads,url.href,{inline:true})){note.textContent='The download tool could not read this link.';return;}
+if(!window.BigLWALinkTools.renderForQuery(downloads,url.href,{inline:true,autoSave,preferredFormat})){note.textContent='The download tool could not read this link.';return;}
 if(window.BigLWALinkTools.resolveMedia(url)){
-note.textContent='Choose a format or resolution and download the available file.';return;
+note.textContent=autoSave?'Preparing your available file…':'Choose a format or resolution below.';return;
 }
-if(window.BigLWALinkTools.soundcloudSource?.(url)){note.textContent='SoundCloud audio · playback and available creator downloads are in the link result.';return;}
+if(window.BigLWALinkTools.soundcloudSource?.(url)){note.textContent='SoundCloud audio';return;}
 const host=url.hostname.toLowerCase();
 let embed='',label='';
 if(['youtube.com','www.youtube.com','m.youtube.com','youtu.be'].includes(host)){
@@ -356,7 +357,7 @@ if(id){embed='https://www.tiktok.com/player/v1/'+id;label='TikTok'}
 if(/^\/[^/]+\/[^/]+/.test(url.pathname)){embed='https://w.soundcloud.com/player/?url='+encodeURIComponent(url.href);label='SoundCloud'}
 }
 if(!embed){
-note.textContent='Choose an original download or an available conversion below.';
+note.textContent=autoSave?'Checking available files…':'Choose a conversion below.';
 return;
 }
 const frame=document.createElement('iframe');
