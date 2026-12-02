@@ -534,67 +534,34 @@ body.sidebar-collapsed #studioApp .widget-is-expanded{max-width:calc(100vw - 94p
  }
  #studioApp #biglwaSkeletonHub .lwa-desktop-toolbar-preference select{max-width:100%;min-width:80px;padding:4px 6px;border:1px solid currentColor;border-radius:4px;background:var(--widget-bg,#faf7f1);color:var(--widget-ink,#171717)}
 }
-/* Mobile Studio set: true perspective on the wallpaper's return plane.
-   The front surface and return share one full-size image coordinate system.
-   The hinge is fixed at the seam, so the image meets it without a jump. */
+/* Flat mobile wallpaper, shared edge for banner, shortcuts and lower widgets.
+   Never reserve an extra decorative wall strip or pad absolute-positioned cards. */
 #pageWallpaper>.lwa-wallpaper-room{display:none!important}
-@media(max-width:900px), (pointer:coarse){
- html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #home.main:not(.module-view):has(>#pageWallpaper:not(.biglwa-video-wallpaper)){
-  --lwa-wall-return:clamp(14px,4vw,28px);
-  --lwa-wall-foot:clamp(14px,3vh,28px);
-  --lwa-wall-content-inset:calc(var(--lwa-wall-return) + 4px);
-  --lwa-wall-outer:0%;--lwa-wall-seam:var(--lwa-wall-return);
-  --lwa-wall-angle:36deg;--lwa-wall-shade-direction:to left;
-  --lwa-wall-plain-inset:6px;
+@media (pointer:coarse), (max-width:900px){
+ html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp#studioApp #home.main:not(.module-view)>:is(.hero,.masonry){
+  --biglwa-widget-edge:8px;
+  box-sizing:border-box!important;
+  margin-left:var(--biglwa-widget-edge)!important;
+  margin-right:var(--biglwa-widget-edge)!important;
+  width:calc(100% - 2 * var(--biglwa-widget-edge))!important;
+  max-width:calc(100% - 2 * var(--biglwa-widget-edge))!important;
+  min-width:0!important;
+  padding-left:0!important;padding-right:0!important;
  }
- html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #home.main:not(.module-view)>#pageWallpaper:not(.biglwa-video-wallpaper){
-  transform:none!important;overflow:hidden!important;
+ html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp #home.main:not(.module-view)>.site-policy-footer{
+  margin-inline:8px!important;
  }
- html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #home.main:not(.module-view)>#pageWallpaper:not(.biglwa-video-wallpaper)>.lwa-wallpaper-room{
-  display:block!important;position:absolute;inset:0;z-index:1;pointer-events:none;
-  background-image:inherit;background-size:inherit;background-position:inherit;background-repeat:inherit;
-  clip-path:polygon(var(--lwa-wall-outer) 0,var(--lwa-wall-seam) 0,var(--lwa-wall-seam) 100%,var(--lwa-wall-outer) 100%);
+ html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp #home.main:not(.module-view)>.hero>.mobile-dock.hero-action-bar{
+  margin-inline:0!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;
  }
- #studioApp #pageWallpaper>.lwa-wallpaper-room>.lwa-wallpaper-return,
- #studioApp #pageWallpaper>.lwa-wallpaper-room>.lwa-wallpaper-floor,
- #studioApp #pageWallpaper .lwa-wallpaper-plane-texture{
-  position:absolute;inset:0;pointer-events:none;
-  background-image:inherit;background-size:inherit;background-position:inherit;background-repeat:inherit;
+}
+@media (orientation:landscape) and (pointer:coarse){
+ html.biglwa-ios:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp #home.main:not(.module-view){
+  margin-left:var(--ios-home-left,0px)!important;
+  margin-right:var(--ios-reserved)!important;
+  padding-inline:0!important;
  }
- #studioApp #pageWallpaper .lwa-wallpaper-return{
-  clip-path:polygon(var(--lwa-wall-outer) 0,var(--lwa-wall-seam) 0,var(--lwa-wall-seam) calc(100% - var(--lwa-wall-foot)),var(--lwa-wall-outer) 100%);
- }
- /* Perspective changes the vertical scale across the strip as well as the
-    horizontal scale. Rotation about the vertical hinge leaves every point
-    on the seam stationary; no mirroring of the user's image. */
- #studioApp #pageWallpaper .lwa-wallpaper-return>.lwa-wallpaper-plane-texture{
-  transform-origin:var(--lwa-wall-seam) 50%;
-  transform:perspective(280px) rotateY(var(--lwa-wall-angle)) scaleX(1.16);
-  backface-visibility:hidden;
- }
- #studioApp #pageWallpaper .lwa-wallpaper-return::after{
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(var(--lwa-wall-shade-direction),transparent 0,transparent calc(100% - var(--lwa-wall-return)),rgba(0,0,0,.35) calc(100% - var(--lwa-wall-return)),rgba(0,0,0,.15) calc(100% - var(--lwa-wall-return) + 6px),rgba(0,0,0,.30) 100%);
- }
- /* The lower edge follows the same hinge down toward the toolbar-side
-    bottom corner. This is decorative, not a mask on the page contents. */
- #studioApp #pageWallpaper .lwa-wallpaper-floor{
-  clip-path:polygon(var(--lwa-wall-outer) 100%,var(--lwa-wall-seam) calc(100% - var(--lwa-wall-foot)),var(--lwa-wall-seam) 100%);
- }
- #studioApp #pageWallpaper .lwa-wallpaper-floor::after{
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(to bottom,transparent 65%,rgba(0,0,0,.24) 100%);
- }
- #studioApp #pageWallpaper .lwa-wallpaper-room::after{
-  content:"";position:absolute;top:0;bottom:var(--lwa-wall-foot);left:var(--lwa-wall-seam);width:1px;
-  transform:translateX(-.5px);background:rgba(0,0,0,.32);pointer-events:none;
- }
- /* Only reserve space on the side containing the wall. Both widget rows
-    and the banner share the same insets, without changing grid tracks. */
- html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp #home.main:not(.module-view):has(>#pageWallpaper:not(.biglwa-video-wallpaper))>:is(.hero,.masonry){
-  padding-left:var(--lwa-wall-content-inset)!important;padding-right:var(--lwa-wall-plain-inset)!important;
- }
- html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp #home.main:not(.module-view):has(>#pageWallpaper:not(.biglwa-video-wallpaper))>.site-policy-footer{
-  margin-left:var(--lwa-wall-content-inset)!important;margin-right:var(--lwa-wall-plain-inset)!important;
+ html.biglwa-ios:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp #home.main:not(.module-view)>#pageWallpaper{
+  left:0!important;right:0!important;
  }
 }
