@@ -87,3 +87,12 @@ body.night-mode .bl-link-action,body.dark-mode .bl-link-action{
 #studioApp #toolLinkDownloads .bl-link-compact select{background:#fff!important;color:#292326!important;border-color:#bba5a9!important}
 body.night-mode #studioApp #toolLinkDownloads .bl-link-inspector.bl-link-compact,body.dark-mode #studioApp #toolLinkDownloads .bl-link-inspector.bl-link-compact{--link-ink:#f8eee8;background:#292126!important}
 @media(max-width:650px){#studioApp #toolLinkDownloads .bl-link-inspector.bl-link-compact{grid-template-columns:1fr}#studioApp #toolLinkDownloads .bl-link-compact>*{grid-column:1!important;grid-row:auto!important}#studioApp #toolLinkDownloads .bl-link-compact .bl-link-preview:not([hidden]){grid-row:2!important;max-width:300px}}
+
+/* Provider result stays in L’wazi / Workshop; no external player tab needed. */
+.bl-link-provider-frame{display:block;width:100%;min-width:0;border:0;border-radius:8px;max-width:100%}
+.bl-link-alternate{display:flex;gap:8px;flex-wrap:wrap;align-items:center;grid-column:1/-1}
+.bl-link-alternate[hidden]{display:none!important}
+.bl-link-alternate input{flex:1;min-width:180px}
+#studioApp #toolLinkDownloads .bl-link-compact:has(.bl-link-provider-frame){grid-template-columns:minmax(0,1fr)}
+#studioApp #toolLinkDownloads .bl-link-compact:has(.bl-link-provider-frame)>*{grid-column:1;grid-row:auto}
+#studioApp #toolLinkDownloads .bl-link-compact:has(.bl-link-provider-frame) .bl-link-preview:not([hidden]){grid-row:auto;max-width:100%}

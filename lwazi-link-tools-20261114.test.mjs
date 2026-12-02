@@ -183,3 +183,32 @@ test('registered Super 8 source resolves playlist and short URL to real hosted M
  assert(actions.children.some(x=>x.download&&x.href.endsWith('.mp4')));
  assert(calls.every(x=>x.url.startsWith('https://biglwa.com/')));
 });
+
+test('SoundCloud pasted share link resolves official metadata, playback and creator-controlled download options',async()=>{
+ const {api,doc,calls}=setup(()=>response('application/json',{provider_name:'SoundCloud',title:'Purple x Swimming Pools by Uli',html:'<script>unsafe()</script>'}));
+ const panel=doc.createElement('aside');
+ const raw='https://soundcloud.com/uli-16870135/purple-x-swimming-pools-tiktok?si=abc&utm_source=clipboard&utm_medium=text&utm_campaign=social_sharing';
+ assert.equal(api.renderForQuery(panel,raw),true);await tick();
+ const card=panel.children[0],controls=card.children.find(x=>x.className==='bl-link-actions'),preview=card.children.find(x=>x.className==='bl-link-preview');
+ assert.equal(calls.length,1);const endpoint=new URL(calls[0].url);
+ assert.equal(endpoint.origin,'https://soundcloud.com');assert.equal(endpoint.pathname,'/oembed');
+ assert.equal(endpoint.searchParams.get('url'),raw.split('?')[0]);
+ const heading=card.children[0].children[0].children[1];
+ assert.equal(heading.textContent,'Purple x Swimming Pools by Uli');
+ assert.equal(preview.hidden,false);assert.equal(preview.children[0].type,'iframe');
+ const embed=new URL(preview.children[0].src);
+ assert.equal(embed.origin,'https://w.soundcloud.com');assert.equal(embed.searchParams.get('download'),'true');
+ assert(controls.children.some(x=>x.textContent==='Convert an audio file'));
+ assert(controls.children.some(x=>x.textContent==='Use authorized file URL'));
+ assert(!controls.children.some(x=>x.download));
+ assert.equal(api.classify(new URL('https://on.soundcloud.com/abcd')).kind,'stream');
+ assert.equal(api.soundcloudSource(new URL('https://soundcloud.com.evil.example/x/y')),null);
+ assert.equal(api.soundcloudSource(new URL('https://soundcloud.com/a/b?secret_token=keep&si=remove')).searchParams.get('secret_token'),'keep');
+});
+test('SoundCloud metadata failure retains official player without claiming a file exists',async()=>{
+ const {api,doc}=setup(()=>{throw Error('Unavailable')});const panel=doc.createElement('aside');
+ api.renderForQuery(panel,'https://on.soundcloud.com/abc',{inline:true});await tick();
+ const card=panel.children[0];
+ assert.match(card.children.find(x=>x.className==='bl-link-verdict').textContent,/metadata unavailable/i);
+ assert.equal(card.children.find(x=>x.className==='bl-link-preview').hidden,false);
+});

@@ -18,6 +18,20 @@
  };
  const STREAMING=/^(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be|tiktok\.com|vimeo\.com|instagram\.com|facebook\.com|soundcloud\.com|spotify\.com|twitter\.com|x\.com|dailymotion\.com|twitch\.tv|streamable\.com)$/i;
  const MAX_MANIFEST=8;
+ // Resolve provider identity before download capability. Never infer file rights
+ // from a playable stream or send a pasted URL to an untrusted converter.
+ function soundcloudSource(u){
+  if(!u||u.protocol!=='https:'||u.port||u.username||u.password||!['soundcloud.com','www.soundcloud.com','m.soundcloud.com','on.soundcloud.com','soundcloud.app.goo.gl'].includes(u.hostname.toLowerCase()))return null;
+  const clean=new URL(u.href);
+  for(const key of [...clean.searchParams.keys()])if(/^utm_/i.test(key)||/^(si|ref|referrer)$/i.test(key))clean.searchParams.delete(key);
+  clean.hash='';
+  return clean;
+ }
+ function soundcloudEmbed(u){
+  const player=new URL('https://w.soundcloud.com/player/');
+  player.searchParams.set('url',u.href);player.searchParams.set('auto_play','false');player.searchParams.set('show_artwork','true');player.searchParams.set('download','true');
+  return player.href;
+ }
  // Source pages may resolve to a separately available, explicitly registered file.
  // This is not a streaming-platform extractor; only named first-party resources.
  const publishedVideoSources=Object.freeze({
@@ -37,7 +51,7 @@
   let path=url.pathname;
   try{path=decodeURIComponent(path)}catch{}
   const extension=(path.match(/\.([a-z0-9]{2,8})$/i)||[])[1]?.toLowerCase()||'';
-  if(STREAMING.test(url.hostname)||['m3u8','mpd'].includes(extension))return {kind:'stream',extension};
+  if(soundcloudSource(url)||STREAMING.test(url.hostname)||['m3u8','mpd'].includes(extension))return {kind:'stream',extension};
   if(/\.media\.json$/i.test(path))return {kind:'manifest',extension:'json'};
   const type=String(mime||'').split(';')[0].trim().toLowerCase();
   if(/^(?:text\/html|application\/xhtml\+xml)$/.test(type))return {kind:'link',extension};
@@ -104,7 +118,7 @@
  function renderForQuery(panel,raw,options={}){
   let url=parse(raw);
   if(!url)return false;
-  const supplied=url,linked=resolveMedia(url);
+  const supplied=url,linked=resolveMedia(url),soundcloud=soundcloudSource(url);
   if(linked&&parse(linked.url))url=parse(linked.url);
   const {kind:detected,extension}=classify(url),initial=linked?.kind||detected;
   let kind=initial,videoHeight=0,videoWidth=0;
@@ -114,7 +128,7 @@
   if(compact)card.className+=' bl-link-compact';
   const head=tag('div','bl-link-inspector-head');
   const title=tag('div');
-  title.append(tag('span','bl-link-eyebrow','L’wazi · Link detected'),tag('h2','', linked?.title||'Convert and download'));
+  const heading=tag('h2','',linked?.title||(soundcloud?'SoundCloud · Audio':'Convert and download')); title.append(tag('span','bl-link-eyebrow',soundcloud?'L’wazi · SoundCloud':'L’wazi · Link detected'),heading);
   const close=tag('button','bl-link-close','×');
   close.type='button';close.setAttribute('aria-label','Close link inspector');
   close.addEventListener('click',()=>{
@@ -123,7 +137,7 @@
    if(card.isConnected)card.remove();
   });
   head.append(title,close);card.append(head);
-  const source=tag('p','bl-link-source',supplied.href);card.append(source);
+  const source=tag('p','bl-link-source',soundcloud?.href||supplied.href);card.append(source);
   const verdict=tag('p','bl-link-verdict','Checking the kind of content this link points to…');
   verdict.setAttribute('role','status');card.append(verdict);
   const controls=tag('div','bl-link-actions');card.append(controls);
@@ -167,6 +181,56 @@
    }
    preview.replaceChildren(element);preview.hidden=false;
   };
+  // Both toolbar and Workshop use this same provider result and local converter.
+  const localAudio=tag('input');localAudio.type='file';localAudio.accept='audio/*,.mp3,.wav,.flac,.m4a,.ogg,.aiff,.opus';localAudio.hidden=true;card.append(localAudio);
+  const alternate=tag('div','bl-link-alternate');alternate.hidden=true;
+  const alternateField=tag('input','bl-link-action');alternateField.type='url';alternateField.placeholder='https://…/original-audio.mp3';alternateField.setAttribute('aria-label','Authorized direct audio file URL');
+  const alternateGo=tag('button','bl-link-action','Load audio file');alternateGo.type='button';
+  alternateGo.addEventListener('click',()=>{
+   const next=parse(alternateField.value);
+   if(!next||soundcloudSource(next)||classify(next).kind!=='audio'){verdict.textContent='Enter a direct authorized audio file URL, not another streaming page.';return;}
+   close.click();renderForQuery(panel,next.href,options);
+  });alternate.append(alternateField,alternateGo);card.append(alternate);
+  localAudio.addEventListener('change',()=>{
+   const file=localAudio.files?.[0];if(!file)return;
+   if(!String(file.type).startsWith('audio/')&&!/\.(mp3|wav|flac|m4a|ogg|aiff|opus)$/i.test(file.name)){verdict.textContent='Choose an audio file.';return;}
+   if(file.size>125*1024*1024){verdict.textContent='Choose an audio file under 125 MB for local conversion.';return;}
+   variants.replaceChildren();
+   const format=tag('select','bl-link-action');format.setAttribute('aria-label','Local conversion format');
+   for(const value of ['original','mp3','wav','m4a']){const option=tag('option','',value==='original'?'Original file':value.toUpperCase());option.value=value;format.append(option)}
+   const convert=tag('button','bl-link-action bl-link-primary','Convert & download');convert.type='button';
+   convert.addEventListener('click',async()=>{
+    if(convert.disabled)return;convert.disabled=true;
+    try{verdict.textContent='Preparing your audio locally…';let output=file;
+     if(format.value&&format.value!=='original'){const mod=await import('/tools-studio.js?v=20261128-download-transfer-2&deviantart=20261128-1');output=await mod.convertLinkedMedia(file,'audio',format.value)}
+     if(card.isConnected){offerReady(output);verdict.textContent='File ready · '+output.name}
+    }catch(error){verdict.textContent=String(error?.message||'Conversion failed.')}finally{convert.disabled=false}
+   });
+   variants.append(tag('span','',file.name),format,convert);
+   verdict.textContent='Audio file selected · conversion happens on this device.';
+  });
+  function showSoundcloud(){
+   if(!soundcloud||!card.isConnected)return;
+   const frame=tag('iframe','bl-link-provider-frame');frame.title='SoundCloud audio player and creator download options';
+   frame.src=soundcloudEmbed(soundcloud);frame.loading='lazy';frame.referrerPolicy='strict-origin-when-cross-origin';frame.allow='autoplay';
+   frame.setAttribute('width','100%');frame.setAttribute('height','166');frame.setAttribute('frameborder','0');
+   preview.replaceChildren(frame);preview.hidden=false;
+  }
+  async function inspectSoundcloud(){
+   setControls();showSoundcloud();
+   verdict.textContent='SoundCloud · looking up the track. Creator-enabled downloads appear in the player.';
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+   try{
+    const endpoint=new URL('https://soundcloud.com/oembed');endpoint.searchParams.set('format','json');endpoint.searchParams.set('url',soundcloud.href);
+    const response=await fetch(endpoint.href,{credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
+    if(!response.ok)throw Error('Metadata unavailable');
+    const metadata=await response.json();if(!card.isConnected||kind!=='stream')return;
+    if(metadata.provider_name&&String(metadata.provider_name).toLowerCase()!=='soundcloud')throw Error('Unexpected provider');
+    if(typeof metadata.title==='string'&&metadata.title.trim())heading.textContent=metadata.title.trim().slice(0,240);
+    verdict.textContent='SoundCloud · official audio player. If the creator offers a download, use the player’s download control; otherwise import an authorized original file to convert.';
+   }catch{if(card.isConnected)verdict.textContent='SoundCloud · metadata unavailable. Official player and local audio conversion are still available.'}
+   finally{clearTimeout(timer)}
+  }
   const openCraft=(route,label)=>{
    add(label,()=>{
     if(typeof window.BigLWAOpenCraftApp==='function'&&route!=='projects')window.BigLWAOpenCraftApp(route);
@@ -235,6 +299,12 @@
     if(compact)save.className+=' bl-link-primary';
    }
    controls.append(originalLink(url,kind,filename));
+   if(kind==='stream'&&soundcloud){
+    // Official player displays a Download action only when the creator enables it.
+    add('Play / creator download options',showSoundcloud);
+    add('Convert an audio file',()=>localAudio.click());
+    add('Use authorized file URL',()=>alternate.hidden=!alternate.hidden);
+   }
    if(!compact||kind==='stream'){add('Save link (.txt)',saveReference);add('File details (.json)',saveDetails)}
    if(compact&&kind==='stream')add('Use direct file link',()=>{const field=panel.closest?.('.tool-links')?.querySelector('#toolLinkForm input');if(field){field.focus();field.select()}});
    if(['video','audio','image'].includes(kind))add('Preview '+kind,previewMedia);
@@ -295,6 +365,7 @@
    return false;
   }
   async function inspect(){
+   if(kind==='stream'&&soundcloud){await inspectSoundcloud();return;}
    if(kind==='stream'){
     verdict.textContent='Streaming platform page · no downloadable file is connected. Open the source for its download options, or paste an authorized direct file URL.';
     setControls();
@@ -369,5 +440,5 @@
   if(compact&&kind==='video'&&typeof preview.querySelector==='function')previewMedia();
   return true;
  }
- window.BigLWALinkTools={parse,classify,renderForQuery,responseName,resolveMedia};
+ window.BigLWALinkTools={parse,classify,renderForQuery,responseName,resolveMedia,soundcloudSource};
 })();

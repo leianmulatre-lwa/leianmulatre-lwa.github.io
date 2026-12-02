@@ -330,7 +330,7 @@ const downloads=root.querySelector('#toolLinkDownloads');downloads.querySelector
 if(!link){note.textContent='Paste a link first.';return}
 note.textContent='Checking your link…';
 if(!window.BigLWALinkTools){
-try{await import('/lwazi-link-tools-20261114.js?v=20261114-link-inspector-v1&transfer=20261128-2&workshop=20261128-3')}catch{}
+try{await import('/lwazi-link-tools-20261114.js?v=20261114-link-inspector-v1&provider=20261201-1&transfer=20261128-2&workshop=20261128-3')}catch{}
 }
 if(request!==linkRequest||!root.isConnected)return;
 if(!window.BigLWALinkTools){note.textContent='Download tools could not load. Please refresh and try again.';return}
@@ -343,6 +343,7 @@ if(!window.BigLWALinkTools.renderForQuery(downloads,url.href,{inline:true})){not
 if(window.BigLWALinkTools.resolveMedia(url)){
 note.textContent='Choose a format or resolution and download the available file.';return;
 }
+if(window.BigLWALinkTools.soundcloudSource?.(url)){note.textContent='SoundCloud audio · playback and available creator downloads are in the link result.';return;}
 const host=url.hostname.toLowerCase();
 let embed='',label='';
 if(['youtube.com','www.youtube.com','m.youtube.com','youtu.be'].includes(host)){
