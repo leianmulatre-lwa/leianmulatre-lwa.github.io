@@ -331,7 +331,7 @@ const downloads=root.querySelector('#toolLinkDownloads');downloads.querySelector
 if(!link){note.textContent='Paste a link first.';return}
 note.textContent='Checking your link…';
 if(!window.BigLWALinkTools){
-try{await import('/lwazi-link-tools-20261114.js?v=20261114-link-inspector-v1&provider=20261201-1&transfer=20261128-2&workshop=20261128-3&quickconvert=20261201-1')}catch{}
+try{await import('/lwazi-link-tools-20261114.js?v=20261114-link-inspector-v1&provider=20261201-1&transfer=20261128-2&workshop=20261128-3&quickconvert=20261201-2')}catch{}
 }
 if(request!==linkRequest||!root.isConnected)return;
 if(!window.BigLWALinkTools){note.textContent='Download tools could not load. Please refresh and try again.';return}

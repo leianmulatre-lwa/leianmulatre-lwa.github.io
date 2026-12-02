@@ -212,3 +212,18 @@ test('SoundCloud metadata failure retains official player without claiming a fil
  assert.match(card.children.find(x=>x.className==='bl-link-verdict').textContent,/metadata unavailable/i);
  assert.equal(card.children.find(x=>x.className==='bl-link-preview').hidden,false);
 });
+
+test('opt-in auto-save transfers a direct file once and does not fetch streaming pages',async()=>{
+ const bytes=new Uint8Array([0,0,0,16,102,116,121,112,109,112,52,50]);
+ const {api,doc,calls}=setup((url,method)=>new Response(method==='HEAD'?null:bytes,{headers:{'Content-Type':'video/mp4','Content-Length':String(bytes.length)}}));
+ const panel=doc.createElement('aside');
+ api.renderForQuery(panel,'https://biglwa.com/media/clip.mp4',{inline:true,autoSave:true,preferredFormat:'original'});
+ for(let i=0;i<10;i++)await tick();
+ assert.equal(calls.filter(x=>x.method==='GET').length,1);
+ const ready=panel.children[0].children.find(x=>x.className.includes('bl-link-ready'));
+ assert.equal(ready.download,'clip.mp4');assert.equal(ready.clicked,true);
+ URL.revokeObjectURL(ready.href);
+ const stream=setup(()=>{throw Error('unexpected request')});
+ stream.api.renderForQuery(stream.doc.createElement('aside'),'https://www.youtube.com/watch?v=123456789ab',{inline:true,autoSave:true});
+ await tick();assert.equal(stream.calls.length,0);
+});
