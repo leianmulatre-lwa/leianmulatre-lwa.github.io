@@ -28,6 +28,13 @@ const source=fs.readFileSync('studio-loading-super8-20261128.js','utf8'),css=fs.
   await page.locator('.lwa-curtain').evaluate(e=>{const old=document.createElement('video');old.className='biglwa-super8-overlay';e.prepend(old)});
   await page.waitForFunction(()=>!document.querySelector('.biglwa-super8-overlay'));
   await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.waitForFunction(()=>document.querySelector('#biglwaStartupScreen').style.getPropertyValue('--biglwa-curtain-gif'));
+  // The real Studio bootstrap replaces the entire document, not just its children.
+  await page.evaluate(()=>{document.open();document.write('<html><head></head><body><div id="biglwaStartupScreen" style="position:fixed;inset:0"><div class="biglwa-startup-inner">loading</div></div></body></html>');document.close()});
+  await page.addScriptTag({content:source});
+  await page.waitForFunction(()=>document.querySelector('#biglwaStartupScreen').style.getPropertyValue('--biglwa-curtain-gif'));
+  await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
+  await page.waitForFunction(()=>document.querySelector('#biglwaStartupScreen').style.getPropertyValue('--biglwa-curtain-gif'));
   await page.reload();
   await page.evaluate(()=>{Math.random=()=>0.9});
   await page.addScriptTag({content:source});
