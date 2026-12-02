@@ -1182,7 +1182,7 @@ document.dispatchEvent(new CustomEvent('biglwa:pinterest-preview-updated'));
 return {id,title:clean};
 }finally{savedBusy=false;render()}
 }
-const veveSavedBoards=()=>authUid?savedLibrary.boards.map(b=>({id:b.id,title:b.title,count:b.pins.length})):[];
+const veveSavedBoards=(pinId)=>authUid&&savedUid===authUid?savedLibrary.boards.map(b=>({id:b.id,title:b.title,count:b.pins.length,containsPin:!!pinId&&b.pins.some(p=>String(p.id)===String(pinId)||String(p.pinId)===String(pinId)||String(p.sourcePinId)===String(pinId)||String(p.link||p.url||'').includes('/pin/'+String(pinId)+'/'))})):[];
 // The Studio thumbnail is NOT the Boards module.
 const studioBoardsSamples=["/boards%20temp%20thumbnail/0b6e427c1b03b0a862e18119fc5a946d.jpg", "/boards%20temp%20thumbnail/15b2005e7f894079f5461a5612b8b2ec.jpg", "/boards%20temp%20thumbnail/1e11bab1fe6c29fc6c0eef146f0064d7.jpg", "/boards%20temp%20thumbnail/2a7294cb4c09b2b863d15a023090d019.jpg", "/boards%20temp%20thumbnail/5156b0b96eb6a8248e54280d2c6ba900.jpg", "/boards%20temp%20thumbnail/61ba5b5f5dd60e46f636c9cde3479eae.jpg", "/boards%20temp%20thumbnail/a4d68aa776aac96bb0054c628e7d3e18.jpg", "/boards%20temp%20thumbnail/b8ce4928ebccf42c9ecc749fe0b347e9.jpg", "/boards%20temp%20thumbnail/e642fae88aa023fc8124ead156cff138.jpg", "/boards%20temp%20thumbnail/eecc0dabc950626bd32c902f28c4e7fa.jpg", "/boards%20temp%20thumbnail/fb0612c7df6af82845036d2e3e06e32a.jpg"];
 for(let i=studioBoardsSamples.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[studioBoardsSamples[i],studioBoardsSamples[j]]=[studioBoardsSamples[j],studioBoardsSamples[i]];}

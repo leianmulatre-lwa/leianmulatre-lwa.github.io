@@ -63,8 +63,7 @@ return Array.isArray(parsed?.sources)&&parsed.sources.length===1
 }catch{return 'all'}
 };
 const platformOf=group=>String(group?.platform||'instagram').toLowerCase();
-const source=()=>{
-const platform=archiveSource();
+const source=(platform=archiveSource())=>{
 if(!['instagram','snapchat','facebook'].includes(platform))return [];
 const data=window.BigLWAImportedHighlights?.source?.();
 const sourceHandle=String(data?.handle||'').toLowerCase();
@@ -101,7 +100,7 @@ coverX:entry.x,coverY:entry.y,coverZoom:entry.zoom,
 items:[...order.map(i=>group.items[i]),...entry.added]};
 }
 const current=()=>get().custom.filter(x=>!x.hidden&&x.added.length).map(x=>({
-title:x.title||'Highlight',cover:x.cover||'',coverX:x.x,coverY:x.y,coverZoom:x.zoom,
+title:x.title||'Highlight',cover:x.cover||x.added.find(m=>m.kind==='image')?.mediaUrl||'',coverX:x.x,coverY:x.y,coverZoom:x.zoom,
 platform:platformOf(x),items:x.added,customId:x.id
 }));
 function refresh(){window.dispatchEvent(new Event('biglwa:highlight-config-changed'))}
@@ -474,6 +473,17 @@ updateAdded();status('Photo uploaded. Save Highlights to publish it.');
 }catch(e){status(e.message||'Photo upload failed.')}finally{photoFile.value=''}
 });mediaUploadLabel.append(photoFile);
 mediaForm.append(url,type,add,mediaUploadLabel);
+if(!isImported){
+const picker=make('details','highlight-synced-picker');picker.append(make('summary','','Choose synced photos'));
+for(const platform of ['instagram','snapchat','facebook']){
+const group=make('div','highlight-edit-actions');group.append(make('strong','',platform));let count=0;
+for(const item of source(platform).flatMap(g=>Array.isArray(g.items)?g.items:[])){
+const media=cleanItem(item);if(!media||media.kind!=='image')continue;
+const button=make('button','','Add photo');button.type='button';const img=make('img');img.src=media.mediaUrl;img.alt='Synced '+platform+' photo';img.loading='lazy';img.style.cssText='width:64px;height:64px;object-fit:cover;display:block';button.prepend(img);
+button.onclick=()=>{if(data.added.length>=12){status('Maximum 12 additional items per highlight.');return}if(!data.added.some(m=>m.mediaUrl===media.mediaUrl)){data.added.push(media);touchDraft();updateAdded();}status('Photo selected. Save highlights to keep it.');};group.append(button);if(++count>=36)break;
+}if(!count)group.append(make('span','','No compatible synced photos yet.'));picker.append(group);
+}mediaForm.append(picker);
+}
 rows.append(added,mediaForm);fields.append(rows);
 const controls=make('div','highlight-row-actions');
 const hidden=make('label','','Hide from banner');const checked=make('input');checked.type='checkbox';checked.checked=data.hidden;checked.onchange=()=>{data.hidden=checked.checked;wrap.setAttribute('aria-disabled',String(data.hidden))};hidden.prepend(checked);controls.append(hidden);
@@ -512,6 +522,10 @@ localStorage.setItem(storageKey(),JSON.stringify(payload));remoteLoaded=true;
 status('Highlights saved to your account.');refresh();render();
 }catch(e){status(e.message||'Could not save highlights.')}finally{saveBusy=false}
 }
+const desktopCreator=()=>matchMedia('(min-width:901px) and (pointer:fine)').matches;
+let pendingCreate=false;
+function createHighlight(){if(!desktopCreator()||!owner()||isPreview())return;if(get().custom.length>=8||get().custom.length+source().length>=12){status('Maximum highlights reached.');return}get().custom.push({id:'h'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),...safeEntry({title:'New highlight',platform:archiveSource()})});touchDraft();render();status('Name your highlight, choose photos, then save.');}
+function openCreator(){if(!desktopCreator()||!owner()||isPreview())return;pendingCreate=true;openArchive();if(el('#archiveHighlightsPanel:not([hidden])')&&pendingCreate){pendingCreate=false;createHighlight();}}
 let archiveExpanded=false,archiveLastSource='';
 function mountArchive(){
 if(!owner()||isPreview())return;
@@ -567,12 +581,9 @@ header.append(make('h2','',platform==='snapchat'?'Snapchat Spotlights':platform=
 pane.append(header);
 const rows=make('div','highlight-edit-list');rows.id='biglwaHighlightEditorList';pane.append(rows);
 const controls=make('div','highlight-edit-actions');
-const create=make('button','','+ New highlight');create.type='button';
-create.addEventListener('click',()=>{
-if(get().custom.length+source().length>=12){status('Maximum 12 highlights.');return}
-get().custom.push({id:'h'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),...safeEntry({title:'New highlight',platform:archiveSource()})});
-render();
-});
+const create=make('button','','+ New highlight');create.type='button';create.className='highlight-desktop-create';
+create.hidden=!desktopCreator();
+create.addEventListener('click',createHighlight);
 const saveBtn=make('button','','Save highlights');saveBtn.type='button';saveBtn.dataset.highlightSave='1';
 saveBtn.addEventListener('click',save);
 controls.append(create,saveBtn);pane.append(controls);
@@ -581,7 +592,7 @@ message.setAttribute('role','status');pane.append(message);
 toolbar.insertAdjacentElement('afterend',pane);
 pane.hidden=!allowed||!archiveExpanded;
 ensureButton();
-if(allowed&&archiveExpanded){get();render();if(!remoteLoaded)remote()}
+if(allowed&&archiveExpanded){get();render();if(!remoteLoaded)remote();if(pendingCreate){pendingCreate=false;createHighlight();}}
 }
 function openArchive(){
 if(!highlightsInScope()){
@@ -707,5 +718,5 @@ window.addEventListener('biglwa:module-close',()=>{archiveExpanded=false});
 const observer=new MutationObserver(schedule);
 const ready=()=>{observer.observe(document.getElementById('studioApp')||document.body,{childList:true,subtree:true});schedule()};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});else ready();
-window.BIGLWAHighlightEditor={get,customize,current,render,save,mount:start,mountArchive,openArchive};
+window.BIGLWAHighlightEditor={get,customize,current,render,save,mount:start,mountArchive,openArchive,openCreator};
 })();

@@ -243,6 +243,7 @@
   link.setAttribute('aria-label','View '+platform+' highlights for @'+handle);
   link.append(...bubble.childNodes);return link;
  }
+ const publicHighlightPreview=()=>document.documentElement.classList.contains('biglwa-preview-mode')||!!window.__biglwaPublicStorageView;
  function mountStoryCircles(root,section,entries,snapItems,handles){
   const copy=root.querySelector('.profile-copy'),stats=copy?.querySelector('.stats');if(!copy||!stats)return;
   storyStyle();
@@ -270,7 +271,7 @@
   ig.forEach((item,i)=>{const link=viewerBubble('instagram',handles.instagram);link.querySelector('.biglwa-story-name').textContent='Highlight '+(i+1);track.append(link)});
   entries.filter(x=>x.platform==='snapchat'&&active('snapchat')).forEach((item,i)=>
    track.append(storyBubble('snapchat','Spotlight '+(snapItems.length+i+1),()=>storyPreview(item,'snapchat'))));
-  if(uid()&&section)track.append(storyBubble('new','New',()=>storyEditor(section)));
+  if(uid()&&section&&!publicHighlightPreview()&&matchMedia('(min-width:901px) and (pointer:fine)').matches)track.append(storyBubble('new','New',()=>window.BIGLWAHighlightEditor?.openCreator?.()));
   const prev=document.createElement('button'),next=document.createElement('button');
   prev.className=next.className='biglwa-story-scroll';prev.type=next.type='button';prev.textContent='‹';next.textContent='›';
   prev.setAttribute('aria-label','Previous story highlights');next.setAttribute('aria-label','Next story highlights');

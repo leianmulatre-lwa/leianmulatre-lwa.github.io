@@ -360,3 +360,11 @@ html body #studioApp #moduleWorkspace[data-module-key="tools"] #toolStudio :is(.
 .tool-discovery-results:empty{display:none}
 .tool-discovery-results p{margin:3px 0}
 #toolStudio .tool-links .module-input{background:white!important;color:#252525!important;-webkit-text-fill-color:#252525!important;border:1px inset #aaa!important}
+
+/* Preserve the user's wallpaper outside the compact L'wazi tools panel. */
+html body #studioApp #moduleWorkspace[data-module-key="tools"]{background:transparent!important;background-image:none!important;box-shadow:none!important}
+html body #studioApp #moduleWorkspace[data-module-key="tools"] #toolStudio{gap:0!important;margin:0!important}
+html body #studioApp #moduleWorkspace[data-module-key="tools"] #craftSuite .craft-directory-fold{margin:0!important;padding:0!important}
+html body #studioApp #moduleWorkspace[data-module-key="tools"] #craftSuite .craft-directory-fold>summary{cursor:pointer;padding:9px 12px;font:700 13px system-ui;color:#222;background:#e7e7e7;border-block:1px solid #999}
+html body #studioApp #moduleWorkspace[data-module-key="tools"] #craftSuite .craft-directory-fold:not([open])>.craft-directory{display:none!important}
+#toolDirectoryFold:not([open])>p{display:none!important}

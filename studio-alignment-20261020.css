@@ -565,3 +565,11 @@ body.sidebar-collapsed #studioApp .widget-is-expanded{max-width:calc(100vw - 94p
   left:0!important;right:0!important;
  }
 }
+
+/* A right-side rail must not leave the retired left-side rail gutter. */
+@media(pointer:coarse), (max-width:900px){
+html:not(.biglwa-preview-mode) body #studioApp .biglwa-stories-track>[data-source="new"]:not([data-imported-highlight]),html:not(.biglwa-preview-mode) body #studioApp .highlight-desktop-create{display:none!important}
+}
+@media(orientation:landscape) and (pointer:coarse){
+html.biglwa-ios:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp#studioApp #home.main{--ios-home-left:0px!important;margin-left:0!important;margin-right:var(--ios-reserved)!important;padding-inline:0!important;width:auto!important;max-width:none!important}
+}

@@ -371,12 +371,10 @@
       '</div>'+
       (url&&boardPin(post)?
        '<button type="button" class="veve-pin-board-action" data-veve-save-board="'+e(post.id)+'" aria-label="Save to board" title="Save to board">⊞</button>':'')+
-      (post.dailyDeviation?'<div class="veve-deviantart-caption"><strong>'+e(post.title)+'</strong><span>by '+e(post.author)+'</span><a href="'+e(link)+'" target="_blank" rel="noopener noreferrer">Daily Deviation · view original ↗</a></div>':'')+
-      ((post.veveLocation?.label||usage(post)||src==='pinterest'&&link)?'<div class="veve-photo-details">'+
+      (post.dailyDeviation?'<div class="veve-deviantart-caption"><strong>'+e(post.title)+'</strong><span>by '+e(post.author)+'</span>'+(link?'<a href="'+e(link)+'" target="_blank" rel="noopener noreferrer">View original ↗</a>':'')+'</div>':'')+
+      ((post.veveLocation?.label||src==='pinterest'&&link)?'<div class="veve-photo-details">'+
         (post.veveLocation?.label?'<a class="veve-source-credit" target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/?mlat='+encodeURIComponent(post.veveLocation.lat)+'&amp;mlon='+encodeURIComponent(post.veveLocation.lng)+'">'+e(post.veveLocation.label)+' ↗</a>':'')+
-        (usage(post)?'<span class="veve-usage">'+e(usage(post))+' using this Pin</span>':'')+
         (src==='pinterest'&&link?'<a class="veve-source-credit" href="'+e(link)+'" target="_blank" rel="noopener noreferrer">Original Pinterest Pin ↗</a>':'')+
-        (src==='pinterest'&&post.pinterestOriginVerified===true?'<small class="veve-pin-provenance">'+(sourceKind==='board'?'Board Pin':'Original Pin')+'</small>':'')+
         '</div>':'')+
       '<button type="button" class="veve-ai-report" data-veve-report-ai="'+e(post.id)+'">Flag suspected AI</button></article>';
   }
@@ -623,7 +621,7 @@
     dialog.innerHTML='<form method="dialog" class="veve-save-board-form">'+
       '<header><h3>save to a board</h3><button type="submit" value="cancel" aria-label="Close">×</button></header>'+
       '<p>Save this public Pinterest Pin privately in your BIG LWA collection, not on Pinterest.</p>'+
-      '<label>Choose board<select id="veveBoardTarget"></select></label>'+
+      '<p id="veveBoardUsage"></p><div id="veveBoardAlready"></div><label>Choose board<select id="veveBoardTarget"></select></label>'+
       '<label>Or make a new board<input id="veveBoardNewName" maxlength="100" placeholder="New board name (optional)"></label>'+
       '<div class="veve-save-board-actions"><button type="submit" value="cancel">Cancel</button>'+
         '<button type="button" data-veve-commit-board>Save pin</button></div>'+
@@ -639,11 +637,16 @@
     const dlg=saveDialog(),select=dlg.querySelector('#veveBoardTarget');
     const submit=dlg.querySelector('[data-veve-commit-board]'),feedback=dlg.querySelector('.veve-save-board-status');
     feedback.textContent='Loading your saved boards…';submit.disabled=true;
+    dlg.querySelector('#veveBoardUsage').textContent=usage(post)?usage(post)+' using this Pin (public discovery sample).':'';
+    dlg.querySelector('#veveBoardAlready').replaceChildren();
+    dlg.querySelector('#veveBoardNewName').value='';
     dlg.showModal();
     try{
       await api.loadSaved();
       if(!dlg.open)return;
-      const boards=api.veveSavedBoards();
+      const boards=api.veveSavedBoards(pin.id);
+      const already=boards.filter(b=>b.containsPin).map(b=>b.title);
+      dlg.querySelector('#veveBoardAlready').textContent=already.length?'Already in your boards: '+already.join(', '):'Not yet saved to your boards.';
       select.replaceChildren();
       const options=[{id:'default_saved',title:'Saved'},...boards.filter(b=>b.id!=='default_saved')];
       for(const board of options){const opt=document.createElement('option');opt.value=board.id;opt.textContent=board.title;select.append(opt)}

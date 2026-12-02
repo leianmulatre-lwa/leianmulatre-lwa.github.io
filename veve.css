@@ -291,3 +291,8 @@
 #biglwaVeve .veve-case-cap{grid-column:2;grid-row:1;display:grid;place-items:center;background:linear-gradient(180deg,#171717,#57545b 48%,#222);border-bottom:1px solid #aaa5}
 #biglwaVeve .veve-case-cap img{display:block;width:24px!important;height:24px!important;object-fit:contain;image-rendering:pixelated}
 #biglwaVeve .veve-case-face{grid-column:2;grid-row:2;grid-template-rows:minmax(0,1fr) auto auto;padding:3px 4px 4px}
+
+/* Artwork metadata overlays the image instead of extending the card. */
+#biglwaVeve .veve-photo[data-veve-origin="deviantart"] .veve-deviantart-caption{position:absolute!important;inset:52px 8px auto!important;z-index:5;background:linear-gradient(180deg,rgba(0,0,0,.8),rgba(0,0,0,.45))!important;color:white!important;border-radius:8px;padding:8px!important;text-shadow:0 1px 2px #000;max-width:calc(100% - 16px);box-sizing:border-box}
+#biglwaVeve .veve-photo[data-veve-origin="deviantart"] .veve-deviantart-caption a{color:white!important}
+#biglwaVeveSaveBoard #veveBoardUsage:empty,#biglwaVeveSaveBoard #veveBoardAlready:empty{display:none}
