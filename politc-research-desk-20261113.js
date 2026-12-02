@@ -76,7 +76,7 @@
   let nav=container.querySelector('.politique-section-tabs');
   if(!nav){
    nav=make('nav','politique-section-tabs');nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Politique sections');
-   for(const [key,label] of [['politique','Politique'],['reading','Reading Room']]){
+   for(const [key,label] of [['politique','Politique / Werk'],['reading','Reading Room']]){
     const b=make('button','',label);b.type='button';b.dataset.politiqueSection=key;b.setAttribute('role','tab');b.onclick=()=>select(key);nav.append(b);
    }
    heading.after(nav);
@@ -99,7 +99,7 @@
  }
  function mount(){
   const container=document.querySelector('#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody,#moduleWorkspace[data-module-key="library"] #moduleWorkspaceBody');
-  if(!container||container.querySelector('#politcResearchDesk'))return;
+  if(!container)return;const existing=container.querySelector('#politcResearchDesk');if(existing){window.BigLWAPolitcWerk?.mountReadingArchive(existing);return existing;}
   const desk=make('section','politc-research-desk');
   desk.id='politcResearchDesk';
   const inLibrary=!!container.closest('[data-module-key="library"]');
@@ -144,6 +144,7 @@
   foldBody.append(form,state,results,viewer);
   fold.append(foldSummary,foldBody);
   desk.append(fold);
+  window.BigLWAPolitcWerk?.mountReadingArchive(desk);
   if(inLibrary){fold.open=true;select.value='lawbrary';input.required=false;}
   const first=container.querySelector('.politc-board');
   if(first)container.insertBefore(desk,first);
