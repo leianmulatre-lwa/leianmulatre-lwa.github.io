@@ -66,7 +66,7 @@ const source=()=>{
   return {...pub,...tracker,sourceUserId:account.sourceUserId,following:numeric(account.profile.following_count)??pub.following,likes:numeric(account.profile.likes_count)??tracker.likes??pub.likes,verifiedFromProvider:false,publicSnapshot:true};
  // A previously recorded owner-specific snapshot remains useful if the live public lookup fails.
  const saved=trackerFor(account);
- if(saved&&String(saved.ownerUid||'')===account.uid&&numeric(saved.followers)!==null)return {...tracker,uid:account.uid,handle:account.handle,sourceUserId:account.sourceUserId,followers:numeric(saved.followers),following:numeric(account.profile.following_count)??numeric(saved.following),likes:numeric(account.profile.likes_count)??tracker.likes??null,videoCount:numeric(saved.videos),source:'Last saved public tracker observation',sourceObservedAt:String(saved.observedAt||''),checkedAt:String(saved.observedAt||''),verifiedFromProvider:false,publicSnapshot:true};
+ if(saved&&String(saved.ownerUid||'')===account.uid&&numeric(saved.followers)!==null)return {...tracker,uid:account.uid,handle:account.handle,sourceUserId:account.trackerOnly?'':account.sourceUserId,trackerOnly:account.trackerOnly,followers:numeric(saved.followers),following:numeric(account.profile.following_count)??numeric(saved.following),likes:numeric(account.profile.likes_count)??tracker.likes??null,videoCount:numeric(saved.videos),source:'Last saved public tracker observation',sourceObservedAt:String(saved.observedAt||''),checkedAt:String(saved.observedAt||''),verifiedFromProvider:false,publicSnapshot:true};
  return null;
 };
 async function loadTracker(){
