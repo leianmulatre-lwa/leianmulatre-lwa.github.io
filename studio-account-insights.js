@@ -59,7 +59,7 @@
     const accountKey=sourceUserId||username;
     const fresh=number(count),prev=last[id];
     const external=id==='tiktok'&&window.BigLWAExternalTiktok?.snapshot?.();
-    const externalMine=!!external&&external.uid===accountUid&&(!external.sourceUserId||!sourceUserId||external.sourceUserId===sourceUserId)&&(!username||!external.handle||username.toLowerCase()===String(external.handle).toLowerCase());
+    const externalMine=!!external&&!external.trackerOnly&&external.uid===accountUid&&(!external.sourceUserId||!sourceUserId||external.sourceUserId===sourceUserId)&&(!username||!external.handle||username.toLowerCase()===String(external.handle).toLowerCase());
     const externalCount=externalMine?number(external.followers):null;
     const priorKey=prev?.accountKey||prev?.sourceUserId||'';
     const stableId=sourceUserId||'';
@@ -108,7 +108,7 @@
   const publicHandle=publicTiktok?.uid===accountUid&&(merged.tiktok||tikProfile||tikLink)?cleanHandle(publicTiktok.handle):'';
   const tikHandle=cleanHandle(tikProfile?.username)||linkHandle(tikProfile?.profile_deep_link,'tiktok.com')||
     linkHandle(tikProfile?.link,'tiktok.com')||cleanHandle(merged.tiktok?.username)||linkHandle(tikLink,'tiktok.com')||
-    linkHandle(merged.tiktok?.link,'tiktok.com')||publicHandle;
+    linkHandle(merged.tiktok?.link,'tiktok.com')||(!publicTiktok?.trackerOnly?publicHandle:'');
   if(tikProfile||merged.tiktok){
     const prior=merged.tiktok||{};
     const switched=!!tikProfile?.open_id&&!!prior.sourceUserId&&String(tikProfile.open_id)!==String(prior.sourceUserId);
