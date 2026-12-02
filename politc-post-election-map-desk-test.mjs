@@ -210,7 +210,7 @@ test('Wider Map retains interactive canvas and lets right-hand tools scroll the 
 test('Politique has two Aura-stitched tabs and uses the account location',()=>{
  const research=read('politc-research-desk-20261113.js'),css=read('politc-werk-20261114.css'),directory=read('firebase-directory.js');
  assert.doesNotThrow(()=>new vm.Script(research));
- assert.match(research,/\[\['politique','Politique'\],\['reading','Reading Room'\]\]/);
+ assert.match(research,/\[\['politique','Politique \/ Werk'\],\['reading','Reading Room'\]\]/);
  assert.match(css,/\.politique-section-tabs\{/);
  assert.match(css,/border:1px dashed rgba\(var\(--section-rgb/);
  assert.match(research,/biglwaOwnProfileV1:/);

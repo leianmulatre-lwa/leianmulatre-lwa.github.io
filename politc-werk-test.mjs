@@ -33,7 +33,7 @@ function harness(source,{feed=null}={}){
  vm.runInNewContext(source,context,{timeout:2000});
  return {window,document,data,localStorage,domEvents,publicView:value=>{publicView=value}};
 }
-test('Werk is loaded exactly once in each Studio shell and appears after the political board without moving trackers',()=>{
+test('Werk is loaded exactly once in each Studio shell and appears in Politique before the political board without moving trackers',()=>{
  for(const name of shells){
   const shell=read(name);
   assert.equal((shell.match(/politc-werk-20261114\.js\?v=/g)||[]).length,1,name);
@@ -43,7 +43,7 @@ test('Werk is loaded exactly once in each Studio shell and appears after the pol
   assert.match(shell,/visual-life-jobs\.js\?v=20261114-werk-brands-1/,'Visual-Life must use the same fresh JobSpy adapter');
   assert(shell.indexOf('module-pages.js?v=')<shell.indexOf('politc-werk-20261114.js?v='),name);
  }
- assert.match(werk,/board\.after\(panel\)/);assert.match(werk,/<details class="politc-werk-fold">/);
+ assert.match(werk,/board\.before\(panel\)/);assert.match(werk,/<details class="politc-werk-fold" open>/);assert.match(werk,/function mountReadingArchive\(desk\)/);assert.match(werk,/mountArchive\(desk\)/);assert.doesNotMatch(werk,/mountArchive\(panel\);/);
  assert.match(werk,/document\.addEventListener\('biglwa:module-open'/);
  assert.match(css,/#studioApp #moduleWorkspace\[data-module-key="politc"\] #politcWerk/);
  assert.match(css,/body\.night-mode/);
