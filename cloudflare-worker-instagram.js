@@ -336,7 +336,14 @@ async function proxyProfile(request, env) {
   if (!session) return json({ error: 'Instagram session expired.' }, 401, request, env);
   /* Only the fields the feed actually reads. An unsupported field fails the whole
      request, and album children are never used here. */
-  const profile = await graph('/me', session, 'username,name,profile_picture_url,followers_count,media_count');
+  const profile = await graph('/me', session, 'id,username');
+  const optional=await Promise.allSettled([
+    graph('/me',session,'name,profile_picture_url'),
+    graph('/me',session,'followers_count,media_count')
+  ]);
+  for(const result of optional)if(result.status==='fulfilled'&&(!result.value.id||String(result.value.id)===String(profile.id)))Object.assign(profile,result.value);
+  profile.syncStatus={identity:'verified',profile:optional[0].status==='fulfilled'?'synced':'unavailable',
+    stats:profile.followers_count!=null?'synced':'unavailable'};
   return json(profile, 200, request, env);
 }
 
@@ -738,7 +745,7 @@ async function ttRoute(request, env) {
   const url = new URL(request.url), path = url.pathname;
   if (request.method === 'OPTIONS') return corsPreflight(request, env);
   const missing = ['TIKTOK_CLIENT_KEY', 'TIKTOK_CLIENT_SECRET', 'OAUTH_SESSIONS'].filter(k => !env[k]);
-  if (path === '/tiktok/health') return json({ ok: !missing.length, missing, callback: ttCallback(request, env), version: 'tiktok-4', secondaryAccounts:true, basicProfileOnly:env.TIKTOK_VIDEO_LIST_APPROVED!=='true', publicEmbedAvailable:true }, missing.length ? 503 : 200, request, env);
+  if (path === '/tiktok/health') return json({ ok: !missing.length, missing, callback: ttCallback(request, env), version: 'tiktok-5', statsAppEnabled:env.TIKTOK_USER_STATS_APPROVED==='true', profileAppEnabled:env.TIKTOK_USER_PROFILE_APPROVED==='true', secondaryAccounts:true, basicProfileOnly:env.TIKTOK_VIDEO_LIST_APPROVED!=='true', publicEmbedAvailable:true }, missing.length ? 503 : 200, request, env);
   // Public posts have an official TikTok oEmbed route that does not require
   // video.list or another TikTok OAuth flow. Require BIG LWA membership, accept
   // only exact TikTok public post URLs, and never return embed HTML/scripts.
@@ -904,24 +911,28 @@ async function ttRoute(request, env) {
     return json({videos:collected,hasMore,cursor:hasMore?cursor:null,
       partialError,videoPermissionPending:false},200,request,env);
   }
-  const scoped=String(session.scope||'').split(/[\s,]+/).includes('user.info.stats');
-  const basic='open_id,display_name,avatar_url';
-  const profileScoped=String(session.scope||'').split(/[\s,]+/).includes('user.info.profile');
-  const identityFields=profileScoped?basic+',username,profile_deep_link':basic;
-  const fields=scoped?identityFields+',follower_count,following_count,likes_count,video_count':identityFields;
-  let response=await fetch('https://open.tiktokapis.com/v2/user/info/?fields='+fields,{
-    method:'GET',headers
-  });
-  let body=await response.json().catch(()=>({}));
-  // If an approved field was rejected, the existing basic login must still
-  // work. Do not translate that permission gap into a follower count of zero.
-  if((scoped||profileScoped)&&(!response.ok||(body.error&&body.error.code!=='ok'))){
-    response=await fetch('https://open.tiktokapis.com/v2/user/info/?fields='+basic,{method:'GET',headers});
-    body=await response.json().catch(()=>({}));
+  const grants=String(session.scope||'').split(/[\s,]+/);
+  const scoped=grants.includes('user.info.stats'),profileScoped=grants.includes('user.info.profile');
+  async function readFields(fields){
+    try{const response=await fetch('https://open.tiktokapis.com/v2/user/info/?fields='+fields,{method:'GET',headers});
+      const body=await response.json().catch(()=>({}));
+      return {ok:response.ok&&(!body.error||body.error.code==='ok')&&!!body.data?.user,user:body.data?.user||{},code:String(body.error?.code||response.status)};
+    }catch{return {ok:false,user:{},code:'network_error'}}
   }
-  if(!response.ok||(body.error&&body.error.code!=='ok'))
-    ttFail('TikTok could not return your profile. Check user.info.basic access for this app.',502);
-  return json(body.data?.user||{},200,request,env);
+  const basic=await readFields('open_id,display_name,avatar_url');
+  if(!basic.ok||!basic.user.open_id)ttFail('TikTok could not return your profile. Check user.info.basic access for this app.',502);
+  const [identity,stats]=await Promise.all([
+    profileScoped?readFields('open_id,username,profile_deep_link'):Promise.resolve(null),
+    scoped?readFields('open_id,follower_count,following_count,likes_count,video_count'):Promise.resolve(null)
+  ]);
+  const valid=result=>result?.ok&&result.user.open_id===basic.user.open_id;
+  const profile={...basic.user};
+  if(valid(identity))Object.assign(profile,identity.user);
+  if(valid(stats))Object.assign(profile,stats.user);
+  profile.syncStatus={identity:'verified',profile:!profileScoped?'not_granted':valid(identity)?'synced':'unavailable',
+    stats:!scoped?'not_granted':valid(stats)&&profile.follower_count!=null?'synced':'unavailable',
+    statsAppEnabled:env.TIKTOK_USER_STATS_APPROVED==='true',statsError:stats&&!valid(stats)?stats.code:undefined};
+  return json(profile,200,request,env);
 }
 
 
