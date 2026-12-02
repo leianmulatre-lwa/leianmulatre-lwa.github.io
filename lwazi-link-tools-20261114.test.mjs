@@ -247,3 +247,12 @@ test('widget metadata fills SoundCloud title and related YouTube result opens in
  assert.deepEqual(opened,['stream','123456789ab']);
  assert(card.className.includes('bl-provider-soundcloud'));
 });
+
+test('media search normalizes title and ranks likely mashups ahead of partial matches',()=>{
+ const {api}=setup(()=>response());
+ const queries=api.musicQueries('purple x swimming pools (drank)','des');
+ assert.equal(queries[0],'purple x swimming pools (drank)');
+ assert(queries.includes('purple x swimming pools'));
+ const ranked=api.rankMusicVideos([{videoId:'123456789ab',title:'Swimming Pools (Drank)',durationSeconds:232},{videoId:'abcdefghijk',title:'purple x swimming pools (drank) but make it full vers',durationSeconds:219},{videoId:'zzzzzzzzzzz',title:'Unrelated video'}],'purple x swimming pools (drank)',218);
+ assert.equal(ranked[0].videoId,'abcdefghijk');assert(!ranked.some(x=>x.videoId==='zzzzzzzzzzz'));
+});
