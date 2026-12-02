@@ -142,6 +142,31 @@ export async function saveProfile(profile,options={}){
   return syncAccountProfile(profile,options);
 }
 
+// Update only location, not a stale copy of the rest of the profile.
+async function saveProfileLocation(value){
+  if(window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))throw Error('Sign in to your own Studio first.');
+  const location=safeText(value,80);
+  const {db,auth}=await getFirebase();await auth.authStateReady();
+  const user=auth.currentUser;if(!user)throw Error('Sign in to save your location.');
+  const {doc,runTransaction,serverTimestamp,deleteField}=await import("https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js");
+  await runTransaction(db,async tx=>{
+    const ref=doc(db,"users",user.uid),snap=await tx.get(ref);
+    if(!snap.exists())throw Error('Save your profile first.');
+    const data=snap.data(),username=normalize(data.usernameLower||data.username);
+    if(!validUsername(username))throw Error('Save your profile username first.');
+    const publicRef=doc(db,"usernames",username),publicSnap=await tx.get(publicRef);
+    if(publicSnap.exists()&&publicSnap.data()?.uid!==user.uid)throw Error('Profile identity changed. Reload Studio.');
+    tx.set(ref,{location,updatedAt:serverTimestamp()},{merge:true});
+    if(publicSnap.exists())tx.set(publicRef,{location:data.accountVisibility==='private'?deleteField():location,updatedAt:serverTimestamp()},{merge:true});
+  });
+  if(auth.currentUser?.uid!==user.uid)throw Error('Account changed. Reload Studio.');
+  try{const key="biglwaOwnProfileV1:"+user.uid;const old=JSON.parse(localStorage.getItem(key)||"{}");localStorage.setItem(key,JSON.stringify({...old,location}));}catch{}
+  const remote=window.__biglwaRemoteCustomization;
+  if(remote?.uid===user.uid)window.__biglwaRemoteCustomization={...remote,profile:{...remote.profile,location}};
+  window.dispatchEvent(new CustomEvent('biglwa:profile-location-saved',{detail:{uid:user.uid,location}}));
+  return location;
+}
+
 async function privatePreset(user,key,changes){
   if(!user)throw Error('Sign in to save Studio settings.');
   const response=await fetch('https://biglwa-studio-presets.leianmulatre-284.workers.dev/'+key,{
@@ -629,7 +654,7 @@ async function profileLocker(slot, value, expectedRevision, owner){
   return {revision:0,preset:null,legacyUnavailable:true};
   }
 }
-window.BigLWAUserDirectory={profileLocker,getAccountOverview,addPerson,recordAnalyticsMonth,saveProfile,searchUsers,syncAccountProfile,saveCustomizations,loadProfile,loadPublicProfile,loadArchiveForUsername,publishJournal};
+window.BigLWAUserDirectory={saveProfileLocation,profileLocker,getAccountOverview,addPerson,recordAnalyticsMonth,saveProfile,searchUsers,syncAccountProfile,saveCustomizations,loadProfile,loadPublicProfile,loadArchiveForUsername,publishJournal};
 
 (async()=>{
   try{
