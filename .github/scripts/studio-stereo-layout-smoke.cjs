@@ -104,6 +104,11 @@ const {chromium}=require('playwright');
   const assertClockClearance=async()=>{const geometry=await board.evaluate(el=>{const rect=x=>{const r=x.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};const header=el.querySelector('.biglwa-scoreboard-header'),range=document.createRange();range.selectNode(header.firstChild);const title=range.getBoundingClientRect();return {board:rect(el),header:rect(header),title:{left:title.left,right:title.right,top:title.top,bottom:title.bottom},lights:rect(header.querySelector('.biglwa-scoreboard-lights')),clock:rect(el.querySelector('.biglwa-score-clock')),label:rect(el.querySelector('.biglwa-score-clock-label')),face:rect(el.querySelector('.biglwa-score-clock-face')),zone:rect(el.querySelector('.biglwa-score-clock-zone')),stats:rect(el.querySelector('.stats')),metrics:[...el.querySelectorAll('[data-profile-stat]')].map(rect)}});const g=geometry;assert(g.title.bottom<=g.label.top&&g.header.bottom<=g.clock.top&&g.label.bottom<=g.face.top&&g.face.bottom<=g.zone.top&&g.zone.bottom<=g.stats.top,JSON.stringify(g));assert(g.title.right<=g.lights.left+1,JSON.stringify(g));assert(g.metrics.length===5&&g.metrics.every(m=>m.bottom<=g.board.bottom+1),JSON.stringify(g));};
   for(const width of [1600,1200,900,390]){await page.setViewportSize({width,height:900});await assertClockClearance()}
   await page.setViewportSize({width:1600,height:900});
+  const fullBox=await board.boundingBox();
+  await board.locator('[data-scoreboard-action="minimize"]').click();
+  await page.waitForFunction(()=>document.querySelector('#studioApp').dataset.scoreboardView==='compact');
+  const compactBox=await board.boundingBox();assert(compactBox.width<fullBox.width && Math.abs(compactBox.height-fullBox.height)<=1,JSON.stringify({fullBox,compactBox}));
+  for(const width of [1600,1200,900,390]){await page.setViewportSize({width,height:900});await assertClockClearance()}
   const fullBox=await board.boundingBox(),fullHeight=fullBox.height;
   const profile=page.locator('.hero>.profile-card');
   const fullProfile=await profile.boundingBox();
@@ -129,6 +134,29 @@ const {chromium}=require('playwright');
   assert.equal(await board.locator('[data-profile-stat="followers"] b').innerText(),'123');
   assert.deepEqual(await page.evaluate(()=>window.savedScoreboard.map(x=>x.appearance.scoreboardView)),['compact','full','hidden','full']);
   console.log('PASS scoreboard aligned controls, real button actions, account writes, restore, unchanged counts');
+  // Equal-width slot swap: preserve the live board and peer DOM identities.
+  await page.locator('.hero').evaluate(hero=>{
+   const rail=document.createElement('div');rail.id='heroWidgetRail';rail.className='hero-widget-rail';
+   rail.style.cssText='grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:14px;width:100%;height:206px';
+   for(const [key,span] of [['music-card',2],['aura-card',1],['studioAvatarCard',1],['guest-check-card',1]]){
+    const n=document.createElement('div');if(key==='studioAvatarCard')n.id=key;else n.className=key;n.dataset.upperSpan=span;n.style.cssText='height:206px;min-width:0';rail.append(n);
+   }
+   hero.append(rail);window.originalBoard=hero.querySelector('.biglwa-profile-scoreboard');window.originalPeer=rail.querySelector('.music-card');
+   window.dispatchEvent(new Event('biglwa:studio-upper-state'));
+  });
+  await page.waitForFunction(()=>Array.from(document.querySelector('#skeletonScoreboardSwap').options).some(o=>o.value==='music'));
+  const home=await board.boundingBox(),peer=await page.locator('#heroWidgetRail .music-card').boundingBox();
+  await page.locator('#skeletonScoreboardSwap').selectOption('music');
+  await page.waitForFunction(()=>document.querySelector('.biglwa-profile-scoreboard').hasAttribute('data-scoreboard-swapped'));
+  const moved=await board.boundingBox(),raised=await page.locator('#heroWidgetRail .music-card').boundingBox();
+  assert(Math.abs(moved.x-peer.x)<=2&&Math.abs(moved.y-peer.y)<=2&&Math.abs(moved.height-peer.height)<=2,JSON.stringify({home,peer,moved,raised}));
+  assert(Math.abs(raised.x-home.x)<=2&&Math.abs(raised.y-home.y)<=2,JSON.stringify({home,raised}));
+  assert(await page.evaluate(()=>window.originalBoard===document.querySelector('.biglwa-profile-scoreboard')&&window.originalPeer===document.querySelector('#heroWidgetRail .music-card')));
+  await page.waitForFunction(()=>window.savedScoreboard.some(x=>x.appearance?.scoreboardSwap==='music'));
+  await page.locator('#skeletonScoreboardSwap').selectOption('');
+  await page.waitForFunction(()=>!document.querySelector('.biglwa-profile-scoreboard').hasAttribute('data-scoreboard-swapped'));
+  assert.equal(await board.locator('[data-profile-stat="followers"] b').innerText(),'123');
+  console.log('PASS scoreboard swaps matching rail slot and restores original live widgets');
   // A removed upper widget opens a real rectangular rail cell for the live scoreboard.
   await page.addStyleTag({content:fs.readFileSync('studio-upper-rail-size-contract-20261103.css','utf8')});
   await page.evaluate(()=>{

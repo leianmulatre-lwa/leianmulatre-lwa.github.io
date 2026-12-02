@@ -1,5 +1,5 @@
 /* BIG LWA Studio — yellow dot collapses IN PLACE; red still docks.
-   No widget DOM, imported data, game carousel or drag handle is destroyed. */
+  No widget DOM, imported data, game carousel or drag handle is destroyed. */
 (()=>{'use strict';
  if(window.__biglwaYellowHeaderOnlyV1)return;
  window.__biglwaYellowHeaderOnlyV1=true;
@@ -8,8 +8,8 @@
  const isVisitor=()=>window.__biglwaPublicStorageView===true||document.documentElement.classList.contains('biglwa-preview-mode');
  const uid=()=>String(window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid||'').trim();
  const getSaved=()=>{const id=uid();if(!id)return null;try{
-   const layout=window.BigLWAStudioLayout?.snapshot?.()||JSON.parse(localStorage.getItem('biglwaStudioLayoutV4:'+id)||'null');
-   return Array.isArray(layout?.collapsed)?new Set(layout.collapsed.map(String)):new Set();
+  const layout=window.BigLWAStudioLayout?.snapshot?.()||JSON.parse(localStorage.getItem('biglwaStudioLayoutV4:'+id)||'null');
+  return Array.isArray(layout?.collapsed)?new Set(layout.collapsed.map(String)):new Set();
   }catch{return new Set()}};
 
  // These are the two real account assets committed to BIG LWA, not letter fallbacks.
@@ -37,39 +37,43 @@
   // Output RGB=black; opacity = 1 - perceived white luminance.
   // Pure white vanishes; antialiased gray edges retain smooth opacity.
   matrix.setAttribute('values',
-   '0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -0.2126 -0.7152 -0.0722 0 1');
+  '0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -0.2126 -0.7152 -0.0722 0 1');
   filter.append(matrix);defs.append(filter);svg.append(defs);
   (document.body||document.documentElement).append(svg);
  }
  function applyIdentitySymbols(){
   const targets=[
-   ['#studioApp #studioAvatarCard .biglwa-avatar-head .card-kicker','/sesa-wo-suban-medium.png','avatar'],
-   ['#studioApp .aura-card .card-kicker','/Sunsum.webp','aura']
+  ['#studioApp #studioAvatarCard .biglwa-avatar-head .card-kicker','/sesa-wo-suban-medium.png','avatar'],
+  ['#studioApp .aura-card .card-kicker','/Sunsum.webp','aura']
   ];
   for(const [selector,src,key] of targets){
-   const heading=document.querySelector(selector);if(!heading)continue;
-   let mark=heading.querySelector(':scope > .studio-heading-image-symbol');
-   if(!mark){
-    mark=document.createElement('img');mark.className='studio-heading-image-symbol';
-    mark.src=src;mark.alt='';mark.setAttribute('aria-hidden','true');
-    mark.dataset.widgetSymbol=key;heading.prepend(mark);
-   }else if(mark.getAttribute('src')!==src){mark.src=src}
+  const heading=document.querySelector(selector);if(!heading)continue;
+  let mark=heading.querySelector(':scope > .studio-heading-image-symbol');
+  if(!mark){
+  mark=document.createElement('img');mark.className='studio-heading-image-symbol';
+  mark.src=src;mark.alt='';mark.setAttribute('aria-hidden','true');
+  mark.dataset.widgetSymbol=key;heading.prepend(mark);
+  }else if(mark.getAttribute('src')!==src){mark.src=src}
   }
   const music=document.querySelector('#studioApp .music-card');
   if(music){
-   const kicker=music.querySelector(':scope > .card-kicker');
-   if(kicker&&/^n$/i.test(kicker.textContent.trim()))kicker.textContent='♫';
+  const kicker=music.querySelector(':scope > .card-kicker');
+  if(kicker&&/^n$/i.test(kicker.textContent.trim()))kicker.textContent='♫';
   }
  }
  function installFixStyles(){
   if(!document.getElementById('studioWidgetVisibilityMusicFix')){
-   const link=document.createElement('link');
-   link.id='studioWidgetVisibilityMusicFix';link.rel='stylesheet';
-   link.href='/studio-widget-visibility-music-20261102.css?v=20261115-tunes-time-eq-v1';
-   document.head.append(link);
+  const link=document.createElement('link');
+  link.id='studioWidgetVisibilityMusicFix';link.rel='stylesheet';
+  link.href='/studio-widget-visibility-music-20261102.css?v=20261115-tunes-time-eq-v1';
+  document.head.append(link);
   }
   // Last loaded: one authoritative layout, not another fixed-height stereo.
   if(!document.getElementById('studioUpperRailSizeContract')){
+  const link=document.createElement('link');
+  link.id='studioUpperRailSizeContract';link.rel='stylesheet';
+  link.href='/studio-upper-rail-size-contract-20261103.css?v=20261115-tunes-time-eq-v1&timeline=20261115-bottom-v1&wave=20261116-studio-tour&discovery=20261117-2&boombox=20261124-3&boardrail=20261125-1&hardware=20261128-1';
+  document.head.append(link);
    const link=document.createElement('link');
    link.id='studioUpperRailSizeContract';link.rel='stylesheet';
    link.href='/studio-upper-rail-size-contract-20261103.css?v=20261115-tunes-time-eq-v1&timeline=20261115-bottom-v1&wave=20261116-studio-tour&discovery=20261117-2&boombox=20261124-3&boardrail=20261125-1&hardware=20261128-1&raisedkeys=20261130-1&reference=20261130-2&crown=20261130-3&stereoface=20261130-8&soundpanorama=20261130-3&cinemacases=20261130-1&imports=20261201-1';
@@ -98,7 +102,7 @@
  const upperElement=id=>document.querySelector(upperWidgets[id]||'__no_upper_widget__');
  const upperRemoved=(id,widget)=>{
   if(!widget||widget.hidden||widget.classList.contains('widget-is-minimized')||
-    widget.classList.contains('widget-is-docked'))return true;
+  widget.classList.contains('widget-is-docked'))return true;
   const pair=widget.closest('#biglwaAuraAvatarPair');
   if(pair?.classList.contains(id==='avatar'?'is-avatar-hidden':'is-aura-hidden'))return true;
   return false;
@@ -116,9 +120,9 @@
   const app=document.querySelector('#studioApp');if(!app)return;
   let status=app.querySelector('#studioUpperWidgetStatus');
   if(!status){
-   status=document.createElement('p');status.id='studioUpperWidgetStatus';
-   status.className='studio-upper-widget-status';status.setAttribute('role','status');
-   status.setAttribute('aria-live','polite');app.append(status);
+  status=document.createElement('p');status.id='studioUpperWidgetStatus';
+  status.className='studio-upper-widget-status';status.setAttribute('role','status');
+  status.setAttribute('aria-live','polite');app.append(status);
   }
   status.textContent=message;status.classList.add('is-active');
   clearTimeout(announceTimer);
@@ -133,8 +137,8 @@
   // lower-widget collapse mode and must not be set for upper widgets.
   widget.classList.remove('studio-header-only');
   if(id==='music'){
-   widget.classList.toggle('studio-music-square',square);
-   widget.dataset.musicVariant=widget.dataset.upperWidgetView;
+  widget.classList.toggle('studio-music-square',square);
+  widget.dataset.musicVariant=widget.dataset.upperWidgetView;
   }
  }
  function syncUpperPanel(){
@@ -146,17 +150,17 @@
  }
  function syncUpperRail(){
   const rail=document.querySelector('#studioApp #heroWidgetRail')||
-   document.querySelector('#studioApp .hero-widget-rail');
+  document.querySelector('#studioApp .hero-widget-rail');
   if(!rail)return;
   const pair=rail.querySelector('#biglwaAuraAvatarPair');
   const units=UPPER_CAPACITY;
   if(rail.style.getPropertyValue('--studio-upper-cols')!==String(units))
-   rail.style.setProperty('--studio-upper-cols',String(units));
+  rail.style.setProperty('--studio-upper-cols',String(units));
   for(const id of Object.keys(upperWidgets)){
-   const widget=upperElement(id);if(!widget)continue;
-   const size=upperUnits(id,widget);
-   const unitsValue=String(size||1);
-   if(widget.dataset.upperSpan!==unitsValue)widget.dataset.upperSpan=unitsValue;
+  const widget=upperElement(id);if(!widget)continue;
+  const size=upperUnits(id,widget);
+  const unitsValue=String(size||1);
+  if(widget.dataset.upperSpan!==unitsValue)widget.dataset.upperSpan=unitsValue;
   }
   // Fill the row with a true 2:1 expanded/minimized width ratio.
   // Count only visible widgets so closing/minimizing never reserves a hole.
@@ -167,23 +171,23 @@
   const pairGap=weight('aura')&&weight('avatar')?14:0;
   const gaps=14*Math.max(0,visible.length-1);
   const tracks=[...rail.children].flatMap(el=>{
-   const units=el===pair?pairWeight:weight(upperId(el));
-   return units?['calc((100% - '+gaps+'px) * '+units+' / '+total+' + '+(el===pair?pairGap:0)+'px)']:[];
+  const units=el===pair?pairWeight:weight(upperId(el));
+  return units?['calc((100% - '+gaps+'px) * '+units+' / '+total+' + '+(el===pair?pairGap:0)+'px)']:[];
   }).join(' ')||'minmax(0,1fr)';
   const pairTracks=['aura','avatar'].map(weight).filter(Boolean).map(n=>'minmax(0,'+n+'fr)').join(' ')||'minmax(0,1fr)';
   if(rail.style.getPropertyValue('--studio-upper-tracks')!==tracks)
-   rail.style.setProperty('--studio-upper-tracks',tracks);
+  rail.style.setProperty('--studio-upper-tracks',tracks);
   if(pair&&pair.style.getPropertyValue('--studio-pair-tracks')!==pairTracks)
-   pair.style.setProperty('--studio-pair-tracks',pairTracks);
+  pair.style.setProperty('--studio-pair-tracks',pairTracks);
   if(pair){
-   const aura=upperElement('aura'),avatar=upperElement('avatar');
-   const a=upperUnits('aura',aura),b=upperUnits('avatar',avatar);
-   pair.dataset.upperSpan=String(Math.max(1,a+b));
-   const aFlex=(a||1)+'fr',bFlex=(b||1)+'fr';
-   if(pair.style.getPropertyValue('--studio-aura-cols')!==aFlex)
-    pair.style.setProperty('--studio-aura-cols',aFlex);
-   if(pair.style.getPropertyValue('--studio-avatar-cols')!==bFlex)
-    pair.style.setProperty('--studio-avatar-cols',bFlex);
+  const aura=upperElement('aura'),avatar=upperElement('avatar');
+  const a=upperUnits('aura',aura),b=upperUnits('avatar',avatar);
+  pair.dataset.upperSpan=String(Math.max(1,a+b));
+  const aFlex=(a||1)+'fr',bFlex=(b||1)+'fr';
+  if(pair.style.getPropertyValue('--studio-aura-cols')!==aFlex)
+  pair.style.setProperty('--studio-aura-cols',aFlex);
+  if(pair.style.getPropertyValue('--studio-avatar-cols')!==bFlex)
+  pair.style.setProperty('--studio-avatar-cols',bFlex);
   }
  }
  function setUpperView(id,view,{save=true}={}){
@@ -194,16 +198,17 @@
   sync(widget);syncUpperRail();syncUpperPanel();
   if(save)persist();
   window.dispatchEvent(new CustomEvent('biglwa:studio-upper-state',{
-   detail:{id,view,units:upperTotal()}
+  detail:{id,view,units:upperTotal()}
   }));
   return true;
  }
  function restoreUpper(id){
   if(!upperElement(id))return false;
   if(upperView(id,upperElement(id))!=='square'){
-   announce(upperLabel[id]+' is already full size.');return true;
+  announce(upperLabel[id]+' is already full size.');return true;
   }
   if(upperTotal()+1>UPPER_CAPACITY){
+  announce(upperLabel[id]+' is already minimized. This row is full.');return true;
    announce('This row is full. Minimize another widget to enlarge '+upperLabel[id]+'.');return true;
   }
   setUpperView(id,'long');announce(upperLabel[id]+' restored to full size.');
@@ -227,11 +232,11 @@
  }
  window.BigLWAUpperWidgets={
   minimize:minimizeUpper,restore:restoreUpper,refresh:()=>{
-   syncUpperRail();syncUpperPanel();
+  syncUpperRail();syncUpperPanel();
   },status:()=>{
-   const entries={};for(const id of Object.keys(upperWidgets))
-    entries[id]={view:upperView(id,upperElement(id)),units:upperUnits(id,upperElement(id))};
-   return {capacity:UPPER_CAPACITY,used:upperTotal(),entries};
+  const entries={};for(const id of Object.keys(upperWidgets))
+  entries[id]={view:upperView(id,upperElement(id)),units:upperUnits(id,upperElement(id))};
+  return {capacity:UPPER_CAPACITY,used:upperTotal(),entries};
   }
  };
 
@@ -242,24 +247,24 @@
   if(direct)return direct;
   const h=widget.querySelector('h1,h2,.card-kicker,.profile-name-line');
   if(!h){
-   // Some dynamically hydrated widgets have no direct heading. Yellow must
-   // never fall through to the legacy dock handler just because of markup.
-   let fallback=widget.querySelector(':scope > .studio-collapse-fallback');
-   if(!fallback){
-    fallback=document.createElement('div');
-    fallback.className='studio-collapse-fallback studio-collapse-keep';
-    fallback.setAttribute('role','heading');
-    fallback.setAttribute('aria-level','2');
-    const badge=widget.querySelector('.card-icon,.studio-symbol-mark');
-    const icon=badge?.cloneNode(true);
-    if(icon){icon.removeAttribute('id');icon.setAttribute('aria-hidden','true');fallback.append(icon)}
-    const heading=document.createElement('strong');
-    heading.textContent=label(widget);fallback.append(heading);
-    const controls=widget.querySelector(':scope > .widget-window-controls');
-    if(controls)controls.insertAdjacentElement('afterend',fallback);
-    else widget.prepend(fallback);
-   }
-   return fallback;
+  // Some dynamically hydrated widgets have no direct heading. Yellow must
+  // never fall through to the legacy dock handler just because of markup.
+  let fallback=widget.querySelector(':scope > .studio-collapse-fallback');
+  if(!fallback){
+  fallback=document.createElement('div');
+  fallback.className='studio-collapse-fallback studio-collapse-keep';
+  fallback.setAttribute('role','heading');
+  fallback.setAttribute('aria-level','2');
+  const badge=widget.querySelector('.card-icon,.studio-symbol-mark');
+  const icon=badge?.cloneNode(true);
+  if(icon){icon.removeAttribute('id');icon.setAttribute('aria-hidden','true');fallback.append(icon)}
+  const heading=document.createElement('strong');
+  heading.textContent=label(widget);fallback.append(heading);
+  const controls=widget.querySelector(':scope > .widget-window-controls');
+  if(controls)controls.insertAdjacentElement('afterend',fallback);
+  else widget.prepend(fallback);
+  }
+  return fallback;
   }
   let ancestor=h;
   while(ancestor.parentElement&&ancestor.parentElement!==widget)ancestor=ancestor.parentElement;
@@ -271,7 +276,7 @@
   if(head&&!head.classList.contains('studio-collapse-keep'))head.classList.add('studio-collapse-keep');
   const upper=upperId(widget);
   const compact=upper?upperView(upper,widget)==='square':
-   widget.classList.contains('studio-upper-square');
+  widget.classList.contains('studio-upper-square');
   const collapsed=upper?compact:widget.classList.contains('studio-header-only');
   if(['music','aura','guest-check'].includes(upper)){
    const name=upperLabel[upper];
@@ -283,16 +288,19 @@
    });
   }
   if(widget.classList.contains('music-card')){
+  widget.classList.toggle('studio-music-square',compact);
+  widget.dataset.musicVariant=upperView('music',widget);
+  widget.querySelectorAll('.widget-window-controls .window-light.green').forEach(button=>{button.title='Enlarge Music Box';button.setAttribute('aria-label','Enlarge Music Box');button.removeAttribute('aria-haspopup');button.removeAttribute('aria-expanded')});
    widget.classList.toggle('studio-music-square',compact);
    widget.dataset.musicVariant=upperView('music',widget);
 
   }
   widget.querySelectorAll('.widget-window-controls .window-light.yellow').forEach(button=>{
-   const name=upper?upperLabel[upper]:label(widget);
-   const title=upper?(compact?(upperTotal()+1<=UPPER_CAPACITY?name+' minimized · restore to full width':name+' already minimized · row full'):'Minimize '+name+' to square'):(collapsed?'Restore '+name:'Minimize '+name);
-   button.title=title;button.setAttribute('aria-label',title);
-   button.setAttribute('aria-expanded',String(!collapsed));
-   button.setAttribute('aria-pressed',String(collapsed));
+  const name=upper?upperLabel[upper]:label(widget);
+  const title=upper?(compact?(upperTotal()+1<=UPPER_CAPACITY?name+' minimized · restore to full width':name+' already minimized · row full'):'Minimize '+name+' to square'):(collapsed?'Restore '+name:'Minimize '+name);
+  button.title=title;button.setAttribute('aria-label',title);
+  button.setAttribute('aria-expanded',String(!collapsed));
+  button.setAttribute('aria-pressed',String(collapsed));
   });
  }
  function updateAll(){
@@ -302,24 +310,24 @@
   const variants=snapshot.upperVariants||{};
   const legacy=getSaved();
   document.querySelectorAll(widgetSelector).forEach(widget=>{
-   const id=key(widget),upper=upperId(widget);
-   if(widget.dataset.yellowCollapseOwner!==(uid()||'')){
-    delete widget.dataset.yellowCollapseTouched;
-    widget.dataset.yellowCollapseOwner=uid()||'';
-   }
-   if(upper){
-    if(upperRemoved(upper,widget)){sync(widget);return}
-    if(widget.dataset.yellowCollapseTouched!=='1'){
-     const accountValue=variants[upper];
-     const selected=accountValue==='square'||accountValue==='long'||(upper==='music'&&accountValue==='wide')?
-      accountValue:legacy?.has(id)?'square':upperDefaults[upper];
-     applyUpperView(upper,widget,selected);
-    }
-   }else if(legacy&&id&&widget.dataset.yellowCollapseTouched!=='1'&&
-     !widget.classList.contains('widget-is-minimized')){
-    widget.classList.toggle('studio-header-only',legacy.has(id));
-   }
-   sync(widget);
+  const id=key(widget),upper=upperId(widget);
+  if(widget.dataset.yellowCollapseOwner!==(uid()||'')){
+  delete widget.dataset.yellowCollapseTouched;
+  widget.dataset.yellowCollapseOwner=uid()||'';
+  }
+  if(upper){
+  if(upperRemoved(upper,widget)){sync(widget);return}
+  if(widget.dataset.yellowCollapseTouched!=='1'){
+  const accountValue=variants[upper];
+  const selected=accountValue==='square'||accountValue==='long'||(upper==='music'&&accountValue==='wide')?
+  accountValue:legacy?.has(id)?'square':upperDefaults[upper];
+  applyUpperView(upper,widget,selected);
+  }
+  }else if(legacy&&id&&widget.dataset.yellowCollapseTouched!=='1'&&
+  !widget.classList.contains('widget-is-minimized')){
+  widget.classList.toggle('studio-header-only',legacy.has(id));
+  }
+  sync(widget);
   });
   syncUpperRail();syncUpperPanel();
  }
@@ -333,6 +341,22 @@
  window.addEventListener('click',event=>{
   if(isVisitor()||!(event.target instanceof Element))return;
   const green=event.target.closest('.widget-window-controls .window-light.green');
+  const music=green?.closest('#studioApp .music-card');
+  if(music){event.preventDefault();event.stopImmediatePropagation();enlargeMusic();return;}
+  const card=green?.closest('#studioApp .aura-card');
+  if(card&&typeof card.showPopover==='function'){
+  event.preventDefault();event.stopImmediatePropagation();
+  if(card.matches(':popover-open'))card.hidePopover();
+  else{
+  card.setAttribute('popover','auto');
+  card.addEventListener('beforetoggle',function restore(e){
+  if(e.newState!=='closed')return;
+  card.removeEventListener('beforetoggle',restore);
+  queueMicrotask(()=>{card.removeAttribute('popover');green.setAttribute('aria-expanded','false')});
+  });
+  card.showPopover();green.setAttribute('aria-expanded','true');
+  }
+  return;
   const card=green?.closest('#studioApp .music-card,#studioApp .aura-card,#studioApp .guest-check-card');
   if(card){
    event.preventDefault();event.stopImmediatePropagation();
@@ -354,56 +378,56 @@
   // square minimum, but never displaces another visible widget or adds slot 7.
   const redRestore=event.target.closest('[data-restore-widget],[data-avatar-restore]');
   if(redRestore){
-   const id=redRestore.hasAttribute('data-avatar-restore')?'avatar':redRestore.dataset.restoreWidget;
-   const widget=upperElement(id);
-   if(widget&&upperRemoved(id,widget)){
-    const free=UPPER_CAPACITY-upperTotal();
-    if(free<1){
-     event.preventDefault();event.stopImmediatePropagation();
-     announce('This row is full. Minimize or close a widget to restore '+upperLabel[id]+'.');return;
-    }
-    if(free===1)applyUpperView(id,widget,'square');
-    else if(id==='music'&&free===2&&upperView(id,widget)==='wide')applyUpperView(id,widget,'long');
-    widget.dataset.yellowCollapseTouched='1';
-    widget.dataset.yellowCollapseOwner=uid()||'';
-    // Let the established red restore handler own visibility and persistence.
-    requestAnimationFrame(()=>{syncUpperRail();syncUpperPanel();persist()});
-   }
+  const id=redRestore.hasAttribute('data-avatar-restore')?'avatar':redRestore.dataset.restoreWidget;
+  const widget=upperElement(id);
+  if(widget&&upperRemoved(id,widget)){
+  const free=UPPER_CAPACITY-upperTotal();
+  if(free<1){
+  event.preventDefault();event.stopImmediatePropagation();
+  announce('This row is full. Minimize or close a widget to restore '+upperLabel[id]+'.');return;
+  }
+  if(free===1)applyUpperView(id,widget,'square');
+  else if(id==='music'&&free===2&&upperView(id,widget)==='wide')applyUpperView(id,widget,'long');
+  widget.dataset.yellowCollapseTouched='1';
+  widget.dataset.yellowCollapseOwner=uid()||'';
+  // Let the established red restore handler own visibility and persistence.
+  requestAnimationFrame(()=>{syncUpperRail();syncUpperPanel();persist()});
+  }
   }
   const upperRestore=event.target.closest('[data-upper-restore]');
   if(upperRestore){
-   event.preventDefault();event.stopImmediatePropagation();
-   restoreUpper(upperRestore.dataset.upperRestore);return;
+  event.preventDefault();event.stopImmediatePropagation();
+  restoreUpper(upperRestore.dataset.upperRestore);return;
   }
   const yellow=event.target.closest('.widget-window-controls .window-light.yellow');
   if(yellow){
-   const widget=yellow.closest(widgetSelector);
-   if(!widget||!document.querySelector('#studioApp')?.contains(widget))return;
-   findHead(widget);
-   event.preventDefault();event.stopImmediatePropagation();
-   const upper=upperId(widget);
-   if(upper){minimizeUpper(upper);return}
-   widget.classList.remove('widget-is-expanded');
-   widget.classList.toggle('studio-header-only');
-   widget.dataset.yellowCollapseTouched='1';
-   widget.dataset.yellowCollapseOwner=uid()||'';
-   sync(widget);
-   persist();
-   return;
+  const widget=yellow.closest(widgetSelector);
+  if(!widget||!document.querySelector('#studioApp')?.contains(widget))return;
+  findHead(widget);
+  event.preventDefault();event.stopImmediatePropagation();
+  const upper=upperId(widget);
+  if(upper){minimizeUpper(upper);return}
+  widget.classList.remove('widget-is-expanded');
+  widget.classList.toggle('studio-header-only');
+  widget.dataset.yellowCollapseTouched='1';
+  widget.dataset.yellowCollapseOwner=uid()||'';
+  sync(widget);
+  persist();
+  return;
   }
   const red=event.target.closest('.widget-window-controls [data-dock-widget],.avatar-window-controls [data-avatar-widget-action="remove"]');
   if(red){
-   const widget=red.closest(widgetSelector);
-   if(widget){
-    // Red removes the widget; remember its width without changing size.
-    if(upperId(widget))widget.dataset.upperWidgetBeforeRemoval=
-      upperView(upperId(widget),widget);
-    if(widget.classList.contains('studio-header-only'))
-      widget.classList.remove('studio-header-only');
-    widget.dataset.yellowCollapseTouched='1';
-    sync(widget);syncUpperPanel();
-    // The existing red handler still performs the actual remove/save.
-   }
+  const widget=red.closest(widgetSelector);
+  if(widget){
+  // Red removes the widget; remember its width without changing size.
+  if(upperId(widget))widget.dataset.upperWidgetBeforeRemoval=
+  upperView(upperId(widget),widget);
+  if(widget.classList.contains('studio-header-only'))
+  widget.classList.remove('studio-header-only');
+  widget.dataset.yellowCollapseTouched='1';
+  sync(widget);syncUpperPanel();
+  // The existing red handler still performs the actual remove/save.
+  }
   }
  },true);
 
@@ -413,11 +437,11 @@
   updateAll();
   const rail=document.querySelector('#studioApp #heroWidgetRail');
   if(rail&&typeof ResizeObserver==='function'){
-   let lastWidth=0;
-   new ResizeObserver(entries=>{
-    const width=entries[0]?.contentRect.width;
-    if(width!==lastWidth){lastWidth=width;schedule()}
-   }).observe(rail);
+  let lastWidth=0;
+  new ResizeObserver(entries=>{
+  const width=entries[0]?.contentRect.width;
+  if(width!==lastWidth){lastWidth=width;schedule()}
+  }).observe(rail);
   }
   const app=document.querySelector('#studioApp');
   if(app)new MutationObserver(schedule).observe(app,{childList:true,subtree:true});

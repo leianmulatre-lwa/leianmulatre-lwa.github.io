@@ -200,6 +200,18 @@ test('scoreboard clock is also a presetted timer and stopwatch',()=>{
 
 test('scoreboard controls persist size, remove and restore without deleting metrics',()=>{const controller=read('profile-scoreboard-compact-20261118.js'),css=read('studio-profile-banner-balance-20261120.css'),directory=read('firebase-directory.js');assert.match(controller,/openAnalytics\?\.\('followers'\)/);assert.match(controller,/saveCustomizations\(\{appearance:\{scoreboardView:next\}\}\)/);assert.match(controller,/skeletonScoreboardView/);assert.match(css,/data-scoreboard-view="hidden"/);assert.match(css,/data-scoreboard-view="compact"/);assert.match(directory,/scoreboardView:/);});
 
+test('scoreboard minimizes by width and swaps only into a compatible live slot',()=>{
+ const controller=read('profile-scoreboard-compact-20261118.js'),balance=read('studio-profile-banner-balance-20261120.css');
+ assert.doesNotMatch(balance,/height:190px!important;min-height:190px/);
+ assert.match(balance,/grid-template-columns:minmax\(0,1fr\) var\(--scoreboard-slot-width/);
+ assert.match(controller,/units=mode==='compact'\?1:2/);
+ assert.match(controller,/saveCustomizations\(\{appearance:\{scoreboardSwap:next\}\}\)/);
+ const fn=controller.match(/function matchingSlot\([^\n]+/)[0];
+ const match=vm.runInNewContext('('+fn+')');
+ assert(match({width:240,height:246},{width:241,height:206}));
+ assert(!match({width:240,height:246},{width:480,height:206}));
+ assert(!match({width:150,height:246},{width:150,height:206}));
+ assert(!match({width:240,height:246},{width:240,height:100}));
 test('digital console quick countdown runs from wall time without deleting saved presets',()=>{
  const source=read('profile-scoreboard-compact-20261118.js');
  const a=source.indexOf(' const CLOCK_MODES='),b=source.indexOf(' function renderClock()',a);
