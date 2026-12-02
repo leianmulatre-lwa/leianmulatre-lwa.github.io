@@ -13,7 +13,7 @@ test('title search uses existing catalog handoffs without exposing the resource-
  assert.match(js,/'https:\/\/7movies\.ws\/\?search='\+query/);
  assert.match(wla,/renderCatalogFallback\(query\)/);
  assert.match(wla,/data-wla-catalog-fallback/);
- assert.match(wla,/Cinejoy/);assert.match(wla,/7Movies/);assert.doesNotMatch(wla,/FMHY video directory|https:\/\/fmhy\.net/i);
+ assert.doesNotMatch(wla,/Cinejoy|7Movies/);assert.doesNotMatch(wla,/FMHY video directory|https:\/\/fmhy\.net/i);
  assert.doesNotMatch(wla,/data-wla-filter="fmhy"|wla-fmhy-browser|FMHY · reviewed legal lead|FMHY reviewed guide/); assert.doesNotMatch(wla,/<iframe|<script|magnet:\?|torrent|streaming[ -]?server/i);
  assert.match(wla,/dataset\.wlaSkullOpen/);
  assert.match(js,/function openWlaExternal\(item,forcedUrl\)/);assert.match(js,/wlaFrameBlockedHosts/);
@@ -97,3 +97,5 @@ test('WLA cases use stable varied finishes, original pixel spine, and existing a
  assert.match(css,/grid-template-rows:repeat\(var\(--wla-shelf-rows,1\)/);
  assert.match(ui,/reel\.scrollBy\(/);assert.match(ui,/cards\.length%2===0/);
 });
+
+test('cinema cases and metadata trailers stay inside WLA',()=>{const js=read('stream-guide.js'),css=read('stream-guide.css');new vm.Script(js);const mount=wlaSection();assert.match(mount,/wla-movie-case/);assert.match(mount,/wlaCaseFinish\(item\)/);assert.match(mount,/wlaPreview\(item\)/);assert.match(js,/wlaMetadataTrailerIds\(meta\)/);assert.match(js,/wlaTrailerButton\(item\)/);assert.match(js,/wla-trailer-frame/);assert.doesNotMatch(js,/address\.textContent=host/);assert.match(css,/\.wla-case-cap/);assert.match(css,/\.wla-page-card\{box-sizing:border-box;width:100%;max-width:none/);});
