@@ -345,7 +345,7 @@ const refreshLocal=async(force=false)=>{
 };
 const seenStamp=v=>/^\d{8}T\d{6}Z$/.test(v)?stamp(v.slice(0,4)+'-'+v.slice(4,6)+'-'+v.slice(6,8)+'T'+v.slice(9,11)+':'+v.slice(11,13)+':'+v.slice(13,15)+'Z'):'';
 const appendNational=host=>{
- if(!national){host.append(el('p','','Checking national trackers…'));return;}
+ if(!national){host.append(el('p','',nationalAttempt&&!nationalPending?'National tracker data unavailable; open Politique for source links.':'Checking national trackers…'));return;}
  const c=national.congress,p=national.project2025;
  if(c?.state==='ok'&&c.house?.occupied&&c.senate?.occupied){
   const line=(name,ch)=>name+' · D '+ch.Democrat+' / R '+ch.Republican+' / other '+(Number(ch.Independent||0)+Number(ch.Other||0));
@@ -388,7 +388,7 @@ function render(){
  const uid=own(),place=location(),city=cityOf(place),enabled=uid&&read(optKey(uid),false)===true,active=enabled&&local.key===uid+'|'+city;
  const host=pulseCard();
  if(host){
-  const key=JSON.stringify([uid,national?.checkedAt,national?.congress?.state,national?.project2025?.state,place,enabled,active?local.rows[0]:null,active?local.status:'']);
+  const key=JSON.stringify([uid,national?.checkedAt,national?.congress?.state,national?.project2025?.state,nationalPending,nationalAttempt>0,national?Date.now()-Date.parse(national.checkedAt)>900000:false,place,enabled,active?local.rows[0]:null,active?local.status:'']);
   if(host.dataset.renderKey!==key){
    host.dataset.renderKey=key;host.replaceChildren(el('strong','','Politique · live desk'));appendNational(host);
    if(active&&local.rows.length){const row=local.rows[0];host.append(el('small','','Local · '+city),link(row.title,row.url));}
