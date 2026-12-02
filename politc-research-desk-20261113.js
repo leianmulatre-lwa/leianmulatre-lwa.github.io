@@ -76,17 +76,17 @@
   let nav=container.querySelector('.politique-section-tabs');
   if(!nav){
    nav=make('nav','politique-section-tabs');nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Politique sections');
-   for(const [key,label] of [['politique','Politique'],['reading','Reading Room'],['werk','Werk']]){
+   for(const [key,label] of [['politique','Politique'],['reading','Reading Room']]){
     const b=make('button','',label);b.type='button';b.dataset.politiqueSection=key;b.setAttribute('role','tab');b.onclick=()=>select(key);nav.append(b);
    }
    heading.after(nav);
   }
   const select=key=>{
-   const next=['politique','reading','werk'].includes(key)?key:'politique';
+   const next=['politique','reading'].includes(key)?key:'politique';
    container.dataset.politiqueSection=next;
    nav.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-selected',String(b.dataset.politiqueSection===next));b.tabIndex=b.dataset.politiqueSection===next?0:-1;});
    if(next==='reading'){if(desk.parentElement!==container)container.insertBefore(desk,container.querySelector('.politc-board'));desk.querySelector('details').open=true;}
-   if(next==='werk'){window.BigLWAPolitcWerk?.mount();const panel=container.querySelector('#politcWerk');if(panel)panel.querySelector('details').open=true;}
+   if(next==='politique')window.BigLWAPolitcWerk?.mount();
   };
   nav.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;const buttons=[...nav.querySelectorAll('button')],i=buttons.indexOf(event.target);if(i<0)return;event.preventDefault();const j=event.key==='Home'?0:event.key==='End'?buttons.length-1:(i+(event.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;buttons[j].click();buttons[j].focus();});
   select(container.dataset.politiqueSection||'politique');
@@ -301,4 +301,135 @@
  document.addEventListener('biglwa:module-open',event=>{
   if(['politc','library'].includes(event.detail?.key))mount();
  });
+})();
+/* Live Studio preview and local civic desk. All numbers are source-returned;
+   local search is optional, city-level only, never voting residence or GPS. */
+(()=>{
+'use strict';
+if(window.BigLWAPolitiquePulse)return;
+window.BigLWAPolitiquePulse=true;
+const $=(s,r=document)=>r.querySelector(s),el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
+const own=()=>!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')?String(window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid||''):'';
+const read=(key,fallback=null)=>{try{return JSON.parse(localStorage.getItem(key)||'null')??fallback}catch{return fallback}};
+const write=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value))}catch{}};
+const location=()=>{const uid=own();if(!uid)return '';const cached=read('biglwaOwnProfileV1:'+uid,{}),remote=window.__biglwaRemoteCustomization;return String(cached.location??(remote?.uid===uid?remote.profile?.location:'')??'').trim();};
+const cityOf=value=>{const city=String(value||'').split(',')[0].trim();return /^[\p{L}][\p{L}\p{M} .’'-]{1,49}$/u.test(city)&&!/\b(street|avenue|road|lane|drive|court|boulevard|apt|unit)\b/i.test(city)?city:'';};
+const optKey=uid=>'biglwaPolitiqueLocalOptIn:'+uid;
+const link=(name,url)=>{const a=el('a','',name);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;};
+const trackerUrl='https://biglwa-politc-live.leianmulatre-284.workers.dev/politc';
+const archiveSources=[['Epstein records · DOJ','https://www.justice.gov/epstein'],['ArchiveGenocide','https://archivegenocide.com/'],['Campaign-finance filings · FEC','https://www.fec.gov/data/']];
+let national=null,nationalAttempt=0,nationalPending=false,local={key:'',rows:[],status:''},localAttempt=0,localPending='',lastUid='',lastPlace='';
+const timeoutFetch=async(url)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),10000);try{const res=await fetch(url,{signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!res.ok)throw Error('HTTP '+res.status);return await res.json();}finally{clearTimeout(t)}};
+const stamp=value=>{const d=new Date(value);return Number.isFinite(+d)?d.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'Time unavailable';};
+const validNational=d=>d?.version===1&&Number.isFinite(Date.parse(d.checkedAt))&&(d.congress?.state==='ok'||d.project2025?.state==='ok');
+const refreshNational=async()=>{if(nationalPending||Date.now()-nationalAttempt<900000)return;nationalAttempt=Date.now();nationalPending=true;try{const d=await timeoutFetch(trackerUrl);if(!validNational(d))throw Error('No verified data');national=d;write('biglwaPolitcLastVerified',d);}catch{if(!national){const cached=read('biglwaPolitcLastVerified');if(validNational(cached))national=cached;}}finally{nationalPending=false;render();}};
+const refreshLocal=async(force=false)=>{
+ const uid=own(),city=cityOf(location()),key=uid&&city&&read(optKey(uid),false)===true?uid+'|'+city:'';
+ if(!key){local={key:'',rows:[],status:''};return;}
+ if(local.key!==key){local={key,rows:[],status:'Checking local coverage…'};localAttempt=0;}
+ if(localPending===key||(!force&&Date.now()-localAttempt<900000))return;
+ localAttempt=Date.now();localPending=key;render();
+ try{
+  const u=new URL('https://api.gdeltproject.org/api/v2/doc/doc');
+  u.search=new URLSearchParams({query:'"'+city+'" (election OR "city council" OR mayor OR legislature OR "school board" OR "county board")',mode:'ArtList',format:'json',maxrecords:'12',timespan:'7d',sort:'DateDesc'});
+  const data=await timeoutFetch(u);
+  if(!Array.isArray(data?.articles))throw Error('Source response unavailable');
+  const seen=new Set(),rows=[];
+  for(const item of data.articles){
+   try{const url=new URL(item.url);if(url.protocol!=='https:'||!item.title||seen.has(url.href))continue;seen.add(url.href);rows.push({title:String(item.title).slice(0,250),url:url.href,domain:String(item.domain||url.hostname).slice(0,100),seen:String(item.seendate||'')});}catch{}
+   if(rows.length>=5)break;
+  }
+  if(own()+'|'+cityOf(location())===key&&read(optKey(uid),false)===true)local={key,rows,status:rows.length?'Recent reporting mentioning '+city+' · verify jurisdiction in the original story.':'No matching coverage found in the last seven days.'};
+ }catch{if(local.key===key)local={...local,status:'Local source temporarily unavailable. Try again later.'};}
+ finally{if(localPending===key)localPending='';render();}
+};
+const seenStamp=v=>/^\d{8}T\d{6}Z$/.test(v)?stamp(v.slice(0,4)+'-'+v.slice(4,6)+'-'+v.slice(6,8)+'T'+v.slice(9,11)+':'+v.slice(11,13)+':'+v.slice(13,15)+'Z'):'';
+const appendNational=host=>{
+ if(!national){host.append(el('p','',nationalAttempt&&!nationalPending?'National tracker data unavailable; open Politique for source links.':'Checking national trackers…'));return;}
+ const c=national.congress,p=national.project2025;
+ if(c?.state==='ok'&&c.house?.occupied&&c.senate?.occupied){
+  const line=(name,ch)=>name+' · D '+ch.Democrat+' / R '+ch.Republican+' / other '+(Number(ch.Independent||0)+Number(ch.Other||0));
+  host.append(link(line('House',c.house),'https://github.com/unitedstates/congress-legislators'),link(line('Senate',c.senate),'https://github.com/unitedstates/congress-legislators'));
+ }
+ if(p?.state==='ok'&&p.total>0)host.append(link('Project 2025 · '+p.weightedPct+'% weighted tracker progress','https://www.project2025.observer/en'));
+ host.append(el('small','',(Date.now()-Date.parse(national.checkedAt)>900000?'Last verified (may be stale) · ':'Checked · ')+stamp(national.checkedAt)));const sources=el('details');sources.append(el('summary','','Other tracker sources · open for updates'));for(const [label,url] of archiveSources)sources.append(link(label,url));host.append(sources);
+};
+function pulseCard(){
+ const card=$('#studioApp #politc');if(!card||!own())return null;
+ let host=$('.politique-studio-pulse',card);
+ if(!host){host=el('div','politique-studio-pulse');const art=$('.biglwa-politc-title-art',card);if(art)art.after(host);else {const cta=$('.card-cta',card);if(cta)cta.before(host);else card.append(host);}}
+ return host;
+}
+function localDesk(){
+ const body=$('#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody');if(!body)return null;
+ let panel=$('#politiqueLocalDesk',body);
+ if(panel)return panel;
+ const nav=$('.politique-section-tabs',body);if(!nav)return null;
+ panel=el('section','politique-local-desk');panel.id='politiqueLocalDesk';
+ const title=el('h3','','Local politics'),desc=el('p','','Use the location saved in your profile. This is a news location, not a voting address.');
+ const form=el('form','politique-local-form'),label=el('label','','City, state or region'),input=el('input');input.name='location';input.maxLength=80;input.placeholder='City, state';input.autocomplete='address-level2';input.value=location();label.append(input);
+ const save=el('button','','Save profile location');save.type='submit';
+ const note=el('small','','Saving updates your existing profile location, including its normal profile visibility. You can clear it here or in Edit profile.');
+ const consent=el('label','politique-local-consent'),check=el('input');check.type='checkbox';check.checked=read(optKey(own()),false)===true;consent.append(check,document.createTextNode(' Show nearby civic news (shares only the city name with GDELT)'));
+ const state=el('p','politique-local-status');state.setAttribute('role','status');
+ const list=el('div','politique-local-results');
+ form.append(label,save);panel.append(title,desc,form,note,consent,state,list);nav.after(panel);
+ form.addEventListener('submit',async ev=>{
+  ev.preventDefault();const uid=own(),value=input.value.trim();if(!uid){state.textContent='Sign in to save a location.';return;}
+  if(value&&!cityOf(value)){state.textContent='Enter a city or region, not a street address.';return;}
+  save.disabled=true;
+  try{const saved=await window.BigLWAUserDirectory.saveProfileLocation(value);if(own()!==uid)return;input.value=saved;state.textContent='Profile location saved.';lastPlace='';tick();}
+  catch(error){state.textContent=error?.message||'Location could not be saved.';}finally{save.disabled=false;}
+ });
+ check.addEventListener('change',()=>{const uid=own();if(!uid){check.checked=false;return;}write(optKey(uid),check.checked);localAttempt=0;void refreshLocal(true);render();});
+ return panel;
+}
+function render(){
+ const uid=own(),place=location(),city=cityOf(place),enabled=uid&&read(optKey(uid),false)===true,active=enabled&&local.key===uid+'|'+city;
+ const host=pulseCard();
+ if(host){
+  const key=JSON.stringify([uid,national?.checkedAt,national?.congress?.state,national?.project2025?.state,nationalPending,nationalAttempt>0,national?Date.now()-Date.parse(national.checkedAt)>900000:false,place,enabled,active?local.rows[0]:null,active?local.status:'']);
+  if(host.dataset.renderKey!==key){
+   host.dataset.renderKey=key;host.replaceChildren(el('strong','','Politique · live desk'));appendNational(host);
+   if(active&&local.rows.length){const row=local.rows[0];host.append(el('small','','Local · '+city),link(row.title,row.url));}
+   else if(city&&enabled)host.append(el('small','',active?local.status:'Local coverage is being checked.'));
+   else host.append(el('small','',place?'Open Politique for local updates.':'Set a profile location in Politique.'));
+  }
+ }
+ const desk=localDesk();if(!desk)return;
+ const input=$('input[name=location]',desk),check=$('input[type=checkbox]',desk),list=$('.politique-local-results',desk);
+ if(input!==document.activeElement&&input.dataset.savedPlace!==place){input.value=place;input.dataset.savedPlace=place;}
+ check.checked=!!enabled;
+ const key=JSON.stringify([uid,place,enabled,active?local.rows:[],active?local.status:'']);
+ if(list.dataset.renderKey===key)return;
+ list.dataset.renderKey=key;list.replaceChildren();
+ if(enabled&&city){
+  list.append(el('p','',active?local.status:'Checking local coverage…'));
+  if(active)for(const row of local.rows){const item=el('div','politique-local-item');item.append(link(row.title,row.url),el('small','',row.domain+(seenStamp(row.seen)?' · Indexed '+seenStamp(row.seen):'')));list.append(item);}
+ }
+ if(place&&!city)list.append(el('p','','Use a city or region name to enable local news.'));
+ if(city){
+  const q=encodeURIComponent(place+' city council official government');
+  list.append(link('Find local government & council records','https://www.google.com/search?q='+q),link('Election offices and voter information','https://www.eac.gov/voters'));
+ }
+}
+function tick(){
+ if(document.hidden)return;
+ const uid=own(),place=location();
+ if(uid!==lastUid||place!==lastPlace){lastUid=uid;lastPlace=place;local={key:'',rows:[],status:''};localAttempt=0;}
+ const card=$('#studioApp #politc'),module=$('#moduleWorkspace[data-module-key="politc"]');
+ const visible=node=>node&&node.getClientRects().length>0&&!node.closest('[hidden],.widget-is-minimized');
+ if(!uid){if(card)$('.politique-studio-pulse',card)?.remove();return;}
+ if(!visible(card)&&!visible(module))return;
+ const cached=read('biglwaPolitcLastVerified');
+ if(validNational(cached)&&(!national||Date.parse(cached.checkedAt)>Date.parse(national.checkedAt)))national=cached;
+ render();
+ if(visible(card)&&!visible(module)&&(!national||Date.now()-Date.parse(national.checkedAt)>900000))void refreshNational();
+ void refreshLocal();
+}
+document.addEventListener('biglwa:module-open',()=>setTimeout(tick,0));
+document.addEventListener('biglwa:module-close',()=>setTimeout(tick,0));
+for(const event of ['biglwa:profile-location-saved','biglwa:customization-remote','biglwa:studio-update','pageshow'])window.addEventListener(event,()=>setTimeout(tick,0));
+document.addEventListener('visibilitychange',tick);
+setInterval(tick,5000);setTimeout(tick,0);
 })();

@@ -1483,6 +1483,13 @@
     return true;
   }
 
+  window.addEventListener('biglwa:profile-location-saved',event=>{
+    if(event.detail?.uid!==ownUid()||window.__biglwaPublicStorageView)return;
+    applyProfilePayload({location:event.detail.location});
+    const input=$('#profileLocationInput');
+    if(input&&!$('#studioApp .profile-card.profile-is-editing'))input.value=event.detail.location;
+  });
+
   function applyRemoteLayout(layout){
     const app=$('#studioApp');if(!app||!layout)return;
     const collapsed=Array.isArray(layout.collapsed)?new Set(layout.collapsed.map(String)):new Set();
