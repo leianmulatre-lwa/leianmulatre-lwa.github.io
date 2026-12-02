@@ -1871,6 +1871,8 @@
     return item;
     }));
     }
+    const followerStat=stats.querySelector('[data-profile-stat="followers"]');
+    if(followerStat&&owned){const total=source.followerSourceCount,covered=source.followerCoverage;const note=source.followersIncomplete?'Partial follower total: '+covered+' of '+total+' sources report counts. Open analytics for details.':'Open analytics for follower sources and observation dates.';followerStat.title=note;followerStat.setAttribute('aria-label',note);}
     if(stats.dataset.biglwaAnalyticsBound!=='1'){
     stats.dataset.biglwaAnalyticsBound='1';
     const navigate=event=>{
