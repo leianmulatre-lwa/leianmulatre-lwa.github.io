@@ -63,7 +63,7 @@ function emitLinked(){window.dispatchEvent(new CustomEvent('biglwa:linked-stereo
 function stopLinkedSound(){
  const old=linkedSound;if(!old)return;linkedSound=null;clearTimeout(old.timer);
  try{old.widget?.pause()}catch{}
- old.dock.remove();old.badge?.remove();old.card.classList.remove('has-linked-sound');old.card.querySelector('.stereo-eq')?.removeAttribute('title');emitLinked();
+ old.dock.remove();old.badge?.remove();old.card.classList.remove('has-linked-sound','is-provider-open');old.card.querySelector('.stereo-eq')?.removeAttribute('title');emitLinked();
 }
 function setLinkedMeta(track){
  const title=$('#studioMusicTitle'),artist=$('#studioMusicArtist'),art=$('#studioAlbumArt'),image=art?.querySelector('img');
@@ -71,7 +71,7 @@ function setLinkedMeta(track){
  if(artist)artist.textContent=track.artist||'SoundCloud';
  if(image){if(/^https:\/\/(?:[a-z0-9-]+\.)*sndcdn\.com\//i.test(track.artwork||'')){image.src=track.artwork;image.hidden=false;art.classList.add('has-cover')}else{image.hidden=true;image.removeAttribute('src');art.classList.remove('has-cover')}}
 }
-function mountSoundCloud(track){
+function mountSoundCloud(track,autoplay=true){
  const card=$('#studioApp .music-card'),screen=card?.querySelector('.stereo-display'),native=$('#studioAudio');
  if(!screen||!native)throw Error('Music Box is still loading.');
  stopLinkedSound();native.pause();native.removeAttribute('src');native.load();
@@ -79,15 +79,15 @@ function mountSoundCloud(track){
  const frame=document.createElement('iframe');frame.title='SoundCloud: '+track.title;frame.allow='autoplay';frame.referrerPolicy='strict-origin-when-cross-origin';
  const original=document.createElement('a');original.href=track.url;original.target='_blank';original.rel='noopener noreferrer';original.textContent='SoundCloud ↗';original.className='stereo-linked-source';
  dock.append(frame,original);
- const badge=document.createElement('button');badge.type='button';badge.className='stereo-linked-badge';badge.textContent='SC ▾';badge.title='Show or hide the SoundCloud player';badge.setAttribute('aria-label','Show or hide the SoundCloud player');badge.setAttribute('aria-expanded','true');
- const current={card,dock,frame,badge,widget:null,ready:false,playing:false,duration:0,position:0,desired:true,timer:0,track,providerOpen:true};
- const showProvider=open=>{current.providerOpen=open;dock.classList.toggle('is-provider-collapsed',!open);badge.setAttribute('aria-expanded',String(open));badge.textContent=open?'SC ▴':'SC ▾';dock.setAttribute('aria-hidden',String(!open));frame.tabIndex=open?0:-1;original.tabIndex=open?0:-1};
+ const badge=document.createElement('button');badge.type='button';badge.className='stereo-linked-badge';badge.textContent='SC ▾';badge.title='Show or hide the SoundCloud player';badge.setAttribute('aria-label','Show or hide the SoundCloud player');badge.setAttribute('aria-expanded','false');
+ const current={card,dock,frame,badge,widget:null,ready:false,playing:false,duration:0,position:0,desired:autoplay,timer:0,track,providerOpen:false};
+ const showProvider=open=>{current.providerOpen=open;dock.classList.toggle('is-provider-collapsed',!open);card.classList.toggle('is-provider-open',open);badge.setAttribute('aria-expanded',String(open));badge.textContent=open?'SC ▴':'SC ▾';dock.setAttribute('aria-hidden',String(!open));frame.tabIndex=open?0:-1;original.tabIndex=open?0:-1};
  current.showProvider=showProvider;badge.addEventListener('click',event=>{event.stopPropagation();showProvider(!current.providerOpen)});
- linkedSound=current;card.classList.add('has-linked-sound');setLinkedMeta(track);screen.append(dock);screen.append(badge);card.querySelector('.stereo-eq')?.setAttribute('title','Playback animation · not live frequency data');
+ linkedSound=current;card.classList.add('has-linked-sound');setLinkedMeta(track);screen.prepend(dock);screen.append(badge);showProvider(false);card.querySelector('.stereo-eq')?.setAttribute('title','Playback animation · not live frequency data');
  const valid=()=>linkedSound===current&&card.isConnected;
  // The SDK is bound before navigation when possible; auto_play is also requested
  // directly in the embed. Provider's own visible button remains the fallback.
- frame.src=track.embed.replace('auto_play=false','auto_play=true')+'&show_artwork=false&show_user=true&show_reposts=false&show_teaser=false&color=%234e925b';
+ frame.src=track.embed.replace('auto_play=false','auto_play='+String(autoplay))+'&show_artwork=false&show_user=true&show_reposts=false&show_teaser=false&color=%234e925b';
  emitLinked();
  loadSoundCloudWidget().then(Widget=>{
   if(!valid())return;
@@ -95,11 +95,11 @@ function mountSoundCloud(track){
   const bind=(event,fn)=>{if(event)player.bind(event,data=>{if(valid())fn(data)})};
   const duration=()=>player.getDuration(ms=>{if(valid()&&Number.isFinite(ms)){current.duration=ms/1000;emitLinked()}});
   const metadata=()=>player.getCurrentSound(sound=>{if(!valid()||!sound)return;
-    setLinkedMeta({...track,title:track.customTitle||sound.title||track.title,artist:sound.user?.username||'SoundCloud',artwork:sound.artwork_url||''});
+    Object.assign(track,{title:track.customTitle||sound.title||track.title,artist:sound.user?.username||'SoundCloud',artwork:sound.artwork_url||''});setLinkedMeta(track);
     if(Number.isFinite(sound.duration))current.duration=sound.duration/1000;emitLinked();
   });
-  bind(events.READY,()=>{if(current.ready)return;current.ready=true;clearTimeout(current.timer);duration();metadata();if(current.desired)player.play();else player.pause();emitLinked()});
-  bind(events.PLAY,()=>{native.pause();current.playing=true;current.desired=true;showProvider(false);duration();metadata();emitLinked()});
+  bind(events.READY,()=>{if(current.ready)return;current.ready=true;clearTimeout(current.timer);duration();metadata();if(current.desired){player.play();current.timer=setTimeout(()=>{if(valid()&&!current.playing&&current.desired){showProvider(true);linkStatus('Press play in the SoundCloud controls to start audio.')}},4000)}else player.pause();emitLinked()});
+  bind(events.PLAY,()=>{native.pause();clearTimeout(current.timer);current.playing=true;current.desired=true;showProvider(false);duration();metadata();emitLinked()});
   bind(events.PAUSE,()=>{current.playing=false;current.desired=false;emitLinked()});
   bind(events.FINISH,()=>{current.playing=false;current.desired=false;current.position=current.duration;emitLinked()});
   const progress=data=>{if(Number.isFinite(data?.currentPosition)){current.position=data.currentPosition/1000;emitLinked()}};
@@ -110,11 +110,20 @@ function mountSoundCloud(track){
 }
 window.BigLWALinkedStereo={
  state:()=>linkedSound?{playing:linkedSound.playing,position:linkedSound.position,duration:linkedSound.duration,ready:linkedSound.ready}:null,
- toggle(){const s=linkedSound;if(!s)return false;if(!s.ready){s.desired=true;linkStatus('SoundCloud is loading. Its play button is available in the Music Box.');return true}if(s.playing)s.widget.pause();else s.widget.play();return true},
+ toggle(){const s=linkedSound;if(!s)return false;if(!s.ready){s.desired=true;s.showProvider(true);linkStatus('SoundCloud is loading. Its play button is available in the Music Box.');return true}if(s.playing)s.widget.pause();else s.widget.play();return true},
  seek(seconds){const s=linkedSound;if(!s)return false;if(s.ready&&s.duration>0&&Number.isFinite(seconds)){s.position=Math.max(0,Math.min(s.duration,seconds));s.widget.seekTo(s.position*1000);emitLinked()}return true},
  stop:stopLinkedSound
 };
 
+async function saveProfileLink(raw,title='',artist=''){
+ const track=parseMusicLink(raw);
+ if(!track||track.provider!=='SoundCloud')throw Error('Profile link saving currently supports public SoundCloud tracks.');
+ const user=await currentUser(),who=state.uid;if(!state.owner||!user||user.uid!==who||window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))throw Error('Open your own Studio to save songs.');
+ const result=await data('',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:track.url,title:title||track.title,artist:artist||'SoundCloud'})},true);
+ if(state.uid!==who||!state.owner)throw Error('Account changed.');
+ if(result.track?.id&&!state.tracks.some(t=>t.id===result.track.id))state.tracks.unshift({...result.track,url:track.url});
+ render();status('Saved privately to your profile. Choose Publish to share it.');return result.track;
+}
 let linkRun=0;
 function resetLinkPlayer(){linkRun++;clearLinkPreview();stopLinkedSound();}
 function closeLinkDialog(){linkRun++;clearLinkPreview();}
@@ -124,7 +133,7 @@ function drawLinks(){const section=$('#musicLinkSection'),list=$('#musicLinkSave
   const title=document.createElement('span');title.textContent=row.title+' · '+row.provider;
   const play=document.createElement('button');play.type='button';play.textContent='▶ Play';play.onclick=()=>playMusicLink(row.url,row.title).catch(e=>linkStatus(e.message));
   const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.onclick=()=>{try{saveLinks(savedLinks().filter(x=>x.url!==row.url));drawLinks()}catch(e){linkStatus(e.message)}};
-  line.append(title,play,remove);list.append(line);
+  line.append(title,play,remove);if(row.provider==='SoundCloud'){const save=document.createElement('button');save.type='button';save.textContent='Save to profile';save.onclick=async()=>{save.disabled=true;try{await saveProfileLink(row.url,row.title);linkStatus('Saved privately to your profile.')}catch(e){linkStatus(e.message)}finally{save.disabled=false}};line.append(save)}list.append(line);
  }
 }
 async function playMusicLink(raw,customTitle='',save=false){
@@ -210,7 +219,7 @@ function style(){
  '#profileMusicDialog .music-footer{display:flex;gap:9px;flex-wrap:wrap}',
  '#profileMusicDialog #profileMusicCloudStatus{font:500 12px/1.45 system-ui}',
  '#profileMusicDialog button:focus-visible,#profileMusicOpen:focus-visible{outline:3px solid #b46e89;outline-offset:2px}',
- "#studioApp .music-card.has-linked-sound .stereo-linked-provider{position:absolute!important;inset:19px 0 19px!important;z-index:5!important;display:flex!important;flex-direction:column;min-height:0;overflow:hidden;background:#101c13;border-radius:3px;border:1px solid #4b8755}\n#studioApp .music-card.has-linked-sound .stereo-linked-provider.is-provider-collapsed{visibility:hidden!important;pointer-events:none!important}\n#studioApp .music-card.has-linked-sound .stereo-linked-provider iframe{display:block;width:100%;height:100%;min-height:0;flex:1;border:0;background:#fff}\n#studioApp .music-card.has-linked-sound .stereo-linked-source{font:600 9px/1.2 ui-monospace,monospace;color:#b7efbb;background:#101c13;text-align:right;padding:2px 4px;text-decoration:none}\n#studioApp .music-card.has-linked-sound .stereo-linked-badge{position:absolute!important;right:4px!important;top:2px!important;z-index:7!important;padding:2px 5px!important;min-height:0!important;line-height:1.1!important;font:750 9px/1.1 ui-monospace,monospace!important;color:#b7efbb!important;background:#0b1d11!important;border:1px solid #4b8755!important;border-radius:3px!important;cursor:pointer}\n#studioApp .music-card.has-linked-sound .stereo-eq{visibility:visible!important}\n#studioApp #profileSongLinkEditor{display:grid;gap:5px;margin:8px 0;color:inherit}\n#studioApp #profileSongLinkEditor label{font:650 12px/1.3 system-ui;display:grid;gap:4px}\n#studioApp #profileSongLinkEditor input{width:100%;min-width:0;box-sizing:border-box;padding:7px 8px;border:1px solid #a68a84;border-radius:5px;background:var(--widget-bg,#fff8f0);color:var(--widget-ink,#302625)}\n#studioApp #profileSongLinkEditor button{justify-self:start;padding:7px 10px;border-radius:5px}\n#studioApp #profileSongLinkEditor small{font:500 11px/1.4 system-ui;overflow-wrap:anywhere}\n@keyframes biglwa-linked-meter{0%,100%{transform:scaleY(.09)}20%{transform:scaleY(var(--linked-meter-high,.62))}42%{transform:scaleY(.22)}61%{transform:scaleY(var(--linked-meter-mid,.43))}79%{transform:scaleY(.13)}}\nhtml body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget.has-linked-sound.is-playing .stereo-display .stereo-time-scale>.stereo-eq>i{animation:biglwa-linked-meter var(--linked-meter-speed,.86s) ease-in-out infinite!important;animation-delay:var(--linked-meter-delay,0s)!important;transform-origin:center bottom!important}\n#studioApp .music-card.has-linked-sound .stereo-eq>i:nth-child(3n+1){--linked-meter-high:.78;--linked-meter-mid:.37;--linked-meter-speed:.91s;--linked-meter-delay:-.22s}\n#studioApp .music-card.has-linked-sound .stereo-eq>i:nth-child(3n+2){--linked-meter-high:.54;--linked-meter-mid:.69;--linked-meter-speed:1.12s;--linked-meter-delay:-.51s}\n#studioApp .music-card.has-linked-sound .stereo-eq>i:nth-child(3n){--linked-meter-high:.65;--linked-meter-mid:.24;--linked-meter-speed:.77s;--linked-meter-delay:-.35s}\n#studioApp .music-card.has-linked-sound .stereo-eq>i:nth-child(5n){--linked-meter-delay:-.71s;--linked-meter-high:.45}\n@media(prefers-reduced-motion:reduce){html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget.has-linked-sound.is-playing .stereo-display .stereo-time-scale>.stereo-eq>i{animation:none!important}}\n",
+ "#studioApp .music-card.has-linked-sound .stereo-linked-provider{position:absolute!important;inset:14px 2px 17px!important;z-index:1!important;display:flex!important;flex-direction:column;min-height:0;overflow:hidden;background:#101c13;border-radius:3px;border:1px solid #4b8755}\n#studioApp .music-card.has-linked-sound .stereo-linked-provider.is-provider-collapsed{opacity:0!important;pointer-events:none!important;visibility:hidden!important}\n#studioApp .music-card.has-linked-sound .stereo-linked-provider iframe{display:block;width:100%;height:100%;min-height:0;flex:1;border:0;background:#fff}\n#studioApp .music-card.has-linked-sound .stereo-linked-source{font:600 9px/1.2 ui-monospace,monospace;color:#b7efbb;background:#101c13;text-align:right;padding:2px 4px;text-decoration:none}\n#studioApp .music-card.has-linked-sound .stereo-linked-badge{position:absolute!important;right:4px!important;top:2px!important;z-index:7!important;padding:2px 5px!important;min-height:0!important;line-height:1.1!important;font:750 9px/1.1 ui-monospace,monospace!important;color:#b7efbb!important;background:#0b1d11!important;border:1px solid #4b8755!important;border-radius:3px!important;cursor:pointer}\n#studioApp .music-card.has-linked-sound .stereo-display{isolation:isolate;overflow:hidden!important}\n#studioApp .music-card.has-linked-sound .stereo-display>:is(.stereo-now-playing,.music-row,.stereo-time-scale){position:relative;z-index:2}\n#studioApp .music-card.has-linked-sound.is-provider-open .stereo-display>.music-row{visibility:hidden!important}\n#studioApp .music-card.has-linked-sound .stereo-eq{visibility:visible!important}\n#studioApp #profileSongLinkEditor{display:grid;gap:5px;margin:8px 0;color:inherit}\n#studioApp #profileSongLinkEditor label{font:650 12px/1.3 system-ui;display:grid;gap:4px}\n#studioApp #profileSongLinkEditor input{width:100%;min-width:0;box-sizing:border-box;padding:7px 8px;border:1px solid #a68a84;border-radius:5px;background:var(--widget-bg,#fff8f0);color:var(--widget-ink,#302625)}\n#studioApp #profileSongLinkEditor button{justify-self:start;padding:7px 10px;border-radius:5px}\n#studioApp #profileSongLinkEditor small{font:500 11px/1.4 system-ui;overflow-wrap:anywhere}\n@keyframes biglwa-linked-meter{0%,100%{transform:scaleY(.09)}20%{transform:scaleY(var(--linked-meter-high,.62))}42%{transform:scaleY(.22)}61%{transform:scaleY(var(--linked-meter-mid,.43))}79%{transform:scaleY(.13)}}\nhtml body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget.has-linked-sound.is-playing .stereo-display .stereo-time-scale>.stereo-eq>i{animation:biglwa-linked-meter var(--linked-meter-speed,.86s) ease-in-out infinite!important;animation-delay:var(--linked-meter-delay,0s)!important;transform-origin:center bottom!important}\n#studioApp .music-card.has-linked-sound .stereo-eq>i:nth-child(3n+1){--linked-meter-high:.78;--linked-meter-mid:.37;--linked-meter-speed:.91s;--linked-meter-delay:-.22s}\n#studioApp .music-card.has-linked-sound .stereo-eq>i:nth-child(3n+2){--linked-meter-high:.54;--linked-meter-mid:.69;--linked-meter-speed:1.12s;--linked-meter-delay:-.51s}\n#studioApp .music-card.has-linked-sound .stereo-eq>i:nth-child(3n){--linked-meter-high:.65;--linked-meter-mid:.24;--linked-meter-speed:.77s;--linked-meter-delay:-.35s}\n#studioApp .music-card.has-linked-sound .stereo-eq>i:nth-child(5n){--linked-meter-delay:-.71s;--linked-meter-high:.45}\n@media(prefers-reduced-motion:reduce){html body #studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget.has-linked-sound.is-playing .stereo-display .stereo-time-scale>.stereo-eq>i{animation:none!important}}\n",
  '#musicLinkSection{border:1px solid #d9bfb5;border-radius:10px;padding:12px;margin:12px 0}',
  '#musicLinkSection h3{font:650 18px Georgia,serif;margin:0 0 8px}',
  '#musicLinkForm{display:grid;gap:7px}#musicLinkForm label{font:600 11px system-ui;display:grid;gap:4px}#musicLinkForm input{box-sizing:border-box;width:100%;min-width:0;padding:9px;border:1px solid #ad8e86;border-radius:5px;background:#fffaf5;color:#302625;font:13px system-ui}#musicLinkForm label.music-link-check{display:flex;align-items:center;gap:6px}#musicLinkForm input[type=checkbox]{width:auto}',
@@ -231,8 +240,8 @@ function ensure(){
   dialog.setAttribute('aria-label','Profile song library');
   dialog.innerHTML='<div class="music-head"><h2>profile songs</h2><button type="button" data-track-action="close">×</button></div>'+
    '<p id="profileMusicCloudStatus" role="status"></p>'+
-   '<section id="musicLinkSection" hidden><h3>＋ Add song link</h3><form id="musicLinkForm"><label>Song URL<input name="url" type="url" required maxlength="2000" placeholder="Paste a song link…" autocomplete="off"></label><label>Song title (optional)<input name="title" maxlength="100" placeholder="Name this song"></label><label class="music-link-check"><input type="checkbox" name="save" checked> Save to Tunes on this device</label><button type="submit">▶ Play link</button></form><p id="musicLinkStatus" role="status" aria-live="polite"></p><div id="musicLinkPreview" hidden></div><div id="musicLinkSaved"></div></section>'+
-   '<ul class="music-song-list" id="profileMusicSongList"></ul>'+
+   '<section id="musicLinkSection" hidden><h3>＋ Add song link</h3><form id="musicLinkForm"><label>Song URL<input name="url" type="url" required maxlength="2000" placeholder="Paste a song link…" autocomplete="off"></label><label>Song title (optional)<input name="title" maxlength="100" placeholder="Name this song"></label><label class="music-link-check"><input type="checkbox" name="save" checked> Save to Tunes on this device</label><button type="submit">▶ Play link</button><button type="button" data-track-action="save-link">Save to profile</button></form><p id="musicLinkStatus" role="status" aria-live="polite"></p><div id="musicLinkPreview" hidden></div><div id="musicLinkSaved"></div></section>'+
+   '<section id="profileMusicSavedArea"><h3>Saved to your profile</h3><button type="button" data-track-action="save-playing" hidden>Save current SoundCloud song to profile</button><ul class="music-song-list" id="profileMusicSongList"></ul></section>'+
    '<div class="music-footer" id="profileMusicOwnerButtons" hidden>'+
    '<button type="button" data-track-action="add">Add another song</button>'+
    '<button type="button" data-track-action="backup">Back up current device song</button>'+
@@ -248,7 +257,7 @@ function render(){
  if(!ensure())return;
  if(state.owner)window.BigLWAMusicDiscovery?.attachTunes(state.dialog);
  else state.dialog?.querySelector('#biglwaLinkedTunes')?.remove();
- const ownerActions=$('#profileMusicOwnerButtons');ownerActions.hidden=!state.owner;drawLinks();
+ const ownerActions=$('#profileMusicOwnerButtons');ownerActions.hidden=!state.owner;drawLinks();const savePlaying=state.dialog.querySelector('[data-track-action="save-playing"]');if(savePlaying)savePlaying.hidden=!state.owner||!linkedSound;
  const list=$('#profileMusicSongList');list.replaceChildren();
  if(!state.tracks.length){
   const item=document.createElement('li');
@@ -259,7 +268,7 @@ function render(){
   const li=document.createElement('li');li.className='music-song';
   const label=document.createElement('div');label.className='music-song-label';
   const name=document.createElement('strong');name.textContent=track.title||'Untitled song';
-  const sub=document.createElement('small');sub.textContent=(track.artist||'Unknown artist')+' · '+(track.public?'Public':'Private');
+  const sub=document.createElement('small');sub.textContent=(track.artist||'Unknown artist')+' · '+(track.kind==='link'?'SoundCloud · ':'')+(track.public?'Public':'Private');
   label.append(name,sub);
   const actions=document.createElement('div');actions.className='music-song-actions';
   const button=(action,text)=>{
@@ -279,11 +288,12 @@ async function playFromProfile(raw){
  if(!state.owner||state.uid!==user.uid)throw Error('Sign in to your own Studio.');
  const track=parseMusicLink(raw);if(!track)throw Error('Paste a supported song link.');
  // Same private song library and playback path as Tunes, not a second store.
- open();await playMusicLink(raw,'',true);
+ open();if(track.provider==='SoundCloud')await saveProfileLink(track.url,track.title);await playMusicLink(raw,'',true);
 }
-window.BigLWAProfileMusicLibrary=Object.freeze({open,parseMusicLink,playFromProfile});
+window.BigLWAProfileMusicLibrary=Object.freeze({open,parseMusicLink,playFromProfile,saveProfileLink});
 function selectPublic(track){
  const audio=$('#studioAudio');if(!audio)return;
+ if(track.kind==='link'){const link=parseMusicLink(track.sourceUrl||track.url);if(link?.provider==='SoundCloud'){mountSoundCloud({...link,title:track.title,artist:track.artist},false);state.selected=track.id;}return;}
  audio.pause();audio.src=track.url;audio.load();state.selected=track.id;
  const title=$('#studioMusicTitle'),artist=$('#studioMusicArtist');
  if(title)title.textContent=track.title||'Untitled song';
@@ -293,8 +303,8 @@ async function refresh(){
  if(!state.uid||state.loading)return;
  state.loading=true;
  try{
-  const response=await data(state.owner?'/me':'/'+encodeURIComponent(state.uid),{},state.owner);
-  state.tracks=response.tracks||[];
+  const expected=state.uid,own=state.owner;const response=await data(state.owner?'/me':'/'+encodeURIComponent(state.uid),{},state.owner);
+  if(state.uid!==expected||state.owner!==own)return;state.tracks=response.tracks||[];
   render();
   const first=state.tracks.find(t=>t.public);
   if(!state.owner&&first&&!state.selected)selectPublic(first);
@@ -313,6 +323,7 @@ async function upload(file,title,artist){
 }
 async function play(track){
  resetLinkPlayer();
+ if(track.kind==='link'){const link=parseMusicLink(track.sourceUrl||track.url);if(link?.provider!=='SoundCloud')throw Error('Invalid saved song link.');mountSoundCloud({...link,title:track.title,artist:track.artist});state.selected=track.id;state.dialog?.close();return;}
  const player=window.BigLWAStudioMusic?.playCloudTrack;
  if(!player)throw Error('The stereo is still loading.');
  if(track.public)await player(track);
@@ -323,12 +334,13 @@ async function clickDialog(event){
  const target=event.target.closest('button');if(!target)return;
  const action=target.dataset.trackAction;
  if(action==='close'){state.dialog.close();return}
+ if(action==='save-link'||action==='save-playing'){target.disabled=true;try{const form=$('#musicLinkForm'),track=action==='save-playing'?linkedSound?.track:{url:form.elements.url.value,title:form.elements.title.value};if(!track)throw Error('Choose a SoundCloud song first.');await saveProfileLink(track.url,track.title,track.artist);linkStatus('Saved privately to your profile.')}finally{target.disabled=false}return;}
  if(action==='add'){resetLinkPlayer();$('#studioTrackInput')?.click();return}
  if(action==='check-save'){
   const saved=await window.BigLWAStudioMusic?.getLocalRecord?.().catch(()=>null);
   status((saved?.audioBlob?'Device: saved':'Device: no local audio')+
     ' · Account: '+state.tracks.length+' private/public track(s). '+ 
-    'SoundCloud links and imported playlists are separate browser-only bookmarks.');return;
+    'Saved profile links sync to your account. Other Tunes bookmarks and imported playlists remain browser-only.');return;
  }
  if(action==='backup'){
   const saved=await window.BigLWAStudioMusic?.getLocalRecord?.();

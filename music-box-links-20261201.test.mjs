@@ -16,7 +16,7 @@ assert.match(studio,/playLinkedTrack:async function/);assert.match(studio,/audio
 assert.match(source,/dialog.addEventListener\('close',closeLinkDialog\)/);
 assert.match(source,/function closeLinkDialog\(\)\{linkRun\+\+;clearLinkPreview\(\);\}/);
 assert.match(source,/mountSoundCloud\(track\);linkStatus/);
-assert.match(source,/screen.append\(dock\)/);
+assert.match(source,/screen.prepend\(dock\)/);assert.match(source,/screen.append\(badge\);showProvider\(false\)/);assert.match(source,/Save to profile/);assert.match(source,/async function saveProfileLink/);
 assert.match(source,/events.PLAY_PROGRESS/);
 assert.match(studio,/BigLWALinkedStereo\?\.toggle/);
 assert.match(studio,/BigLWALinkedStereo.seek\(linked.position\+seconds\)/);

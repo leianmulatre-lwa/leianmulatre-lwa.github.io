@@ -1672,10 +1672,18 @@ const MUSIC_LIMIT=75*1024*1024;
 const MUSIC_PREFIX='profile-music/';
 function musicSafe(value,length=100){return String(value||'').trim().slice(0,length)}
 function musicId(value){return /^[A-Za-z0-9_-]{12,100}$/.test(value||'')}
+// Store only public provider URLs, never provider audio or private share tokens.
+function musicProviderLink(raw){
+ try{const u=new URL(String(raw||''));if(u.protocol!=='https:'||u.username||u.password||u.port)return null;
+ const parts=u.pathname.split('/').filter(Boolean);
+ if(!['soundcloud.com','www.soundcloud.com','m.soundcloud.com'].includes(u.hostname)||parts.length!==2||!parts.every(x=>/^[a-zA-Z0-9_-]{1,200}$/.test(x))||u.searchParams.has('secret_token'))return null;
+ return 'https://soundcloud.com/'+parts.join('/');
+ }catch{return null}
+}
 function musicMetadata(entry){return {
   id:entry.id,title:entry.title,artist:entry.artist,public:entry.public===true,
   createdAt:entry.createdAt,updatedAt:entry.updatedAt,
-  size:entry.size,contentType:entry.contentType
+  size:entry.size,contentType:entry.contentType,...(entry.kind==='link'?{kind:'link',provider:'SoundCloud',sourceUrl:entry.sourceUrl}: {})
 }}
 async function musicRoute(request,env){
   const url=new URL(request.url),parts=url.pathname.split('/').filter(Boolean);
@@ -1688,6 +1696,19 @@ async function musicRoute(request,env){
   if(method==='POST'&&url.pathname===root){
     const user=await mediaUser(request,env);
     const mime=String(request.headers.get('content-type')||'').split(';')[0].toLowerCase();
+    if(mime==='application/json'){
+      const raw=await request.text();if(raw.length>4096)mediaFail('Song details are too large.',413);
+      let values;try{values=JSON.parse(raw)}catch{mediaFail('Invalid song details.')}
+      const sourceUrl=musicProviderLink(values?.url);if(!sourceUrl)mediaFail('Choose a public SoundCloud track link.');
+      const prefix=MUSIC_PREFIX+user.uid+'/',listed=await bucket.list({prefix,limit:100});
+      const records=listed.objects.filter(o=>o.key.endsWith('.json'));
+      for(const obj of records){const old=await bucket.get(obj.key);const existing=old?await old.json().catch(()=>null):null;if(existing?.kind==='link'&&existing.sourceUrl===sourceUrl)return json({ok:true,track:musicMetadata(existing)},200,request,env);}
+      if(records.length>=12)mediaFail('Your profile can contain up to 12 songs.',413);
+      const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(sourceUrl)),id='link_'+Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,32),createdAt=Date.now();
+      const item={id,kind:'link',sourceUrl,title:musicSafe(values.title)||'SoundCloud track',artist:musicSafe(values.artist)||'SoundCloud',public:false,createdAt,updatedAt:createdAt,size:0,contentType:'application/json'};
+      await bucket.put(prefix+id+'.json',JSON.stringify(item),{httpMetadata:{contentType:'application/json',cacheControl:'private, no-store'},customMetadata:{uid:user.uid,kind:'profile-music-metadata'}});
+      return json({ok:true,track:musicMetadata(item)},200,request,env);
+    }
     if(!MUSIC_TYPES[mime])mediaFail('Choose a supported MP3, M4A, AAC, OGG, WAV or WebM audio file.');
     const declared=Number(request.headers.get('content-length')||0);
     if(declared>MUSIC_LIMIT)mediaFail('Audio uploads must be under 75 MB.',413);
@@ -1730,7 +1751,7 @@ async function musicRoute(request,env){
       const data=doc?await doc.json().catch(()=>null):null;
       if(data?.id&&musicId(data.id)&&(data.public===true||owner)){
         const track=musicMetadata(data);
-        track.url=url.origin+root+'/'+ownerId+'/'+data.id;
+        track.url=data.kind==='link'?data.sourceUrl:url.origin+root+'/'+ownerId+'/'+data.id;
         tracks.push(track);
       }
     }
@@ -1760,11 +1781,12 @@ async function musicRoute(request,env){
   }
   if(method==='DELETE'){
     if(!owner)mediaFail('You can remove only your own music.',403);
-    await bucket.delete([MUSIC_PREFIX+ownerId+'/'+entry.file,metadataKey]);
+    await bucket.delete(entry.kind==='link'?metadataKey:[MUSIC_PREFIX+ownerId+'/'+entry.file,metadataKey]);
     return json({ok:true},200,request,env);
   }
   if(method==='GET'){
     if(!entry.public&&!owner)mediaFail('Track not available.',404);
+    if(entry.kind==='link')return json({ok:true,track:musicMetadata(entry)},200,request,env);
     const audioKey=MUSIC_PREFIX+ownerId+'/'+entry.file;
     const range=request.headers.get('Range');
     let rangeOpt;
