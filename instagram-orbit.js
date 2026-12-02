@@ -261,7 +261,7 @@
       if(!profile?.username&&!profile?.id)throw Error('Instagram did not return a valid profile.');
       const previous=state.profile;
       if(previous&&(previous.id&&profile.id?String(previous.id)!==String(profile.id):previous.username!==profile.username)){state.media=[];state.hostedById={};}
-      state.profile=profile;state.connected=true;state.error='';state.importError='';
+      state.profile=profile;state.profileCheckedAt=new Date().toISOString();state.connected=true;state.error='';state.importError='';
       render();
       window.dispatchEvent(new CustomEvent('biglwa:instagram-restored'));
       // Persist identity without overwriting prior media metadata if the media request fails.

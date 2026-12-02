@@ -1,7 +1,18 @@
 (()=>{
  'use strict';
  const q=(s,r=document)=>r.querySelector(s),uid=()=>window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid||'';
- const monthOf=date=>{const d=new Date(date);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+ const monthOf=date=>{if(date==null||date==='')return '';const d=new Date(date);return Number.isFinite(+d)?d.toISOString().slice(0,7):''};
+ const dated=value=>value&&Number.isFinite(Date.parse(value))?new Date(value).toISOString():'';
+ // A check timestamp is not a measurement timestamp for third-party cached data.
+ function observedMonthRows(rows,month){
+  return rows.map(row=>{
+   const audience=dated(row.audienceObservedAt??row.lastCheckedAt),likes=dated(row.likesObservedAt??row.lastCheckedAt),tracker=dated(row.monthlyStatObservedAt),views=dated(row.monthlyViewsObservedAt??row.lastCheckedAt);
+   const audienceOK=!!audience&&monthOf(audience)===month,likesOK=!!likes&&monthOf(likes)===month,trackerOK=!!tracker&&monthOf(tracker)===month,viewsOK=!!views&&monthOf(views)===month;
+   return {...row,followers:audienceOK?row.followers:null,following:audienceOK?row.following:null,likes:likesOK?row.likes:null,
+    monthlyStat:trackerOK?row.monthlyStat:null,monthlyViews:viewsOK?row.monthlyViews:null,monthlyInteractions:viewsOK?row.monthlyInteractions:null,
+    reach:row.reach?.month===month?row.reach:null,lastCheckedAt:[audienceOK?audience:'',likesOK?likes:'',trackerOK?tracker:'',viewsOK?views:''].sort().at(-1)||'',audienceObservedAt:audience,likesObservedAt:likes,monthlyStatObservedAt:tracker,monthlyViewsObservedAt:views};
+  }).filter(row=>[row.followers,row.following,row.likes,row.monthlyStat,row.monthlyViews,row.monthlyInteractions,row.reach?.value].some(v=>v!=null));
+ }
  let overview=null,owner='',selected=monthOf(Date.now()),pending=false,lastSnapshot='',connectionAPI=null;
  const number=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=0?Number(v):null;
  const format=v=>v==null?'Not supplied':new Intl.NumberFormat().format(v);
@@ -73,8 +84,8 @@
     const recoveredByProvider=fresh===null&&externalCount!==null&&external?.verifiedFromProvider===true;
     const externalVerified=fresh===null&&!recoveredByProvider&&externalCount!==null;
     const value=fresh??externalCount??fallback;
-    const observedAt=recoveredByProvider?new Date().toISOString():externalVerified?String(external.checkedAt||''):
-      fresh!==null?(sameAccount&&prev.followers===fresh&&prev.observedAt?prev.observedAt:(checked||new Date().toISOString())):sameAccount?prev.observedAt||'':'';
+    const observedAt=recoveredByProvider||externalVerified?dated(external.sourceObservedAt||(recoveredByProvider?external.checkedAt:'')):
+      fresh!==null?dated(checked)||(sameAccount?dated(prev.observedAt):''):sameAccount?dated(prev.observedAt):'';
     if(fresh!==null||externalCount!==null)updates[id]={followers:fresh??externalCount,handle,accountKey,sourceUserId,observedAt,metric,provenance:fresh!==null||recoveredByProvider?'provider':'external'};
     const providerLikes=record.verifiedFromProvider===false?null:number(record.stats?.likes??record.likes);
     const externalLikes=externalMine?number(external.likes):null;
@@ -84,10 +95,11 @@
     const monthlyReach=record.stats?.monthlyReach??record.monthlyReach??record.reach??null;
     const monthlyViews=number(record.stats?.monthlyViews??record.monthlyViews);
     const monthlyInteractions=number(record.stats?.monthlyInteractions??record.monthlyInteractions);
-    const monthlyStat=externalMine?number(external.monthlyStat):null;
+    const trackerDate=externalMine?dated(external.trackerObservedAt):'';
+    const monthlyStat=externalMine&&(!trackerDate||monthOf(trackerDate)===monthOf(Date.now()))?number(external.monthlyStat):null;
     const monthlyStatLabel=externalMine?String(external.monthlyStatLabel||''):'';
     rows.push({id,followers:value,following,likes:receivedLikes,monthlyViews,monthlyInteractions,monthlyStat,monthlyStatLabel,
-      lastCheckedAt:observedAt,reach:monthlyReach,
+      lastCheckedAt:observedAt,audienceObservedAt:observedAt,likesObservedAt:providerLikes!==null?dated(checked):externalMine?dated(external.verifiedFromProvider&&number(external.likes)!==null?external.sourceObservedAt||external.checkedAt:external.trackerObservedAt||external.sourceObservedAt):'',monthlyStatObservedAt:trackerDate,monthlyViewsObservedAt:dated(record.insightsCheckedAt||checked),reach:monthlyReach,
       handle,username,accountKey,sourceUserId,link:record.link||'',metric,
       displayName:id==='facebook'?String(record.name||record.displayName||'').trim().slice(0,75):'',
       isLastKnown:fresh===null&&externalCount===null&&fallback!==null,verified:(fresh!==null&&!!checked)||recoveredByProvider,
@@ -140,6 +152,7 @@
   if(insta?.connected&&insta.uid===accountUid&&insta.profile){
     const profile=insta.profile,old=merged.instagram||{},prev=(profile.id&&old.sourceUserId&&String(profile.id)!==String(old.sourceUserId))||(profile.username&&old.username&&String(profile.username).toLowerCase()!==String(old.username).toLowerCase()&&!profile.id)?{}:old;
     merged.instagram={...prev,...profile,
+      countCheckedAt:number(profile.followers_count)!==null?(insta.profileCheckedAt||prev.countCheckedAt||''):prev.countCheckedAt||'',insightsCheckedAt:insta.insightsCheckedAt||prev.insightsCheckedAt||'',
       sourceUserId:String(profile.id||prev.sourceUserId||''),
       username:cleanHandle(profile.username)||prev.username,
       stats:{...(prev.stats||{}),...(profile.stats||{}),
@@ -259,7 +272,15 @@
    const select=q('select',host);for(let i=0;i<12;i++){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);const o=document.createElement('option');o.value=monthOf(d);o.textContent=d.toLocaleDateString(undefined,{month:'short',year:'numeric'});select.append(o)}select.value=selected;select.onchange=()=>{selected=select.value;render()};
   }
   const current=selected===monthOf(Date.now()),saved=overview?.analyticsMonths?.[selected];
-  const rows=current?sources():(saved?.sources||[]),stats=summarize(rows,selected);
+  const historical=window.BigLWAExternalTiktok?.historicalObservation?.();
+  const legacyRows=(saved?.sources||[]).map(row=>{
+   // A legacy November copy of the exact October tracker is not evidence of a November reading.
+   if(row.id==='tiktok'&&historical&&String(row.handle||'').toLowerCase()===historical.handle.toLowerCase()&&!row.audienceObservedAt&&row.followers===historical.followers&&row.likes===historical.likes&&monthOf(historical.audienceObservedAt)!==selected)return {...row,audienceObservedAt:historical.audienceObservedAt,likesObservedAt:historical.likesObservedAt,monthlyStatObservedAt:historical.monthlyStatObservedAt};
+   return row;
+  });
+  const archived=observedMonthRows(legacyRows,selected);
+  if(historical&&monthOf(historical.audienceObservedAt)===selected&&!archived.some(row=>row.id==='tiktok'&&String(row.handle||'').toLowerCase()===historical.handle.toLowerCase()))archived.push(historical);
+  const rows=current?sources():archived,stats=summarize(rows,selected);
   const known=!!overview&&owner===uid();
   const values={accounts:known&&(current||saved)?rows.length:null,followers:stats.followers,likes:stats.likes,reach:stats.reach,people:known?(current?(overview.peopleConnections?Object.keys(overview.peopleConnections).length:null):saved?.connections??null):null};
   const metricKinds={accounts:'count',followers:'followers',likes:'likes',reach:'reach',people:'count'};
@@ -287,12 +308,13 @@
         segments.push(metricFormat('reach',row.monthlyStat)+' monthly reach ('+label+')');
       }
       if(row.reach?.month===selected&&row.reach.metric==='reach'&&number(row.reach.value)!=null)segments.push(metricFormat('reach',row.reach.value)+' reported reach');
-      meta.textContent=segments.join(' · ')+(row.isLastKnown?' · last known':row.lastCheckedAt?' · checked '+new Date(row.lastCheckedAt).toLocaleDateString():'');
+      if(row.audienceObservedAt&&row.followers!=null)segments.push('followers observed '+new Date(row.audienceObservedAt).toLocaleDateString());
+      meta.textContent=segments.join(' · ')+(row.lastCheckedAt?' · observed '+new Date(row.lastCheckedAt).toLocaleDateString():' · observation date unavailable')+(row.isLastKnown||row.lastCheckedAt&&monthOf(row.lastCheckedAt)!==monthOf(Date.now())&&current?' · last known':'');
       copy.append(title,meta);entry.append(icon,copy);list.append(entry);
     }
     if(!rows.length)list.textContent='Connect an account in Orbit to show verified social statistics.';
   }
-  q('.analytics-status',host).textContent=!uid()?'Sign in to see your private analytics.':!known?'Account data has not loaded yet.':!current&&!saved?'No observation saved for this month.':saved?.observedAt?'Observation: '+new Date(saved.observedAt).toLocaleString():'Latest available provider data; missing data is not zero.';
+  q('.analytics-status',host).textContent=!uid()?'Sign in to see your private analytics.':!known?'Account data has not loaded yet.':!current&&!rows.length?'No dated observation available for this month.':saved?.observedAt?'History last saved: '+new Date(saved.observedAt).toLocaleString():'Latest available provider data; missing data is not zero.';
  }
  async function refresh(){
   attachSearch();
@@ -303,21 +325,31 @@
   if(owner&&!pending&&window.BigLWAUserDirectory?.getAccountOverview){pending=true;const expected=owner;try{const data=await window.BigLWAUserDirectory.getAccountOverview();if(uid()===expected&&data.uid===expected)overview=data}catch{}finally{pending=false}}
   render();saveObservation();
  }
+ let savingHistory=false,historyAgain=false;const historySignatures=new Map();
  async function saveObservation(){
-  if(!overview||overview.uid!==uid()||!overview.peopleConnections||!window.BigLWAUserDirectory?.recordAnalyticsMonth)return;
-  const month=monthOf(Date.now()),previous=overview.analyticsMonths?.[month]?.sources||[];
-  const snapshot={sources:sources().map(({id,handle,displayName,username,accountKey,sourceUserId,followers,following,likes,monthlyViews,monthlyInteractions,monthlyStat,monthlyStatLabel,lastCheckedAt,reach})=>{
-    const old=previous.find(item=>matchesAccount({id,accountKey,handle},item));
-    const validReach=value=>value?.month===month&&value.metric==='reach'&&number(value.value)!=null
-      ?{month,metric:'reach',value:Number(value.value)}:null;
-    return {id,handle,displayName,accountKey,username:username||cleanHandle(old?.username)||handle,followers:followers??number(old?.followers),following:following??number(old?.following),
-      likes:likes??number(old?.likes),monthlyViews:monthlyViews??number(old?.monthlyViews),
-      monthlyInteractions:monthlyInteractions??number(old?.monthlyInteractions),
-      monthlyStat:monthlyStat??number(old?.monthlyStat),monthlyStatLabel:monthlyStatLabel||old?.monthlyStatLabel||'',lastCheckedAt,
-      reach:validReach(reach)||validReach(old?.reach)};
-  }),connections:Object.keys(overview.peopleConnections||{}).length};
-  const signature=uid()+month+JSON.stringify(snapshot);if(signature===lastSnapshot)return;lastSnapshot=signature;
-  const expected=uid();try{const saved=await window.BigLWAUserDirectory.recordAnalyticsMonth(month,snapshot);if(uid()===expected&&overview?.uid===expected){overview.analyticsMonths[month]=saved;render()}}catch{lastSnapshot='';const status=q('#skeletonAnalytics .analytics-status');if(status)status.textContent='Current data shown; monthly observation could not be saved.'}
+  if(!overview||overview.uid!==uid()||!window.BigLWAUserDirectory?.recordAnalyticsMonth)return;
+  if(savingHistory){historyAgain=true;return}savingHistory=true;
+  const expected=uid(),month=monthOf(Date.now());
+  try{
+   const live=sources(),historical=window.BigLWAExternalTiktok?.historicalObservation?.();
+   const candidates=[...live,...(historical?[historical]:[])];
+   const months=new Set([month,...candidates.flatMap(row=>[row.audienceObservedAt,row.likesObservedAt,row.monthlyStatObservedAt,row.monthlyViewsObservedAt,row.reach?.month]).map(v=>/^\d{4}-\d{2}$/.test(v||'')?v:monthOf(v)).filter(v=>v&&v<=month)]);
+   for(const key of months){
+    if(uid()!==expected||overview?.uid!==expected)break;
+    const rows=observedMonthRows(candidates,key);
+    // Prefer the most recent source for the same handle; the original tracker is only a backfill.
+    const unique=[];for(const row of rows){const existing=unique.findIndex(x=>x.id===row.id&&(x.accountKey&&row.accountKey&&x.accountKey===row.accountKey||x.handle&&row.handle&&x.handle.toLowerCase()===row.handle.toLowerCase()));if(existing<0)unique.push(row);else if(String(row.lastCheckedAt||'')>String(unique[existing].lastCheckedAt||''))unique[existing]=row;}
+    if(!unique.length&&key!==month)continue;
+    const snapshot={sources:unique,connections:key===month&&overview.peopleConnections?Object.keys(overview.peopleConnections).length:null};
+    const prior=overview.analyticsMonths?.[key];
+    const same=prior&&unique.every(row=>prior.sources?.some(old=>old.id===row.id&&old.accountKey===row.accountKey&&['followers','following','likes','monthlyViews','monthlyInteractions','monthlyStat','audienceObservedAt','likesObservedAt','monthlyStatObservedAt','monthlyViewsObservedAt'].every(k=>(old[k]??null)===(row[k]??null))&&JSON.stringify(old.reach||null)===JSON.stringify(row.reach||null)))&&(snapshot.connections===null||snapshot.connections===prior.connections);
+    const signature=JSON.stringify(snapshot),signatureKey=expected+':'+key;
+    if(same||historySignatures.get(signatureKey)===signature||(!unique.length&&snapshot.connections===null))continue;
+    const saved=await window.BigLWAUserDirectory.recordAnalyticsMonth(key,snapshot);
+    if(uid()===expected&&overview?.uid===expected){historySignatures.set(signatureKey,signature);overview.analyticsMonths[key]=saved;render()}
+   }
+  }catch{const status=q('#skeletonAnalytics .analytics-status');if(status)status.textContent='Current data shown; monthly observation could not be saved.'}
+  finally{savingHistory=false;if(historyAgain){historyAgain=false;void saveObservation()}}
  }
  function attachSearch(){
   const mounts=[q('#studioApp #connect'),q('#studioApp #moduleWorkspace[data-module-key="connect"]')].filter(Boolean);

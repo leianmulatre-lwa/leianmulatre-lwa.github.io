@@ -1,6 +1,7 @@
 // Tool Pages: Workshop first, then local file intake; the kind of file is worked out
 // and the conversions that suit it are offered. Anything that cannot be done
 // inside a browser is offered as a link out instead of pretending otherwise.
+import './lwazi-tool-catalog-20261202.js?v=1';
 const MAX_LOCAL_FILE_BYTES=500*1024*1024;
 const MEMORY_HEAVY_TRANSCODE=125*1024*1024;
 const ONLINE_TOOLS = [
@@ -274,11 +275,11 @@ root.innerHTML=`
     <section class="tool-result" id="toolResult"></section>
     <section class="tool-groups" id="toolGroups"></section>
     <section class="module-card wide tool-directory">
-      <h2>Online converters</h2>
-      <p>These run on someone else's server, so your file leaves this device. Use them for the conversions a browser cannot do.</p>
-      <div class="tool-directory-grid">
-        ${ONLINE_TOOLS.map(tool=>`<a class="tool-directory-item" href="${tool.url}" target="_blank" rel="noopener nofollow"><b>${escapeHtml(tool.name)}</b><span>${escapeHtml(tool.best)}</span></a>`).join('')}
-      </div>
+      <details id="toolDirectoryFold"><summary>Tool directory <span>Browse all tools ▾</span></summary>
+      <p>External web tools may require uploads; desktop tools run separately. Check provider terms. If uploading, your file leaves this device.</p>
+      <div class="tool-directory-grid" id="toolDirectoryGrid"></div></details>
+      <label class="tool-directory-search">Find a tool for your task<input id="toolDirectoryQuery" type="search" placeholder="e.g. MP4 to MP3, merge PDF, make a GIF" autocomplete="off"></label>
+      <div id="toolDirectoryMatch" aria-live="polite"></div>
     </section>
     <section class="module-card wide tool-links">
       <h2>Media from a link</h2>
@@ -292,6 +293,9 @@ root.innerHTML=`
       <div id="toolLinkDownloads"></div><div class="tool-link-preview" id="toolLinkPreview" aria-live="polite"></div>
       <p class="tool-note">Convert and save files you have permission to use. No ad required.</p>
     </section>`;
+const directory=window.BigLWAToolCatalog,fold=root.querySelector('#toolDirectoryFold'),query=root.querySelector('#toolDirectoryQuery'),grid=root.querySelector('#toolDirectoryGrid'),matches=root.querySelector('#toolDirectoryMatch');
+const redraw=()=>{const q=query.value.trim(),ranked=directory.rank(q,{all:true});matches.innerHTML=q?(ranked.length?directory.card(ranked[0],0):directory.fallback(q)):'';grid.innerHTML=(q?ranked.slice(1):directory.tools).map((t,i)=>directory.card(t,i+1)).join('');fold.querySelector('summary span').textContent=q?(ranked.length>1?(ranked.length-1)+' more matches ▾':'No additional matches ▾'):'Browse all tools ▾';};
+query.addEventListener('input',redraw);redraw();
 // Independently load creative editors; file conversions and video trim still
 // work even when the external ArtCraft release build is unavailable.
 import('./tools-craft.js?v=20261116-symbol-workshop-1&tour=20261117-1&sections=20261117-1&faceicon=20261117-1&deviantart=20261128-1')
