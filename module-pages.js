@@ -2255,7 +2255,7 @@ say('That connection is still loading. Try again in a moment.');return;}
     body.innerHTML=heading('feed')+`<div class="module-grid biglwa-feed-module-grid">
        <section class="module-card wide biglwa-feed-compose-card" aria-labelledby="biglwaFeedComposeHeading">
         <div class="biglwa-feed-compose-head">
-         <div class="biglwa-feed-compose-title"><h2 id="biglwaFeedComposeHeading">post to the feed</h2><button id="feedComposerToggle" type="button" aria-expanded="true" aria-controls="feedComposer" aria-label="Collapse post to the feed form" title="Collapse form">−</button></div>
+         <div class="biglwa-feed-compose-title"><h2 id="biglwaFeedComposeHeading">post to the feed</h2><button id="feedComposerToggle" type="button" aria-expanded="false" aria-controls="feedComposer" aria-label="Expand post to the feed form" title="Expand form">+</button></div>
          <div class="biglwa-feed-heading-tools">
           <button class="module-action ghost" type="button" id="feedStreamExplore">Explore Veve ↗</button>
           <button class="module-action ghost" type="button" id="feedOrbitDraftToggle" aria-controls="biglwaOrbitDrafts" aria-expanded="false">View imports ready to post</button>
@@ -2264,7 +2264,7 @@ say('That connection is still loading. Try again in a moment.');return;}
         </div>
         <div id="biglwaFeedImportStatusRail" class="biglwa-feed-import-rail" aria-label="Connected account import status" hidden></div>
         <div id="biglwaOrbitDrafts" hidden></div>
-        <form class="module-form biglwa-feed-compose-form" id="feedComposer">
+        <form class="module-form biglwa-feed-compose-form" id="feedComposer" hidden>
          <div class="biglwa-feed-compose-fields">
           <label class="biglwa-feed-field" for="feedComposerUrl">Link<input class="module-input" id="feedComposerUrl" name="url" type="url" inputmode="url" placeholder="Paste any Instagram, TikTok, Snapchat or other site link"></label>
           <label class="biglwa-feed-field" for="feedComposerCaption">Caption<textarea class="module-input" id="feedComposerCaption" name="caption" maxlength="500" rows="2" placeholder="Add a caption or context…"></textarea></label>
