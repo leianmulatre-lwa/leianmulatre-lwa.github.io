@@ -52,6 +52,7 @@ return result;
 };
 let state=empty(),publicState=null,stateOwner='',remoteLoaded=false,saveBusy=false;
 let draftRevision=0;
+let archivePhotos=[],archivePhotosOwner='';
 const touchDraft=()=>{draftRevision++};
 const isPreview=()=>!!window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode');
 const get=()=>{if(isPreview())return publicState||empty();const who=owner();if(!who)return empty();if(stateOwner!==who){stateOwner=who;remoteLoaded=false;draftRevision=0;try{state=normalize(JSON.parse(localStorage.getItem(storageKey())||'null'))}catch{state=empty()}}return state};
@@ -475,10 +476,11 @@ updateAdded();status('Photo uploaded. Save Highlights to publish it.');
 mediaForm.append(url,type,add,mediaUploadLabel);
 if(!isImported){
 const picker=make('details','highlight-synced-picker');picker.append(make('summary','','Choose synced photos'));
-for(const platform of ['instagram','snapchat','facebook']){
-const group=make('div','highlight-edit-actions');group.append(make('strong','',platform));let count=0;
-for(const item of source(platform).flatMap(g=>Array.isArray(g.items)?g.items:[])){
-const media=cleanItem(item);if(!media||media.kind!=='image')continue;
+const available=archivePhotosOwner===owner()?archivePhotos:[];
+for(const platform of [...new Set(['instagram','snapchat','facebook',...available.map(p=>p.platform)])]){
+const group=make('div','highlight-edit-actions');group.append(make('strong','',platform));let count=0;const seen=new Set();
+for(const item of [...source(platform).flatMap(g=>Array.isArray(g.items)?g.items:[]),...available.filter(p=>p.platform===platform)]){
+const media=cleanItem(item);if(!media||media.kind!=='image'||seen.has(media.mediaUrl))continue;seen.add(media.mediaUrl);
 const button=make('button','','Add photo');button.type='button';const img=make('img');img.src=media.mediaUrl;img.alt='Synced '+platform+' photo';img.loading='lazy';img.style.cssText='width:64px;height:64px;object-fit:cover;display:block';button.prepend(img);
 button.onclick=()=>{if(data.added.length>=12){status('Maximum 12 additional items per highlight.');return}if(!data.added.some(m=>m.mediaUrl===media.mediaUrl)){data.added.push(media);touchDraft();updateAdded();}status('Photo selected. Save highlights to keep it.');};group.append(button);if(++count>=36)break;
 }if(!count)group.append(make('span','','No compatible synced photos yet.'));picker.append(group);
@@ -522,7 +524,7 @@ localStorage.setItem(storageKey(),JSON.stringify(payload));remoteLoaded=true;
 status('Highlights saved to your account.');refresh();render();
 }catch(e){status(e.message||'Could not save highlights.')}finally{saveBusy=false}
 }
-const desktopCreator=()=>matchMedia('(min-width:901px) and (pointer:fine)').matches;
+const desktopCreator=()=>!!window.matchMedia?.('(min-width:901px) and (pointer:fine)').matches;
 let pendingCreate=false;
 function createHighlight(){if(!desktopCreator()||!owner()||isPreview())return;if(get().custom.length>=8||get().custom.length+source().length>=12){status('Maximum highlights reached.');return}get().custom.push({id:'h'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),...safeEntry({title:'New highlight',platform:archiveSource()})});touchDraft();render();status('Name your highlight, choose photos, then save.');}
 function openCreator(){if(!desktopCreator()||!owner()||isPreview())return;pendingCreate=true;openArchive();if(el('#archiveHighlightsPanel:not([hidden])')&&pendingCreate){pendingCreate=false;createHighlight();}}
@@ -704,8 +706,12 @@ try{localStorage.setItem(storageKey(),JSON.stringify(state))}catch{}
 remoteLoaded=true;refresh();render();
 }else remoteLoaded=false;
 }
+if(event==='biglwa:archive-rendered'){
+const payload=detail.detail;archivePhotosOwner=payload?.owner===true&&payload.highlightOwner===owner()&&!isPreview()?owner():'';archivePhotos=archivePhotosOwner&&Array.isArray(payload.highlightPhotos)?payload.highlightPhotos.filter(p=>p&&typeof p.platform==='string'&&cleanItem(p)).slice(0,240):[];
+if(archivePhotosOwner&&el('#archiveHighlightsPanel:not([hidden])'))render();
+}
 if(event==='biglwa:identity-updated'||event==='biglwa:session-verified'){
-stateOwner='';remoteLoaded=false;get();render();if(owner()&&!isPreview())remote();
+archivePhotos=[];archivePhotosOwner='';stateOwner='';remoteLoaded=false;get();render();if(owner()&&!isPreview())remote();
 }
 if(event==='biglwa:highlights-imported')render();
 schedule();

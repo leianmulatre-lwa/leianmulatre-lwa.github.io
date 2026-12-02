@@ -3170,7 +3170,7 @@ say('That connection is still loading. Try again in a moment.');return;}
   function renderTools(){
     body.innerHTML=heading('tools')+'<div class="tool-studio" id="toolStudio"></div>';
     /* The intake page is its own module so the file work stays away from the module router. */
-    import('/tools-studio.js?v=20261116-image-adjust-file-drop-1&sections=20261117-1&faceicon=20261117-1&linkmedia=20261125-1&transfer=20261128-2&deviantart=20261128-1&intake=20261128-3&quickconvert=20261201-2&toolsearch=20261202-1')
+    import('/tools-studio.js?v=20261116-image-adjust-file-drop-1&sections=20261117-1&faceicon=20261117-1&linkmedia=20261125-1&transfer=20261128-2&deviantart=20261128-1&intake=20261128-3&quickconvert=20261201-2&toolsearch=20261202-1&compactfix=20261202-3')
       .then(mod=>mod.mountToolsStudio($('#toolStudio',body),{downloadBlob}))
       .catch(error=>{
         $('#toolStudio',body).innerHTML='<section class="module-card wide"><h2>lwazi could not start</h2><p>Give the page a refresh and it will load again.</p></section>';
@@ -3973,6 +3973,7 @@ say('That connection is still loading. Try again in a moment.');return;}
     const previewMode=document.documentElement.classList.contains('biglwa-preview-mode');
     const previewUsername=(()=>{try{return decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g,''))}catch{return ''}})();
     let archiveMedia=[];
+    let archiveOwnerUid='';
     let archiveCursor=null;
     let archiveHasMore=false;
     let archiveInitialized=false;
@@ -3983,6 +3984,7 @@ say('That connection is still loading. Try again in a moment.');return;}
     const saveFilters=f=>{try{localStorage.setItem(FILTER_KEY,JSON.stringify(f))}catch{}};
 
     const loadInitial=async()=>{
+      archiveOwnerUid=previewMode?'':String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'');
       const rows=previewMode
         ? await window.BigLWAUserDirectory?.loadArchiveForUsername?.(previewUsername)||[]
         : await postsApi?.loadArchive?.();
@@ -4355,7 +4357,9 @@ say('That connection is still loading. Try again in a moment.');return;}
          waiting for a mutation that may already have happened. */
       try{
         window.dispatchEvent(new CustomEvent('biglwa:archive-rendered',{detail:{
-          sources:filters.sources.slice(),count:mediaShown.length,owner
+          sources:filters.sources.slice(),count:mediaShown.length,owner,
+          highlightOwner:owner&&archiveOwnerUid===String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'')?archiveOwnerUid:'',
+          highlightPhotos:owner&&archiveOwnerUid&&archiveOwnerUid===String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'')?media.slice(0,240).flatMap(item=>archiveMediaPieces(item).filter(piece=>!/(VIDEO|REEL)/i.test(String(piece.mediaType||item.mediaType||''))).map(piece=>({platform:sourceNameOf(item),kind:'image',mediaUrl:piece.url}))).slice(0,240):[]
         }}));
       }catch{}
 };

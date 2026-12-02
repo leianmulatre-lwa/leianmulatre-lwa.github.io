@@ -15,6 +15,7 @@ const dom=new JSDOM('<!doctype html><html><head></head><body><main id="studioApp
 '<div id="profileEditorActions"><button id="saveProfileBtn">Save changes</button><button id="cancelProfileBtn">Cancel</button></div>'+
 '</div><div id="moduleWorkspace" data-module-key="archive"><section class="archive-wall-shell"><div class="archive-toolbar"><div class="archive-toolbar-actions"></div><div class="archive-filter-bar"></div></div><div class="archive-page-list"></div></section></div></main></body></html>',{url:'https://biglwa.com/studio',runScripts:'outside-only',pretendToBeVisual:true});
 const w=dom.window,doc=w.document;
+w.matchMedia=()=>({matches:true,addEventListener(){},removeEventListener(){}});
 w.__biglwaIdentity={uid:'u1'};
 w.BigLWAAccountStorage={uid:'u1'};
 w.__biglwaInstagramOrbit={state:{connected:true,profile:{username:'testowner'}}};
