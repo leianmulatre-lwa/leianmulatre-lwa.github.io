@@ -56,6 +56,7 @@
  }
  function countdownText(ms){return tickText(Math.ceil((Number(ms)||0)/1000)*1000)}
  function renderClock(){
+ renderConsole();
  const board=$('#studioApp .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard');
  if(!board)return;
  let box=$('.biglwa-score-clock',board);
@@ -425,6 +426,7 @@
  plate=s.scoreboardPlate==='clear'?'clear':'maroon';
  acceptedInk=ink;acceptedPlate=plate;
  if(!viewSaving){view=boardView(s.scoreboardView);acceptedView=view;}
+ if(!swapSaving){swap=acceptedSwap=swapKey(s.scoreboardSwap)}
  if(!clockRun.running&&!$('#biglwaScoreClockDialog')?.open){const next=normalizeClock(s.scoreboardClock);if(JSON.stringify(next)!==JSON.stringify(clockPrefs)){clockPrefs=next;resetClockRun()}}
  repaint();renderClock();
  }
@@ -439,6 +441,7 @@
 
  '<label>Outer frame <select id="skeletonScoreboardPlate" aria-label="Scoreboard outer frame"><option value="maroon">Maroon red</option><option value="clear">Clear</option></select></label>'+
  '<label>Scoreboard size <select id="skeletonScoreboardView" aria-label="Scoreboard visibility and size"><option value="full">Full size</option><option value="compact">Compact · horizontal only</option><option value="hidden">Removed · restore here</option></select></label>'+
+ '<label>Swap position <select id="skeletonScoreboardSwap" aria-label="Swap scoreboard with matching widget"><option value="">Top right</option></select></label>'+
  '<p class="skeleton-scoreboard-status" id="skeletonScoreboardStatus" role="status">LED text follows your Aura</p>';
  area.append(block);repaint();
  }
@@ -453,7 +456,7 @@
  if(uid()&&window.__biglwaRemoteCustomization?.uid===uid())hydrate(window.__biglwaRemoteCustomization);
  }
  ensurePrefs();
- repaint();renderClock();
+ repaint();renderClock();arrangeSlots();
  }
 
  function verifyOnscreen(){
