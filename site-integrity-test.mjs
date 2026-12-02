@@ -70,7 +70,8 @@ assert.match(feedView, /data-feed-owned/);
 assert.match(projectCanvas, /CS Bergamot Stitched/);
 assert.match(projectCanvas, /loadOrbitImagePicker/);
 assert.match(projectCanvas, /uploadProjectImage/);
-assert.match(projectCanvas, /media\/feed-image/);
+assert.match(projectCanvas, /media\/\(orbit\|feed-image\)/); // Accept only known Orbit storage paths.
+assert.match(projectCanvas, /await localImage\(file,account,target\.items\.length\)/); // New imports remain private on-device.
 assert.match(projectCanvas, /My first project/);
 assert.match(projectCanvas, /storedOrbitImageUrls/);
 assert.match(orbitPosts, /const paths=\['posts','archive'\]/);

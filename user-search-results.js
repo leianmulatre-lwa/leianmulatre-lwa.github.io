@@ -382,7 +382,7 @@
       if(context)return context.answer;
       var social=conversationIntent(q);
       if(social)return social.reply;
-      var resource=window.BigLWADiscoveryExtras?.resourceAnswer?.(q);if(resource)return resource;
+      var resource=typeof window!=='undefined'?window.BigLWADiscoveryExtras?.resourceAnswer?.(q):null;if(resource)return resource;
       if(/^(?:what is\s+)?2\s*\+\s*2\s*\??$/i.test(String(q||'').trim()))return '4';
       return null;
     }
