@@ -1022,6 +1022,10 @@ async function streamLiveStatus(env){
 }
 const streamSearchCache=new Map();
 const streamSearchInFlight=new Map();
+async function streamSearch(request,env){
+ const q=new URL(request.url).searchParams.get('q')?.trim().slice(0,120);
+ if(!q||q.length<2)streamFail('Enter a video or creator to search.');
+ const k=q.toLowerCase(),cached=streamSearchCache.get(k);
 // Public YouTube search metadata only; no playback extraction or auth bypass.
 async function streamPublicMusicSearch(q){
  const target='https://www.youtube.com/results?'+new URLSearchParams({search_query:q});
@@ -1057,6 +1061,9 @@ async function streamSearch(request,env){
  (async()=>{if(!env.YOUTUBE_API_KEY)return;providers.youtube='unavailable';
  const search=async (live,channel)=>{const params=new URLSearchParams({part:'snippet',type:'video',videoEmbeddable:'true',safeSearch:'moderate',maxResults:'12',q,key:env.YOUTUBE_API_KEY,...(channel?{channelId:channel}:{}),...(live?{eventType:'live'}:{})});
  const r=await fetch('https://www.googleapis.com/youtube/v3/search?'+params,{signal:AbortSignal.timeout(5000)});if(!r.ok)return [];providers.youtube='available';return (await r.json()).items||[]};
+ const rows=await search(true,official);if(rows.length<4)rows.push(...await search(false));
+ const ids=[...new Set(rows.map(x=>x.id?.videoId).filter(x=>/^[\w-]{11}$/.test(x||'')))];if(!ids.length)return;
+ const params=new URLSearchParams({part:'snippet,status,liveStreamingDetails',id:ids.join(','),key:env.YOUTUBE_API_KEY});
  const rows=music?await search(false):await search(true,official);if(!music)rows.push(...await search(false));
  const ids=[...new Set(rows.map(x=>x.id?.videoId).filter(x=>/^[\w-]{11}$/.test(x||'')))];if(!ids.length)return;
  const params=new URLSearchParams({part:'snippet,status,liveStreamingDetails,contentDetails',id:ids.join(','),key:env.YOUTUBE_API_KEY});
@@ -1065,6 +1072,10 @@ async function streamSearch(request,env){
  const live=n.liveBroadcastContent==='live'&&!!l.actualStartTime&&!l.actualEndTime;
  if(n.liveBroadcastContent==='upcoming')continue;
  const preferred=!!official&&n.channelId===official;
+ items.push({provider:'youtube',videoId:x.id,title:n.title,creator:n.channelTitle,live,preferred,thumbnail:n.thumbnails?.medium?.url||'',url:'https://www.youtube.com/watch?v='+x.id});
+ }
+ })(),
+ (async()=>{if(!env.TWITCH_CLIENT_ID||!env.TWITCH_CLIENT_SECRET)return;providers.twitch='unavailable';
  const d=/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(x.contentDetails?.duration||'');
  items.push({provider:'youtube',videoId:x.id,title:n.title,creator:n.channelTitle,durationSeconds:d?Number(d[1]||0)*3600+Number(d[2]||0)*60+Number(d[3]||0):null,live,preferred,thumbnail:n.thumbnails?.medium?.url||'',url:'https://www.youtube.com/watch?v='+x.id});
  }
@@ -1092,6 +1103,15 @@ async function streamRoute(request,env) {
   const path=new URL(request.url).pathname;
   if(path==='/stream/live-status'&&request.method==='GET')return json(await streamLiveStatus(env),200,request,env);
   if(path==='/stream/search'&&request.method==='GET'){await mediaUser(request,env);return json(await streamSearch(request,env),200,request,env);}
+  if(path==='/stream/content-report'&&request.method==='POST'){
+    const user=await mediaUser(request,env),bucket=mediaBucket(env),data=await request.json().catch(()=>({}));
+    const id=streamTrim(data.id,160),source=streamTrim(data.source,32),url=streamTrim(data.url,800),note=streamTrim(data.note,500);
+    if(!id||!source||data.reason!=='suspected-ai')streamFail('Invalid content report.');
+    const key='content-reports/'+user.uid+'/'+await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source+':'+id)).then(b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join(''))+'.json';
+    await bucket.put(key,JSON.stringify({id,source,url,note,reason:'suspected-ai',status:'pending',reporter:user.uid,createdAt:new Date().toISOString()}),{httpMetadata:{contentType:'application/json'}});
+    return json({ok:true,status:'pending'},200,request,env);
+  }
+  if(path==='/stream/content-report'&&request.method==='GET'){const user=await mediaUser(request,env);await streamEditor(request,user,env);return json({items:await streamObjects(mediaBucket(env),'content-reports/',160)},200,request,env);}
   const bucket=mediaBucket(env);
   if(path==='/stream/health'&&request.method==='GET')
     return json({ok:true,service:'Big LWA Stream',requests:env.STREAM_REQUESTS_ENABLED==='true',scheduled:true},200,request,env);

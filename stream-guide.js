@@ -73,6 +73,7 @@ else if(status?.isConnected)status.textContent='No checked HTTPS source for '+st
  }
  let catalogReady=false;
  function recentVideos(){return window.BigLWADiscoveryCatalog?.data.videos||[]}
+ const lowPriority=item=>/^(dream|owen-dreams|frequencies-528(?:-cosmic)?)$/i.test(item.id||'')||/^dream$/i.test(item.creator||'');
  function tvSources(){
 const recent=recentVideos(),creators=new Set(recent.map(v=>v.creator.toLowerCase()));
 return [...recent,...featured.filter(v=>!creators.has(String(v.creator||'').toLowerCase())),...ballroomChannels];
@@ -183,6 +184,16 @@ return json;
  const verifiedLive=item=>(liveSnapshot.get(liveKey(item))||0)>Date.now();
  const eligibleSource=item=>!requiresLive(item)||verifiedLive(item)||(item?.searchResult&&item.live===true&&Date.now()-item.checkedAt<60000);
  function liveFallback(){
+  if(!root)return;
+  const next=youtubeLive.find(item=>!lowPriority(item)&&!requiresLive(item)&&playableFeature(item));
+  if(next){showSource(next,{silent:true});return;}
+  state.selected=null;setPlaying(false);
+  ensureMediaPortal().innerHTML='<div class="stream-screen"><div class="stream-screen-center"><strong>no confirmed live broadcasts</strong><small>Try LWA TV or radio while we check the broadcasters.</small></div></div>';
+ }
+ function reconcileLive(){
+  if(requiresLive(state.selected)&&!verifiedLive(state.selected)&&!state.selected?.searchResult)liveFallback();
+  if(root?.isConnected){renderGrid();renderFeaturedSlots();if(state.category==='live'&&state.followGuide&&!verifiedLive(state.selected)&&dailyPlaylist('live').some(p=>p.status.includes('LIVE NOW')))tuneCurrent();}
+  document.dispatchEvent(new CustomEvent('biglwa:stream-updated'));
 if(!root)return;
 const next=youtubeLive.find(item=>item.id==='rain-field'&&playableFeature(item));
 if(next&&state.followGuide){showSource(next,{silent:true});return;}
@@ -694,6 +705,43 @@ item.videoId&&/^[A-Za-z0-9_-]{11}$/.test(item.videoId)));
  const editorialCreators=new Set(['coryxkenshin','larray','quenlin blackwell','olandria carthen','stei campbell','therapy for black girls']);
  function editorialWeight(item){return item?.editorialPriority||editorialCreators.has(String(item?.creator||'').toLowerCase())?2:0}
  function discoveryPreference(items,category){
+  items=items.filter(item=>!lowPriority(item));
+  if(category==='podcast')return items;
+  if(state.discoveryMood==='all'){const interests=window.BigLWAVeve?.interests?.()||[];if(!interests.length)return items;const score=window.BigLWADiscoveryCatalog?.score;if(!score)return items;return items.slice().sort((a,b)=>score(b,interests.join(' '))-score(a,interests.join(' ')));}
+  if(state.discoveryMood==='surprise')return items.filter((_,index)=>index%3===0);
+  const matches={
+   gaming:/markiplier|cory|dream|games|gaming|jacksepticeye|cupquake|pokimane|kaicenat|fuslie/i,
+   culture:/teaspill|olandria|olan|quenlin|ballroom|hasan|qtcinderella|larray|alissa|ste(y|i)euh/i,
+   calm:/lofi|asmr|rain|frequenc|meditat|ambient|cosmic|forest|synthwave/i,
+   cartoons:/cartoon|steven|regular|boop|fleischer/i
+  };
+  const pattern=matches[state.discoveryMood];
+  if(!pattern)return items;
+  const filtered=items.filter(item=>pattern.test([item.id,item.title,item.subtitle].join(' ')));
+  return filtered.length?filtered:items;
+ }
+ function dailyPlaylist(category,day=state.day,offset=state.shuffleOffset,section){
+  if(category==='podcast'){
+   if((section||state.radioSection)==='podcast')return shuffled(featured.filter(item=>!lowPriority(item)&&item.category==='podcast'&&/podcast/i.test(item.source||'')&&playableFeature(item)).map(item=>({kind:'feature',id:item.id,title:item.title,subtitle:item.subtitle,status:'▶ PLAY EPISODE'})),day,category,offset);
+   const radio=stations.flatMap((station,index)=>audioStreams[index]&&/^https:\/\//.test(audioStreams[index])
+    ?[{kind:'station',index,title:station[0],subtitle:station[1],status:'▶ PLAY IN BIG LWA'}]:[]);
+   return shuffled(radio,day,category,offset);
+  }
+  if(category==='lwa-tv'){
+   const videos=tvSources().filter(item=>item.category==='lwa-tv'&&(item.section||'entertainment')===(section||state.tvSection))
+    .filter(item=>!lowPriority(item)&&playableFeature(item)&&eligibleSource(item)).map(item=>({
+     kind:'feature',id:item.id,title:item.title,subtitle:item.publishedAt?item.creator+' · '+new Date(item.publishedAt).toLocaleDateString():item.subtitle||item.creator,tags:item.tags,
+     status:item.provider==='archive-video'?'CARTOONS · WATCH':'▶ WATCH VIDEO'
+    }));
+   return discoveryPreference(shuffled(videos,day,category,offset),category);
+  }
+  if(category==='live'){
+   const currentDay=day===localDay();
+   const youtube=youtubeLive.filter(item=>playableFeature(item)&&(!requiresLive(item)||currentDay&&verifiedLive(item))).map(item=>({kind:'feature',id:item.id,title:item.title,subtitle:item.subtitle,status:requiresLive(item)?'YOUTUBE · LIVE NOW':'YOUTUBE · RECORDING'}));
+   const twitch=currentDay?twitchChannels.filter(verifiedLive).map(channel=>({kind:'twitch',id:channel.id,title:channel.title,subtitle:channel.subtitle,status:'TWITCH · LIVE NOW'})):[];
+   return discoveryPreference(shuffled([...youtube,...twitch],day,category,offset),category);
+  }
+  return [];
 if(category==='podcast')return items;
 if(state.discoveryMood==='all'){const interests=window.BigLWAVeve?.interests?.()||[];const score=window.BigLWADiscoveryCatalog?.score||(()=>0);const sources=[...tvSources(),...youtubeLive];const priority=p=>editorialWeight(sources.find(x=>x.id===p.id));return items.slice().sort((a,b)=>priority(b)-priority(a)||score(b,interests.join(' '))-score(a,interests.join(' ')));}
 if(state.discoveryMood==='surprise')return items.filter((_,index)=>index%3===0);
@@ -795,6 +843,43 @@ renderProgramReel();
 return dailyPlaylist(category).filter(item=>item.kind==='station'||item.kind==='feature'||item.kind==='twitch');
  }
  function discoveryThumb(pick){
+  if(!pick||pick.kind==='station')return '';
+  const item=[...tvSources(),...featured,...youtubeLive].find(source=>source.id===pick.id);
+  if(item?.videoId)return 'https://i.ytimg.com/vi/'+item.videoId+'/hqdefault.jpg';
+  if(item?.provider==='archive-video')return 'https://archive.org/services/img/BettyBoopCartoons';
+  if(pick.kind==='twitch'){
+   const channel=twitchChannels.find(x=>x.id===pick.id)?.twitchChannel;
+   if(channel)return 'https://static-cdn.jtvnw.net/previews-ttv/live_user_'+channel+'-320x180.jpg';
+  }
+  return '';
+ }
+ function renderFeaturedSlots(){
+  if(!root)return;
+  if(state.category==='lwa-tv'&&state.tvSection==='wla')return;
+  const panel=root.querySelector('#streamDiscoveryPicker');
+  if(!panel)return;
+  const queue=discoveryItems();
+  if(!queue.length){panel.hidden=true;panel.replaceChildren();return;}
+  panel.hidden=false;
+  const key=state.category;
+  const start=((discoveryCursor[key]??(state.day===localDay()?new Date().getHours():0))%queue.length+queue.length)%queue.length;
+  discoveryCursor[key]=start;
+  const picks=Array.from({length:Math.min(3,queue.length)},(_,index)=>queue[(start+index)%queue.length]);
+  const cards=picks.map((pick,index)=>{
+   const position=(start+index)%queue.length;
+   const label=pick.kind==='station'?'▶ LISTEN':pick.kind==='twitch'?'▶ TUNE IN':'▶ WATCH';
+   return '<button type="button" class="stream-discovery-select" data-discovery-play="'+position+'" aria-label="'+escapeHTML(label+' '+pick.title)+'">'+
+    (discoveryThumb(pick)?'<img src="'+escapeHTML(discoveryThumb(pick))+'" alt="'+escapeHTML(pick.title)+' thumbnail" loading="lazy" decoding="async">':'<span class="stream-source-placeholder" aria-hidden="true">▶</span>')+
+    '<span class="stream-discovery-info"><b>'+escapeHTML(pick.title)+'</b><small>'+escapeHTML(pick.subtitle||'')+'</small><small>'+label+'</small></span></button>';
+  }).join('');
+  panel.innerHTML='<div class="stream-discovery-eyebrow"><span>DAILY DISCOVERY</span><span>'+String(start+1).padStart(2,'0')+' / '+String(queue.length).padStart(2,'0')+'</span></div>'+
+   '<div class="stream-discovery-gallery">'+cards+'</div>'+
+   '<div class="stream-discovery-pagination"><button type="button" class="stream-discovery-arrow" data-discovery-prev aria-label="Previous three discoveries">‹</button>'+
+   '<span>browse more channels</span>'+
+   '<button type="button" class="stream-discovery-arrow" data-discovery-next aria-label="Next three discoveries">›</button></div>';
+  panel.querySelectorAll('img').forEach(img=>{img.onerror=()=>{
+   img.onerror=null;img.src='/assets/station-radio-room.webp';
+  };});
 if(!pick||pick.kind==='station')return '';
 const item=[...tvSources(),...featured,...youtubeLive].find(source=>source.id===pick.id);
 if(item?.videoId)return 'https://i.ytimg.com/vi/'+item.videoId+'/hqdefault.jpg';
@@ -1194,6 +1279,49 @@ return first.concat(rest).slice(0,limit);
   return false;
  }
  function mountStreamSearch(copy){
+ const form=document.createElement('form');form.className='stream-program-search';
+ form.innerHTML='<label for="streamProgramQuery">Find your frequency</label><div><input id="streamProgramQuery" type="search" maxlength="120" placeholder="Rain sounds, SpongeBob, Pokémon, a creator…" required><button type="submit">Find</button></div><small>Search videos, live broadcasts and the dial. Your frequency is not a filter.</small><div class="stream-program-results" role="status" aria-live="polite"></div>';
+ copy.querySelector('p').after(form);let request=0;
+ form.addEventListener('submit',async event=>{
+ event.preventDefault();const query=form.querySelector('input').value.trim(),serial=++request,results=form.querySelector('.stream-program-results');if(!query)return;
+ const direct=embeddedStreamLink(query);if(direct){state.followGuide=false;showSource(direct);return}
+ results.textContent='Searching original sources…';
+ const [remote]=await Promise.allSettled([authRequest('search?q='+encodeURIComponent(query),null,'GET'),loadCatalog()]);
+ if(!form.isConnected||serial!==request)return;results.replaceChildren();
+ const add=(label,handler)=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=handler;results.append(button)};
+ let data=remote.status==='fulfilled'?remote.value:null;
+ if(!data?.items?.some(x=>x.provider==='youtube')&&window.__biglwaGoogleOrbit?.hasActiveToken?.()){try{const videos=await window.__biglwaGoogleOrbit.searchVideos(query);data={items:[...videos,...(data?.items||[])],checkedAt:Date.now()}}catch{}}
+ if(!form.isConnected||serial!==request)return;
+ const officialLive=(data?.items||[]).find(x=>x.provider==='youtube'&&x.preferred===true&&x.live===true&&/^[\w-]{11}$/.test(x.videoId||''));
+ for(const item of data?.items||[]){
+ const valid=item.provider==='youtube'&&/^[\w-]{11}$/.test(item.videoId||'')||item.provider==='twitch'&&/^[a-z0-9_]{2,25}$/i.test(item.twitchChannel||'');if(!valid)continue;
+ const url=item.provider==='youtube'?'https://www.youtube.com/watch?v='+item.videoId:'https://www.twitch.tv/'+item.twitchChannel;
+ const source={...item,url,category:'lwa-tv',searchResult:true,checkedAt:data.checkedAt,source:item.provider.toUpperCase()+' · '+(item.live?'Live when checked':'Video on demand'),id:'search:'+item.provider+':'+(item.videoId||item.twitchChannel)};
+ const row=document.createElement('div');row.className='stream-search-result';
+ add((item.preferred?'OFFICIAL CHANNEL · ':'')+(item.live?'LIVE · ':'VIDEO · ')+item.title+' · '+item.creator,()=>{if(item.provider==='twitch'&&Date.now()-source.checkedAt>=60000){form.requestSubmit();return}state.followGuide=false;showSource(source)});
+ row.append(results.lastElementChild);const flag=document.createElement('button');flag.type='button';flag.textContent='Flag suspected AI';flag.onclick=async()=>{if(!confirm('Flag this video for human review?'))return;flag.disabled=true;try{await authRequest('content-report',{id:source.id,source:source.provider,url:source.url,reason:'suspected-ai'});flag.textContent='Flagged for review'}catch{flag.textContent='Retry flag';flag.disabled=false}};row.append(flag);results.append(row);
+ }
+ const score=window.BigLWADiscoveryCatalog?.score||((item,q)=>String(item.title).toLowerCase().includes(q.toLowerCase())?1:0);
+ const local=stations.map((s,index)=>({title:s[0],school:s[1],state:s[2],index})).concat([...tvSources(),...featured.filter(x=>x.category==='podcast'),...youtubeLive].filter(x=>eligibleSource(x)||x.id==='asmr-rain'));
+ const seen=new Set();for(const {item} of local.map(item=>({item,score:score(item,query)})).filter(x=>x.score>0||x.item.id==='asmr-rain'&&/rain|sleep|thunder/i.test(query)).sort((a,b)=>b.score-a.score).filter(x=>{const k=x.item.id||'radio'+x.item.index;if(seen.has(k))return false;seen.add(k);return true}).slice(0,6)){
+ add(item.title+' · '+(item.creator||item.school||'Radio'),()=>{state.followGuide=false;if(item.index!=null){if(audioStreams[item.index])selectStation(item.index);else window.open(stations[item.index][3],'_blank','noopener,noreferrer')}else if(item.id==='asmr-rain'&&!verifiedLive(item))showSource({...item,category:'lwa-tv',source:'YouTube · live status unconfirmed'});else selectFeature(item.id)});
+ }
+ const owner=mostRecentUser||window.BigLWAAccountStorage?.uid;
+ if(owner&&window.__biglwaOrbitPosts?.loadArchive){try{
+ const rows=await window.__biglwaOrbitPosts.loadArchive(owner,48);
+ if(!form.isConnected||serial!==request||owner!==(window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid))return;
+ for(const item of rows.filter(x=>['tiktok','snapchat'].includes(String(x.source).toLowerCase())&&x.archiveState!=='pending_delete'&&score(x,query)>0).slice(0,8)){
+ const url=item.sourceUrl||item.permalink,source=embeddedStreamLink(url);
+ if(source?.provider==='tiktok')add('Your synced TikTok · '+(item.caption||item.title||'Video').slice(0,90),()=>{state.followGuide=false;showSource(source)});
+ else if(String(item.source).toLowerCase()==='snapchat'){let u;try{u=new URL(url)}catch{continue}if(u.protocol==='https:'&&['www.snapchat.com','snapchat.com','story.snapchat.com'].includes(u.hostname))add('Your synced Snapchat · '+(item.caption||item.title||'Spotlight').slice(0,90),()=>window.open(u.href,'_blank','noopener,noreferrer'))}
+ }
+ }catch{}}
+ if(!results.children.length){const note=document.createElement('p');note.textContent='No provider results returned. Open the original search or tune a video link here.';results.append(note)}
+ const link=(label,url)=>{const el=document.createElement('a');el.href=url;el.target='_blank';el.rel='noopener noreferrer';el.textContent=label;results.append(el)};
+ link('Search YouTube ↗','https://www.youtube.com/results?search_query='+encodeURIComponent(query));link('Search Twitch ↗','https://www.twitch.tv/search?term='+encodeURIComponent(query));
+ if(window.__biglwaTikTokOrbit?.state?.connected||window.__biglwaTikTok?.state?.connected)link('Search TikTok ↗','https://www.tiktok.com/search?q='+encodeURIComponent(query));
+ if(officialLive&&Date.now()-data.checkedAt<60000&&form.isConnected&&serial===request){state.followGuide=false;showSource({...officialLive,url:'https://www.youtube.com/watch?v='+officialLive.videoId,category:state.category,searchResult:true,checkedAt:data.checkedAt,source:'Official YouTube channel · verified live when checked',id:'search:youtube:'+officialLive.videoId})}
+ });
 const form=document.createElement('form');form.className='stream-program-search';
 form.innerHTML='<label for="streamProgramQuery">Find your frequency</label><div class="stream-search-input"><input id="streamProgramQuery" type="search" maxlength="120" placeholder="Rain, 432 Hz, SpongeBob, a creator…" required><button type="submit">Find</button><button type="button" data-stream-clear-search hidden>×</button></div><small>Search any video or sound, not just the programming dial.</small><p class="stream-search-status" role="status" aria-live="polite"></p><div class="stream-program-results" aria-label="Choose a search result"></div>';
 copy.querySelector('p').after(form);
