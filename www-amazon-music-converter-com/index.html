@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="shortcut icon" href="www-amazon-music-converter-com/images/amazon-logo.png" type="image/x-icon">
+    <title>Amazon Music Converter| Amazon Music to MP3 Converter Online - AmazonMusicConverter</title>
+    <meta name="keywords" content="">
+    <meta name="description" content="Amazon Music Downloader that let's you download Amazon Music songs, albums, and playlists to MP3 for free.">  
+    <!-- hreflang tags for multi-language SEO -->
+    <link rel="alternate" hreflang="en" href="www-amazon-music-converter-com/en/">
+    <link rel="alternate" hreflang="ja" href="www-amazon-music-converter-com/ja/">
+    <link rel="alternate" hreflang="de" href="www-amazon-music-converter-com/de/">
+    <link rel="alternate" hreflang="es" href="www-amazon-music-converter-com/es/">
+    <link rel="alternate" hreflang="fr" href="www-amazon-music-converter-com/fr/">
+    <link rel="alternate" hreflang="it" href="www-amazon-music-converter-com/it/">
+    <link rel="alternate" hreflang="ko" href="www-amazon-music-converter-com/ko/">
+    <link rel="alternate" hreflang="cs" href="www-amazon-music-converter-com/cs/">
+    <link rel="alternate" hreflang="da" href="www-amazon-music-converter-com/da/">
+    <link rel="alternate" hreflang="ms" href="www-amazon-music-converter-com/ms/">
+    <link rel="alternate" hreflang="pt" href="www-amazon-music-converter-com/pt/">
+    <link rel="alternate" hreflang="zh-CN" href="www-amazon-music-converter-com/zh-CN/">
+    <link rel="alternate" hreflang="zh-TW" href="www-amazon-music-converter-com/zh-TW/">
+    <link rel="alternate" hreflang="x-default" href="www-amazon-music-converter-com/">
+    <link rel="stylesheet" href="cdnjs-cloudflare-com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="www-amazon-music-converter-com/css/index.css">
+    <style>
+        /* 遮罩层 */
+        .custom-alert-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: baseline;
+            z-index: 9999;
+        }
+        .custom-alert-box {
+            background: #fff;
+            padding: 30px 40px;
+            border-radius: 12px;
+            max-width: 420px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        
+        .custom-alert-box p {
+            margin: 10px 0 20px;
+            color: #555;
+            line-height: 1.6;
+        }
+        .custom-alert-box a {
+            color: #ff9900;
+            font-weight: bold;
+            text-decoration: none;
+        }
+        .custom-alert-box a:hover {
+            text-decoration: underline;
+        }
+        .custom-alert-box .btn-close {
+            background: #ff9900;
+            color: #fff;
+            border: none;
+            padding: 10px 30px;
+            border-radius: 30px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .custom-alert-box .btn-close:hover {
+            background: #e68a00;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <img src="www-amazon-music-converter-com/images/amazon-logo.png" width="36">
+                <span>Amazon Music MP3 Converter</span>
+            </div>
+            
+            <div class="language-switcher" id="languageSwitcher">
+                <div class="lang-btn" id="langBtn">
+                    <i class="fas fa-globe"></i> Language <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="lang-dropdown" id="langDropdown">
+                    <a href="#" data-lang="en" class="active">English</a>
+                    <a href="#" data-lang="ja">日本語</a>
+                    <a href="#" data-lang="de">Deutsch</a>
+                    <a href="#" data-lang="es">Español</a>
+                    <a href="#" data-lang="fr">Français</a>
+                    <a href="#" data-lang="it">Italiano</a>
+                    <a href="#" data-lang="ko">한국어</a>
+                    <a href="#" data-lang="cs">Čeština</a>
+                    <a href="#" data-lang="da">Dansk</a>
+                    <a href="#" data-lang="ms">Bahasa Melayu</a>
+                    <a href="#" data-lang="pt">Português</a>
+                    <a href="#" data-lang="zh-CN">简体中文</a>
+                    <a href="#" data-lang="zh-TW">繁體中文</a>
+                </div>
+            </div>
+        </header>
+        
+        <section class="hero">
+            <h1>Amazon Music MP3 Converter Online</h1>
+            <p>AmazonMusicConverter is a free Amazon Music converter that supports to download Amazon Music songs, albums and playlists to MP3 free online. Simple, fast, and secure.</p>
+            
+            <div class="download-form">
+                <div class="input-group">
+                    <input type="text" id="videoUrl" placeholder="Paste songs, album or playlist URL from Amazon Music website/App">
+                    <button id="downloadBtn">Download</button>
+                </div>
+                <p>Download your favorite Amazon Music tracks, albums, and playlists to MP3 for listening offline anywhere and anytime.</p>
+                <div class="batch-download"><a style="color:#fff;text-decoration:none;font-size:18px;" href="https://www.ukeysoft.com/music/convert-amazon-prime-music-to-mp3.html" target="_blank">Batch Convert Amazon Music to MP3 in 320 kpbs</a></div>
+            </div>
+            <div class="download-step">
+                <h2 class="step-title">How to Download Amazon Music to MP3 for Free</h2>
+                <p><span class="step-ol">Step. 1</span> :  Open the <font style="color:#FFEB3B;">Amazon Music App</font>, or the <font style="color:#FFEB3B;">Amazon Music website</font> music.amazon.com in your browser.</p>
+                <img src="www-amazon-music-converter-com/images/step1-open-amazon-music-website.jpg" width="100%" alt="Open Amazon Music at music.amazon.com in your browser or open the Amazon Music app" loading="lazy" decoding="async">
+                <p><span class="step-ol">Step. 2</span> :  Open a Playlist or Album that you want to download in MP3.</p>
+                <img src="www-amazon-music-converter-com/images/step2-open-amazon-music-playlist.jpg" width="100%" alt="Open Amazon Music at music.amazon.com in your browser or open the Amazon Music app" loading="lazy" decoding="async">
+                <p><span class="step-ol">Step. 3</span> :  Find a track you want to download, Click the <font style="color:#FFEB3B;">••• Three Dots</font> and click <font style="color:#FFEB3B;">Share This Song option</font>.</p>
+                <img src="www-amazon-music-converter-com/images/step3-share-amazon-music-link.jpg" width="100%" alt="Open Amazon Music at music.amazon.com in your browser or open the Amazon Music app" loading="lazy" decoding="async">
+                <p><span class="step-ol">Step. 4</span> :  Clicking "<font style="color:#FFEB3B;">Copy Link</font>" button to copy the Amazon Music URL to your clipboard.</p>
+                <img src="www-amazon-music-converter-com/images/step4-copy-amazon-music-link.jpg" width="100%" alt="Copy Link" loading="lazy" decoding="async">
+                <p><span class="step-ol">Step. 5</span> :  Visit <font style="color:#FFEB3B;">Amazon-Music-Converter.com</font> Amazon Music MP3 Converter, and then paste the link in the search box above, click "<font style="color:#FFEB3B;">Download</font>" button, and wait for the website to process the link, then "Get MP3 Download".</p>
+                <img src="www-amazon-music-converter-com/images/step5-download-amazon-music-free.jpg" width="100%" alt="Copy Link" loading="lazy" decoding="async">
+                <p><span class="step-ol">Step. 6</span> :  After saving the MP3 file to your device, you can enjoy your music offline! 🎉</p>
+                <p><span class="step-ol"> <font style="color:#FFEB3B;">Tips</font></span> : To batch download all songs from the Playlist or Album, view below simple guide<br>
+                - <a style="text-decoration:none;" href="https://www.ukeysoft.com/amazon-music-converter-guide.html" target="_blank"><font style="color:#FFEB3B;">Download Amazon Playlist/Albums to MP3 for Free</font></a></p>
+
+            </div>
+        </section>
+        
+        <section class="how-it-works">
+            <div style="display:flex;justify-content: space-between;align-items:center;padding:60px 80px 0 80px;">
+                <div style="display:flex;flex-direction:column;align-items: flex-start;">
+                    <div style="font-size:18px;">How AmazonMusicConverter Works</div>
+                    <div style="font-size:32px;">How to Convert Amazon Music to MP3</div>
+                </div>
+                <div class="btn">
+                    <a href="https://www.amazon-music-converter.com/download.php?item=amazon-music-downloader-mac">Try it Free</a>
+                </div>
+            </div>
+            
+            <div class="steps">
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <div><img src="www-ukeysoft-com/images/customize.svg" alt="Copy Amazon Music Song/Playlist URL" style="width:75px;height:75px;"></div>
+                    <div class="step-content" style="width:100%; max-width:740px;">
+                        <h3>Copy Amazon Music Song/Playlist URL</h3>
+                        <p>Open Amazon Music Website/App, then find the track, album or playlist you want to download, click the share button and click "Copy link" from Amazon Music Website/App.</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <div><img src="www-ukeysoft-com/images/customize.svg" alt="Paste Music URL &amp; Choose Format" style="width:75px;height:75px;"></div>
+                    <div class="step-content" style="width:100%; max-width:740px;">
+                        <h3>Paste Music URL &amp; Choose Format</h3>
+                        <p>Paste the link into above search bar and click "Download" button, select the output format, audio quality.</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <div><img src="www-ukeysoft-com/images/customize.svg" alt="Download Amazon Music to MP3" style="width:75px;height:75px;"></div>
+                    <div class="step-content" style="width:100%; max-width:740px;">
+                        <h3>Download Amazon Music to MP3</h3>
+                        <p>Click the “Download” button and confirm to click "Download MP3", wait for few minutes, your Amazon Music tracks will be saved onto computer for playback offline.</p>
+                    </div>
+                </div>
+                
+            </div>
+        </section>
+        <div class="feature-top">
+            <h2>Amazon Music Converter Online</h2>
+            <p>Amazon Music is one of the most popular music streaming services around, offering a massive library of songs to its subscribers. However, not everyone wants to pay for a premium subscription to enjoy their favorite tunes. If you’re one of those people who want to download Amazon Music songs without spending too many money, then you’re in luck! In this page, you can use our online tool to save Amazon Music tracks/playlist as local MP3 files for free.</p>
+            <p style="margin-top:30px;">Whether you’re an music lover or just someone who want to keep your favorite tunes, you’re sure to find this online tool to download Amazon Music to MP3. By the end of this page, you’ll be able to batch-download your favorite Amazon Music tracks, albums, and playlists to MP3, WAV, M4A, FLAC, AAC, and AIFF format with a more powerful desktop tool like <a style="color:#FFEB3B;" href="https://www.ukeysoft.com/amazon-music-converter/" target="_blank">UkeySoft Amazon Music Converter</a></p>
+            <div style="width:100%;"><img src="www-amazon-music-converter-com/images/convert-amazon-music-to-mp3.png" style="width:80%;padding:5%;padding-top:2%;" alt="amazon music to mp3"></div>
+        </div>
+        <section class="features">
+            
+            <div class="feature" style="animation-delay: 0s;">
+                <i class="fas fa-bolt"></i>
+                <h3>Easy-to-Use Interface</h3>
+                <p>If you looking for a simple method for convert Amazon Music, albums, and playlists to MP3 and more formats, look no further than our online Amazon Music Converter!</p>
+            </div>
+            <div class="feature" style="animation-delay: 0.2s;">
+                <i class="fas fa-shield-alt"></i>
+                <h3>Multiple Output Formats</h3>
+                <p>Unlike other online Amazon Music downloaders that only support MP3, our tool allows a wide range of output formats, including MP3, M4A, FLAC, WAV, AAC, and AIFF, so you can easily share, edit or transfer them.</p>
+            </div>
+            <div class="feature" style="animation-delay: 0.4s;">
+                <i class="fas fa-film"></i>
+                <h3>Best Audio Quality</h3>
+                <p>Besides ease of use and efficiency, our tool can preserve high audio quality after conversion, delivering an exceptional listening experience every time.</p>
+            </div>
+            <div class="feature" style="animation-delay: 0.6s;">
+                <i class="fas fa-globe"></i>
+                <h3>Fast Conversion Speed</h3>
+                <p>Utilize our GPU hardware acceleration technology to quickly convert all your beloved songs into any audio format in mere moments.</p>
+            </div>
+            
+            
+            <div class="feature" style="animation-delay: 0.8s;">
+                <i class="fas fa-bolt"></i>
+                <h3>Improve Playback Experience</h3>
+                <p>Our powerful ad-block feature ensures that you can skip ads while download music with Free account. So you can listen to no ads music without being irritated by those pesky and bother some Amazon ads.</p>
+            </div>
+            <div class="feature" style="animation-delay: 1s;">
+                <i class="fas fa-shield-alt"></i>
+                <h3>Retain Original Music ID3 Tags</h3>
+                <p>To better manage and organize your music collection, this online Amazon Music Converter can save the original ID3 tags of your downloaded songs, so that you can view ID3 information while playing them on other media player.</p>
+            </div>
+            <div class="feature" style="animation-delay: 1.2s;">
+                <i class="fas fa-film"></i>
+                <h3>Safe &amp; Reliable</h3>
+                <p>We don't store any of your data, all download processes are secure and confidential. No annoying ads or pop-ups—just smooth downloading.</p>
+            </div>
+            <div class="feature" style="animation-delay: 1.4s;">
+                <i class="fas fa-globe"></i>
+                <h3>No Ad Pop-ups</h3>
+                <p>This Amazon Music Converter is simple, fast, and secure. No annoying ads or pop-ups—just 3 simple steps to convert Amazon Music to MP3 smoothly.</p>
+            </div>
+        </section>
+        
+        <section class="how-it-works" style="display:none;">
+            <h2>How It Works</h2>
+            <div class="steps">
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <h3>Copy Link</h3>
+                    <p>Copy the video link from your favorite video website</p>
+                </div>
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <h3>Paste Link</h3>
+                    <p>Paste the link into the input box above</p>
+                </div>
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <h3>Select Format</h3>
+                    <p>Choose your desired video format and resolution</p>
+                </div>
+                <div class="step">
+                    <div class="step-number">4</div>
+                    <h3>Start Download</h3>
+                    <p>Click the download button to get your video file</p>
+                </div>
+            </div>
+        </section>
+        <div class="review-container">
+        <div class="header-section">
+            <h1>Our Reviews</h1>
+            <h2>Why Choose Us</h2>
+        </div>
+        
+        <div class="content-section">
+            <div class="description">
+                <p>Amazon Music Converter is a free and user-friendly online tool to help music lovers to download track, album, or playlist from Amazon Music. Once you get an Amazon Music track, album, or playlist URL, Amazon Music to MP3 conversion are become more ease. What’s more, the tool can retain original music metadata and ID3 Tags after downloading completed, including title, artists, Track ID, and album artwork.</p>
+                <p>With a simple, intuitive design interface, making Amazon Music MP3 download more easy. Just copying and pasting a track/playlist/album URL to boot downloading process. In conclusion, download Amazon Music Free might seem like an impossible feat, but through Amazon Music converter, it is possible. Overall, free Amazon Music download is possible with the right tools and techniques. Still, it should be noted that the downloaded songs are for personal collection only, and listening to them is legal, it’s not allow for commercial use.</p>
+            </div>
+            
+            <div class="ratings animate">
+                <div class="rating-item">
+                    <div class="rating-header">
+                        <span class="rating-category">High-Speed &amp; High-Quality Downloads</span>
+                        <span class="rating-score">95%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="--progress-width: 95%"></div>
+                    </div>
+                </div>
+                <div class="rating-item">
+                    <div class="rating-header">
+                        <span class="rating-category">Subtitles &amp; Multi-Format Support</span>
+                        <span class="rating-score">95%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="--progress-width: 95%"></div>
+                    </div>
+                </div>
+                <div class="rating-item">
+                    <div class="rating-header">
+                        <span class="rating-category">User-Friendly &amp; Hassle-Free</span>
+                        <span class="rating-score">98%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="--progress-width: 98%"></div>
+                    </div>
+                </div>
+                <div class="rating-item">
+                    <div class="rating-header">
+                        <span class="rating-category">Efficient Downloads</span>
+                        <span class="rating-score">100%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="--progress-width: 100%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+        <!-- User Reviews Section -->
+        <section class="reviews">
+            <h2>User Reviews</h2>
+            <div class="review-cards">
+                <div class="review-card">
+                    <div class="review-header">
+                        <div class="review-avatar">J</div>
+                        <div class="review-info">
+                            <h4>Mark Alder</h4>
+                            <div class="review-stars">
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                            </div>
+                            <p>October 15, 2025</p>
+                        </div>
+                    </div>
+                    <div class="review-text">
+                        <p>This online Amazon Music Converter is a superb tool. It not only allows me to free download MP3 songs from Amazon Music for offline listening, it’s desktop tool for Windows version also helps me convert Amazon Music in other various formats such as WAV, M4A, FLAC, and AAC.</p>
+                    </div>
+                </div>
+                
+                <div class="review-card">
+                    <div class="review-header">
+                        <div class="review-avatar">C</div>
+                        <div class="review-info">
+                            <h4>Alan Lee</h4>
+                            <div class="review-stars">
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star-half-alt"></i>
+                            </div>
+                            <p>September 25, 2025</p>
+                        </div>
+                    </div>
+                    <div class="review-text">
+                        <p>This online tool really helps me download Amazon Music tracks into MP3 without installing any app. But with their desktop application, I can batch download high quality MP3 songs from Amazon Music, our hands-on experience proved it to be very useful for music lovers.</p>
+                    </div>
+                </div>
+                
+                <div class="review-card">
+                    <div class="review-header">
+                        <div class="review-avatar">J</div>
+                        <div class="review-info">
+                            <h4>Vicky Nova</h4>
+                            <div class="review-stars">
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                                <i class="fas fa-star"></i>
+                            </div>
+                            <p>November 12, 2024</p>
+                        </div>
+                    </div>
+                    <div class="review-text">
+                        <p>This online Amazon Music converter really helps me free download 10 tracks to computer, I also try their program for Mac version, the desktop tool helps me batch download playlist and albums without losing any audio quality either. What I love is that this program is safe and easy-to used, from the launch to the download process.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+
+    <script>
+        // Add animation class to trigger progress bar animation
+        document.addEventListener('DOMContentLoaded', function() {
+            const ratings = document.querySelector('.ratings');
+            ratings.classList.add('animate');
+        });
+    </script>
+        <!-- FAQ Section -->
+        <section class="faq">
+            <h2>Frequently Asked Questions</h2>
+            <div class="faq-container">
+                <div class="faq-item active">
+                    <div class="faq-question">
+                        <span>Is there a free Amazon Music Converter?</span>
+                        <i class="fas fa-chevron-down faq-toggle"></i>
+                    </div>
+                    <div class="faq-answer">
+                        <p>AmazonMusicConverter is one of the best free Amazon music converter to convert Amazon music songs to MP3 offline.</p>
+                    </div>
+                </div>
+                
+                <div class="faq-item">
+                    <div class="faq-question">
+                        <span>What is the best Amazon Music downloader?</span>
+                        <i class="fas fa-chevron-down faq-toggle"></i>
+                    </div>
+                    <div class="faq-answer">
+                        <p>Our online Amazon music converter offers the best solution for you to free download all of your favorite songs from Amazon streaming music without needing to install any software.</p>
+                    </div>
+                </div>
+                
+                <div class="faq-item">
+                    <div class="faq-question">
+                        <span>How do I download songs/playlist/albums without Amazon Music app?</span>
+                        <i class="fas fa-chevron-down faq-toggle"></i>
+                    </div>
+                    <div class="faq-answer">
+                        <p>If you haven’t subscribed Amazon Music service, an online Amazon Music downloader (https://www.amazon-music-converter.com) is an excellent alternative solution for downloading your desired songs, or opt for the <a href="https://www.ukeysoft.com/amazon-music-converter/" target="_blank">UkeySoft Amazon Music Converter</a> software to make the downloads more ease and faster. With this desktop tool(Windows/Mac version), you can batch download songs, playlist and albums to MP3 on computer, no need to install any app.</p>
+                    </div>
+                </div>
+                
+                <div class="faq-item">
+                    <div class="faq-question">
+                        <span>Can I download music from Amazon Music online?</span>
+                        <i class="fas fa-chevron-down faq-toggle"></i>
+                    </div>
+                    <div class="faq-answer">
+                        <p>You can use online Amazon music download tools to download amazon music to computer or mobile phone.</p>
+                    </div>
+                </div>
+                
+                <div class="faq-item">
+                    <div class="faq-question">
+                        <span>How to convert Amazon Music to MP3?</span>
+                        <i class="fas fa-chevron-down faq-toggle"></i>
+                    </div>
+                    <div class="faq-answer">
+                        <p>With our professional Amazon music converter, you can download and convert Amazon Music to MP3 in seconds. In addition, our desktop tool uses advanced audio encoding technology, it also can convert Amazon Music to WAV, M4A, AAC, AIFF ,etc. So you can play your music on other devices.</p>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-question">
+                        <span>Is Amazon Music Downloader safe to use?</span>
+                        <i class="fas fa-chevron-down faq-toggle"></i>
+                    </div>
+                    <div class="faq-answer">
+                        <p>Yes. The Amazon Music Converter uses cutting-edge encryption technologies to protect your data and privacy completely. In addition, our tool is regularly updated to avoid potential security threats so that you can trust us with all your downloading needs.</p>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-question">
+                        <span>How many songs can I download from Amazon Music?</span>
+                        <i class="fas fa-chevron-down faq-toggle"></i>
+                    </div>
+                    <div class="faq-answer">
+                        <p>There is no limitation on the number of Amazon Music. If you want to download more than one playlists/albums, I suggest you use our desktop tool, which works more faster.</p>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-question">
+                        <span>Can I keep the downloaded songs forever?</span>
+                        <i class="fas fa-chevron-down faq-toggle"></i>
+                    </div>
+                    <div class="faq-answer">
+                        <p>Yes, after downloading songs from Amazon Music with our software/online tool, all downloads saved as local MP3 files, you can keep them on your device forever, even after your Amazon Music subscription expired.</p>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-question">
+                        <span>How to download Amazon Music songs to my computer?</span>
+                        <i class="fas fa-chevron-down faq-toggle"></i>
+                    </div>
+                    <div class="faq-answer">
+                        <p>With our online Amazon Music converter or desktop tool, you can ease to download Amazon Music songs to a Windows or Mac computer, without using the Amazon Music app.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section class="download-area">
+            <div style="display:flex;justify-content: space-around;align-items:center;padding:80px;background: #00BCD4;border-radius:25px;">
+                <div style="display:flex;flex-direction:column;align-items: flex-start;">
+                    <div style="font-size:18px;">Download Amazon Music to MP3 Offline!!</div>
+                    <div style="font-size:36px;">Amazon Music Converter</div>
+                </div>
+                <div class="btn" style="display:flex;flex-direction: column;gap:10px;">
+                    <!--<i class="fab fa-windows"></i>-->
+                    <a href="https://www.amazon-music-converter.com/download.php?item=amazon-music-downloader-mac">Try it Free </a>
+                    
+                </div>
+            </div>
+        </section>
+    </div>
+    <!-- 自定义弹窗 HTML -->
+<div class="custom-alert-overlay" id="customAlert">
+    <div class="custom-alert-box">
+        
+        <p>
+            Download MP3 generated! Please waiting. <br>
+            To batch download MP3 Music, viewing below 
+            <a href="https://www.ukeysoft.com/amazon-music-converter/" target="_blank">
+                Batch Download Amazon Music!
+            </a>
+        </p>
+        <button class="btn-close" id="alertCloseBtn">Close</button>
+    </div>
+</div>
+
+<script>
+    const downloadBtn = document.getElementById('downloadBtn');
+    const alertOverlay = document.getElementById('customAlert');
+    const closeBtn = document.getElementById('alertCloseBtn');
+
+    downloadBtn.addEventListener('click', function() {
+        // 显示自定义弹窗
+        downloadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+        alertOverlay.style.display = 'flex';
+    });
+
+    // 点击关闭按钮隐藏弹窗
+    closeBtn.addEventListener('click', function() {
+        alertOverlay.style.display = 'none';
+    });
+
+    // 点击遮罩层外部也可关闭（可选）
+    alertOverlay.addEventListener('click', function(e) {
+        if (e.target === alertOverlay) {
+            alertOverlay.style.display = 'none';
+        }
+    });
+</script>
+    <footer>
+        <div class="footer-content" style="display:none;">
+            <div class="footer-section">
+                <h3>NetFL Downloader</h3>
+                <p>The best online video download solution</p>
+            </div>
+            <div class="footer-section">
+                <h3>Quick Links</h3>
+                <ul>
+                    <li><a href="#">Home</a></li>
+                    <li><a href="#">About Us</a></li>
+                    <li><a href="#">Terms of Service</a></li>
+                    <li><a href="#">Privacy Policy</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h3>Contact Us</h3>
+                <ul>
+                    <li><a href="#">support@amazon-music-converter.com</a></li>
+                    <li><a href="#">+1 (123) 456-7890</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="copyright">
+            <p>© 2026 AmazonMusicConverter. All rights reserved.</p>
+        </div>
+    </footer>
+    <div class="totop" style="display: none;"></div>
+    <script type="text/javascript" src="www-ukeysoft-com/js/jquery.min.js"></script>
+    <script>
+        $(document).ready(function () {
+          $.extend({
+            isMobile: function () {
+              if (navigator.userAgent.match(/mobile/i)) {
+                return true;
+              }
+              return false;
+            },
+            isWin: function () {
+              if (navigator.platform.match(/win/i)) {
+                return true
+              } else {
+                return false
+              }
+            },
+            isMac: function () {
+              if (navigator.platform.match(/mac/i)) {
+                return true
+              } else {
+                return false
+              }
+            }
+          });
+          
+          
+          $("a[href*='amazon-music-converter.com/download.php']").each(function (i) {
+            
+            if ($.isWin()) {
+              var target = 'https://www.amazon-music-converter.com/download.php?item=amazon-music-downloader-pc';
+                } else {
+              
+              var target = 'https://www.amazon-music-converter.com/download.php?item=amazon-music-downloader-mac';
+              }      
+            var html = $(this).html();
+            var a = "<a href='" + target + "'>" + html + "</a>";
+            $(this).after(a);
+            $(this).remove();
+        });
+        })
+        $(".totop").click(function () {
+            $("html,body").animate({
+              scrollTop: 0
+            }, 300);
+            return false;
+          });
+        
+          $(window).scroll(function () {
+            if ($(window).scrollTop() >= 10) {
+              $(".totop").show();
+            } else {
+              $(".totop").hide();
+            }
+          });
+    </script>
+    <script>
+        // 语言切换功能 - 从 data-lang 构建跳转 URL
+        const langBtn = document.getElementById('langBtn');
+        const langSwitcher = document.getElementById('languageSwitcher');
+        const langDropdown = document.getElementById('langDropdown');
+        
+        // 基础 URL（请根据您的实际网站域名修改）
+        const baseUrl = 'https://www.amazon-music-converter.com';
+        
+        // 点击按钮显示/隐藏下拉菜单
+        langBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            langSwitcher.classList.toggle('active');
+        });
+        
+        // 点击页面其他地方关闭下拉菜单
+        document.addEventListener('click', function() {
+            langSwitcher.classList.remove('active');
+        });
+        
+        // 为每个语言选项绑定跳转事件
+        langDropdown.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.stopPropagation();
+                var lang = this.getAttribute('data-lang');
+                if (lang) {
+                    // 根据语言代码构建跳转 URL
+                    // 默认语言 (x-default) 跳转到根路径，其他语言跳转到 /{lang}/
+                    var targetUrl = lang === 'x-default' ? baseUrl + '/' : baseUrl + '/' + lang + '/';
+                    window.location.href = targetUrl;
+                }
+            });
+        });
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            
+            
+            const features = document.querySelectorAll('.feature');
+            features.forEach((feature, index) => {
+                feature.style.animationDelay = `${index * 0.2}s`;
+            });
+            
+            const faqItems = document.querySelectorAll('.faq-item');
+            
+            faqItems.forEach(item => {
+                const question = item.querySelector('.faq-question');
+                if(question) {
+                    question.addEventListener('click', () => {
+                        faqItems.forEach(otherItem => {
+                            if (otherItem !== item && otherItem.classList.contains('active')) {
+                                otherItem.classList.remove('active');
+                            }
+                        });
+                        item.classList.toggle('active');
+                    });
+                }
+            });
+        });
+    </script>
+<script type="module" src="static-cloudflareinsights-com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon="{&quot;version&quot;:&quot;2024.11.0&quot;,&quot;token&quot;:&quot;aac1cf08b82f419aa968c561f597812e&quot;,&quot;r&quot;:1,&quot;spa&quot;:2}" crossorigin="anonymous"></script>
+
+</body></html>
