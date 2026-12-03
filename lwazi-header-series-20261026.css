@@ -338,3 +338,27 @@ html body #studioApp#studioApp #moduleWorkspace :is(.module-heading-versions,.po
 html body #studioApp#studioApp #moduleWorkspace :is(.module-heading-versions,.politique-section-tabs,.booth-tabs,.calendar-modes,.diary-section-nav,.visualz-tabs,.room-mode-tabs,[role="tablist"])>button:focus-visible{outline:2px solid rgb(var(--aura-rgb,216,95,109))!important;outline-offset:2px!important}
 #studioApp #moduleWorkspace .trophy-widget-entry[hidden],#studioApp #moduleWorkspace .trophy-version-pane[hidden]{display:none!important}
 #studioApp #moduleWorkspace .trophy-widget-achievements{margin:8px 0;font-size:12px}
+
+/* Keep the original tab controls and their keyboard order on one line. */
+html body #studioApp#studioApp #moduleWorkspace .module-heading--with-versions .module-version-right>.module-heading-versions:has(>button){
+ display:flex!important;flex-flow:row nowrap!important;min-width:0!important;justify-content:flex-start!important;max-width:100%!important;overflow-x:auto!important;scrollbar-width:thin;
+}
+html body #studioApp#studioApp #moduleWorkspace .module-heading--with-versions .module-version-right>.module-heading-versions>button{
+ flex:1 0 auto!important;width:auto!important;white-space:nowrap!important;
+}
+html body #studioApp#studioApp #moduleWorkspace[data-module-key="camera"] .module-version-right>.booth-tabs.module-heading-versions{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;width:min(360px,45vw)!important;
+}
+html body #studioApp#studioApp #moduleWorkspace[data-module-key="camera"] .booth-tabs.module-heading-versions>.booth-tab{
+ min-width:0!important;padding-inline:5px!important;gap:4px!important;
+}
+@media(max-width:680px){
+ html body #studioApp#studioApp #moduleWorkspace[data-module-key="camera"] .module-heading.module-heading--with-versions{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto!important}
+ html body #studioApp#studioApp #moduleWorkspace[data-module-key="camera"] .module-heading.module-heading--with-versions>.module-version-right{grid-area:2/1!important;width:100%!important;max-width:100%!important;justify-content:flex-start!important}
+ html body #studioApp#studioApp #moduleWorkspace[data-module-key="camera"] .module-heading.module-heading--with-versions>.module-heading-bottom{grid-area:3/1!important}
+ html body #studioApp#studioApp #moduleWorkspace[data-module-key="camera"] .module-version-right>.booth-tabs.module-heading-versions{width:100%!important}
+}
+.booth-age,.booth-rehearsal{margin:14px 0;padding:14px;border:1px dashed rgba(var(--aura-rgb,164,71,56),.8);border-radius:12px}
+.booth-age summary,.booth-rehearsal summary{cursor:pointer;font-weight:700}
+.booth-age input,.booth-rehearsal input{max-width:100%;box-sizing:border-box;margin:6px 0;padding:8px;border-radius:7px;border:1px solid currentColor}
+.booth-rehearsal [hidden]{display:none!important}

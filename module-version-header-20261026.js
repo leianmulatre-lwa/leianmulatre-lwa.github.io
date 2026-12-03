@@ -5,7 +5,7 @@
  window.__biglwaHeadingVersions20261026=true;
  const $=(s,r=document)=>r?.querySelector(s);
  const config={
-  camera:{title:'booth',selector:'.booth-tabs',icon:'bookini'},
+  camera:{title:'booth',selector:'.booth-tabs'},
   calendar:{title:'Calendar',selector:'.calendar-modes'},
   stream:{title:'stream',stream:true},
   notes:{title:'sqwibbl/r',selector:'.diary-section-nav',icon:'sqwibblR'},
@@ -168,6 +168,7 @@
   if(item.stream)streamVersions(ws,right);
   if(item.journal)journalVersions(ws,right);
   if(item.icon)addMark(right,item.icon);
+  if(key==='camera')right.querySelector('.lwazi-series-badge')?.remove();
   // Show the original R-series block instead of a cramped stitched text label.
   right.querySelector('.werk-rz-mark')?.remove();
   heading.classList.add('module-heading--with-versions','module-heading--single-line');

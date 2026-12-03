@@ -2506,6 +2506,7 @@ say('That connection is still loading. Try again in a moment.');return;}
       videoTab.setAttribute('aria-selected',String(video));
       photoTab.tabIndex=video?-1:0;videoTab.tabIndex=video?0:-1;
       photoPanel.hidden=video;videoPanel.hidden=!video;
+      if(video)import('/booth-safety-20261203.js?v=1').then(m=>{if(!videoPanel.hidden)m.rehearsal(videoPanel)}).catch(()=>{});
       if(!video)stopVideoTest();
       if(video&&activeCameraStream){
         stopCamera();
@@ -3170,7 +3171,7 @@ say('That connection is still loading. Try again in a moment.');return;}
   function renderTools(){
     body.innerHTML=heading('tools')+'<div class="tool-studio" id="toolStudio"></div>';
     /* The intake page is its own module so the file work stays away from the module router. */
-    import('/tools-studio.js?v=20261116-image-adjust-file-drop-1&sections=20261117-1&faceicon=20261117-1&linkmedia=20261125-1&transfer=20261128-2&deviantart=20261128-1&intake=20261128-3&quickconvert=20261201-2&toolsearch=20261202-1&compactfix=20261202-3')
+    import('/tools-studio.js?v=20261116-image-adjust-file-drop-1&sections=20261117-1&faceicon=20261117-1&linkmedia=20261125-1&transfer=20261128-2&deviantart=20261128-1&intake=20261128-3&quickconvert=20261201-2&toolsearch=20261202-1&compactfix=20261202-3&universal=20261203-1')
       .then(mod=>mod.mountToolsStudio($('#toolStudio',body),{downloadBlob}))
       .catch(error=>{
         $('#toolStudio',body).innerHTML='<section class="module-card wide"><h2>lwazi could not start</h2><p>Give the page a refresh and it will load again.</p></section>';
@@ -4597,6 +4598,7 @@ say('That connection is still loading. Try again in a moment.');return;}
     body.innerHTML=heading('reviews')+'<div class="module-grid"><section class="module-card wide"><h2>Wallpaper reviews</h2><p id="reviewStatus">Loading…</p><div id="reviewList" class="review-list"></div></section></div>';
     if(!cloud){$('#reviewStatus',body).textContent='Account media is unavailable right now.';return}
     const admin=await cloud.isAdmin();
+    if(admin){const grid=$('.module-grid',body);import('/booth-safety-20261203.js?v=1').then(m=>m.reviews(grid)).catch(()=>{});}
     const items=await cloud.reviews({pendingOnly:true});
     const status=$('#reviewStatus',body);
     status.textContent=admin

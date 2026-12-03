@@ -10,7 +10,7 @@
   mp3:'audio',m4a:'audio',wav:'audio',flac:'audio',ogg:'audio',aac:'audio',
   png:'image',jpg:'image',jpeg:'image',gif:'image',webp:'image',avif:'image',svg:'image',
   pdf:'document',doc:'document',docx:'document',ppt:'document',pptx:'document',
-  xls:'document',xlsx:'document',txt:'document',csv:'document',epub:'document',
+  xls:'document',xlsx:'document',txt:'document',csv:'document',tsv:'document',json:'document',md:'document',pptx:'document',epub:'document',
   zip:'archive',rar:'archive','7z':'archive',gz:'archive',tar:'archive',json:'document',webmjson:'document',
   heic:'image',heif:'image',bmp:'image',tiff:'image',mkv:'video',avi:'video',mpeg:'video',
   opus:'audio',aiff:'audio',odt:'document',ods:'document',rtf:'document',ics:'document',
@@ -18,6 +18,39 @@
  };
  const STREAMING=/^(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be|tiktok\.com|vimeo\.com|instagram\.com|facebook\.com|soundcloud\.com|spotify\.com|twitter\.com|x\.com|dailymotion\.com|twitch\.tv|streamable\.com)$/i;
  const MAX_MANIFEST=8;
+ // Explicit external handoffs. Never pass a share URL to another site on paste.
+ function converterFor(u){
+  if(!u||u.protocol!=='https:'||u.port||u.username||u.password)return null;
+  const host=u.hostname.toLowerCase();
+  if(soundcloudSource(u)&&!privateSoundcloudLink(u))return {platform:'SoundCloud',label:'SongVerter',href:'https://www.songverter.com/en/soundcloudtomp3'};
+  if(youtubeId(u))return {platform:'YouTube',label:'YTMP3',href:'https://media.ytmp3.gg/'};
+  if(['open.spotify.com','spotify.link','spotify.app.link','spoti.fi','play.spotify.com'].includes(host))return {platform:'Spotify',label:'SpotMate',href:'https://spotmate.online/'};
+  if(/^(?:music|m\.music)\.amazon\.(?:com|ca|co\.uk|co\.jp|de|fr|it|es|in|com\.au|com\.br|com\.mx|nl|se|pl)$/.test(host)||host==='music.amazon')return {platform:'Amazon Music',label:'Amazon Music Converter',href:'https://www.amazon-music-converter.com/'};
+  return null;
+ }
+ function publicShare(u){
+  const copy=new URL(u.href);
+  if(['dropbox.com','www.dropbox.com'].includes(copy.hostname)&&/^\/(?:s|scl\/fi)\//.test(copy.pathname)){
+   copy.searchParams.delete('raw');copy.searchParams.set('dl','1');
+  }
+  if(copy.hostname==='github.com'&&/^\/[^/]+\/[^/]+\/blob\/[^/]+\/.+/.test(copy.pathname)&&!copy.search){
+   copy.hostname='raw.githubusercontent.com';copy.pathname=copy.pathname.replace(/^([^/]*\/[^/]+\/[^/]+)\/blob\//,'$1/');
+  }
+  const drive=copy.hostname==='drive.google.com'&&copy.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]+)(?:\/|$)/);
+  if(drive){
+   const target=new URL('https://drive.usercontent.google.com/download');
+   target.searchParams.set('id',drive[1]);target.searchParams.set('export','download');
+   if(copy.searchParams.has('resourcekey'))target.searchParams.set('resourcekey',copy.searchParams.get('resourcekey'));
+   return target;
+  }
+  return copy;
+ }
+ function outputFormats(kind,ext){
+  const table=['json','csv','tsv'];
+  const doc=table.includes(ext)?table.filter(x=>x!==ext):['docx','pptx','odt'].includes(ext)?['txt']:ext==='pdf'?['pdf']:[];
+  const list={image:['png','jpeg','webp','pdf'],video:['mp4','webm','mov','mp3','wav','m4a','flac','opus','gif'],audio:['mp3','wav','m4a','ogg','flac','opus'],document:doc}[kind]||[];
+  return ext==='zip'||kind==='link'?list:[...list,'zip'];
+ }
  // Resolve provider identity before download capability. Never infer file rights
  // from a playable stream or send a pasted URL to an untrusted converter.
  function soundcloudSource(u){
@@ -56,7 +89,7 @@
   let path=url.pathname;
   try{path=decodeURIComponent(path)}catch{}
   const extension=(path.match(/\.([a-z0-9]{2,8})$/i)||[])[1]?.toLowerCase()||'';
-  if(soundcloudSource(url)||STREAMING.test(url.hostname)||['m3u8','mpd'].includes(extension))return {kind:'stream',extension};
+  if(converterFor(url)||soundcloudSource(url)||STREAMING.test(url.hostname)||['m3u8','mpd'].includes(extension))return {kind:'stream',extension};
   if(/\.media\.json$/i.test(path))return {kind:'manifest',extension:'json'};
   const type=String(mime||'').split(';')[0].trim().toLowerCase();
   if(/^(?:text\/html|application\/xhtml\+xml)$/.test(type))return {kind:'link',extension};
@@ -295,7 +328,8 @@
   let url=parse(raw);
   if(!url)return false;
   const supplied=url,linked=resolveMedia(url),soundcloud=soundcloudSource(url),yt=youtubeId(url);
-  if(linked&&parse(linked.url))url=parse(linked.url);
+  const provider=converterFor(supplied);
+  if(linked&&parse(linked.url))url=parse(linked.url);else url=publicShare(url);
   const {kind:detected,extension}=classify(url),initial=linked?.kind||detected;
   let kind=initial,videoHeight=0,videoWidth=0;
   const compact=Boolean(options.inline);
@@ -364,14 +398,14 @@
   const localAudio=tag('input','bl-search-file-input');localAudio.type='file';localAudio.accept='audio/*,video/*,image/*,.mp3,.wav,.flac,.m4a,.ogg,.aiff,.opus,.mp4,.mov,.webm,.mkv,.avi,.png,.jpg,.jpeg,.webp';localAudio.hidden=true;card.append(localAudio);
   const alternate=tag('div','bl-link-alternate');alternate.hidden=true;
   const alternateField=tag('input','bl-link-action');alternateField.type='url';alternateField.placeholder='https://…/media.mp4';alternateField.setAttribute('aria-label','Direct media file URL');
-  const alternateGo=tag('button','bl-link-action',soundcloud?'Convert & download':'Load file');alternateGo.type='button';
+  const alternateGo=tag('button','bl-link-action',provider?'Convert & download':'Load file');alternateGo.type='button';
   alternateGo.addEventListener('click',()=>{
    const next=parse(alternateField.value);
    if(!next||classify(next).kind==='stream'){verdict.textContent='Paste the original file URL rather than a playback page.';return;}
    activeTransfer?.abort();releaseReady();
    const targetKind=classify(next).kind;
    const preferredFormat=targetKind==='video'?'mp4':'mp3';
-   renderForQuery(panel,next.href,soundcloud?{...options,preferredFormat,autoSave:true,mediaOnly:true}:options);
+   renderForQuery(panel,next.href,provider?{...options,preferredFormat,autoSave:true,mediaOnly:true}:options);
   });alternate.append(alternateField,alternateGo);card.append(alternate);
   localAudio.addEventListener('change',()=>{
    const file=localAudio.files?.[0];if(!file)return;localAudio.value='';localSelected=true;
@@ -380,12 +414,12 @@
    if(file.size>125*1024*1024){verdict.textContent='Choose a media file under 125 MB for local conversion.';return;}
    variants.replaceChildren();
    const format=tag('select','bl-link-action');format.setAttribute('aria-label','Local conversion format');
-   for(const value of ['original',...({audio:['mp3','wav','m4a'],video:['mp4','webm','mp3'],image:['png','jpeg','webp']}[localKind])]){const option=tag('option','',value==='original'?'Original file':value.toUpperCase());option.value=value;format.append(option)}
+   for(const value of ['original',...outputFormats(localKind,ext)]){const option=tag('option','',value==='original'?'Original file':value.toUpperCase());option.value=value;format.append(option)}
    const convert=tag('button','bl-link-action bl-link-primary','Convert & download');convert.type='button';
    convert.addEventListener('click',async()=>{
     if(convert.disabled)return;convert.disabled=true;
     try{verdict.textContent='Preparing your file…';let output=file;
-     if(format.value&&format.value!=='original'){const mod=await import('/tools-studio.js?v=20261128-download-transfer-2&deviantart=20261128-1&quickconvert=20261201-1');output=await mod.convertLinkedMedia(file,localKind,format.value)}
+     if(format.value&&format.value!=='original'){const mod=await import('/tools-studio.js?v=20261128-download-transfer-2&deviantart=20261128-1&quickconvert=20261201-1&universal=20261203-1');output=await mod.convertLinkedMedia(file,localKind,format.value)}
      if(card.isConnected){offerReady(output);verdict.textContent='File ready · '+output.name}
     }catch(error){verdict.textContent=String(error?.message||'Conversion failed.')}finally{convert.disabled=false}
    });
@@ -488,6 +522,7 @@
     }
    }finally{checkingSound=false;button.disabled=false}
    if(!soundDownload){
+    if(soundBlocked)setControls();
     verdict.textContent=soundBlocked
      ?'SoundCloud offers playback only for this track. Add the original file or paste a direct download URL to convert it.'
      :'Could not get the original file from SoundCloud. Retry or add the file below.';
@@ -517,7 +552,7 @@
     let file=new File(parts,responseName(response,target,filename),{type:mime});
     if(mime==='application/octet-stream'&&!/\.(mp3|wav|m4a|aac|flac|ogg|aiff|opus)$/i.test(file.name))throw Error('Audio file type unavailable.');
     if(/^\s*(?:<!doctype\s+html|<html\b|<head\b|\{)/i.test(await file.slice(0,256).text()))throw Error('No audio file returned.');
-    if(format==='mp3'&&mime!=='audio/mpeg'){verdict.textContent='Converting to MP3…';const mod=await import('/tools-studio.js?v=20261128-download-transfer-2&quickconvert=20261201-2');file=await mod.convertLinkedMedia(file,'audio','mp3')}
+    if(format==='mp3'&&mime!=='audio/mpeg'){verdict.textContent='Converting to MP3…';const mod=await import('/tools-studio.js?v=20261128-download-transfer-2&quickconvert=20261201-2&universal=20261203-1');file=await mod.convertLinkedMedia(file,'audio','mp3')}
     if(!card.isConnected||controller.signal.aborted)return;
     if(format==='mp3'&&mime==='audio/mpeg')file=new File([file],safeName(filename.replace(/\.mp3$/i,''))+'.mp3',{type:mime});
     offerReady(file);verdict.textContent='Ready · '+file.name;
@@ -562,27 +597,44 @@
     else window.__biglwaOpenSearchRoute?.(route==='projects'?'projects':'tools');
    });
   };
+  function providerActions(){
+   if(!provider)return;
+   const external=tag('a','bl-link-action','Open '+provider.label+' ↗');
+   external.href=provider.href;external.rel='noopener noreferrer';external.target='_blank';
+   controls.append(external);
+   add('Copy source link',async()=>{
+    try{await navigator.clipboard.writeText(soundcloud?.href||supplied.href);verdict.textContent='Copied. Paste it in '+provider.label+' or keep playing here.'}
+    catch{verdict.textContent='Select and copy the source link above.'}
+   });
+   add('Use direct file URL',()=>{alternate.hidden=!alternate.hidden;if(!alternate.hidden)alternateField.focus?.()});
+  }
   const setControls=()=>{
    if(activeTransfer)return;
    const previous=controls.querySelector?.('select')?.value;
    downloadButton=null;controls.replaceChildren();
    if(kind==='stream'&&soundcloud){
-    const mp3=add('Download MP3',()=>convertSoundLink(mp3));
-    mp3.className+=' bl-link-primary';
+    if(!soundBlocked){
+     const mp3=add('Download MP3',()=>convertSoundLink(mp3));
+     mp3.className+=' bl-link-primary';
+    }
     if(soundDownload){
      const original=add('Download original',()=>downloadSoundcloud('original',original));
     }
-    add('Use direct file URL',()=>{alternate.hidden=!alternate.hidden;if(!alternate.hidden)alternateField.focus?.()});
+    if(provider)providerActions();else add('Use direct file URL',()=>alternate.hidden=!alternate.hidden);
     add('Choose file to convert',()=>{localFormat='mp3';localAudio.accept='audio/*,video/*,.mp3,.wav,.flac,.m4a,.ogg,.aiff,.opus,.mp4,.mov,.webm';localAudio.click()});
     return;
    }
-   if(kind==='stream'&&yt){add('▶ Play in Stream',()=>openVideo(yt,heading.textContent));add('Save link (.txt)',saveReference);add('File details (.json)',saveDetails);return;}
+   if(kind==='stream'&&provider){
+    if(yt)add('▶ Play in Stream',()=>openVideo(yt,heading.textContent));
+    else controls.append(originalLink(supplied,kind,filename));
+    providerActions();add('Choose file to convert',()=>localAudio.click());return;
+   }
    if(['image','audio','video','archive','document','file','link'].includes(kind)){
-    const formats={image:['png','jpeg','webp'],video:['mp4','webm','mp3'],audio:['mp3','wav','m4a']};
+    const formats={[kind]:outputFormats(kind,classify(url).extension)};
     const qualities=kind==='video'&&videoHeight?[2160,1440,1080,720,480,360,240,144].filter(h=>h<videoHeight&&Math.floor(videoWidth*h/videoHeight)>=2):[];
     const select=tag('select','bl-link-action');select.setAttribute('aria-label','Download format');
     for(const format of ['original',...(formats[kind]||[]),...qualities.map(h=>'mp4-'+h)]){
-     const label=format==='original'?(kind==='video'&&videoHeight?'Original · '+videoHeight+'p':'Original file'):format.startsWith('mp4-')?'MP4 · '+format.slice(4)+'p (convert)':format.toUpperCase();
+     const label=format==='gif'?'GIF · first 10 s':format==='pdf'&&kind==='document'?'Compress PDF':format==='original'?(kind==='video'&&videoHeight?'Original · '+videoHeight+'p':'Original file'):format.startsWith('mp4-')?'MP4 · '+format.slice(4)+'p (convert)':format.toUpperCase();
      const option=tag('option','',label);option.value=format;select.append(option);
     }
     const preferred=options.mediaOnly?(kind==='video'?'mp4':'mp3'):previous||options.preferredFormat;if(preferred&&[...select.children].some(option=>option.value===preferred))select.value=preferred;
@@ -614,15 +666,16 @@
        }}finally{reader.releaseLock?.()}
       }else{const blob=await response.blob();size=blob.size;if(size>limit)throw Error('File exceeds the in-browser limit.');pieces.push(blob)}
       if(!size)throw Error('The source file is empty.');
+      if(controller.signal.aborted||!card.isConnected)return;
       let file=new File(pieces,filename,{type:mime||'application/octet-stream'});
       // A mislabelled login/error document must not be saved as a movie.
-      if(!mime||mime==='application/octet-stream'){
+      if(!mime||mime==='application/octet-stream'||['audio','video','image'].includes(kind)){
        const prefix=await file.slice(0,256).text();
-       if(/^\s*(?:<!doctype\s+html|<html\b|<head\b)/i.test(prefix))throw Error('This link returns a webpage, not a file. Use the source’s download link.');
+       if(/^\s*(?:<!doctype\s+html|<html\b|<head\b|<body\b)/i.test(prefix)||(['audio','video'].includes(kind)&&/^\s*[{[]/.test(prefix)))throw Error('This link returns a webpage, not a file. Use the source’s download link.');
       }
       if(format!=='original'){
        verdict.textContent='Converting to '+format.toUpperCase()+'…';progress.removeAttribute('value');
-       const converter=await import('/tools-studio.js?v=20261128-download-transfer-2&deviantart=20261128-1&quickconvert=20261201-1');
+       const converter=await import('/tools-studio.js?v=20261128-download-transfer-2&deviantart=20261128-1&quickconvert=20261201-1&universal=20261203-1');
        file=await converter.convertLinkedMedia(file,kind,format);
       }
       if(controller.signal.aborted){verdict.textContent='Download canceled. You can try again.';return}
@@ -677,30 +730,80 @@
    const response=await fetch(url.href,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)});
    if(!response.ok||!response.body)return false;
    const mime=response.headers.get('content-type')||'';
-   if(!/text\/html/i.test(mime)){await response.body.cancel();return false}
+   if(!/text\/html/i.test(mime)){
+    await response.body.cancel();
+    const actual=classify(url,mime).kind;
+    if(activeTransfer||!card.isConnected||!['image','audio','video','archive','document'].includes(actual))return false;
+    kind=actual;filename=responseName(response,url,basename(url));setControls();verdict.textContent='Found a '+kind+' file.';autoSave();return true;
+   }
    const reader=response.body.getReader(),decoder=new TextDecoder();let html='',size=0;
    try{while(size<512*1024){const {done,value}=await reader.read();if(done)break;html+=decoder.decode(value,{stream:true});size+=value.length}}finally{await reader.cancel().catch(()=>{})}
    // Template contents are inert, including embedded images and scripts.
    const template=document.createElement('template');template.innerHTML=html;
-   const entries=[...template.content.querySelectorAll('a[download][href],video[src],video source[src],audio[src],audio source[src],meta[property="og:video:url"],meta[property="og:audio"]')];
+   const entries=[...template.content.querySelectorAll('a[download][href],video[src],video source[src],audio[src],audio source[src],meta[property="og:video:url"],meta[property="og:audio"],meta[property="og:audio:url"],meta[property="og:video"],link[rel="enclosure"][href],a[href]')];
+   const choices=new Map();
    for(const entry of entries){
+    if(choices.size>=12)break;
     const path=entry.getAttribute('src')||entry.getAttribute('href')||entry.getAttribute('content');
     if(!path)continue;
     let candidate;try{candidate=new URL(path,response.url||url.href)}catch{continue}
     if(candidate.protocol!=='https:'||candidate.username||candidate.password)continue;
     const type=classify(candidate,entry.getAttribute('type')).kind;
     if(!['video','audio','image','document','archive'].includes(type))continue;
-    if(activeTransfer||!card.isConnected)return false;
-    url=candidate;kind=type;filename=basename(url);setControls();
-    verdict.textContent='Found a '+kind+' file published by this page.';if(['video','audio','image'].includes(kind))previewMedia();if(entry.hasAttribute('download'))autoSave();return true;
+    if(entry.matches('a:not([download])')&&!['audio','video','document','archive'].includes(type))continue;
+    if(!choices.has(candidate.href))choices.set(candidate.href,{candidate,type,entry});
    }
-   return false;
+   if(activeTransfer||!card.isConnected||!choices.size)return false;
+   const items=[...choices.values()].sort((a,b)=>Number(b.entry.hasAttribute('download'))-Number(a.entry.hasAttribute('download')));
+   function choose({candidate,type}){
+    if(activeTransfer||!card.isConnected)return;
+    releaseReady();url=candidate;kind=type;filename=basename(url);videoHeight=videoWidth=0;
+    source.textContent=url.href;preview.replaceChildren();preview.hidden=true;setControls();
+    verdict.textContent='Found '+items.length+' public file'+(items.length===1?'':'s')+'. Selected '+filename+'.';
+   }
+   choose(items[0]);
+   if(items.length===1){
+    const {entry}=items[0];if(entry.hasAttribute('download'))autoSave();
+   }else{
+    variants.replaceChildren();
+    for(const item of items){
+     const button=tag('button','bl-link-action',item.type+' · '+basename(item.candidate));
+     button.type='button';button.addEventListener('click',()=>choose(item));variants.append(button);
+    }
+   }
+   return true;
   }
   async function inspect(){
    if(kind==='stream'&&soundcloud){await inspectSoundcloud();return;}
-   if(kind==='stream'&&yt){showYoutube();return;}
+   const archive=/^(?:www\.)?archive\.org$/.test(url.hostname)&&url.pathname.match(/^\/details\/([a-zA-Z0-9._-]{1,100})\/?$/);
+   if(archive){
+    verdict.textContent='Looking for public Internet Archive files…';
+    try{
+     const res=await fetch('https://archive.org/metadata/'+archive[1],{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(7500)});
+     if(!res.ok)throw Error();
+     const data=await res.json();
+     if(!card.isConnected||activeTransfer)return;
+     if(data.is_dark||data.metadata?.['access-restricted-item']==='true')throw Error();
+     const files=(data.files||[]).filter(f=>f.name&&!f.private&&!f.name.startsWith('__')&&!f.name.split('/').some(x=>x==='.'||x==='..')&&['audio','video','document','archive'].includes(FILE_TYPES[f.name.split('.').pop().toLowerCase()])).slice(0,60);
+     if(!files.length)throw Error();
+     heading.textContent=String(data.metadata?.title||archive[1]).slice(0,150);
+     controls.replaceChildren(originalLink(supplied,'link',filename));
+     verdict.textContent='Select a published file to see download and conversion options.';
+     for(const file of files){
+      const pick=tag('button','bl-link-action',file.name.slice(0,110));pick.type='button';
+      pick.addEventListener('click',()=>renderForQuery(panel,'https://archive.org/download/'+archive[1]+'/'+file.name.split('/').map(encodeURIComponent).join('/'),{...options,autoSave:false}));variants.append(pick);
+     }
+     return;
+    }catch{if(!card.isConnected)return}
+   }
+   if(kind==='stream'&&yt){heading.textContent='YouTube';showYoutube();return;}
    if(kind==='stream'){
-    verdict.textContent='Streaming platform link · choose a source file to convert.';
+    if(provider)heading.textContent=provider.platform;
+    const spotify=url.hostname==='open.spotify.com'&&url.pathname.match(/^\/(?:intl-[a-z]{2}\/)?(track|album|playlist|episode)\/([A-Za-z0-9]{22})\/?$/);
+    if(spotify){
+     const frame=tag('iframe','bl-link-provider-frame');frame.title='Spotify player';frame.src='https://open.spotify.com/embed/'+spotify[1]+'/'+spotify[2];frame.allow='encrypted-media; fullscreen; picture-in-picture';frame.referrerPolicy='no-referrer';frame.width='100%';frame.height='152';preview.replaceChildren(frame);preview.hidden=false;
+    }
+    verdict.textContent=provider?'Open '+provider.label+' externally, or paste a direct file URL to convert here.':'Streaming platform link · choose a source file to convert.';
     setControls();
     return;
    }
@@ -726,7 +829,12 @@
      (mime?' · '+mime.split(';')[0]:'')+size;
     setControls();if(['video','audio','image'].includes(kind))previewMedia();
     if(kind==='manifest')await loadManifest();
-    if(kind==='link'&&/text\/html/i.test(mime))await findPageMedia();
+    if(kind==='link'&&/text\/html/i.test(mime)){
+     if(!await findPageMedia()&&card.isConnected&&!activeTransfer){
+      verdict.textContent='No public file was found on this page. Paste a direct file URL or choose a file.';
+      downloadButton?.remove();controls.querySelector?.('select')?.remove();
+     }
+    }
     else if(['video','audio','image','document','archive'].includes(kind)||/attachment/i.test(response.headers.get('Content-Disposition')||''))autoSave();
    }catch(error){
     if(activeTransfer||!card.isConnected)return;
@@ -775,5 +883,5 @@
   if(compact&&kind==='video'&&typeof preview.querySelector==='function')previewMedia();
   return true;
  }
- window.BigLWALinkTools={parse,classify,renderForQuery,responseName,resolveMedia,soundcloudSource,youtubeId,trackInfo,findMusic,watchInStream,musicQueries,rankMusicVideos,artworkMatches};
+ window.BigLWALinkTools={parse,classify,converterFor,publicShare,outputFormats,renderForQuery,responseName,resolveMedia,soundcloudSource,youtubeId,trackInfo,findMusic,watchInStream,musicQueries,rankMusicVideos,artworkMatches};
 })();

@@ -277,14 +277,16 @@ for(const downloadable of [true,false])test('SoundCloud MP3 button checks the li
  api.renderForQuery(panel,'https://soundcloud.com/sample/track?in=private-playlist');
  await tick();
  const controls=panel.children[0].children.find(x=>x.className==='bl-link-actions');
- await controls.children.find(x=>x.textContent==='Download MP3').click();
+ const download=controls.children.find(x=>x.textContent==='Download MP3');
+ if(downloadable)await download.click();
+ else assert(!download,'No download button when SoundCloud has explicitly disabled it');
  assert.equal(calls.some(c=>c.url===original),downloadable);
  assert(!calls.some(c=>c.url.includes('private-playlist')));
  assert(!nodes.some(x=>x.type==='file'&&x.clicked));
  if(downloadable)assert(nodes.some(x=>x.clicked&&x.download==='Sample.mp3'));
  else{
-  assert(nodes.some(x=>x.className==='bl-link-alternate'&&!x.hidden));
-  assert(nodes.some(x=>x.textContent.includes('playback only')));
+  assert(controls.children.some(x=>x.textContent==='Use direct file URL'));
+  assert(controls.children.some(x=>x.textContent==='Choose file to convert'));
  }
 });
 
@@ -322,4 +324,22 @@ test('private tracks never trigger music catalog or YouTube searches',async()=>{
  let searches=0;window.BigLWAStreamGuide={searchMusicVideos:async()=>{searches++}};
  api.renderForQuery(doc.createElement('aside'),'https://soundcloud.com/artist/track/s-Private');
  await tick();assert.equal(searches,0);assert(!calls.some(c=>c.url.includes('theaudiodb')));
+});
+test('public service shortcuts are labeled external and never receive the pasted URL automatically',async()=>{
+ for(const [href,name] of [['https://open.spotify.com/track/123','SpotMate'],['https://music.amazon.com/tracks/xyz','Amazon Music Converter'],['https://www.youtube.com/watch?v=123456789ab','YTMP3'],['https://soundcloud.com/prelow/mistakes-like-this','SongVerter']]){
+  const {api,doc,calls}=setup(()=>response('application/json',{}));
+  const panel=doc.createElement('aside');api.renderForQuery(panel,href);await tick();
+  const link=panel.children[0].children.find(x=>x.className==='bl-link-actions').children.find(x=>x.textContent==='Open '+name+' ↗');
+  assert.equal(link.target,'_blank');assert.equal(new URL(link.href).search,'');assert(!calls.some(c=>c.url.startsWith(link.href)));
+  assert.equal(api.classify(new URL(href)).kind,'stream');
+  assert.equal(api.converterFor(new URL('https://open.spotify.com.example.org/track/a')),null);
+  assert.equal(api.converterFor(new URL('https://soundcloud.com/a/b/s-Private')),null);
+ }
+});
+test('file share paths preserve access parameters and never rewrite unrelated hosts',()=>{
+ const {api}=setup(()=>response());
+ const share=x=>api.publicShare(new URL(x)).href;
+ assert.equal(share('https://www.dropbox.com/scl/fi/a/b.mp3?rlkey=xyz&dl=0'),'https://www.dropbox.com/scl/fi/a/b.mp3?rlkey=xyz&dl=1');
+ assert.equal(share('https://github.com/example/music/blob/main/voice.wav'),'https://raw.githubusercontent.com/example/music/main/voice.wav');
+ assert.equal(share('https://example.com/a?dl=0'),'https://example.com/a?dl=0');
 });

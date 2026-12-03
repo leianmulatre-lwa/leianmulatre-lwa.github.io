@@ -21,9 +21,13 @@ font:{label:'Fonts',note:'Font files are converted by a hosted converter.',tools
 video:{label:'Video',note:'A hosted encoder is faster and handles more codecs than a browser can.',tools:['HandBrake','CloudConvert','EzGIF']},
 audio:{label:'Audio',note:'A hosted converter handles rarer codecs and metadata.',tools:['CloudConvert','Zamzar','Convertio']},
 image:{label:'Images',note:'A hosted converter handles exotic formats and colour profiles.',tools:['CloudConvert','VectorMagic','TinyPNG','EzGIF']},
-unknown:{label:'Anything else',note:'This file is not one BIGLWA recognises, so it is passed to a hosted converter.',tools:['CloudConvert','Zamzar','Convertio']}
+unknown:{label:'Anything else',note:'Choose an external service if you need another format. Nothing is uploaded automatically.',tools:['CloudConvert','Zamzar','Convertio']}
 };
 const VIDEO_OPS = {
+gif:{label:'Animated GIF · first 10 s',ext:'gif',type:'image/gif',args:()=>['-t','10','-an','-vf','fps=12,scale=480:-2:flags=lanczos','-loop','0']},
+flac:{label:'FLAC audio',ext:'flac',type:'audio/flac',args:()=>['-vn','-c:a','flac']},
+opus:{label:'Opus audio',ext:'opus',type:'audio/ogg',args:()=>['-vn','-c:a','libopus','-b:a','128k']},
+m4a:{label:'M4A audio',ext:'m4a',type:'audio/mp4',args:()=>['-vn','-c:a','aac','-b:a','192k']},
 mp4:{label:'MP4 video',ext:'mp4',type:'video/mp4',args:()=>['-c:v','libx264','-preset','veryfast','-crf','22','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart']},
 mov:{label:'MOV video',ext:'mov',type:'video/quicktime',args:()=>['-c:v','libx264','-preset','veryfast','-crf','22','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k']},
 webm:{label:'WebM video',ext:'webm',type:'video/webm',args:()=>['-c:v','libvpx-vp9','-crf','34','-b:v','0','-deadline','realtime','-cpu-used','5','-c:a','libopus','-b:a','128k']},
@@ -33,6 +37,7 @@ compress:{label:'Smaller MP4 (720p)',ext:'mp4',type:'video/mp4',args:()=>['-vf',
 shrink:{label:'Smaller MP4 (480p)',ext:'mp4',type:'video/mp4',args:()=>['-vf','scale=-2:480','-c:v','libx264','-preset','veryfast','-crf','32','-c:a','aac','-b:a','96k','-movflags','+faststart']}
 };
 const AUDIO_OPS = {
+flac:VIDEO_OPS.flac,opus:VIDEO_OPS.opus,
 mp3:{label:'MP3 192 kbps',ext:'mp3',type:'audio/mpeg',args:()=>['-c:a','libmp3lame','-b:a','192k']},
 small:{label:'MP3 96 kbps (smaller)',ext:'mp3',type:'audio/mpeg',args:()=>['-c:a','libmp3lame','-b:a','96k']},
 wav:{label:'WAV lossless',ext:'wav',type:'audio/wav',args:()=>['-c:a','pcm_s16le']},
@@ -99,6 +104,8 @@ if(hit){kind=sig.kind;break}
 }
 }catch(error){/* the extension is enough to carry on */}
 if((kind==='video'||kind==='audio')&&name.endsWith('.m4a'))kind='audio';
+if(kind==='archive'&&['pptx','docx','xlsx','odt'].includes(ext))kind='document';
+if(!kind&&['csv','tsv','json','txt','md'].includes(ext))kind='document';
 return {ext,kind:kind||'unknown'};
 }
 function probeImage(file){
@@ -224,8 +231,69 @@ for(let i=0;i<frames;i++)for(let c=0;c<channels;c++){const s=Math.max(-1,Math.mi
 ctx.close();
 return new File([data],baseName(file.name)+'.wav',{type:'audio/wav'});
 }
+let tableLibrary;
+async function convertTable(file,format){
+ if(file.size>10*1024*1024)throw Error('Choose a table up to 10 MB.');
+ if(!window.Papa){
+  tableLibrary??=new Promise((resolve,reject)=>{
+   const script=document.createElement('script');script.src='/vendor/converters/papaparse-5.5.3.js';
+   script.onload=resolve;script.onerror=()=>{tableLibrary=null;reject(Error('Could not load the table converter.'))};document.head.append(script);
+  });
+  await tableLibrary;
+ }
+ const text=await file.text();
+ let rows;
+ if(/\.json$/i.test(file.name)){
+  rows=JSON.parse(text);
+  if(!Array.isArray(rows)||!rows.length||!rows.every(r=>r&&typeof r==='object'&&Array.isArray(r)===Array.isArray(rows[0])&&Object.values(r).every(v=>v===null||typeof v!=='object')))throw Error('Use a JSON array of flat records or rows.');
+  if(!Array.isArray(rows[0])){
+   const fields=[...new Set(rows.flatMap(r=>Object.keys(r)))];
+   if(fields.length*rows.length>1000000)throw Error('Table too large.');
+   rows=[fields,...rows.map(r=>fields.map(k=>Object.hasOwn(r,k)?r[k]:''))];
+  }
+ }else{
+  const parsed=window.Papa.parse(text,{delimiter:/\.tsv$/i.test(file.name)?'\t':',',skipEmptyLines:true});
+  if(parsed.errors.length)throw Error('Check the table quotes and separators.');
+  rows=parsed.data;
+ }
+ const data=format==='json'?JSON.stringify(rows,null,2):window.Papa.unparse(rows,{delimiter:format==='tsv'?'\t':',',escapeFormulae:true});
+ return new File([data],baseName(file.name)+'.'+format,{type:format==='json'?'application/json':format==='tsv'?'text/tab-separated-values':'text/csv'});
+}
+async function documentText(file){
+ if(file.size>20*1024*1024)throw Error('Choose a document under 20 MB.');
+ const {unzipSync}=await import('/vendor/converters/fflate-0.8.2.mjs');
+ let total=0;
+ const parts=unzipSync(new Uint8Array(await file.arrayBuffer()),{filter:entry=>{
+  if(!/^(word\/document|ppt\/slides\/slide\d+|content)\.xml$/.test(entry.name))return false;
+  total+=entry.originalSize;if(total>16000000)throw Error('Document text too large.');return true;
+ }});
+ const text=Object.keys(parts).sort((a,b)=>a.localeCompare(b,'en',{numeric:true})).map(key=>{
+  const xml=new TextDecoder().decode(parts[key]);
+  if(/<!DOCTYPE/i.test(xml))throw Error('Unsupported document markup.');
+  const doc=new DOMParser().parseFromString(xml,'application/xml');
+  return [...doc.getElementsByTagNameNS('*','p')].map(n=>n.textContent).join('\n');
+ }).join('\n\n');
+ if(!text.trim())throw Error('No readable paragraphs found.');
+ return new File([text],baseName(file.name)+'.txt',{type:'text/plain'});
+}
 export async function convertLinkedMedia(file,kind,format){
 if(file.size>MEMORY_HEAVY_TRANSCODE)throw Error('Choose a file under 125 MB for browser conversion.');
+if(format==='zip'){
+ const {zip}=await import('/vendor/converters/fflate-0.8.2.mjs');
+ const bytes=new Uint8Array(await file.arrayBuffer());
+ const name=file.name.replace(/[/\\]/g,'_');
+ const output=await new Promise((resolve,reject)=>zip({[name]:bytes},{level:5},(err,data)=>err?reject(err):resolve(data)));
+ return new File([output],file.name+'.zip',{type:'application/zip'});
+}
+if(format==='txt')return documentText(file);
+if(['csv','tsv','json'].includes(format))return convertTable(file,format);
+if(format==='pdf'&&kind==='document')return compressPdf(file);
+if(format==='pdf'&&kind==='image'){
+ const {PDFDocument}=await import('https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.esm.min.js');
+ const pdf=await PDFDocument.create(),png=await convertImage(file,IMAGE_TARGETS.png,1);
+ const image=await pdf.embedPng(await png.arrayBuffer()),page=pdf.addPage([image.width,image.height]);
+ page.drawImage(image);return new File([await pdf.save()],baseName(file.name)+'.pdf',{type:'application/pdf'});
+}
 if(kind==='image'&&IMAGE_TARGETS[format])return convertImage(file,IMAGE_TARGETS[format],.92);
 if(kind==='audio'&&format==='wav')return audioToWav(file);
 const height=kind==='video'&&/^mp4-(2160|1440|1080|720|480|360|240|144)$/.test(format)?Number(format.slice(4)):0;
@@ -269,6 +337,7 @@ root.innerHTML=`
         <button class="module-action" type="button" id="toolPick">Choose a file</button>
         <input id="toolFile" type="file" multiple hidden><img id="toolDroppedImage" alt="Selected local image" hidden style="display:none;max-width:100%;max-height:320px;object-fit:contain;border-radius:8px">
       </div>
+      <div class="tool-actions"><a class="module-action ghost" id="toolCloudConvert" href="https://cloudconvert.com/" target="_blank" rel="noopener noreferrer">Open CloudConvert ↗</a><span class="tool-note">External converter. Select your file there to upload it.</span></div>
       <div class="tool-status" id="toolStatus">Nothing loaded yet.</div>
       <div class="tool-progress" id="toolProgress" hidden><span id="toolProgressBar"></span><em id="toolProgressText"></em></div>
     </section>
@@ -287,7 +356,7 @@ root.innerHTML=`
       <form class="module-form two" id="toolLinkForm">
         <input class="module-input" name="url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Paste a media or file link…">
         <button class="module-action" type="submit">Convert / download</button>
-        <label class="tool-link-auto"><input type="checkbox" name="autoSave" checked> Auto-save direct files</label><label class="tool-link-format">Preferred format <select name="format"><option value="original">Original</option><option value="mp3">MP3</option><option value="mp4">MP4</option><option value="wav">WAV</option><option value="webm">WebM</option><option value="png">PNG</option><option value="jpeg">JPG</option></select></label>
+        <label class="tool-link-auto"><input type="checkbox" name="autoSave" checked> Auto-save direct files</label><label class="tool-link-format">Preferred format <select name="format"><option value="original">Original</option><option value="mp3">MP3</option><option value="mp4">MP4</option><option value="wav">WAV</option><option value="webm">WebM</option><option value="png">PNG</option><option value="jpeg">JPG</option><option value="m4a">M4A</option><option value="flac">FLAC</option><option value="opus">OPUS</option><option value="ogg">OGG</option><option value="mov">MOV</option><option value="webp">WEBP</option><option value="pdf">PDF</option><option value="zip">ZIP</option></select></label>
       </form>
       <div class="module-status" id="toolLinkStatus">No media selected.</div>
       <div id="toolLinkDownloads"></div><div class="tool-link-preview" id="toolLinkPreview" aria-live="polite"></div>
@@ -335,7 +404,7 @@ const downloads=root.querySelector('#toolLinkDownloads');downloads.querySelector
 if(!link){note.textContent='Paste a link first.';return}
 note.textContent='Checking your link…';
 if(!window.BigLWALinkTools){
-try{await import('/lwazi-link-tools-20261114.js?v=20261114-link-inspector-v1&provider=20261201-1&transfer=20261128-2&workshop=20261128-3&quickconvert=20261201-2&release=20261202-4&studioRestore=20261203-1&songmatch=20261203-1')}catch{}
+try{await import('/lwazi-link-tools-20261114.js?v=20261114-link-inspector-v1&provider=20261201-1&transfer=20261128-2&workshop=20261128-3&quickconvert=20261201-2&release=20261202-4&studioRestore=20261203-1&songmatch=20261203-1&universal=20261203-1')}catch{}
 }
 if(request!==linkRequest||!root.isConnected)return;
 if(!window.BigLWALinkTools){note.textContent='Download tools could not load. Please refresh and try again.';return}
@@ -349,6 +418,8 @@ if(window.BigLWALinkTools.resolveMedia(url)){
 note.textContent=autoSave?'Preparing your available file…':'Choose a format or resolution below.';return;
 }
 if(window.BigLWALinkTools.soundcloudSource?.(url)){note.textContent='SoundCloud audio';return;}
+const service=window.BigLWALinkTools.converterFor?.(url);
+if(service){note.textContent=service.platform+' · original player or external converter';return;}
 const host=url.hostname.toLowerCase();
 let embed='',label='';
 if(['youtube.com','www.youtube.com','m.youtube.com','youtu.be'].includes(host)){
@@ -451,7 +522,9 @@ if(extra.seconds)meta.push(durationText(extra.seconds));
 if(generation!==intakeGeneration||!root.isConnected)return;
 statusEl.textContent=file.name+' — '+meta.join(' · ');
 const online=ONLINE_BY_KIND[kind]||ONLINE_BY_KIND.unknown;
-const links=toolLinks(online.tools);
+const links=toolLinks(online.tools.filter(n=>n!=='CloudConvert'));
+const cloud=root.querySelector('#toolCloudConvert');
+cloud.href='https://cloudconvert.com/'+(/^(mp4|mp3|mov|mkv|wav|flac|webm|png|jpg|pdf|docx|xlsx|pptx|csv|zip)$/.test(found.ext)?found.ext+'-converter':'');
 let local=[];
 if(kind==='video')local=[
 {op:'mp4',label:'MP4 video'},
@@ -480,6 +553,12 @@ else if(kind==='image')local=[
 ];
 else if(kind==='document'&&/\.pdf$/i.test(file.name))local=[{op:'pdf',label:'Compress PDF'}];
 else if(kind==='audio'&&/\.pdf$/i.test(file.name))local=[];
+if(kind==='video')local.push(...['gif','m4a','flac','opus'].map(op=>({op,label:VIDEO_OPS[op].label})));
+if(kind==='audio')local.push({op:'flac',label:'FLAC'},{op:'opus',label:'Opus'});
+if(kind==='image')local.push({op:'pdf',label:'PDF'});
+if(['csv','tsv','json'].includes(found.ext))local.push(...['csv','tsv','json'].filter(x=>x!==found.ext).map(op=>({op,label:op.toUpperCase()})));
+if(['docx','pptx','odt'].includes(found.ext))local.push({op:'txt',label:'Extract text'});
+if(file.size<=MEMORY_HEAVY_TRANSCODE&&found.ext!=='zip')local.push({op:'zip',label:'Save as ZIP'});
 let localHtml='';
 if(kind==='video'||kind==='audio'){
 localHtml='<p class="tool-note">Local conversion uses FFmpeg inside the browser, not an upload. Files over 125 MB may exceed available memory during full conversion. Use Trim video below or a desktop tool for large re-encoding; 500 MB is the local selection/trim limit, not a full conversion guarantee.</p>'+
@@ -541,6 +620,7 @@ button.addEventListener('click',()=>{
 const key=button.dataset.op;
 const kindAttr=button.parentElement.dataset.kind;
 const label=button.textContent;
+if(['txt','pdf','zip','csv','tsv','json'].includes(key))return run(label,()=>convertLinkedMedia(file,kind,key));
 if(kindAttr==='image'){
 if(key==='optimize')return run(label,async progress=>{
 const {optimizeUpload}=await import('/media-renditions.js?v=fullsize1');
