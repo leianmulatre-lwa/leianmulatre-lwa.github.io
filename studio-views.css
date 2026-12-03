@@ -5,7 +5,7 @@
 .sv-folder{--ink:#40b7ef;display:inline-block!important;position:relative;width:1.22em;height:1em;flex:none;isolation:isolate;filter:drop-shadow(0 .045em .045em #0003)}
 .sv-folder:before,.sv-folder:after{content:"";position:absolute;inset:0;border-radius:9% / 11%}
 .sv-folder:before{background:linear-gradient(165deg,var(--ink),color-mix(in srgb,var(--ink),black 44%));clip-path:polygon(0 0,30% 0,33% 1%,38% 8%,42% 9%,100% 9%,100% 100%,0 100%)}
-.sv-folder:after{top:17%;background:linear-gradient(176deg,#fff5,transparent 25%,#fff2 82%,#0001 88%,#fff2 90%,#0001 100%),var(--ink);box-shadow:inset 0 .018em .03em #fff7,inset 0 -.02em .05em #0002}
+.sv-folder:after{top:17%;background:linear-gradient(180deg,#fff5,transparent 25%,#fff2 82%,#0001 88%,#fff2 90%,#0001 100%),var(--ink);box-shadow:inset 0 .018em .03em #fff7,inset 0 -.02em .05em #0002}
 #studioApp .sv-shortcut{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:inherit;background:none;border:none;cursor:pointer;min-width:0}
 .sv-shortcut .sv-folder{font-size:24px}.sv-name{max-width:100%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
 .sv-cue{position:fixed;pointer-events:none;z-index:2147483647;display:grid;justify-items:center;gap:8px;transform:translate(-50%,-50%);padding:14px;background:#17191cee;color:white;font:600 13px system-ui;border-radius:16px;box-shadow:0 8px 30px #0004}
@@ -28,11 +28,53 @@
 .sv-dialog>button:not(.sv-close){margin:4px}
 .sv-symbol{display:inline-grid;place-items:center;height:1em;width:1em;font-size:1.6em;flex:none}
 .sv-symbol :is(img,svg){width:100%!important;height:100%!important;object-fit:contain!important;max-width:100%!important}
-html body #studioApp#studioApp .masonry[data-sv-replaced],html body #studioApp#studioApp .masonry>[data-sv-away],html body #studioApp#studioApp .masonry>[data-sv-anchor]>:not(.sv-cover,[data-studio-drag-handle]),#studioApp .module-view .sv-rail,.sv-menu[hidden]{display:none!important}
-html body #studioApp#studioApp .masonry>[data-sv-anchor]{background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;height:auto!important;min-height:0!important;overflow:visible!important}
-#studioApp .masonry>[data-sv-anchor]::before,#studioApp .masonry>[data-sv-anchor]::after{display:none!important}
-#studioApp .sv-cover{display:flex!important;width:100%!important;align-items:center;flex-direction:column;justify-content:center;gap:7px;padding:46px 12px 22px;color:white;background:linear-gradient(155deg,#20202770,#181419a8);backdrop-filter:blur(18px);border:1px solid #fff4;border-radius:20px;cursor:pointer;font:500 16px system-ui;overflow-wrap:anywhere}
-.sv-cover .sv-folder{font-size:clamp(68px,8vw,118px);margin-bottom:9px}.sv-cover small{opacity:.8}
+html body #studioApp#studioApp .masonry[data-sv-replaced],html body #studioApp#studioApp .masonry>[data-sv-away],html body #studioApp#studioApp .masonry>[data-sv-anchor]>:not(.sv-shell,[data-studio-drag-handle]),#studioApp .module-view .sv-rail,.sv-menu[hidden]{display:none!important}
+/* The folder is the entire tile. Keep the original card mounted underneath. */
+html body #studioApp#studioApp#studioApp .masonry>[data-sv-anchor]{
+ background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;
+ padding:0!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;
+ backdrop-filter:none!important;clip-path:none!important;isolation:isolate;container-type:inline-size;
+}
+html body #studioApp#studioApp .masonry:not(.biglwa-free-layout)>[data-sv-anchor]{position:relative!important}
+html body #studioApp#studioApp .masonry>[data-sv-anchor]::before,html body #studioApp#studioApp .masonry>[data-sv-anchor]::after{display:none!important}
+.sv-shell{
+ --cap:clamp(36px,12cqi,58px);--radius:clamp(14px,5cqi,28px);
+ position:relative;width:100%;min-width:0;grid-column:1/-1;box-sizing:border-box;filter:drop-shadow(0 5px 5px #0003);
+}
+#studioApp .sv-shell>.sv-cover{
+ display:flex!important;position:relative!important;isolation:isolate;box-sizing:border-box!important;
+ width:100%!important;max-width:none!important;min-height:142px!important;height:auto!important;aspect-ratio:1.54;
+ align-items:center;flex-direction:column;justify-content:center;gap:5px;padding:calc(var(--cap) + 10px) 7% 16px!important;
+ margin:0!important;color:var(--text)!important;background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;
+ cursor:pointer;font:600 clamp(15px,6cqi,30px)/1.15 system-ui;overflow:visible!important;text-align:center;
+}
+.sv-cover>.sv-folder{
+ display:block!important;position:absolute;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none;
+ font-size:var(--cap);filter:none;margin:0;
+}
+/* The top silhouette scales horizontally while the control strip keeps its height. */
+.sv-cover>.sv-folder:before{
+ inset:0 0 auto;height:2em;border-radius:0;clip-path:none;
+ background:linear-gradient(180deg,color-mix(in srgb,var(--ink),white 14%),color-mix(in srgb,var(--ink),black 32%));
+ mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100V55Q0 26 7 26H45C52 26 52 0 59 0H93Q100 0 100 29V100Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+}
+.sv-cover>.sv-folder:after{
+ top:1em;border-radius:var(--radius);background:linear-gradient(180deg,#fff6,#fff1 15%,transparent 45%,#fff2 85%,#0001 89%,#fff2 92%,transparent 97%),var(--ink);
+ box-shadow:inset 0 2px 3px #fff7,inset 0 -2px 4px #0002;
+}
+.sv-cover strong{font:inherit;font-weight:750;max-width:100%;overflow-wrap:anywhere;text-wrap:balance}
+.sv-cover small{font:500 .69em/1.25 system-ui;opacity:.87}
+#studioApp .sv-lights{position:absolute;z-index:3;top:0;right:3%;height:var(--cap);display:flex;align-items:center}
+#studioApp .sv-lights button{
+ display:grid!important;place-items:center;width:clamp(18px,11cqi,24px)!important;height:100%!important;
+ min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:50%;
+ background:none!important;box-shadow:none!important;cursor:pointer;
+}
+.sv-lights button::before{content:"";display:block;width:clamp(10px,4.2cqi,13px);aspect-ratio:1;border-radius:50%;background:var(--lamp);box-shadow:inset 0 1px 2px #fff6,0 1px 3px #0005}
+.sv-green{--lamp:#58a36d}.sv-yellow{--lamp:#e5bd45}.sv-red{--lamp:#df5b56}
+#studioApp .sv-shell.is-folded>.sv-cover{aspect-ratio:auto;min-height:0!important;padding:calc(var(--cap) + 9px) 7% 12px!important;font-size:16px}
+.sv-shell.is-folded small{display:none}
+html body #studioApp#studioApp .masonry>[data-sv-anchor]>[data-studio-drag-handle]{position:absolute!important;top:calc(clamp(27px,9cqi,43px) - 9px)!important;left:44%!important;transform:translateX(-50%)!important;z-index:5!important}
 #studioApp .sv-rail{isolation:isolate;position:relative;grid-column:1/-1;min-width:0;max-width:100%;box-sizing:border-box;margin:16px 0 40px;overflow:hidden;color:#fff;border:1px solid #fff3;border-radius:24px;background:radial-gradient(ellipse at 18% 0%,#739946aa,transparent 70%),linear-gradient(170deg,#131a19ed,#3f4847e8);backdrop-filter:blur(22px);box-shadow:0 12px 40px #0002;padding:clamp(14px,3vw,46px);font:500 16px/1.3 system-ui}
 #studioApp .sv-rail.sv-icons{background:radial-gradient(ellipse at 63% 58%,#404459b8,transparent 65%),#0c0d15ed}
 .sv-icons:before{content:'';position:absolute;z-index:-1;inset:19% -8% auto;height:56%;border-radius:50%;box-shadow:0 -1px 0 #fff5,0 -6px 16px #aec2ff36,0 -15px 0 #fff1,0 -27px 0 #fff1,inset 0 15px 30px #b7caff17;transform:rotate(-6deg)}

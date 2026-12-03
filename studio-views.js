@@ -212,6 +212,26 @@ function launcher(items){
  };
  select(0,false);return nav;
 }
+function folderTile(g){
+ const shell=el('div','sv-shell'),cover=button(g.name,()=>edit(g),'sv-cover');
+ const ink=color(g.color);
+ const light=[1,3,5].reduce((sum,i,k)=>{
+  const channel=parseInt(ink.slice(i,i+2),16)/255;
+  return sum+[.2126,.7152,.0722][k]*(channel<=.04045?channel/12.92:((channel+.055)/1.055)**2.4);
+ },0);
+ cover.style.setProperty('--text',light>.17?'#111820':'white');
+ const count=g.members.length+g.links.length;
+ cover.replaceChildren(folder(ink),el('strong','',g.name),el('small','',count+(count===1?' item':' items')));
+ const controls=el('div','sv-lights');
+ function lightButton(name,tone,fn){
+  const b=button('',fn,'sv-'+tone);b.title=name;b.setAttribute('aria-label',name);controls.append(b);
+ }
+ lightButton('Open folder','green',()=>edit(g));
+ lightButton(g.folded?'Expand folder':'Minimize folder','yellow',()=>{g.folded=!g.folded;save()});
+ lightButton('Close folder · restore in Skeleton Key → UI','red',()=>{g.closed=true;save()});
+ shell.classList.toggle('is-folded',!!g.folded);
+ shell.append(cover,controls);return shell;
+}
 function render(){
  queued=false;
  const who=owner()||'',current=$('#studioApp .masonry');
@@ -229,7 +249,17 @@ function render(){
  }
  const select=$('#lwaStudioView'),create=$('#lwaNewFolder');
  if(select){select.value=state.mode;select.disabled=!uid}
- if(create)create.disabled=!uid||!current;
+ if(create){
+  create.disabled=!uid||!current;
+  const closed=state.groups.filter(g=>g.closed);
+  const stamp=JSON.stringify([uid,closed.map(g=>g.name)]);
+  if(create.dataset.closedFolders!==stamp){
+   create.dataset.closedFolders=stamp;
+   const host=create.parentElement;
+   host.querySelectorAll('.sv-restore').forEach(b=>b.remove());
+   for(const g of closed)create.after(button('Restore '+g.name,()=>{g.closed=false;g.folded=false;save()},'sv-restore'));
+  }
+ }
  if(!current)return;
  const all=widgets(),items=[],seen=new Set();
  if(focus&&!all.some(w=>id(w)===focus))focus='';
@@ -239,16 +269,15 @@ function render(){
  for(const w of parent.children){
   if(!id(w))continue;
   w._svMounted=true;
-  w.removeAttribute('data-sv-anchor');w.removeAttribute('data-sv-away');$(':scope > .sv-cover',w)?.remove();
+  w.removeAttribute('data-sv-anchor');w.removeAttribute('data-sv-away');$(':scope > .sv-shell',w)?.remove();
   if(!all.includes(w))continue;
   const g=state.groups.find(v=>v.members.includes(id(w))),duplicate=g&&seen.has(g);
+  if(g?.closed&&!focus){w.setAttribute('data-sv-away','');continue}
   if(!duplicate)items.push({w,g});if(g)seen.add(g);
   if(focus?id(w)!==focus:duplicate){w.setAttribute('data-sv-away','');continue}
   if(g&&!focus&&state.mode==='grid'){
    w.setAttribute('data-sv-anchor','');
-   const cover=button(g.name,()=>edit(g),'sv-cover');
-   cover.replaceChildren(folder(g.color),el('strong','',g.name),el('small','',g.members.length+g.links.length+' items'));
-   w.append(cover);
+   w.append(folderTile(g));
   }
  }
  parent.toggleAttribute('data-sv-replaced',state.mode!=='grid'&&!focus&&items.length>0);

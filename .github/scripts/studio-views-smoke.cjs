@@ -6,6 +6,22 @@ await page.route('**/*',r=>{const path=new URL(r.request().url()).pathname.slice
 const $=s=>page.locator(s),move=async()=>{await $('[data-studio-drag-handle]').first().hover();await page.mouse.down();await page.mouse.move(460,137,{steps:7})};
 await move();await page.waitForTimeout(1200);assert.equal(await $('.sv-cue').count(),0);await $('.sv-cue').waitFor();await page.mouse.up();await $('.sv-dialog').waitFor();
 await $('.sv-fields input').first().fill('Portfolio');await $('input[type=color]').fill('#cb4666');await $('.sv-dialog .sv-primary').click();await page.reload();await $('.sv-cover').waitFor();assert.match(await $('.sv-cover').innerText(),/Portfolio/);assert.equal(await $('.card:visible').count(),5);
+for(const width of [1180,480,390]){
+ await page.setViewportSize({width,height:700});
+ await page.locator('.masonry').evaluate((m,n)=>m.style.gridTemplateColumns='repeat('+n+',minmax(0,1fr))',width<500?2:3);
+ const card=await $('[data-sv-anchor]').boundingBox();
+ const box=await $('.sv-shell').boundingBox(),art=await $('.sv-cover .sv-folder').boundingBox(),lights=await $('.sv-lights').boundingBox();
+ assert(Math.abs(card.width-box.width)<1&&Math.abs(card.x-box.x)<1);
+ assert(Math.abs(box.width-art.width)<1&&Math.abs(box.height-art.height)<1);
+ assert(lights.x>=box.x+box.width*.55&&lights.x+lights.width<=box.x+box.width);
+ assert.equal(await $('.sv-lights button:visible').count(),3);
+ assert.equal(await $('.sv-folder').first().evaluate(n=>getComputedStyle(n,'::after').backgroundImage.includes('176deg')),false);
+}
+await $('.sv-green').click();await $('.sv-dialog .sv-close').click();
+const fullHeight=(await $('.sv-cover').boundingBox()).height;
+await $('.sv-yellow').click();await $('.sv-shell.is-folded').waitFor();assert((await $('.sv-cover').boundingBox()).height<fullHeight);
+await $('.sv-red').click();await $('.sv-cover').waitFor({state:'detached'});await page.reload();await $('.sv-restore').click();await $('.sv-cover').waitFor();
+await page.setViewportSize({width:960,height:660});
 await $('#lwaStudioView').selectOption('slide');await $('.sv-slide').waitFor();await $('[aria-label="Next widget"]').click();assert.match(await $('.sv-foot').innerText(),/2 \/ 5/);
 await $('#lwaStudioView').selectOption('icons');await $('.sv-icons .sv-tile').first().click();await $('.sv-menu').waitFor();await page.reload();await $('.sv-icons').waitFor();await $('#lwaStudioView').selectOption('grid');await $('.sv-cover').click();await page.getByText('Ungroup').click();await page.waitForTimeout(250);assert.equal(await $('.card:visible').count(),6);await $('#lwaNewFolder').click();await $('.sv-choices input').first().check();await $('.sv-primary').click();await $('.sv-cover').waitFor();await page.evaluate(()=>{window.__biglwaIdentity.uid='second';window.dispatchEvent(new Event('biglwa:account-storage-status'))});await $('.sv-cover').waitFor({state:'detached'});console.log('PASS hold, release, color, reload, slide, icons, ungroup, keyboard creation, account change');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
