@@ -63,7 +63,7 @@ w.BigLWAExternalTiktok={snapshot:()=>({uid,handle:'maker',followers:35230,likes:
 data.connections.tiktok={username:'maker',sourceUserId:'tiktok-openid-1',stats:{followers:35230}};
 await w.BigLWAAccountInsights.refresh();
 assert.equal(w.__biglwaProfileMetrics.likes,1400000,'TikTok tracker likes reach the profile banner');
-assert.equal(w.__biglwaProfileMetrics.reach,4242+19700,'TikTok monthly tracker stat counts toward reach');
+assert.equal(w.__biglwaProfileMetrics.reach,4242,'Average monthly likes do not inflate reach');
 assert.equal(persisted.at(-1).snapshot.sources.find(s=>s.id==='tiktok').monthlyStat,19700,'TikTok monthly stat saved to monthly history');
 // A provider user id is identity, never a public @handle. The real vanity name
 // is recovered from the profile link, and a numeric Facebook id stays blank.

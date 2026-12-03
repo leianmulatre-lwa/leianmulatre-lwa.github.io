@@ -190,7 +190,7 @@
   const reachValue=source=>{
    if(source.reach?.month===month&&source.reach?.metric==='reach'&&number(source.reach?.value)!=null)return Number(source.reach.value);
    const views=number(source.monthlyViews);if(views!=null)return views;
-   return number(source.monthlyStat);
+   return /reach|views/i.test(source.monthlyStatLabel||'')?number(source.monthlyStat):null;
   };
   const reachRows=rows.filter(source=>reachValue(source)!=null);
   return {following:followingRows.length?followingRows.reduce((n,s)=>n+s.following,0):null,likes:likeRows.length?likeRows.reduce((n,s)=>n+s.likes,0):null,followers:followerRows.length?followerRows.reduce((n,s)=>n+s.followers,0):null,reach:reachRows.length?reachRows.reduce((n,s)=>n+reachValue(s),0):null,coverage:followerRows.length,reachCoverage:reachRows.length};
@@ -285,7 +285,7 @@
   const values={accounts:known&&(current||saved)?rows.length:null,followers:stats.followers,likes:stats.likes,reach:stats.reach,people:known?(current?(overview.peopleConnections?Object.keys(overview.peopleConnections).length:null):saved?.connections??null):null};
   const metricKinds={accounts:'count',followers:'followers',likes:'likes',reach:'reach',people:'count'};
   for(const [key,value]of Object.entries(values)){const node=q('[data-metric="'+key+'"]',host);const text=value==null?'Not supplied':metricFormat(metricKinds[key],value);if(node.textContent!==text)node.textContent=text}
-  const coverage=q('.analytics-coverage',host);coverage.textContent=stats.coverage+' of '+rows.length+' connected sources have reported audience counts (provider or externally sourced). Likes are cumulative provider counts. Reach includes an explicit monthly reach metric, monthly views, and the TikTok monthly tracker statistic; other per-video views and engagement estimates are not treated as monthly reach. Other sources are unavailable, not zero.';
+  const coverage=q('.analytics-coverage',host);coverage.textContent=stats.coverage+' of '+rows.length+' connected sources have reported audience counts (provider or externally sourced). Likes are cumulative provider counts. Reach uses reported monthly reach or available monthly views. Tracker likes are shown separately. Other sources are unavailable, not zero.';
   const list=q('.analytics-sources',host);
   const signature=JSON.stringify(rows.map(r=>[r.id,r.handle,r.displayName,r.followers,r.likes,r.monthlyViews,r.monthlyInteractions,r.monthlyStat,r.monthlyStatLabel,r.reach,r.lastCheckedAt]));
   if(list.dataset.snapshot!==signature){
@@ -305,7 +305,7 @@
       if(number(row.monthlyStat)!=null){
         const label=/avg\s*likes/i.test(String(row.monthlyStatLabel||''))?'TikTok avg likes/mo':
           (String(row.monthlyStatLabel||'').trim()||'monthly tracker stat');
-        segments.push(metricFormat('reach',row.monthlyStat)+' monthly reach ('+label+')');
+        segments.push(metricFormat('reach',row.monthlyStat)+' '+label);
       }
       if(row.reach?.month===selected&&row.reach.metric==='reach'&&number(row.reach.value)!=null)segments.push(metricFormat('reach',row.reach.value)+' reported reach');
       if(row.audienceObservedAt&&row.followers!=null)segments.push('followers observed '+new Date(row.audienceObservedAt).toLocaleDateString());

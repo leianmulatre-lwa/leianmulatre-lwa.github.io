@@ -18,6 +18,9 @@
 .trophy-frame-collectible{display:grid;gap:5px;padding:8px;border:1px solid #8d766b;border-radius:5px;min-width:0;text-align:center}
 .trophy-frame-preview{position:relative;aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden;background:#322a2c}
 .trophy-frame-preview img{width:100%;height:100%;object-fit:contain;filter:grayscale(1);opacity:.65}
+.trophy-frame-collectible[data-unlocked="true"] .trophy-frame-preview img{filter:none;opacity:1}
+.trophy-frame-preview>span{color:#ffe7a5;font-size:1.6rem}
+.trophy-frame-collectible[data-unlocked="false"] .trophy-frame-preview>span{color:#baaca4}
 .trophy-frame-lock{position:absolute;right:5px;bottom:5px;padding:4px;background:#221c20;border-radius:4px;color:#fff}
 .trophy-frame-state{font:700 10px system-ui;text-transform:uppercase;letter-spacing:.05em}
 @media(max-width:540px){.trophy-widget-entry[data-trophy-widget="stream"]{grid-column:1/-1}}

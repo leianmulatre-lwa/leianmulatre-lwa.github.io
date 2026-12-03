@@ -113,7 +113,7 @@ function paint(){
   if(stats.monthlyStat!=null){
    const monthlyLabel=/avg\s*likes/i.test(String(stats.monthlyStatLabel||''))?'TikTok avg likes/mo':
      (String(stats.monthlyStatLabel||'').trim()||'monthly tracker stat');
-   help.textContent+=' · '+reachText(stats.monthlyStat)+' monthly reach ('+monthlyLabel+')';
+   help.textContent+=' · '+reachText(stats.monthlyStat)+' '+monthlyLabel;
   }
   if(!stats.verifiedFromProvider){
    help.textContent+=' · external observation, not ownership verification';

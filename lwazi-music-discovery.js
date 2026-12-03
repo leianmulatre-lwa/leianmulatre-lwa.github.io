@@ -21,7 +21,8 @@ function validateUrl(raw){
   if(u.protocol!=='https:')return '';
   if(!['soundcloud.com','www.soundcloud.com','m.soundcloud.com'].includes(u.hostname.toLowerCase()))return '';
   if(u.username||u.password||u.port||u.searchParams.has('secret_token'))return '';
-  if(u.pathname.split('/').filter(Boolean).length<2)return '';
+  const segments=decodeURIComponent(u.pathname).split('/').filter(Boolean);
+  if(segments.length<2||segments.slice(2).some(part=>/^s-[a-z0-9]+$/i.test(part)))return '';
   // Never persist campaign tracking or private secret tokens in public bookmarks.
   return 'https://soundcloud.com'+u.pathname.replace(/\/+$/,'');
  }catch{return ''}
@@ -74,7 +75,7 @@ async function resolveTrack(url){
   return {url,title:text(data.title).slice(0,140),art:/^https:\/\/[a-z0-9.-]+\/.+/i.test(data.thumbnail_url||'')?data.thumbnail_url:'',artist:text(data.author_name).slice(0,100)};
  }finally{clearTimeout(timeout)}
 }
-async function findStreamMatches(card,title,artist=''){
+async function findStreamMatches(card,title,artist='',artwork=''){
  const box=$('.bl-soundcloud-preview',card),status=$('.bl-soundcloud-status',card),api=window.BigLWAStreamGuide;
  if(!box||!title)return;const generation=String(Number(card.dataset.videoGeneration||0)+1);card.dataset.videoGeneration=generation;
  let results=box.querySelector('.bl-soundcloud-video-matches');if(!results){results=document.createElement('div');results.className='bl-soundcloud-video-matches';box.append(results)}
@@ -82,7 +83,9 @@ async function findStreamMatches(card,title,artist=''){
  const rank=window.BigLWALinkTools?.rankMusicVideos,queries=window.BigLWALinkTools?.musicQueries?.(title,artist)||[title,artist?title+' '+artist:title+' audio'];const found=[];
  for(const query of [...new Set(queries)]){if(!card.isConnected||card.dataset.videoGeneration!==generation)return;try{const response=await api?.searchMusicVideos?.(query);found.push(...(response?.rows||[]));if(rank?.(found,title,0,artist).some(x=>x.matchScore>=86))break}catch{}}
  if(!card.isConnected||card.dataset.videoGeneration!==generation)return;
- const matches=rank?rank(found,title,0,artist):found.filter(x=>/^[A-Za-z0-9_-]{11}$/.test(x.videoId||'')).slice(0,4);
+ const ranked=rank?rank(found,title,0,artist):found.filter(x=>/^[A-Za-z0-9_-]{11}$/.test(x.videoId||'')).slice(0,4);
+ const matches=await (window.BigLWALinkTools?.artworkMatches?.(ranked,artwork)||ranked);
+ if(!card.isConnected||card.dataset.videoGeneration!==generation)return;
  results.replaceChildren();if(!matches.length){results.textContent='No reliable video match returned. Try a more specific title or artist.';return}
  for(const item of matches){const row=document.createElement('button');row.type='button';row.className='bl-search-go';const img=document.createElement('img');img.src='https://i.ytimg.com/vi/'+item.videoId+'/mqdefault.jpg';img.alt='';img.width=80;img.loading='lazy';const label=document.createElement('span');label.textContent='▶ '+item.title+' · '+(item.matchScore>=86?'Likely match':'Related result');row.append(img,label);row.onclick=()=>{window.openBIGLWAModule?.('stream');if(!api?.openLinkedVideo?.(item.videoId,item.title))status.textContent='Stream could not open this video. Try again.'};results.append(row)}
 }
@@ -110,7 +113,7 @@ async function preview(form){
   save.addEventListener('click',()=>{try{const saved=saveTrack(track);status.textContent=saved.message;}catch(e){status.textContent=e.message}});
   box.append(label,frame,save);box.hidden=false;
   status.textContent=verified?'SoundCloud details verified.':'Using the track title from your link.';
-  void findStreamMatches(card,track.title,track.artist);
+  void findStreamMatches(card,track.title,track.artist,track.art);
  }catch(error){box.replaceChildren();box.hidden=true;status.textContent=error.message||'SoundCloud preview unavailable.'}
  finally{submit.disabled=false}
 }

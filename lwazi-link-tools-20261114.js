@@ -27,6 +27,11 @@
   clean.hash='';
   return clean;
  }
+ function privateSoundcloudLink(url){
+  if(!url)return false;
+  try{return url.searchParams.has('secret_token')||decodeURIComponent(url.pathname).split('/').filter(Boolean).slice(2).some(part=>/^s-[a-z0-9]+$/i.test(part))}
+  catch{return true}
+ }
  function soundcloudEmbed(u){
   const player=new URL('https://w.soundcloud.com/player/');
   player.searchParams.set('url',u.href);player.searchParams.set('auto_play','false');player.searchParams.set('show_artwork','true');player.searchParams.set('download','true');
@@ -160,6 +165,39 @@
   }).filter(x=>x.coverage>=.4&&x.matchScore>=28).sort((a,b)=>b.matchScore-a.matchScore).slice(0,5);
  }
 
+ // Compare only the short list already matched by title, artist and duration.
+ async function artworkMatches(matches,artwork){
+  const cover=providerArt(artwork);
+  if(!cover||matches.length<2||typeof createImageBitmap!=='function')return matches;
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),1200);
+  async function sample(url){
+   let bitmap;
+   try{
+    const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
+    if(!response.ok)return null;
+    bitmap=await createImageBitmap(await response.blob());
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=8;
+    const ctx=canvas.getContext('2d');
+    const side=Math.min(bitmap.width,bitmap.height);
+    ctx.drawImage(bitmap,(bitmap.width-side)/2,(bitmap.height-side)/2,side,side,0,0,8,8);
+    return ctx.getImageData(0,0,8,8).data;
+   }catch{return null}finally{bitmap?.close()}
+  }
+  try{
+   const reference=await sample(cover);
+   if(!reference)return matches;
+   const ranked=await Promise.all(matches.map(async row=>{
+    const pixels=await sample('https://i.ytimg.com/vi/'+row.videoId+'/mqdefault.jpg');
+    let difference=0;
+    if(pixels)for(let i=0;i<pixels.length;i+=4)for(let channel=0;channel<3;channel++)
+     difference+=Math.abs(reference[i+channel]-pixels[i+channel]);
+    const bonus=pixels?Math.max(0,1-difference/(64*3*45))*8:0;
+    return {row,order:row.matchScore+bonus};
+   }));
+   return ranked.sort((a,b)=>b.order-a.order).map(item=>item.row);
+  }finally{clearTimeout(timeout)}
+ }
+
  function renderForQuery(panel,raw,options={}){
   let url=parse(raw);
   if(!url)return false;
@@ -268,7 +306,7 @@
   }
   async function relatedVideos(name,meta={}){
    const q=String(name||'').trim().slice(0,120),artist=String(meta.user?.username||meta.author_name||'').slice(0,70),duration=Number(meta.duration||0)/1000,key=q.toLowerCase()+'|'+artist+'|'+duration;
-   if(!q||key===relatedKey||soundcloud?.searchParams.has('secret_token')||/^(?:SoundCloud track|Linked song)$/i.test(q))return;
+   if(!q||key===relatedKey||privateSoundcloudLink(soundcloud)||/^(?:SoundCloud track|Linked song)$/i.test(q))return;
    relatedKey=key;const generation=++relatedGeneration;
    related.hidden=false;related.replaceChildren(tag('h3','','Related on YouTube'),tag('p','','Finding related tracks…'));
    const valid=()=>card.isConnected&&generation===relatedGeneration;
@@ -287,7 +325,8 @@
    if(!valid())return;
    related.replaceChildren(tag('h3','','Related on YouTube'));
    const list=tag('div','bl-related-reel');
-   const matches=rankMusicVideos(results,q,duration,artist);
+   const matches=await artworkMatches(rankMusicVideos(results,q,duration,artist),meta.artwork_url||meta.thumbnail_url);
+   if(!valid())return;
    for(const row of matches){
     const tile=tag('article','bl-related-youtube');const img=tag('img');img.src='https://i.ytimg.com/vi/'+row.videoId+'/mqdefault.jpg';img.alt='';img.loading='lazy';
     const info=tag('div','bl-related-copy');info.append(tag('span','bl-related-kicker',row.matchScore>=86?'YouTube · likely match':'YouTube · related result'),tag('strong','',String(row.title).slice(0,180)));
@@ -357,7 +396,7 @@
    setControls();showSoundcloud();
    verdict.textContent='Loading track…';
    // The URL-derived title is already meaningful even if oEmbed fails or the iframe is slow.
-   if(soundcloud.pathname.split('/').filter(Boolean).length>=2&&!soundcloud.searchParams.has('secret_token'))relatedVideos(heading.textContent);
+   if(soundcloud.pathname.split('/').filter(Boolean).length>=2&&!privateSoundcloudLink(soundcloud))relatedVideos(heading.textContent);
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
    try{
     const endpoint=new URL('https://soundcloud.com/oembed');endpoint.searchParams.set('format','json');endpoint.searchParams.set('url',soundcloud.href);
@@ -588,5 +627,5 @@
   if(compact&&kind==='video'&&typeof preview.querySelector==='function')previewMedia();
   return true;
  }
- window.BigLWALinkTools={parse,classify,renderForQuery,responseName,resolveMedia,soundcloudSource,youtubeId,musicQueries,rankMusicVideos};
+ window.BigLWALinkTools={parse,classify,renderForQuery,responseName,resolveMedia,soundcloudSource,youtubeId,musicQueries,rankMusicVideos,artworkMatches};
 })();
