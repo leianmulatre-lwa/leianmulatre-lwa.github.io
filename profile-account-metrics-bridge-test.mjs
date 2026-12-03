@@ -9,17 +9,22 @@ const dom=new JSDOM('<!doctype html><html><body><main id="studioApp">'+
 '<span data-profile-stat="reach">— Reach</span></div></div></article>'+
 '</main></body></html>',{url:'https://biglwa.com/studio',runScripts:'outside-only',pretendToBeVisual:true});
 const w=dom.window;
-const month=new Date().toISOString().slice(0,7);
+const stamp=new Date().toISOString();
+const month=stamp.slice(0,7);
 let uid='metric-owner-a',persisted=[],data={
  uid,analyticsMonths:{},peopleConnections:{},orbitConnectedProfiles:{},
  connections:{tiktok:{username:'maker',sourceUserId:'tiktok-openid-1',stats:{
   followers:101,likes:654,monthlyReach:{month,metric:'reach',value:4321}
- },lastCheckedAt:'2026-10-23T12:00:00Z'}}
+ },countCheckedAt:'2026-10-23T12:00:00Z'}}
 };
 w.__biglwaIdentity={uid};
 w.BigLWAUserDirectory={
  getAccountOverview:async()=>JSON.parse(JSON.stringify(data)),
- recordAnalyticsMonth:async(month,snapshot)=>{persisted.push({month,snapshot});return {...snapshot,observedAt:new Date().toISOString()}}
+ recordAnalyticsMonth:async(month,snapshot)=>{
+  persisted.push({month,snapshot});
+  const prior=data.analyticsMonths?.[month]?.sources||[];
+  return {...snapshot,sources:[...snapshot.sources,...prior.filter(old=>!snapshot.sources.some(row=>row.id===old.id&&row.accountKey===old.accountKey))],observedAt:stamp};
+ }
 };
 w.eval(readFileSync(new URL('./studio-account-insights.js',import.meta.url),'utf8'));
 await w.BigLWAAccountInsights.refresh();
@@ -29,7 +34,7 @@ assert.equal(w.__biglwaProfileMetrics.reach,4321,'Reported monthly reach reaches
 assert.equal(w.__biglwaProfileMetrics.reachMonth,month);
 assert.equal(w.__biglwaProfileMetrics.followers,101);
 assert.ok(persisted.length,'Month is backed up');
-assert.equal(persisted.at(-1).snapshot.sources[0].likes,654,'Saving observations preserves likes');
+assert.equal(persisted.find(x=>x.month==='2026-10').snapshot.sources[0].likes,654,'Saving observations preserves likes');
 assert.equal(persisted.at(-1).snapshot.sources[0].handle,'maker','Saved metric shows the real handle, not a provider id');
 assert.equal(persisted.at(-1).snapshot.sources[0].accountKey,'tiktok-openid-1','Saved metric keeps a stable account key for matching');
 data={
@@ -46,7 +51,7 @@ await w.BigLWAAccountInsights.refresh();
 assert.equal(w.__biglwaProfileMetrics.likes,null,'Replaced TikTok account never inherits old likes');
 assert.equal(w.__biglwaProfileMetrics.reach,null,'Replaced TikTok account never inherits old reach');
 // Monthly views are reach: Pinterest's monthly_views contributes to the aggregate.
-data.connections.pinterest={username:'owner-pins',sourceUserId:'pinterest-9',stats:{followers:19,monthlyViews:4242}};
+data.connections.pinterest={username:'owner-pins',sourceUserId:'pinterest-9',insightsCheckedAt:stamp,stats:{followers:19,monthlyViews:4242}};
 await w.BigLWAAccountInsights.refresh();
 assert.equal(w.__biglwaProfileMetrics.sources.find(s=>s.id==='pinterest').monthlyViews,4242,'Pinterest views live in owner analytics');
 assert.equal(w.__biglwaProfileMetrics.reach,4242,'Pinterest monthly views count as reach');
@@ -54,7 +59,7 @@ assert.equal(persisted.at(-1).snapshot.sources.find(s=>s.id==='pinterest').month
 // The public TikTok tracker supplies cumulative likes and the monthly stat that
 // counts toward reach, without being mistaken for provider authorization.
 w.BigLWAExternalTiktok={snapshot:()=>({uid,handle:'maker',followers:35230,likes:1400000,
- monthlyStat:19700,monthlyStatLabel:'Avg Likes / Month',verifiedFromProvider:false})};
+ trackerObservedAt:stamp,sourceObservedAt:stamp,monthlyStat:19700,monthlyStatLabel:'Avg Likes / Month',verifiedFromProvider:false})};
 data.connections.tiktok={username:'maker',sourceUserId:'tiktok-openid-1',stats:{followers:35230}};
 await w.BigLWAAccountInsights.refresh();
 assert.equal(w.__biglwaProfileMetrics.likes,1400000,'TikTok tracker likes reach the profile banner');
@@ -79,11 +84,11 @@ await w.BigLWAAccountInsights.refresh();
 const panel=host.textContent.replace(/\s+/g,' ');
 const grid=Object.fromEntries([...host.querySelectorAll('[data-metric]')].map(n=>[n.dataset.metric,n.textContent]));
 assert.ok(panel.includes('Tiktok · @leianstanley'),'Provider row shows the real vanity @handle');
-assert.ok(panel.includes('19.7k+ monthly reach (TikTok avg likes/mo)'),'TikTok tracker is labelled monthly reach, not monthly views');
-assert.ok(panel.includes('1.4m+ likes'),'Provider rows use the shared m+ grammar for likes');
-assert.equal(grid.reach,'23.9k+','Skeleton grid abbreviates reach with k+');
+assert.ok(!panel.includes('19.7k+'),'A different handle does not inherit the tracker observation');
+assert.ok(!panel.includes('1.4m+ likes'),'No cross-handle likes in provider rows');
+assert.equal(grid.reach,'4.2k+','Skeleton grid abbreviates reach with k+');
 assert.equal(grid.followers,'35,257','Skeleton grid keeps followers exact');
-assert.equal(grid.likes,'1.4m+','Skeleton grid abbreviates likes with m+');
+assert.ok(!grid.likes.includes('1.4m'),'Skeleton grid excludes the unmatched handle');
 assert.ok(!panel.includes('7737741593164989')&&!panel.includes('-000Iv'),'Provider ids never appear in the visible panel');
 uid='metric-owner-b';w.__biglwaIdentity={uid};
 data={uid,analyticsMonths:{},connections:{},peopleConnections:{},orbitConnectedProfiles:{}};
@@ -91,7 +96,7 @@ await w.BigLWAAccountInsights.refresh();
 assert.equal(w.__biglwaProfileMetrics.likes,null,'Another member never inherits Likes');
 assert.equal(w.__biglwaProfileMetrics.reach,null,'Another member never inherits reach');
 // A connected TikTok profile can supply raw counts before the saved connection is present.
-w.__biglwaTikTokOrbit={state:{connected:true,uid,profile:{open_id:'live-id',follower_count:77,following_count:13,likes_count:123}}};
+w.__biglwaTikTokOrbit={state:{connected:true,uid,profileCheckedAt:stamp,profile:{open_id:'live-id',follower_count:77,following_count:13,likes_count:123}}};
 let releaseRead;const realRead=w.BigLWAUserDirectory.getAccountOverview;w.BigLWAUserDirectory.getAccountOverview=()=>new Promise(resolve=>{releaseRead=()=>resolve(JSON.parse(JSON.stringify(data)))});
 w.document.dispatchEvent(new w.CustomEvent('biglwa:tiktok-status'));
 assert.equal(w.__biglwaProfileMetrics.followers,77,'Available OAuth counts paint synchronously before a delayed account read');
