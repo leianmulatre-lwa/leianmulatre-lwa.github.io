@@ -190,7 +190,8 @@ test('SoundCloud pasted share link resolves official metadata, playback and crea
  const raw='https://soundcloud.com/uli-16870135/purple-x-swimming-pools-tiktok?si=abc&utm_source=clipboard&utm_medium=text&utm_campaign=social_sharing';
  assert.equal(api.renderForQuery(panel,raw),true);await tick();
  const card=panel.children[0],controls=card.children.find(x=>x.className==='bl-link-actions'),preview=card.children.find(x=>x.className==='bl-link-preview');
- assert.equal(calls.length,1);const endpoint=new URL(calls[0].url);
+ const metadata=calls.filter(c=>c.url.startsWith('https://soundcloud.com/oembed'));
+ assert.equal(metadata.length,1);const endpoint=new URL(metadata[0].url);
  assert.equal(endpoint.origin,'https://soundcloud.com');assert.equal(endpoint.pathname,'/oembed');
  assert.equal(endpoint.searchParams.get('url'),raw.split('?')[0]);
  const heading=card.children[0].children[0].children[1];
@@ -261,7 +262,7 @@ test('URL title searches YouTube before oEmbed and retries alternate queries aft
  const {api,doc,window}=setup(()=>{throw Error('oEmbed unavailable')});
  const queries=[];window.BigLWAStreamGuide={searchMusicVideos:async q=>{queries.push(q);return {available:false,rows:queries.length===1?[]:[{videoId:'123456789ab',title:'Purple x Swimming Pools',creator:'Example'}]}}};
  const panel=doc.createElement('aside');api.renderForQuery(panel,'https://soundcloud.com/artist/purple-x-swimming-pools');await tick();await tick();
- assert(queries.length>=2);assert.equal(queries[0],'purple x swimming pools');assert.equal(panel.children[0].children.find(x=>x.className==='bl-link-related').children[1].children.length,1);
+ assert(queries.length>=2);assert.equal(queries[0],'purple x swimming pools artist');assert(queries.includes('purple x swimming pools'));assert.equal(panel.children[0].children.find(x=>x.className==='bl-link-related').children[1].children.length,1);
 });
 
 for(const downloadable of [true,false])test('SoundCloud MP3 button checks the linked track before requesting a file, downloadable='+downloadable,async()=>{
@@ -285,4 +286,40 @@ for(const downloadable of [true,false])test('SoundCloud MP3 button checks the li
   assert(nodes.some(x=>x.className==='bl-link-alternate'&&!x.hidden));
   assert(nodes.some(x=>x.textContent.includes('playback only')));
  }
+});
+
+test('Prelow share link offers the official video when live search is offline, then closes search on playback',async()=>{
+ const {api,doc,window}=setup(()=>response('application/json',{title:'Mistakes Like This by Prelow',author_name:'Prelow'}));
+ const actions=[],queries=[];
+ window.BigLWAStreamGuide={searchMusicVideos:async q=>{queries.push(q);throw Error('Offline')},openLinkedVideo(id){actions.push(id);return true}};
+ window.openBIGLWAModule=key=>actions.push(key);window.__biglwaUserCardsClose=()=>actions.push('closed');
+ const panel=doc.createElement('aside');
+ api.renderForQuery(panel,'https://soundcloud.com/prelow/mistakes-like-this?in=playlist&si=abc');
+ await tick();
+ const card=panel.children[0],header=card.children[0].children[0];
+ assert.equal(header.children[1].textContent,'Mistakes Like This');
+ assert.match(header.children[0].textContent,/Prelow/);
+ assert(queries.some(q=>/mistakes like this prelow/i.test(q)));
+ const reel=card.children.find(n=>n.className==='bl-link-related').children[1];
+ assert.equal(reel.children.length,2);
+ const button=reel.children[0].children[1].children[2];
+ assert.match(button.textContent,/Watch free in Stream/);await button.click();
+ assert.deepEqual(actions,['stream','AdyAeGk0stM','closed']);
+});
+
+test('catalog fallback validates the artist, track and YouTube host independently of Prelow',async()=>{
+ const {api,window}=setup(()=>response('application/json',{track:[
+  {strTrack:'Yellow',strArtist:'Another singer',strMusicVid:'https://youtu.be/abcdefghijk'},
+  {strTrack:'Yellow',strArtist:'Coldplay',strMusicVid:'https://youtube.com.example/watch?v=abcdefghijk'},
+  {strTrack:'Yellow',strArtist:'Coldplay',strMusicVid:'https://www.youtube.com/watch?v=yKNxeF4KMsY'}
+ ]}));
+ window.BigLWAStreamGuide={searchMusicVideos:async()=>({available:false,rows:[]})};
+ const result=await api.findMusic('Yellow','Coldplay',0,()=>true);
+ assert.equal(result.rows.length,1);assert.equal(result.rows[0].videoId,'yKNxeF4KMsY');
+});
+test('private tracks never trigger music catalog or YouTube searches',async()=>{
+ const {api,window,calls,doc}=setup(()=>response('application/json',{title:'Private song',author_name:'Artist'}));
+ let searches=0;window.BigLWAStreamGuide={searchMusicVideos:async()=>{searches++}};
+ api.renderForQuery(doc.createElement('aside'),'https://soundcloud.com/artist/track/s-Private');
+ await tick();assert.equal(searches,0);assert(!calls.some(c=>c.url.includes('theaudiodb')));
 });

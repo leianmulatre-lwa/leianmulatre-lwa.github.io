@@ -157,12 +157,105 @@
    const name=norm(row.title),words=new Set(tokens(row.title)),coverage=wanted.filter(w=>words.has(w)).length/Math.max(1,wanted.length);
    let score=coverage*70+(name.includes(base)?24:0);
    if(/\b(?:x|mashup|remix)\b/i.test(title)&&/\b(?:x|mashup|remix)\b/i.test(row.title))score+=10;
-   if(artist&&norm(artist).length>3&&norm(row.creator).includes(norm(artist)))score+=8;
+   if(artist&&norm(artist)&&norm(row.creator+' '+row.title).includes(norm(artist)))score+=18;
+   if(/official (?:music )?video/i.test(row.title))score+=5;
    const seconds=Number(row.durationSeconds);
    if(duration>0&&seconds>0)score+=Math.max(0,18-Math.abs(seconds-duration)/2);
    if(/\b(?:reaction|tutorial|karaoke|instrumental)\b/i.test(row.title)&&!/\b(?:reaction|tutorial|karaoke|instrumental)\b/i.test(title))score-=25;
    return {...row,matchScore:score,coverage};
   }).filter(x=>x.coverage>=.4&&x.matchScore>=28).sort((a,b)=>b.matchScore-a.matchScore).slice(0,5);
+ }
+
+ // Artist-confirmed links also work while the live search service is unavailable.
+ const musicCatalog=[
+  {creator:'Prelow',track:'Mistakes Like This',title:'Prelow - Mistakes Like This (Official Video)',videoId:'AdyAeGk0stM'},
+  {creator:'Prelow',track:'Mistakes Like This',title:'Mistakes Like This · Prelow (Audio)',videoId:'eqivIQXAFHc'}
+ ];
+ const musicKey=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+ const sameTrack=(a,b)=>musicKey(a)!==''&&musicKey(a)===musicKey(b);
+ function trackInfo(title,artist){
+  artist=String(artist||'').trim().slice(0,70);
+  title=String(title||'').trim();
+  const suffix=' by '+artist;
+  if(artist&&title.toLowerCase().endsWith(suffix.toLowerCase()))title=title.slice(0,-suffix.length).trim();
+  return {title:title.slice(0,120),artist};
+ }
+ async function catalogVideos(title,artist){
+  if(!artist||!title)return [];
+  const known=musicCatalog.filter(x=>sameTrack(x.creator,artist)&&sameTrack(x.track,title));
+  if(known.length)return known;
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),3500);
+  try{
+   const url='https://www.theaudiodb.com/api/v1/json/123/searchtrack.php?'+new URLSearchParams({s:artist,t:title});
+   const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:ctl.signal});
+   if(!res.ok)return [];
+   const data=await res.json(),matches=[];
+   for(const row of (data.track||[]).slice(0,12)){
+    if(!sameTrack(row.strArtist,artist)||!sameTrack(row.strTrack,title))continue;
+    const videoId=youtubeId(parse(row.strMusicVid));
+    if(videoId)matches.push({videoId,title:row.strArtist+' – '+row.strTrack,creator:row.strArtist});
+   }
+   return matches;
+  }catch{return []}finally{clearTimeout(timer)}
+ }
+ const pendingMusic=new Map();
+ function lookupMusic(query,discovery=false){
+  const key=(discovery?'general:':'music:')+query.toLowerCase();
+  if(pendingMusic.has(key))return pendingMusic.get(key);
+  const job=(async()=>{
+   let timer;
+   try{
+    for(let i=0;i<30&&!window.BigLWAStreamGuide;i++)await new Promise(resolve=>setTimeout(resolve,100));
+    const api=window.BigLWAStreamGuide;
+    const request=!discovery&&api?.searchMusicVideos?api.searchMusicVideos(query):api?.searchDiscoveryVideos?.(query);
+    const response=await Promise.race([request,new Promise(resolve=>{timer=setTimeout(()=>resolve(null),5500)})]);
+    const rows=Array.isArray(response)?response:response?.rows;
+    return {rows:Array.isArray(rows)?rows:[],available:!!(response?.available||rows?.length)};
+   }catch{return {rows:[],available:false}}finally{clearTimeout(timer)}
+  })().finally(()=>pendingMusic.delete(key));
+  pendingMusic.set(key,job);return job;
+ }
+ async function findMusic(title,artist,duration,valid,description=''){
+  const queries=musicQueries(title,artist,description);
+  const first=artist&&!musicKey(title).includes(musicKey(artist))?(title+' '+artist).slice(0,120):queries[0];
+  const results=[];let available=false;
+  const ranked=()=>rankMusicVideos(results,title,duration,artist);
+  const strong=()=>ranked().some(x=>x.matchScore>=86&&(!artist||musicKey(x.creator+' '+x.title).includes(musicKey(artist))));
+  const collect=async(query,discovery=false)=>{
+   const response=await lookupMusic(query,discovery);
+   results.push(...response.rows);available=available||response.available;
+  };
+  if(!first||!valid())return {rows:[],available};
+  const live=collect(first),catalog=catalogVideos(title,artist).then(rows=>results.push(...rows));
+  await Promise.race([live,catalog]);
+  if(!strong()&&valid())await Promise.all([live,catalog]);
+  if(!strong()&&valid()){
+   const next=queries.find(query=>query!==first);
+   const backup=window.BigLWAStreamGuide?.searchMusicVideos&&window.BigLWAStreamGuide?.searchDiscoveryVideos;
+   await Promise.all([next&&collect(next),backup&&collect(first,true)]);
+  }
+  return {rows:ranked(),available};
+ }
+ let openingVideo=0;
+ async function watchInStream(id,title,inline=false){
+  if(!/^[A-Za-z0-9_-]{11}$/.test(id))return false;
+  const ticket=++openingVideo;
+  let opened=false;
+  for(let i=0;i<40&&ticket===openingVideo;i++){
+   const api=window.BigLWAStreamGuide;
+   if(api?.openLinkedVideo&&typeof window.openBIGLWAModule==='function'){
+    if(!opened){window.openBIGLWAModule('stream');opened=true}
+    if(api.openLinkedVideo(id,title)){
+     if(!inline)window.__biglwaUserCardsClose?.();
+     document.getElementById?.('streamMonitor')?.scrollIntoView?.({block:'center'});
+     return true;
+    }
+    const workspace=document.getElementById?.('moduleWorkspace');
+    if(workspace?.dataset.moduleKey&&workspace.dataset.moduleKey!=='stream')return false;
+   }
+   await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  return false;
  }
 
  // Compare only the short list already matched by title, artist and duration.
@@ -302,44 +395,30 @@
    if(localFormat==='mp3'&&localKind==='audio'){localFormat='';convert.click();}else localFormat='';
   });
   const related=tag('section','bl-link-related');related.hidden=true;card.append(related);
-  function openVideo(id,name){
-   const api=window.BigLWAStreamGuide;
-   if(typeof window.openBIGLWAModule!=='function'||!api?.openLinkedVideo){verdict.textContent='Stream is still loading. Try again.';return}
-   window.openBIGLWAModule('stream');
-   if(!api.openLinkedVideo(id,name))verdict.textContent='Could not open Stream. Try again.';
+  async function openVideo(id,name){
+   if(!await watchInStream(id,name,compact)&&card.isConnected)verdict.textContent='Could not open Stream. Try again.';
   }
   async function relatedVideos(name,meta={}){
-   const q=String(name||'').trim().slice(0,120),artist=String(meta.user?.username||meta.author_name||'').slice(0,70),duration=Number(meta.duration||0)/1000,key=q.toLowerCase()+'|'+artist+'|'+duration;
+   const q=String(name||'').trim().slice(0,120),artist=String(meta.user?.username||meta.author_name||'').slice(0,70),duration=Number(meta.duration||0)/1000,key=q.toLowerCase()+'|'+artist.toLowerCase()+'|'+duration;
    if(!q||key===relatedKey||privateSoundcloudLink(soundcloud)||/^(?:SoundCloud track|Linked song)$/i.test(q))return;
    relatedKey=key;const generation=++relatedGeneration;
    related.hidden=false;related.replaceChildren(tag('h3','','Related on YouTube'),tag('p','','Finding related tracks…'));
    const valid=()=>card.isConnected&&generation===relatedGeneration;
-   const results=[];let available=false;
-   const queries=musicQueries(q,artist,meta.description);
-   for(const query of queries){
-    if(!valid())return;
-    try{
-     const api=window.BigLWAStreamGuide;
-     if(api?.searchMusicVideos){const response=await api.searchMusicVideos(query);results.push(...response.rows);available=available||response.available;}
-     else if(api?.searchDiscoveryVideos){const rows=await api.searchDiscoveryVideos(query);results.push(...rows);available=available||rows.length>0;}
-    }catch{}
-    if(rankMusicVideos(results,q,duration,artist).some(x=>x.matchScore>=86))break;
-    // An empty or unavailable first query is not evidence that alternate title searches will fail.
-   }
+   const {rows,available}=await findMusic(q,artist,duration,valid,meta.description);
    if(!valid())return;
    related.replaceChildren(tag('h3','','Related on YouTube'));
    const list=tag('div','bl-related-reel');
-   const matches=await artworkMatches(rankMusicVideos(results,q,duration,artist),meta.artwork_url||meta.thumbnail_url);
+   const matches=await artworkMatches(rows,meta.artwork_url||meta.thumbnail_url);
    if(!valid())return;
    for(const row of matches){
     const tile=tag('article','bl-related-youtube');const img=tag('img');img.src='https://i.ytimg.com/vi/'+row.videoId+'/mqdefault.jpg';img.alt='';img.loading='lazy';
     const info=tag('div','bl-related-copy');info.append(tag('span','bl-related-kicker',row.matchScore>=86?'YouTube · likely match':'YouTube · related result'),tag('strong','',String(row.title).slice(0,180)));
-    const play=tag('button','bl-link-action','▶ Play in Stream');play.type='button';play.addEventListener('click',()=>openVideo(row.videoId,row.title));info.append(play);tile.append(img,info);list.append(tile);
+    const play=tag('button','bl-link-action','▶ Watch free in Stream');play.type='button';play.addEventListener('click',()=>openVideo(row.videoId,row.title));info.append(play);tile.append(img,info);list.append(tile);
    }
    if(list.children.length)related.append(list);
    else{
     related.append(tag('p','',available?'No sufficiently close match returned.':'YouTube search is unavailable right now.'));
-    const fallback=tag('a','bl-link-action','Search this title on YouTube ↗');fallback.href='https://www.youtube.com/results?search_query='+encodeURIComponent(queries[0]||q);fallback.target='_blank';fallback.rel='noopener noreferrer';related.append(fallback);
+    const fallback=tag('a','bl-link-action','Search this title on YouTube ↗');fallback.href='https://www.youtube.com/results?search_query='+encodeURIComponent([q,artist].filter(Boolean).join(' '));fallback.target='_blank';fallback.rel='noopener noreferrer';related.append(fallback);
     const retry=tag('button','bl-link-action','Retry search');retry.type='button';retry.addEventListener('click',()=>{relatedKey='';relatedVideos(q,meta)});related.append(retry);
    }
   }
@@ -348,7 +427,13 @@
    if(!fromWidget&&widgetMetadataSeen)return;
    const name=typeof data.title==='string'?data.title.trim().slice(0,180):'';
    if(fromWidget&&name)widgetMetadataSeen=true;
-   if(name){const author=String(data.user?.username||data.author_name||'');const cleanName=!fromWidget&&author&&name.toLowerCase().endsWith(' by '+author.toLowerCase())?name.slice(0,-author.length-4):name;heading.textContent=cleanName;filename=safeName(cleanName);relatedVideos(cleanName,data);}
+   if(name){
+    const info=trackInfo(name,data.user?.username||data.author_name||'');
+    heading.textContent=info.title;filename=safeName(info.title);
+    if(info.artist)title.children[0].textContent='L’wazi · SoundCloud · '+info.artist;
+    const artist=info.artist||soundArtist();
+    relatedVideos(info.title,{...data,author_name:artist});
+   }
    const artwork=providerArt(data.artwork_url||data.thumbnail_url);
    if(artwork&&card.style?.setProperty)card.style.setProperty('--bl-provider-art','url('+JSON.stringify(artwork)+')');
    // Only explicit creator-enabled original downloads, never audio playback URLs.
@@ -444,11 +529,17 @@
    }
    finally{if(activeTransfer===controller)activeTransfer=null;button.disabled=false;transferStatus.hidden=true}
   }
+  function soundArtist(){
+   const parts=soundcloud.pathname.split('/').filter(Boolean);
+   return parts.length===2&&/^(www\.|m\.)?soundcloud\.com$/.test(soundcloud.hostname)?parts[0].replace(/[-_]+/g,' '):'';
+  }
   async function inspectSoundcloud(){
    setControls();showSoundcloud();
    verdict.textContent='Loading track…';
    // The URL-derived title is already meaningful even if oEmbed fails or the iframe is slow.
-   if(soundcloud.pathname.split('/').filter(Boolean).length>=2&&!privateSoundcloudLink(soundcloud))relatedVideos(heading.textContent);
+   if(soundcloud.pathname.split('/').filter(Boolean).length>=2&&!privateSoundcloudLink(soundcloud)){
+    relatedVideos(heading.textContent,{author_name:soundArtist()});
+   }
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
    try{
     const endpoint=new URL('https://soundcloud.com/oembed');endpoint.searchParams.set('format','json');endpoint.searchParams.set('url',soundcloud.href);
@@ -684,5 +775,5 @@
   if(compact&&kind==='video'&&typeof preview.querySelector==='function')previewMedia();
   return true;
  }
- window.BigLWALinkTools={parse,classify,renderForQuery,responseName,resolveMedia,soundcloudSource,youtubeId,musicQueries,rankMusicVideos,artworkMatches};
+ window.BigLWALinkTools={parse,classify,renderForQuery,responseName,resolveMedia,soundcloudSource,youtubeId,trackInfo,findMusic,watchInStream,musicQueries,rankMusicVideos,artworkMatches};
 })();

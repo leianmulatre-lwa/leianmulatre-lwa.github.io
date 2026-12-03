@@ -80,14 +80,14 @@ async function findStreamMatches(card,title,artist='',artwork=''){
  if(!box||!title)return;const generation=String(Number(card.dataset.videoGeneration||0)+1);card.dataset.videoGeneration=generation;
  let results=box.querySelector('.bl-soundcloud-video-matches');if(!results){results=document.createElement('div');results.className='bl-soundcloud-video-matches';box.append(results)}
  results.textContent='Finding a playable video…';box.hidden=false;
- const rank=window.BigLWALinkTools?.rankMusicVideos,queries=window.BigLWALinkTools?.musicQueries?.(title,artist)||[title,artist?title+' '+artist:title+' audio'];const found=[];
- for(const query of [...new Set(queries)]){if(!card.isConnected||card.dataset.videoGeneration!==generation)return;try{const response=await api?.searchMusicVideos?.(query);found.push(...(response?.rows||[]));if(rank?.(found,title,0,artist).some(x=>x.matchScore>=86))break}catch{}}
- if(!card.isConnected||card.dataset.videoGeneration!==generation)return;
- const ranked=rank?rank(found,title,0,artist):found.filter(x=>/^[A-Za-z0-9_-]{11}$/.test(x.videoId||'')).slice(0,4);
+ const tools=window.BigLWALinkTools;
+ const valid=()=>card.isConnected&&card.dataset.videoGeneration===generation;
+ const ranked=tools?.findMusic?(await tools.findMusic(title,artist,0,valid)).rows:(await api?.searchMusicVideos?.(title))?.rows||[];
+ if(!valid())return;
  const matches=await (window.BigLWALinkTools?.artworkMatches?.(ranked,artwork)||ranked);
  if(!card.isConnected||card.dataset.videoGeneration!==generation)return;
  results.replaceChildren();if(!matches.length){results.textContent='No reliable video match returned. Try a more specific title or artist.';return}
- for(const item of matches){const row=document.createElement('button');row.type='button';row.className='bl-search-go';const img=document.createElement('img');img.src='https://i.ytimg.com/vi/'+item.videoId+'/mqdefault.jpg';img.alt='';img.width=80;img.loading='lazy';const label=document.createElement('span');label.textContent='▶ '+item.title+' · '+(item.matchScore>=86?'Likely match':'Related result');row.append(img,label);row.onclick=()=>{window.openBIGLWAModule?.('stream');if(!api?.openLinkedVideo?.(item.videoId,item.title))status.textContent='Stream could not open this video. Try again.'};results.append(row)}
+ for(const item of matches){const row=document.createElement('button');row.type='button';row.className='bl-search-go';const img=document.createElement('img');img.src='https://i.ytimg.com/vi/'+item.videoId+'/mqdefault.jpg';img.alt='';img.width=80;img.loading='lazy';const label=document.createElement('span');label.textContent='▶ Watch free in Stream · '+item.title+' · '+(item.matchScore>=86?'Likely match':'Related result');row.append(img,label);row.onclick=async()=>{if(!await tools?.watchInStream?.(item.videoId,item.title))status.textContent='Stream could not open this video. Try again.'};results.append(row)}
 }
 async function preview(form){
  const card=form.closest('.bl-search-music-find'),status=$('.bl-soundcloud-status',card),box=$('.bl-soundcloud-preview',card);
@@ -102,6 +102,7 @@ async function preview(form){
   let track,verified=false;
   try{track=await resolveTrack(url);verified=true}
   catch{track={url,title:url.split('/').filter(Boolean).pop().replace(/-/g,' '),artist:'',art:''}}
+  if(window.BigLWALinkTools?.trackInfo)Object.assign(track,window.BigLWALinkTools.trackInfo(track.title,track.artist||new URL(url).pathname.split('/')[1].replace(/[-_]+/g,' ')));
   const frame=document.createElement('iframe');
   frame.title='SoundCloud player: '+(track.title||'Public track');
   frame.src='https://w.soundcloud.com/player/?url='+encodeURIComponent(url)+'&color=%238c4054&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false';
