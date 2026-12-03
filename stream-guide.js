@@ -1692,6 +1692,8 @@ if(item.imdbRating)selection.append(node('small','IMDb ★ '+Number(item.imdbRat
 const back=node('button','Close details','wla-close-details');back.type='button';back.addEventListener('click',()=>{pickVersion++;selection.hidden=true});selection.prepend(back);
 if(item.credit){const credit=node('p',item.credit);const license=link(item.usPublicDomain?'Public-domain information':'License',item.license);if(license)credit.append(' · ',license);selection.append(credit)}
 if(item.video){
+wlaEmulatorItem=item;
+selection.append(wlaTrailerButton(item));
 // A user selecting the title is already requesting playback; no second play button.
 if(alive()){
 const surface=ensureMediaPortal(),video=node('video');video.src=item.video;video.controls=true;video.playsInline=true;video.preload='metadata';video.className='wla-film-player';
