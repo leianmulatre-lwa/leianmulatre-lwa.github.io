@@ -107,6 +107,7 @@ async function syncAccountProfile(profile={},options={}){
   if(names.length>20||names.some(name=>!validUsername(name)))throw Error('Choose up to 20 valid BIG LWA usernames.');
   const selected=[];for(const name of names){const person=await tx.get(doc(db,'usernames',name));const id=person.data()?.uid;if(!id)throw Error('A selected account could not be found: @'+name);if(id!==user.uid&&!selected.includes(id))selected.push(id)}
   const previousIds=Array.isArray(previous.chosenNameViewerIds)?previous.chosenNameViewerIds.filter(id=>typeof id==='string'):[];
+  const location=safeText(profile.location===undefined?previous.location:profile.location,80);
   const ordinaryName=clean(profile.name)||clean(previous.name)||clean(user.displayName);
   const publicName=chosenName?(!privateMode&&chosenNameAudience==='public'?chosenName:''):ordinaryName;
   if(existing.data()?.publicRecordPublished&&existing.data()?.publicRecordFields?.includes('name')&&((existing.data()?.name||'')!==publicName||previous.chosenName!==chosenName&&!!chosenName))throw Error('Unpublish your existing public record in Skeleton Key before changing your name or name audience.');
@@ -122,7 +123,7 @@ async function syncAccountProfile(profile={},options={}){
   url:"/"+encodeURIComponent(username),
   bio:privateMode?deleteField():clean(profile.bio),
   representing:privateMode?deleteField():cleanFlags(profile.representing??previous.representing),
-  location:privateMode?deleteField():clean(profile.location),
+  location:privateMode?deleteField():location,
   website:privateMode?deleteField():clean(profile.website),
   mood:privateMode?deleteField():clean(profile.mood),
   moodStyle:privateMode?deleteField():clean(profile.moodStyle),
@@ -138,7 +139,7 @@ async function syncAccountProfile(profile={},options={}){
   username,
   bio:clean(profile.bio),
   representing:cleanFlags(profile.representing??previous.representing),
-  location:clean(profile.location),
+  location,
   website:clean(profile.website),
   mood:clean(profile.mood),
   moodStyle:clean(profile.moodStyle),
