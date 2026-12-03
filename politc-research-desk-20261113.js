@@ -76,14 +76,15 @@
   let nav=container.querySelector('.politique-section-tabs');
   if(!nav){
    nav=make('nav','politique-section-tabs');nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Politique sections');
-   for(const [key,label] of [['politique','Politique / Werk'],['reading','Reading Room']]){
+   for(const [key,label] of [['politique','Politique / Werk'],['reading','Reading Room'],['boycotts','Boycotts']]){
     const b=make('button','',label);b.type='button';b.dataset.politiqueSection=key;b.setAttribute('role','tab');b.onclick=()=>select(key);nav.append(b);
    }
    heading.after(nav);
   }
   const select=key=>{
-   const next=['politique','reading'].includes(key)?key:'politique';
+   const next=['politique','reading','boycotts'].includes(key)?key:'politique';
    container.dataset.politiqueSection=next;
+   if(next==='boycotts')window.BigLWABoycotts.mount(container);
    nav.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-selected',String(b.dataset.politiqueSection===next));b.tabIndex=b.dataset.politiqueSection===next?0:-1;});
    if(next==='reading'){if(desk.parentElement!==container)container.insertBefore(desk,container.querySelector('.politc-board'));desk.querySelector('details').open=true;}
    if(next==='politique')window.BigLWAPolitcWerk?.mount();

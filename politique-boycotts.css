@@ -1,0 +1,27 @@
+@layer boycottTab {
+ #studioApp #moduleWorkspaceBody[data-politique-section="boycotts"] > :not(.module-heading,.politique-section-tabs,#politiqueBoycotts,style),
+ #studioApp #moduleWorkspaceBody:not([data-politique-section="boycotts"]) > #politiqueBoycotts,
+ #politiqueBoycotts [hidden]{display:none!important}
+ #studioApp #moduleWorkspaceBody .politique-section-tabs{flex-wrap:wrap!important}
+}
+#politiqueBoycotts{grid-column:1/-1;min-width:0;scroll-margin-top:7rem;background:linear-gradient(125deg,#591721,#2e0c14);color:#fff2d8;padding:clamp(16px,3vw,34px);outline:1px dashed #edc39399;outline-offset:-7px;border-radius:14px;margin:14px 0}
+#politiqueBoycotts *{box-sizing:border-box;min-width:0}
+#politiqueBoycotts .bc-intro h2{font:700 clamp(2rem,4vw,3.2rem)/1.1 Georgia,serif;margin:0;color:inherit}
+#politiqueBoycotts p{margin:.65rem 0;line-height:1.45;color:inherit}
+#politiqueBoycotts a,.politc-poster .bc-related a{color:inherit;text-decoration:underline;text-underline-offset:3px;font-size:.85rem;display:block;padding:5px 0;overflow-wrap:anywhere}
+#politiqueBoycotts .bc-intro a{display:inline-block;margin-right:1.2rem;color:#ffdb99}
+#politiqueBoycotts .bc-filters{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 12px}
+#politiqueBoycotts :is(button,input,select),.politc-poster .bc-related button{font:600 .94rem/1.35 system-ui;padding:10px 12px;border-radius:8px;border:1px solid #b39172;background:#fff7e7;color:#341416;max-width:100%;min-height:44px}
+#politiqueBoycotts input{flex:2 1 19rem}
+#politiqueBoycotts select{flex:1 1 11rem}
+#politiqueBoycotts button,.politc-poster .bc-related button{background:#661d26;color:#fff4dd;outline:1px dashed #efc69a;outline-offset:-5px;cursor:pointer}
+#politiqueBoycotts button:hover,.politc-poster .bc-related button:hover{background:#8a2c38}
+#politiqueBoycotts :focus-visible,.politc-poster .bc-related button:focus-visible{outline:3px solid #e59536;outline-offset:1px}
+#politiqueBoycotts .bc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:13px;margin-bottom:14px}
+#politiqueBoycotts .bc-card{background:#f8ebd3;color:#341416;padding:18px;border-radius:6px;box-shadow:inset 0 0 0 4px #edd9b7;display:flex;flex-direction:column;overflow-wrap:anywhere}
+#politiqueBoycotts .bc-card h3{font:700 1.55rem/1.15 Georgia,serif;margin:.45rem 0;color:inherit}
+#politiqueBoycotts .bc-card small{font:700 .72rem/1.4 system-ui;letter-spacing:.08em;text-transform:uppercase;color:#803437}
+#politiqueBoycotts .bc-card a:last-child{margin-top:auto;border-top:1px solid #65362844;padding-top:10px}
+.politc-poster .bc-related{padding:10px 0;border-block:1px dashed currentColor;margin:10px 0}
+.politc-poster .bc-related h4{margin:0 0 8px}
+.politc-poster .bc-related button{width:100%;white-space:normal}

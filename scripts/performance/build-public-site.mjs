@@ -104,6 +104,12 @@ if(build){
   fs.copyFileSync(path.join(root,f.path),target);
  }
  installOrbitIdleArt(destination, final.map(file=>file.path));
+ if(process.env.GITHUB_ACTIONS==='true'){
+  try{
+   const {default:campaigns}=await import('../politique/campaigns.cjs');
+   await campaigns.refresh(path.join(destination,'politique-campaigns.json'));
+  }catch(error){console.warn('Using checked-in campaign metadata.',error.message)}
+ }
  fs.writeFileSync(path.join(destination,'release-inventory.json'),
   JSON.stringify({schema:1,fileCount:final.length,bytes:report.includedBytes,restoredEditorsIncluded:report.restoredEditorsIncluded},null,2)+'\n');
 }
