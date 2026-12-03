@@ -173,7 +173,11 @@ const {chromium}=require('playwright');
   await page.locator('.guest-check-card').evaluate(el=>el.classList.remove('widget-is-docked'));
   await page.waitForFunction(()=>!document.querySelector('.hero').classList.contains('lwa-score-in-upper-rail')&&!document.querySelector('.lwa-score-vacancy-slot'));
   assert(await page.evaluate(()=>window.originalVacancyBoard===document.querySelector('.biglwa-profile-scoreboard')));
-  assert((await board.boundingBox()).x>=(await profile.boundingBox()).x+(await profile.boundingBox()).width+10);
+  await page.waitForFunction(()=>{
+   const board=document.querySelector('.biglwa-profile-scoreboard').getBoundingClientRect();
+   const profile=document.querySelector('.hero>.profile-card').getBoundingClientRect();
+   return board.left>=profile.right+10;
+  });
   console.log('PASS closed upper widget vacancy, horizontal scoreboard, restore banner, same live DOM');
   // Real repository image bytes, including the cached animation remount.
   await page.route('https://biglwa.test/**',async route=>{const path=new URL(route.request().url()).pathname.slice(1);if(path==='loading-fixture')return route.fulfill({contentType:'text/html',body:'<main id="studioApp"><div class="module-shell lwa-curtain-loading" style="height:420px;position:relative"><div class="lwa-curtain lwa-pixel-curtain" data-lwa-curtain="module" style="display:flex;flex-direction:column;position:absolute;inset:0"></div></div></main>'});if(['assets/loading-globe-rotating-slow-20261129.gif','assets/loading-globe-matched-still-20261129.gif','assets/loading-blocks-pixel-20261029.png','assets/loading-globe-pixel-20261029.png'].includes(path))return route.fulfill({path,contentType:path.endsWith('.gif')?'image/gif':'image/png'});return route.abort()});

@@ -4,7 +4,7 @@ Submitted videos are not scheduled until a moderator approves them. */
 (function(){
  'use strict';
  if(window.BigLWAStreamGuide)return;
- const API='https://biglwa-instagram-api.leianmulatre-284.workers.dev/stream/';
+ const API='https://api.biglwa.com/stream/';
  const stations=[
 ['UCLA Radio','UCLA','California','https://uclaradio.com/'],
 ['KALX 90.7','UC Berkeley','California','https://kalx.berkeley.edu/'],
