@@ -10,8 +10,8 @@ test('original shortcut drag and intentional grouping are published together wit
   assert.match(html,/account-storage-policy\.js[^\n]+&shortcutfolders=20261126-2/,path);
  }
  assert.match(read('account-storage-policy.js'),/biglwaShortcutFoldersV1/);
- assert.match(ui,/cue\.textContent='📁 Drop to group'/);
- assert.match(ui,/document\.body\.append\(cue\)\},600\)/);
+ assert.match(ui,/cue\.textContent='Drop to group'/);
+ assert.match(ui,/document\.body\.append\(cue\)\},2500\)/);
  assert.match(ui,/else moveNavigationShortcut\(bar\.closest\('#studioApp'\),key,true,dest\)/);
  assert.match(ui,/group\.slice\(0,4\)/);
  assert.match(ui,/shortcutsReadOnly\(\)\?\['Close'\]:\['Ungroup','Close'\]/);

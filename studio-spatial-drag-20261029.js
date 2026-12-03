@@ -231,6 +231,7 @@
   a.framePending=false;
   a.ghost.style.setProperty('transform','translate3d('+(a.x-a.dx)+'px,'+(a.y-a.dy)+'px,0)','important');
   a.selection=selection(a.parent,a.x,a.y,a.widget);
+  window.BigLWAViews?.hover(a);
   setDropPreview(a);
  };
  const move=e=>{
@@ -271,6 +272,7 @@
  };
  const cleanup=()=>{
   const a=drag;drag=null;if(!a)return null;
+  window.BigLWAViews?.cancel();
   a.ghost.remove();a.target.remove();
   a.widget.classList.remove('biglwa-spatial-origin');
   a.parent.classList.remove('biglwa-spatial-dragging');
@@ -303,7 +305,9 @@
   if(!drag||drag.pointerId!==e.pointerId)return;
   e.preventDefault();e.stopImmediatePropagation();
   if(!cancel){drag.x=e.clientX;drag.y=e.clientY;paintDrag(drag)}
+  const grouped=window.BigLWAViews?.drop(drag,cancel);
   const a=cleanup();
+  if(grouped){schedule();return}
   const box=a.parent.getBoundingClientRect();
   if(!cancel&&e.clientX>=box.left-28&&e.clientX<=box.right+28&&e.clientY>=box.top-25&&e.clientY<=box.bottom+200)
    commit(a);

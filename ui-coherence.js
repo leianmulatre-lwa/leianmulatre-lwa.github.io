@@ -737,6 +737,7 @@
     button.onclick=()=>{
     const dialog=document.createElement('dialog');dialog.setAttribute('aria-label',name);
     const heading=document.createElement('h3');heading.textContent=name;dialog.append(heading);
+    window.BigLWAViews?.shortcutEditor(dialog,button,group,name,shortcutsReadOnly());
     for(const k of group){
     const app=document.createElement('button');app.type='button';app.append(byKey.get(k).querySelector('.hero-shortcut-icon').cloneNode(true),navigationCatalog.get(k).label);
     app.onclick=()=>{dialog.close();document.querySelector('#studioSidebarShortcutDock [data-sidebar-route="'+CSS.escape(k)+'"]')?.click()};dialog.append(app);
@@ -748,6 +749,7 @@
     document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
     };
     }
+    window.BigLWAViews?.shortcut(button,group,name,shortcutsReadOnly());
     result.push(button);
     }
     bindFolderDrag(bar);return result;
@@ -756,7 +758,7 @@
     if(bar.dataset.folderDrag)return;bar.dataset.folderDrag='1';
     const selector='[data-shortcut-route], [data-folder-members]';
     let drag=null,target=null,timer,armed=false,suppress=false;
-    const cue=document.createElement('span');cue.textContent='📁 Drop to group';cue.style.cssText='position:fixed;pointer-events:none;z-index:2147483647;padding:4px 8px;background:#222;color:white;border-radius:4px;font:13px system-ui';
+    const cue=document.createElement('span');cue.textContent='Drop to group';cue.className='sv-cue sv-shortcut-cue';if(window.BigLWAViews)cue.prepend(window.BigLWAViews.folder());cue.style.cssText='position:fixed;pointer-events:none;z-index:2147483647;padding:4px 8px;background:#222;color:white;border-radius:4px;font:13px system-ui';
     function reset(){clearTimeout(timer);cue.remove();target=null;armed=false}
     function hit(e){return document.elementFromPoint(e.clientX,e.clientY)?.closest(selector)}
     function center(e,el){const r=el.getBoundingClientRect();return Math.abs(e.clientX-r.left-r.width/2)<r.width*.3&&Math.abs(e.clientY-r.top-r.height/2)<r.height*.38}
@@ -773,7 +775,7 @@
     drag.active=true;const over=hit(e);
     const next=over&&bar.contains(over)&&over!==drag.el&&over.id!=='mobileCreate'&&center(e,over)?over:null;
     if(next===target)return;reset();target=next;
-    if(next)timer=setTimeout(()=>{armed=true;const r=next.getBoundingClientRect();cue.style.left=r.left+'px';cue.style.top=Math.max(0,r.top-24)+'px';document.body.append(cue)},600);
+    if(next)timer=setTimeout(()=>{armed=true;const r=next.getBoundingClientRect();cue.style.left=(r.left+r.width/2)+'px';cue.style.top=Math.max(65,r.top+r.height/2)+'px';document.body.append(cue)},2500);
     });
     bar.addEventListener('pointerup',e=>{
     if(!drag||e.pointerId!==drag.id)return;
@@ -920,6 +922,7 @@
     }
     return widgetFallbackIcons[id]||(label.trim()[0]||'•').toUpperCase();
   }
+  window.biglwaStudioWidgetIcon=widgetIconMarkup;
   function shortcutButtonMarkup(widget){
     const id=widget.dataset.widgetId,label=widget.dataset.widgetLabel||id.replace(/[-_]/g,' '),route=widget.dataset.widgetRoute||id;
     const icon=widgetIconMarkup(widget);
