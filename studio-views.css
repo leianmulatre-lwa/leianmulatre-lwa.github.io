@@ -131,3 +131,10 @@ html body #widgetAudienceDialog.preview-suggestion,html body #previewReminder{
 #widgetAudienceDialog select{display:block;width:100%}
 #widgetAudienceDialog button:first-of-type{background:#632027;color:#fff}
 #widgetAudienceDialog button:last-of-type{background:transparent;border-color:transparent}
+.sv-contents h3{display:flex;align-items:center;gap:12px;min-height:36px}
+.sv-contents h3 .sv-folder{font-size:27px}
+.sv-contents .sv-list{grid-template-columns:repeat(auto-fit,minmax(min(106px,100%),1fr));gap:12px;margin:22px 0}
+.sv-contents .sv-list :is(button,a){flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:15px 6px;min-height:106px;font:650 14px system-ui;background:#fff9;border:1px solid #37251920;text-align:center;text-decoration:none}
+.sv-contents .sv-list :is(button,a):hover{background:#eddfcd}
+.sv-contents .sv-symbol{font-size:36px}
+.sv-contents button.sv-edit{display:block;margin:0 auto;padding:7px 13px;border:0;background:transparent;text-decoration:underline;text-underline-offset:4px}

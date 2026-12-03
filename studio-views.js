@@ -74,12 +74,36 @@ function shortcutEditor(d,b,group,name,locked){
  $('h3',d).textContent=data.name;
  if(locked||!uid)return;
  const values=fields(d,data);
- d.append(button('Save folder',()=>{state.shortcuts[group[0]]=values();if(save()){shortcut(b,group,name);d.close()}},'sv-primary'));
+ const fieldsRow=$('.sv-fields',d);fieldsRow.hidden=true;fieldsRow.style.display='none';
+ const start=button('Edit folder',()=>{fieldsRow.hidden=false;fieldsRow.style.display='';start.hidden=true;submit.hidden=false;$('.sv-fields input',d).focus()});
+ d.append(start);
+ const submit=
+ button('Save folder',()=>{state.shortcuts[group[0]]=values();if(save()){shortcut(b,group,name);d.close()}},'sv-primary');submit.hidden=true;d.append(submit);
 }
 function launch(w){
  const open=$(':scope > .widget-window-controls [data-open],.arrow-btn[data-open]',w);
  if(open){open.click();return}
  focus=id(w);signature='';render();w.scrollIntoView({block:'center'});
+}
+function browse(group){
+ if(!uid||uid!==owner()||!parent)return;
+ dialog?.close();
+ const d=dialog=el('dialog','sv-dialog sv-contents');
+ d.setAttribute('aria-label',group.name);
+ const close=button('×',()=>d.close(),'sv-close');close.setAttribute('aria-label','Close folder');
+ const heading=el('h3','',group.name);heading.prepend(folder(group.color));
+ const list=el('div','sv-list');
+ for(const key of group.members){
+  const w=widgets().find(item=>id(item)===key);if(!w)continue;
+  const item=button(label(w),()=>{d.close();launch(w)});
+  item.prepend(icon(w));list.append(item);
+ }
+ for(const link of group.links){
+  const a=el('a','',link.title);a.href=link.href;a.rel='noopener noreferrer';a.target='_blank';a.prepend(el('span','sv-symbol','↗'));list.append(a);
+ }
+ if(!list.children.length)list.append(el('p','','No visible widgets in this folder.'));
+ d.append(close,heading,list,button('Edit folder',()=>edit(group),'sv-edit'));
+ document.body.append(d);d.onclose=()=>{d.remove();if(dialog===d)dialog=null};d.showModal();
 }
 function edit(group){
  if(!uid||uid!==owner()||!parent)return;
@@ -163,7 +187,7 @@ function launcher(items){
   const name=g?.name||label(w);
   const b=button(name,()=>{
    select(i,true);
-   if(mode==='slide'){if(g)edit(g);else launch(w)}
+   if(mode==='slide'){if(g)browse(g);else launch(w)}
    else{menu.hidden=false;b.setAttribute('aria-expanded','true')}
   },'sv-tile');
   b.setAttribute('aria-label',name);b.replaceChildren(g?folder(g.color):icon(w),el('span','sv-name',name));
@@ -213,7 +237,7 @@ function launcher(items){
  select(0,false);return nav;
 }
 function folderTile(g){
- const shell=el('div','sv-shell'),cover=button(g.name,()=>edit(g),'sv-cover');
+ const shell=el('div','sv-shell'),cover=button(g.name,()=>browse(g),'sv-cover');
  const ink=color(g.color);
  const light=[1,3,5].reduce((sum,i,k)=>{
   const channel=parseInt(ink.slice(i,i+2),16)/255;
@@ -226,7 +250,7 @@ function folderTile(g){
  function lightButton(name,tone,fn){
   const b=button('',fn,'sv-'+tone);b.title=name;b.setAttribute('aria-label',name);controls.append(b);
  }
- lightButton('Open folder','green',()=>edit(g));
+ lightButton('Open folder','green',()=>browse(g));
  lightButton(g.folded?'Expand folder':'Minimize folder','yellow',()=>{g.folded=!g.folded;save()});
  lightButton('Close folder · restore in Skeleton Key → UI','red',()=>{g.closed=true;save()});
  shell.classList.toggle('is-folded',!!g.folded);

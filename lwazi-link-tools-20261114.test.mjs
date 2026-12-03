@@ -82,7 +82,7 @@ test('external streaming pages receive open/save actions but no download or vide
  assert(api.renderForQuery(panel,'https://www.youtube.com/watch?v=123456789ab'));
  await tick();
  const card=panel.children[0],controls=card.children.find(x=>x.className==='bl-link-actions');
- assert.equal(calls.length,0,'No remote probe');
+ assert.deepEqual(calls.map(c=>new URL(c.url).pathname),['/oembed'],'Only public title metadata is requested');
  assert(controls.children.some(x=>x.textContent.includes('Play in Stream')));
  assert(controls.children.every(x=>!x.download),'External sites never receive HTML download attribute');
  assert(!controls.children.some(x=>/Check video resolution|Download 4K/.test(x.textContent)));
@@ -342,4 +342,26 @@ test('file share paths preserve access parameters and never rewrite unrelated ho
  assert.equal(share('https://www.dropbox.com/scl/fi/a/b.mp3?rlkey=xyz&dl=0'),'https://www.dropbox.com/scl/fi/a/b.mp3?rlkey=xyz&dl=1');
  assert.equal(share('https://github.com/example/music/blob/main/voice.wav'),'https://raw.githubusercontent.com/example/music/main/voice.wav');
  assert.equal(share('https://example.com/a?dl=0'),'https://example.com/a?dl=0');
+});
+
+test('Atlantis share uses the official recording in Stream even if provider search is empty',async()=>{
+ const {api,window,doc}=setup(()=>response('application/json',{title:'Bridgit Mendler - Atlantis feat. Kaiydo',author_name:'Bridgit Mendler'}));
+ const found=[],queries=[],played=[];
+ window.BigLWAStreamGuide={searchMusicVideos:async q=>{queries.push(q);return {available:true,rows:[]}},offerMusicMatch:r=>found.push(r),openLinkedVideo:id=>{played.push(id);return true}};
+ window.openBIGLWAModule=k=>played.push(k);
+ const panel=doc.createElement('aside');
+ api.renderForQuery(panel,'https://soundcloud.com/bridgitmendler/bridgit-mendler-atlantis-feat-kaiydo');
+ await tick();await tick();
+ assert(queries.includes('Atlantis Bridgit Mendler'));
+ assert.equal(found.at(-1).videoId,'JK8VoVqLXeY');
+ const tile=panel.children[0].children.find(x=>x.className==='bl-link-related').children[1].children[0];
+ await tile.children[1].children[2].click();assert.deepEqual(played,['stream','JK8VoVqLXeY']);
+});
+test('artist prefix and featured credits are parsed for uncatalogued recordings',async()=>{
+ const {api,window}=setup(()=>response('application/json',{}));const queries=[];
+ window.BigLWAStreamGuide={searchMusicVideos:async q=>{queries.push(q);return {available:true,rows:[
+  {title:'Ocean Eyes karaoke',videoId:'123456789ab'},{title:'Ocean Eyes (Official Video)',creator:'Artist Name',videoId:'abcdefghijk'}
+ ]}}};
+ const result=await api.findMusic('Artist Name – Ocean Eyes (feat. Guest)','Artist Name',0,()=>true);
+ assert.equal(queries[0],'Ocean Eyes Artist Name');assert.equal(result.rows[0].videoId,'abcdefghijk');
 });

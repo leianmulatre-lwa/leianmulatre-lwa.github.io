@@ -32,7 +32,11 @@
    el.removeAttribute('title');
   }
  }
+ const inStream=node=>node?.closest?.('.biglwa-stream,#moduleWorkspace[data-module-key="stream"],#streamMonitor,#biglwaPersistentStreamPlayer,#biglwaStreamDock,.stream-studio-dock,#studioApp .masonry [data-widget-route="stream"],#studioApp .masonry #stream')||
+   document.querySelector('#studioApp #moduleWorkspace[data-module-key="stream"]:not([hidden])');
+ document.addEventListener('biglwa:module-open',hide);
  function show(el){
+  if(inStream(el)){hide();return}
   if(hintsHidden)return;
   stripTitles(el);
   const text=(el?.dataset?.studioHelp||'').trim();
@@ -49,6 +53,7 @@
  }
  function target(node){
   if(!(node instanceof Element))return null;
+  if(inStream(node)){hide();return null}
   const hinted=node.closest('#studioApp [title],#studioApp [data-studio-help]');
   if(!hinted)return null;
   // A hint belongs to the whole interactive control, not its icon/text child.

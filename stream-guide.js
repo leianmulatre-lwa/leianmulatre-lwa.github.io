@@ -1816,6 +1816,7 @@ if(state.category==='podcast'&&state.radioSection==='podcast'){copy.querySelecto
 if(state.category==='lwa-tv'){const modes=document.createElement('nav');modes.className='stream-radio-modes stream-tv-modes';modes.setAttribute('aria-label','TV programming');modes.innerHTML=['entertainment','news','wla'].map(id=>'<button type="button" data-tv-section="'+id+'" aria-pressed="'+(state.tvSection===id)+'">'+(id==='wla'?'<span class="wla-skull-mask" aria-hidden="true"></span><span>WLA</span>':id==='news'?'News':'Entertainment')+'</button>').join('');copy.prepend(modes);if(state.tvSection==='news')copy.querySelector('h2').textContent='lwa news';}
 if(state.category==='lwa-tv'&&state.tvSection==='wla'){mountWla(copy,detail);renderProgramReel();return;}
 mountStreamSearch(copy);
+paintSongMatch();
 if(state.category==='sqwibz')sqRight(sqCurrent(),null);
 if(state.category==='music'){
 detail.innerHTML=musicSetupMarkup();
@@ -2092,6 +2093,30 @@ if(button.matches('[data-stream-program]')){state.followGuide=false;selectProgra
    while(discoveryVideoCache.size>150)discoveryVideoCache.delete(discoveryVideoCache.keys().next().value);
    return {rows:picks,available};
  }
+ // Only retain the last match in memory for the current account and tab.
+ let latestSong=null;
+ const musicOwner=()=>String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'');
+ function paintSongMatch(){
+  if(!root?.isConnected)return;
+  root.querySelector('[data-lwazi-song]')?.remove();
+  const entry=latestSong,panel=root.querySelector('#streamDiscoveryPicker');
+  if(!entry||entry.owner!==musicOwner()||!panel||state.category!=='lwa-tv'||state.tvSection!=='entertainment')return;
+  const card=document.createElement('button');card.type='button';card.dataset.lwaziSong=entry.videoId;
+  card.className='stream-discovery-select';
+  const image=document.createElement('img');image.src='https://i.ytimg.com/vi/'+entry.videoId+'/mqdefault.jpg';image.alt='';
+  const info=document.createElement('span');info.className='stream-discovery-info';
+  const title=document.createElement('b');title.textContent=entry.title;
+  const label=document.createElement('small');label.textContent='▶ FROM L’WAZI · YOUTUBE';
+  info.append(label,title);card.append(image,info);
+  card.onclick=()=>{if(entry.owner===musicOwner())openLinkedVideo(entry.videoId,entry.title)};
+  panel.before(card);
+ }
+ function offerMusicMatch(row){
+  if(!/^[A-Za-z0-9_-]{11}$/.test(row?.videoId||'')||!row.title)return;
+  latestSong={owner:musicOwner(),videoId:row.videoId,title:String(row.title).slice(0,180)};
+  paintSongMatch();
+ }
+ window.addEventListener?.('biglwa:identity-updated',()=>{if(latestSong&&latestSong.owner!==musicOwner()){latestSong=null;paintSongMatch()}});
  function openLinkedVideo(videoId,title='YouTube video'){
    if(!root?.isConnected||document.querySelector('#moduleWorkspace')?.dataset.moduleKey!=='stream'||!/^[A-Za-z0-9_-]{11}$/.test(videoId))return false;
    const cached=discoveryVideoCache.get(videoId);
@@ -2112,7 +2137,7 @@ if(button.matches('[data-stream-program]')){state.followGuide=false;selectProgra
   if(!rows.length&&window.__biglwaGoogleOrbit?.hasActiveToken?.())try{rows=await window.__biglwaGoogleOrbit.searchVideos(query)}catch{}
   return rows.filter(x=>x.provider==='youtube'&&/^[\w-]{11}$/.test(x.videoId||'')&&/\bofficial\b.*\btrailer\b|\btrailer\b.*\bofficial\b/i.test(x.title||'')&&(' '+norm(x.title)+' ').includes(' '+needle+' ')).slice(0,5).map(x=>({videoId:x.videoId,title:x.title,creator:x.creator||'YouTube publisher'}));
  }
- window.BigLWAStreamGuide={mount,setVolume:setStreamVolume,get volumeState(){return streamVolumeState()},get isPlaying(){return activePlayback()},findTrailerCandidates,searchDiscoveryVideos,searchMusicVideos,openDiscoveryVideo,openLinkedVideo,get radioStations(){return radioStationRows()},refreshRadioStations,openRadioStation,searchWla:wlaGlobalSearch,openWlaSearchResult,openWlaExternal:openWlaExternalById,async openFeature(id){await loadCatalog();const source=[...tvSources(),...featured,...youtubeLive].find(item=>item.id===id);if(!source||!root||!eligibleSource(source))return false;state.category=source.category;state.tvSection=source.section||'entertainment';if(state.category==='podcast')state.radioSection='podcast';paintCategories();renderGrid();renderCategory();state.followGuide=false;selectFeature(id);return true;},parkInStudio,dock:dockStream,undock:undockStream,showNoSignal,prefillRequest,get broadcastStatus(){return verifiedLive(state.selected)?'LIVE NOW':playing?'PLAYING':state.selected?'READY':'STANDBY'},get lastWatchedTitle(){return state.selected?.title||''},get stations(){return stations.map(s=>({name:s[0],school:s[1],state:s[2],url:s[3]}))},get featured(){return [...recentVideos(),...featured].map(f=>({...f}))},get ballroom(){return ballroomChannels.map(item=>({...item}))},get guideSlots(){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour))}))},get twitch(){return twitchChannels.map(x=>({...x}))},get playlist(){return programmedCategories().map(([category])=>({category,slots:dailyPlaylist(category).map(x=>({...x}))}))},getDailyGuide(day,offset=0){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour,day,offset))}))}};})();
+ window.BigLWAStreamGuide={mount,setVolume:setStreamVolume,get volumeState(){return streamVolumeState()},get isPlaying(){return activePlayback()},findTrailerCandidates,searchDiscoveryVideos,searchMusicVideos,openDiscoveryVideo,openLinkedVideo,offerMusicMatch,get radioStations(){return radioStationRows()},refreshRadioStations,openRadioStation,searchWla:wlaGlobalSearch,openWlaSearchResult,openWlaExternal:openWlaExternalById,async openFeature(id){await loadCatalog();const source=[...tvSources(),...featured,...youtubeLive].find(item=>item.id===id);if(!source||!root||!eligibleSource(source))return false;state.category=source.category;state.tvSection=source.section||'entertainment';if(state.category==='podcast')state.radioSection='podcast';paintCategories();renderGrid();renderCategory();state.followGuide=false;selectFeature(id);return true;},parkInStudio,dock:dockStream,undock:undockStream,showNoSignal,prefillRequest,get broadcastStatus(){return verifiedLive(state.selected)?'LIVE NOW':playing?'PLAYING':state.selected?'READY':'STANDBY'},get lastWatchedTitle(){return state.selected?.title||''},get stations(){return stations.map(s=>({name:s[0],school:s[1],state:s[2],url:s[3]}))},get featured(){return [...recentVideos(),...featured].map(f=>({...f}))},get ballroom(){return ballroomChannels.map(item=>({...item}))},get guideSlots(){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour))}))},get twitch(){return twitchChannels.map(x=>({...x}))},get playlist(){return programmedCategories().map(([category])=>({category,slots:dailyPlaylist(category).map(x=>({...x}))}))},getDailyGuide(day,offset=0){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour,day,offset))}))}};})();
 
 /* The approved illustration is reserved for the movable Dock.
 Do not re-skin, resize or replace the Studio preview. The real player
