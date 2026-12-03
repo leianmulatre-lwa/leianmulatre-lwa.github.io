@@ -1304,7 +1304,28 @@ const meta=document.createElement('span');meta.className='stream-search-meta str
 const title=document.createElement('b');title.textContent=item.title||'Original video';
 const creator=document.createElement('small');creator.textContent=item.creator||item.school||'Original source';
 const label=document.createElement('small');label.textContent=item.index!=null?'RADIO · '+(audioStreams[item.index]?'LISTEN':'OPEN SOURCE'):item.live?'LIVE WHEN CHECKED · '+item.provider.toUpperCase():item.provider==='youtube'?'YOUTUBE · PLAY HERE':'PLAY HERE';
-meta.append(title,creator,label);button.append(art,meta);button.onclick=()=>play(item);results.append(button);
+meta.append(title,creator,label);button.append(art,meta);button.onclick=()=>play(item);
+const providerId=item.videoId||item.twitchChannel;
+if(!providerId){results.append(button);return}
+const row=document.createElement('div');
+row.className='stream-search-result';
+const flag=document.createElement('button');
+flag.type='button';
+flag.textContent='Flag suspected AI';
+flag.onclick=async()=>{
+  if(!confirm('Flag this video for human review?'))return;
+  flag.disabled=true;
+  try{
+    await authRequest('content-report',{id:'search:'+item.provider+':'+providerId,source:item.provider,url:item.url||'',reason:'suspected-ai'});
+    flag.textContent='Flagged for review';
+  }catch(error){
+    status.textContent=error.message||'Unable to submit the report.';
+    flag.textContent='Retry flag';
+    flag.disabled=false;
+  }
+};
+row.append(button,flag);
+results.append(row);
 };
 form.addEventListener('submit',async event=>{
 event.preventDefault();const query=input.value.trim(),serial=++request;if(!query)return;
