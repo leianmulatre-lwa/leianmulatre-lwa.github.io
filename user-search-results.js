@@ -99,7 +99,7 @@
       var icon=document.querySelector('#studioApp .bl-lwazi-button');
       if(icon){
         icon.setAttribute('aria-pressed',lwaziMode==='off'?'false':'true');
-        icon.setAttribute('aria-label',lwaziMode==='off'?'Choose L’wazi answer mode':'L’wazi answer mode: '+lwaziMode.toUpperCase());
+        icon.setAttribute('aria-label',lwaziMode==='off'?'Choose L’wazi answer mode or search directory':'L’wazi answer mode: '+lwaziMode.toUpperCase());
         icon.title=lwaziMode==='off'?'L’wazi · search only':'L’wazi · '+(lwaziMode==='npc'?'NPC':'Deep');
       }
       document.querySelectorAll('#studioApp .bl-lwazi-mode-menu [data-lwazi-mode]').forEach(function(el){
@@ -107,7 +107,7 @@
       });
     }
     function onKey(e){if(e.key==='Escape')close()}
-    close=function(){document.querySelector('#studioApp .bl-lwazi-history-popover')?.setAttribute('hidden','');if(!panel)return;if(layoutObserver)layoutObserver.disconnect();if(layoutRailObserver)layoutRailObserver.disconnect();panel.remove();panel=null;document.body.classList.remove('bl-search-is-open');var search=document.getElementById('globalSearch');if(search)search.setAttribute('aria-expanded','false');document.removeEventListener('keydown',onKey,true)};
+    close=function(){document.querySelector('#studioApp .bl-lwazi-history-popover')?.setAttribute('hidden','');if(!panel)return;panel._githubRequest?.abort();if(layoutObserver)layoutObserver.disconnect();if(layoutRailObserver)layoutRailObserver.disconnect();panel.remove();panel=null;document.body.classList.remove('bl-search-is-open');var search=document.getElementById('globalSearch');if(search)search.setAttribute('aria-expanded','false');document.removeEventListener('keydown',onKey,true)};
     function mount(q){close();panel=document.createElement('aside');panel.className='bl-search-panel';panel.id='bl-studio-search-results';panel.setAttribute('role','region');panel.setAttribute('aria-label','Lwazi discovery search');var search=document.getElementById('globalSearch');var anchor=(search&&search.closest('header'))||search&&search.closest('[role="banner"]')||document.querySelector('#studioApp>header')||search&&search.parentElement||document.body.firstElementChild;if(anchor&&anchor.parentNode)anchor.insertAdjacentElement('afterend',panel);else document.body.insertBefore(panel,document.body.firstElementChild);document.body.classList.add('bl-search-is-open');observeSearchLayout();if(window.__biglwaLwaziSearchUi)window.__biglwaLwaziSearchUi.bind(panel);if(window.BigLWAMusicDiscovery)window.BigLWAMusicDiscovery.attachSearch(panel);if(window.BigLWADiscoveryExtras)window.BigLWADiscoveryExtras.attach(panel);if(search){search.setAttribute('aria-controls',panel.id);search.setAttribute('aria-expanded','true')}document.addEventListener('keydown',onKey,true)}
     function internalButton(label,route){return '<button type="button" class="bl-search-go bl-search-route'+(label==='Open in Library'?' bl-search-primary-action':'')+'" data-lwazi-route="'+esc(route)+'">'+esc(label)+' &#8599;</button>'}
 
@@ -205,7 +205,62 @@
       return '<article class="bl-search-card bl-source-card bl-lwazi-site-card"><div class="bl-search-card-body"><span class="bl-search-kicker">BIG LWA · LWA & Order</span><h3>'+esc(title)+'</h3><p>'+esc(description)+'</p><a class="bl-search-go bl-search-primary-action" href="'+esc(url)+'">Read more &#8599;</a></div></article>';
     }
     function sectionId(title){return 'bl-section-'+String(title).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
+    // Search links stay local until clicked. Request repository data only on GitHub selection.
+    function directoryCard(kind,kicker,title,summary,url,action){
+      return '<article class="bl-search-card bl-directory-card bl-directory-'+kind+'" data-bl-destination="'+esc(url)+'">'+
+        '<div class="bl-search-card-body"><span class="bl-search-kicker">'+esc(kicker)+'</span>'+
+        '<h3>'+esc(title)+'</h3><p>'+esc(summary)+'</p>'+
+        '<a class="bl-search-go bl-search-primary-action" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(action)+' ↗</a></div></article>';
+    }
+    function redditDirectory(q){
+      const cards=[],match=q.match(/^\/?r\/([a-z0-9_]{2,21})(?:\s+(.+))?$/i);
+      const term=match?.[2]||match?.[1]||q;
+      const communities=[
+        ['Music',/\bmusic|album|song|guitar|playlist|hip hop|jazz/i],
+        ['WeAreTheMusicMakers',/produc(tion|er)|beatmaking|mixing|songwriting|recording/i],
+        ['Art',/\bart\b|artwork|painting|drawing/i],['Design',/design|typography|poster|branding/i],
+        ['photography',/photo|camera|lens/i],['movies',/movie|cinema|film/i],
+        ['books',/book|novel|author|reading/i],['writing',/writing|poetry|fiction|storytelling/i],
+        ['learnprogramming',/programming|coding|python|javascript|software/i],['webdev',/web dev|html|css|react\b|javascript/i],
+        ['AskHistorians',/history|historical|revolution/i],['science',/science|biology|physics|climate/i],
+        ['UCLA',/\bucla\b/i],['minnesota',/minnesota|minneapolis|rochester mn/i],['Haiti',/haiti|kreyòl|kreyol/i]
+      ];
+      const within=name=>{
+        const root='https://www.reddit.com/r/'+name+'/';
+        const browse=match&&!match[2];
+        cards.push(directoryCard('reddit','Reddit · Community','r/'+name,browse?'Browse this subreddit on Reddit.':'Search this community for “'+term+'”.',browse?root:root+'search/?'+new URLSearchParams({q:term,restrict_sr:'1'}),browse?'Visit community':'Search r/'+name));
+      };
+      if(match)within(match[1]);
+      for(const [type,label,detail] of [['link','Posts','Find discussions and recommendations'],['sr','Communities','Find subreddits by topic'],['comment','Comments','Look through replies and conversations'],['user','People','Look up public Reddit profiles']]){
+        cards.push(directoryCard('reddit','Reddit search',label,detail+' for “'+term+'”.','https://www.reddit.com/search/?'+new URLSearchParams({q:term,type}),'Search Reddit'));
+      }
+      if(!match)communities.filter(([,pattern])=>pattern.test(q)).slice(0,4).forEach(([name])=>within(name));
+      return cards;
+    }
+    function githubDirectory(q,state){
+      const cards=state.rows.map(item=>{
+        const stats=[item.language,'★ '+Number(item.stargazers_count||0).toLocaleString(),item.license?.spdx_id].filter(x=>x&&x!=='NOASSERTION').join(' · ');
+        return directoryCard('github',stats,item.full_name,(item.description||'Public repository on GitHub.').slice(0,180),'https://github.com/'+item.full_name,'View repository');
+      });
+      for(const [type,title] of [['repositories','Repositories'],['issues','Issues'],['discussions','Discussions'],['users','People & organizations']]){
+        const info=type==='repositories'&&state.message?state.message:'Search GitHub '+title.toLowerCase()+' for “'+q+'”.';
+        cards.push(directoryCard('github','GitHub search',title,info,'https://github.com/search?'+new URLSearchParams({q,type}),'Search GitHub'));
+      }
+      return cards;
+    }
+    async function repositoryMatches(q,current){
+      const controller=new AbortController();
+      current._githubRequest=controller;
+      const timeout=setTimeout(()=>controller.abort(),7500);
+      try{
+        const response=await fetch('https://api.github.com/search/repositories?'+new URLSearchParams({q,per_page:'10'}),{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+        if(!response.ok)throw Error('Repository search unavailable');
+        const data=await response.json();
+        return data.items.filter(item=>/^[a-z0-9_.-]+\/[a-z0-9_.-]+$/i.test(item?.full_name||'')&&!item.private).slice(0,10);
+      }finally{clearTimeout(timeout);delete current._githubRequest}
+    }
     function sectionSymbol(title){
+      if(title==='Reddit'||title==='GitHub')return '<span class="bl-directory-mark" aria-hidden="true">'+(title==='Reddit'?'r/':'&lt;/&gt;')+'</span>';
       const route=/^all$/i.test(title)?'veve':/images?/i.test(title)?'feed':/politic|politque/i.test(title)?'politc':/research/i.test(title)?'tools':/stream|video/i.test(title)?'stream':/people|users/i.test(title)?'connect':/books|herstory/i.test(title)?'library':/sqwidz/i.test(title)?'notes':/songs/i.test(title)?'music':/place|map/i.test(title)?'map':/games?/i.test(title)?'games':/widget/i.test(title)?'studio':null;
       if(route&&window.BigLWADiscoveryExtras?.symbol){const art=window.BigLWADiscoveryExtras.symbol(route);return /^herstory$/i.test(title)?'<span class="bl-herstory-symbol">'+art+'</span>':art;}
       if(/^all$/i.test(title))return '<span class="bl-veve-symbol" aria-hidden="true">✺</span>';
@@ -436,6 +491,9 @@
       if(saved&&options.restore){
         lwaziMode=['npc','deep'].includes(saved.mode)?saved.mode:'off';syncLwaziMode();
       }
+      const scoped=q.match(/^(reddit|github):\s*(.*)$/i);
+      if(scoped&&!scoped[2]){document.getElementById('globalSearch')?.focus();return}
+      if(scoped)options={...options,preferredCategory:scoped[1].toLowerCase()};
       var isFileLink=Boolean(window.BigLWALinkTools?.parse(q));
       var historyId=isFileLink?null:(saved?.id||history?.add(q,lwaziMode)||null);
       activeHistoryId=historyId;
@@ -445,9 +503,9 @@
       var navCommand=window.BigLWANavigationCommands?.resolve(q);
       if(!isFileLink&&navCommand&&window.BigLWANavigationCommands.navigate(navCommand)){close();return}
       var route=!isFileLink&&routeCommand(q);if(route){goRoute(route);return}
-      mount(q);var current=panel;var clean=String(q).replace(/^@/,'').trim();
-      if(window.BigLWALinkTools?.renderForQuery(current,clean))return;
-      var mathResult=window.BigLWAMath?.solve(clean)||null;
+      mount(q);var current=panel;var clean=String(scoped?scoped[2]:q).replace(/^@/,'').trim();
+      if(!scoped&&window.BigLWALinkTools?.renderForQuery(current,clean))return;
+      var mathResult=scoped?null:window.BigLWAMath?.solve(clean)||null;
       panel.innerHTML='<div class="bl-search-head"><article class="bl-lwazi-answer" role="status" aria-live="polite" hidden><div class="bl-lwazi-answer-body">L’wazi is thinking…</div></article><button type="button" class="bl-search-close" aria-label="Close search results">&#10005;</button></div><section class="bl-lwazi-conversation" aria-label="Continue talking with L’wazi" hidden><p class="bl-lwazi-conversation-label">Continue this conversation with L’wazi</p><div class="bl-lwazi-conversation-turns" role="log" aria-live="polite"></div><form class="bl-lwazi-continue-form"><input class="bl-lwazi-continue-input" type="text" maxlength="450" aria-label="Follow up with L’wazi" placeholder="Ask a follow-up…" autocomplete="off"><button class="bl-lwazi-continue-send" type="submit">Send ↗</button></form></section><nav class="bl-search-category-nav" aria-label="Search result categories"><button type="button" data-bl-match="all"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('All')+'</span>All</button><button type="button" data-bl-match="users"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('People')+'</span>People</button><button type="button" data-bl-match="sqwidz"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('Sqwidz')+'</span>Sqwidz</button><button type="button" data-bl-match="books"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('Books')+'</span>Books</button><button type="button" data-bl-match="songs"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('Songs')+'</span>Songs</button><button type="button" data-bl-match="research"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('Research')+'</span>Research</button><button type="button" data-bl-match="politics"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('Politics')+'</span>Figures & Politics</button><button type="button" data-bl-match="stream"><span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol('Stream')+'</span>Stream</button></nav><div class="bl-search-loading">Finding people, books, songs and sources…</div>';
       panel.querySelector('.bl-search-close').addEventListener('click',close);
       if(mathResult){
@@ -563,21 +621,37 @@
         return;
       }
       var extraTabs=[['images','Images'],['places','Places & Maps'],['herstory','Herstory'],['widgets','Widgets'],['games','Games']];
+      extraTabs.unshift(['reddit','Reddit'],['github','GitHub']);
       var extraNav=panel.querySelector('.bl-search-category-nav');
       extraTabs.forEach(function(tab){
         var b=document.createElement('button');b.type='button';b.dataset.blMatch=tab[0];
         b.innerHTML='<span class="bl-search-tab-symbol" aria-hidden="true">'+sectionSymbol(tab[1])+'</span>'+tab[1];
         extraNav.appendChild(b);
       });
+      const repos={requested:false,rows:[],message:''};
+      function requestRepositories(){
+        if(repos.requested)return;
+        repos.requested=true;repos.message='Finding public repositories…';
+        repositoryMatches(clean,current).then(rows=>{
+          repos.rows=rows;repos.message=rows.length?'':'No public repositories matched this search.';
+        }).catch(()=>{repos.message='Repository previews are unavailable. Search directly on GitHub.'}).finally(()=>{
+          if(panel===current&&current.isConnected)renderDiscovery(discoveryParts);
+        });
+      }
       var activeCategory='all';
       function activateCategory(category,fromClick){
         activeCategory=category;
         if(panel!==current)return;
+        if(category==='github')requestRepositories();
         var tab=extraNav.querySelector('[data-bl-match="'+category+'"]');
         extraNav.querySelectorAll('button[data-bl-match]').forEach(function(b){
           var active=b===tab;b.classList.toggle('is-active',active);
           if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
         });
+        if((fromClick||options.preferredCategory===category)&&tab&&tab!==extraNav.firstElementChild){
+          const bounds=extraNav.getBoundingClientRect(),rect=tab.getBoundingClientRect();
+          if(rect.right>bounds.right||rect.left<bounds.left)extraNav.scrollLeft+=rect.left-bounds.left-8;
+        }
         var sections=Array.from(current.querySelectorAll('.bl-search-section'));
         var named={users:'BigLWA users',sqwidz:'Public Sqwidz',books:'Books',songs:'Songs',politics:'Public Figures & Politics',herstory:'Herstory',widgets:'Studio widgets',places:'Places & Maps'};
         var sectionName=named[category];
@@ -592,7 +666,7 @@
         window.__biglwaLwaziSearchUi?.syncReels?.(current);
         current.querySelectorAll('.bl-lwazi-map-promo').forEach(function(promo){promo.hidden=category!=='songs'});
         if(fromClick&&matches.length)matches[0].scrollIntoView({behavior:'smooth',block:'nearest'});
-        if(fromClick&&['songs','widgets','places','stream','herstory','images','games'].includes(category)){
+        if(fromClick&&['reddit','github','songs','widgets','places','stream','herstory','images','games'].includes(category)){
           renderDiscovery(discoveryParts);
         }
       }
@@ -675,6 +749,9 @@
         }
         const resourceCards=window.BigLWADiscoveryExtras?.resourceCards?.(clean)||[];if(resourceCards.length)html=section('L’wazi · free resources',resourceCards,'all research books tools widgets')+html;
         html+=section('Community-centered research sources',parts[3].map(sourceLibraryCard),'research politics');
+        if(!isSocialGreeting||activeCategory==='reddit'||activeCategory==='github'){
+          html+=section('Reddit',redditDirectory(clean),'reddit')+section('GitHub',githubDirectory(clean,repos),'github');
+        }
         var resultArea=current.querySelector('.bl-search-discovery');
         if(!resultArea){
           var loading=current.querySelector('.bl-search-loading');
@@ -710,6 +787,7 @@
           goRoute(button.dataset.lwaziRoute);
         })});
       }
+      if(activeCategory==='reddit'||activeCategory==='github')renderDiscovery(discoveryParts);
       [userPromise,bookPromise,wikiPromise,libraryPromise,postPromise,songPromise,catalogPromise,vibePromise,wlaPromise,cinemaPromise].forEach(function(job,i){
         Promise.resolve(job).then(function(found){
           discoveryParts[i]=Array.isArray(found)?found:[];
@@ -759,7 +837,7 @@
       wrap.querySelectorAll('.search-icon').forEach(function(icon){icon.remove()});
       if(!wrap.querySelector('.bl-lwazi-button')){
         var button=document.createElement('button');button.type='button';button.className='bl-lwazi-button';
-        button.setAttribute('aria-label','Choose L’wazi answer mode');button.setAttribute('aria-pressed','false');button.title='L’wazi · search only';
+        button.setAttribute('aria-label','Choose L’wazi answer mode or search directory');button.setAttribute('aria-pressed','false');button.title='L’wazi · search only';
         button.innerHTML='<span class="bl-lwazi-stitch" aria-hidden="true"><svg class="bl-lwazi-ring" viewBox="0 0 36 36" focusable="false"><defs><linearGradient id="bl-lwazi-stitch-rainbow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d75671"/><stop offset=".2" stop-color="#e2b34c"/><stop offset=".4" stop-color="#4c9f66"/><stop offset=".6" stop-color="#398bb5"/><stop offset=".8" stop-color="#8e63b4"/><stop offset="1" stop-color="#d75671"/></linearGradient></defs><circle cx="18" cy="18" r="15.5" fill="none" stroke="url(#bl-lwazi-stitch-rainbow)" stroke-width="2.2" stroke-dasharray="3.2 2.1" stroke-linecap="round"/></svg><img class="bl-lwazi-glyph" src="/assets/tools-hand-eye.svg" alt=""></span>';
         button.onclick=function(event){
           event.preventDefault();event.stopPropagation();
@@ -773,12 +851,22 @@
       }
       if(!wrap.querySelector('.bl-lwazi-mode-menu')){
         var menu=document.createElement('div');menu.className='bl-lwazi-mode-menu';menu.hidden=true;
-        menu.setAttribute('role','menu');menu.setAttribute('aria-label','L’wazi answer modes');
+        menu.setAttribute('role','menu');menu.setAttribute('aria-label','L’wazi answer modes and search directories');
         menu.innerHTML='<p>L’wazi answers</p>'+
           '<button type="button" role="menuitemradio" data-lwazi-mode="off" aria-checked="true">Search only<small>Results, no AI answer</small></button>'+
           '<button type="button" role="menuitemradio" data-lwazi-mode="npc" aria-checked="false">NPC<small>Quick conversation and replies</small></button>'+
-          '<button type="button" role="menuitemradio" data-lwazi-mode="deep" aria-checked="false">Deep<small>More detailed reasoning</small></button>';
+          '<button type="button" role="menuitemradio" data-lwazi-mode="deep" aria-checked="false">Deep<small>More detailed reasoning</small></button>'+
+          '<p>Search directories</p><button type="button" role="menuitem" data-directory="reddit">Reddit<small>Posts, communities and comments</small></button>'+
+          '<button type="button" role="menuitem" data-directory="github">GitHub<small>Repositories, issues and people</small></button>';
         menu.addEventListener('click',function(event){
+          const directory=event.target.closest('button[data-directory]')?.dataset.directory;
+          if(directory){
+            menu.hidden=true;wrap.querySelector('.bl-lwazi-button')?.setAttribute('aria-expanded','false');
+            const term=search.value.replace(/^(reddit|github):\s*/i,'').trim();
+            search.value=directory+': '+term;
+            if(term)openPanel(search.value);else{search.dataset.blSubmitted='0';close();search.focus()}
+            return;
+          }
           var option=event.target.closest('button[data-lwazi-mode]');
           if(!option)return;
           var selected=option.dataset.lwaziMode;
