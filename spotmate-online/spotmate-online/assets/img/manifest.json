@@ -1,0 +1,33 @@
+{
+  "name": "Spotmate",
+  "description": "Spotmate is a FREE Spotify song downloader that instantly downloads your favorite tracks, playlists, and albums from Spotify in MP3 format.",
+  "short_name": "Spotmate",
+  "theme_color": "#ffffff",
+  "background_color": "#059669",
+  "display": "standalone",
+  "start_url":"/?utm_source=pwa",
+  "share_target":{
+		"action":"/",
+		"method":"GET",
+		"enctype":"application/x-www-form-urlencoded",
+		"params":{
+			"text":"url"
+		}
+	},
+    "icons": [
+        {
+            "src": "/assets/img/android-chrome-192x192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "/assets/img/android-chrome-512x512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ],
+    "categories": [
+    "entertainment",
+    "music"
+  ]
+}
