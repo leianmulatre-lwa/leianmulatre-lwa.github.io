@@ -341,7 +341,7 @@ root.innerHTML=`
       <div class="tool-status" id="toolStatus">Nothing loaded yet.</div>
       <div class="tool-progress" id="toolProgress" hidden><span id="toolProgressBar"></span><em id="toolProgressText"></em></div>
     </section>
-    <section class="tool-result" id="toolResult"></section>
+    <label class="tool-note"><input type="checkbox" id="toolAccountCopy"> Also save converted files privately to my account (up to 32 MB each)</label><section class="tool-result" id="toolResult"></section>
     <section class="tool-groups" id="toolGroups"></section>
     <section class="module-card wide tool-directory">
       <details id="toolDirectoryFold"><summary>Tool directory <span>Browse all tools ▾</span></summary>
@@ -455,10 +455,15 @@ progressEl.hidden=false;
 barEl.style.width=Math.round(fraction*100)+'%';
 textEl.textContent=text;
 }
-async function save(file,label){
+async function save(file,label,owner){
 download(file,file.name);
-statusEl.textContent='Saved '+file.name+' — '+sizeText(file.size)+'.';
+statusEl.textContent='Download started for '+file.name+' — '+sizeText(file.size)+'.';
 resultEl.innerHTML='<div class="tool-done"><b>'+escapeHtml(label)+'</b><span>'+escapeHtml(file.name)+' · '+sizeText(file.size)+'</span></div>';
+if(root.querySelector('#toolAccountCopy')?.checked){
+ const receipt=document.createElement('p');receipt.setAttribute('role','status');resultEl.append(receipt);
+ if(window.StudioVault)await window.StudioVault.save(owner,'tools',file,file.name,receipt);
+ else receipt.textContent='Private storage unavailable. Keep the download.';
+}
 }
 async function run(label,job){
 if(busy)return;
@@ -467,9 +472,10 @@ statusEl.textContent=label+'…';
 setProgress(0,label);
 const started=Date.now();
 try{
+const owner=window.StudioVault?.owner();
 const out=await job(progress=>setProgress(progress,label+'…'));
 setProgress(1,label+' done');
-await save(out,label);
+await save(out,label,owner);
 }catch(error){
 statusEl.textContent=label+' did not work: '+(error&&error.message?error.message:'unknown problem');
 console.error('BIGLWA Tools — '+label+' failed:',error);

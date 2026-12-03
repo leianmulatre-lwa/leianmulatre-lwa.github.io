@@ -145,9 +145,16 @@
   fold.append(foldSummary,foldBody);
   desk.append(fold);
   window.BigLWAPolitcWerk?.mountReadingArchive(desk);
-  if(inLibrary){fold.open=true;select.value='lawbrary';input.required=false;}
+  if(inLibrary){
+   fold.open=true;desk.classList.add('reading-unified');
+   select.prepend(new Option('Books · Open Library','book'),new Option('Movies · Wikidata','movie'),new Option('ARCHIVE.pdf · fashion & design','archivepdf'));
+   select.value='book';input.placeholder='Search by title, author or subject';input.required=true;
+   label.firstChild.textContent='Reading Room';submit.textContent='Search';
+   intro.querySelector('h2').textContent='Reading Room';
+  }
   const first=container.querySelector('.politc-board');
   if(first)container.insertBefore(desk,first);
+  else if(inLibrary&&container.querySelector('.module-heading'))container.querySelector('.module-heading').after(desk);
   else container.insertBefore(desk,container.firstChild?.nextSibling||null);
   const display=(message)=>{state.textContent=message;};
   const resetReader=()=>{viewer.replaceChildren();viewer.hidden=true;};
@@ -277,6 +284,25 @@
   form.addEventListener('submit',event=>{
    event.preventDefault();
    const kind=select.value,q=input.value.trim().slice(0,150);
+   if(inLibrary&&['book','movie','archivepdf'].includes(kind)){
+    generation++;resetReader();results.replaceChildren();display('');
+    if(kind==='archivepdf'){
+     const matches=window.BigLWAPolitcWerk?.archiveMatches(q)||[];
+     display(matches.length+' indexed references · ARCHIVE.pdf');
+     const list=make('div','politc-research-list');
+     for(const [name,brand,year,type,path] of matches){
+      const card=make('article','politc-research-item');
+      card.append(make('h3','',name),make('p','',[brand,year,type].join(' · ')),sourceLink('View original ↗','https://www.archivepdf.net/'+path));list.append(card);
+     }
+     results.append(list);
+    }else{
+     const catalog=container.querySelector('#librarySearch');
+     if(!catalog){display('The catalog is still loading. Try again.');return}
+     if(q.length<2){display('Enter at least two characters.');return}
+     catalog.elements.kind.value=kind;catalog.elements.query.value=q;catalog.requestSubmit();
+    }
+    return;
+   }
    if(!q&&kind!=='lawbrary')return;
    if(kind in SOURCES)wikiSearch(kind,q);
    else if(kind==='archivegenocide')archiveSearch(q);
@@ -284,6 +310,12 @@
   });
   select.addEventListener('change',()=>{
    resetReader();results.replaceChildren();
+   if(inLibrary){
+    generation++;submit.disabled=false;container.dataset.catalogMode=select.value;
+    if(['book','movie','archivepdf'].includes(select.value)){
+     input.required=select.value!=='archivepdf';display('');return;
+    }
+   }
    if(['wikileaks','official','whofundedgenocide','lawbrary'].includes(select.value)){
     input.required=false;directory(select.value,input.value.trim());}
    else if(select.value==='archivegenocide'){
@@ -294,7 +326,7 @@
    }
   });
   // First tab always permits immediately opening a source after navigation.
-  if(inLibrary)directory('lawbrary','');
+  if(inLibrary){container.dataset.catalogMode='book';results.replaceChildren();display('')}
   else politiqueTabs(container,desk);
   return desk;
  }
@@ -388,6 +420,7 @@ function localDesk(){
 function render(){
  const uid=own(),place=location(),city=cityOf(place),enabled=uid&&read(optKey(uid),false)===true,active=enabled&&local.key===uid+'|'+city;
  const host=pulseCard();
+ const tile=$('#studioApp #politc');if(tile)tile.classList.toggle('has-civic-location',Boolean(city));
  if(host){
   const key=JSON.stringify([uid,national?.checkedAt,national?.congress?.state,national?.project2025?.state,nationalPending,nationalAttempt>0,national?Date.now()-Date.parse(national.checkedAt)>900000:false,place,enabled,active?local.rows[0]:null,active?local.status:'']);
   if(host.dataset.renderKey!==key){

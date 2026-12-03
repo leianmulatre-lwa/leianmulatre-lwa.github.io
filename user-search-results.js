@@ -172,7 +172,7 @@
         (libraryUrl?' data-bl-destination="'+esc(libraryUrl)+'"':'')+'>'+
         '<div class="bl-book-jacket" tabindex="0" aria-label="Preview book cover"><span class="bl-book-spine" aria-hidden="true"></span>'+'<span class="bl-book-cover-placeholder" aria-hidden="true">'+esc(b.title||'Untitled')+'</span>'+(cover?'<img class="bl-search-card-media" src="'+esc(cover)+'" data-bl-image-fallback="'+esc(fallback)+'" alt="Cover of '+esc(b.title||'this book')+'" loading="lazy" decoding="async">':'')+'</div>'+
         '<div class="bl-search-card-body"><span class="bl-search-kicker veve-eyebrow">Book</span><h3>'+esc(b.title||'Untitled')+'</h3>'+
-        '<p class="bl-search-muted">'+esc(meta)+'</p>'+rating+
+        '<p class="bl-search-muted">'+esc(meta)+'</p>'+rating+(window.StudioLinks?.find(b.title,'book',b.author_name?.[0])||'')+
         '<button type="button" class="bl-search-go bl-search-route bl-search-primary-action" data-lwazi-route="library" data-lwazi-book-open="1">Open in Library &#8599;</button>'+
         '</div></article>';
     }
@@ -666,7 +666,7 @@
           html+=section('Veve image vibes',extras.mediaCards(parts[7].filter(function(p){return !p.video})),'images');
           html+=section('Veve video vibes',extras.mediaCards(parts[7].filter(function(p){return p.video})),'stream videos');
 
-          if(activeCategory==='stream'&&!parts[9].length)html+=section('Stream videos',extras.videoCards(clean,true),'stream videos images');
+          // Cinema & video already combines remote and catalog results.
           html=section('WLA · Movies & series',extras.wlaCards?.(parts[8])||[],'stream videos movies images')+html;
           if(activeCategory==='widgets')html+=section('Studio widgets',extras.widgetCards(),'widgets studio');
           html+=section('Games',extras.gameCards?.(clean,activeCategory==='games')||[],'games');
@@ -682,13 +682,25 @@
         if(resultArea){
           if(activeCategory==='herstory'&&!herstory.length&&!isSocialGreeting)html+='<p class="bl-herstory-empty">No verified Herstory matches yet. Try a woman’s name, youth justice or another topic.</p>';
           const offsets=new Map(Array.from(resultArea.querySelectorAll('.bl-search-reel'),r=>[r.id,r.scrollLeft]));
-          resultArea.innerHTML=html||(isSocialGreeting?'':discoveryCompleted>=10?'<p class="bl-search-empty">No public results found.</p>':'');
+          const next=document.createElement('template');
+          next.innerHTML=html||(isSocialGreeting?'':discoveryCompleted>=10?'<p class="bl-search-empty">No public results found.</p>':'');
+          const existing=new Map(Array.from(resultArea.children,n=>[n.id,n]));
+          let cursor=resultArea.firstElementChild;
+          for(const node of [...next.content.children]){
+           const prior=node.id&&existing.get(node.id),markup=node.outerHTML;
+           const keep=prior&&prior._lwaSource===markup;
+           const target=keep?prior:node;
+           if(!keep)target._lwaSource=markup;
+           if(cursor!==target)resultArea.insertBefore(target,cursor);
+           cursor=target.nextElementSibling;
+          }
+          while(cursor){const n=cursor;cursor=cursor.nextElementSibling;n.remove()}
           resultArea.querySelectorAll('.bl-search-reel').forEach(r=>{if(offsets.has(r.id))r.scrollLeft=offsets.get(r.id)});
         }if(window.__biglwaLwaziSearchUi)window.__biglwaLwaziSearchUi.refresh(current);
         activateCategory(activeCategory,false);
         window.__biglwaLwaziSearchUi?.syncReels?.(current);
-        panel.querySelectorAll('.bl-book-jacket').forEach(function(jacket){const open=function(e){e.preventDefault();e.stopPropagation();const c=jacket.closest('.bl-search-book');if(!c)return;import('/viewer-comments-20261201.js?v=1').then(m=>m.openBookComments({id:c.dataset.blBookKey,title:c.dataset.blBookTitle,author:c.dataset.blBookAuthor,cover:c.dataset.blBookCover})).catch(()=>{})};jacket.addEventListener('click',open);jacket.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')open(e)})});
-        panel.querySelectorAll('[data-lwazi-route]').forEach(function(button){button.addEventListener('click',function(){
+        panel.querySelectorAll('.bl-book-jacket').forEach(function(jacket){if(jacket._bookBound)return;jacket._bookBound=true;const open=function(e){e.preventDefault();e.stopPropagation();const c=jacket.closest('.bl-search-book');if(!c)return;import('/viewer-comments-20261201.js?v=1').then(m=>m.openBookComments({id:c.dataset.blBookKey,title:c.dataset.blBookTitle,author:c.dataset.blBookAuthor,cover:c.dataset.blBookCover})).catch(()=>{})};jacket.addEventListener('click',open);jacket.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')open(e)})});
+        panel.querySelectorAll('[data-lwazi-route]').forEach(function(button){if(button._routeBound)return;button._routeBound=true;button.addEventListener('click',function(){
           if(button.dataset.lwaziBookOpen==='1'){
             var card=button.closest('.bl-search-book');
             if(window.BigLWABookHandoff?.openCard(card))return;
@@ -702,7 +714,7 @@
           discoveryParts[i]=Array.isArray(found)?found:[];
         }).catch(function(){discoveryParts[i]=[]}).finally(function(){
           discoveryCompleted++;
-          renderDiscovery(discoveryParts);
+          if(!current._discoveryFrame)current._discoveryFrame=requestAnimationFrame(()=>{current._discoveryFrame=0;renderDiscovery(discoveryParts)});
         });
       });
       if(answerPromise)answerPromise.then(function(answer){

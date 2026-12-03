@@ -136,12 +136,26 @@
    auth=a.getAuth(app.getApps()[0]);await auth.authStateReady();
    if(!watching){watching=true;a.onAuthStateChanged(auth,()=>{boundary();paint();setTimeout(refresh,0)});}
    if(!boundary())return;const expected=owner;
+   const originals=window.StudioVault?.recent(expected).then(rows=>{
+    if(rows.length&&uid()===expected&&privateView()){saved=[...rows,...saved.filter(p=>!p.url.startsWith('blob:'))];paint()}
+   }).catch(()=>{});
    const records=await fs.getDocs(fs.query(fs.collection(fs.getFirestore(auth.app),'users',expected,'posts'),fs.where('source','==','photobooth')));
    if(uid()!==expected||!privateView())return;
-   saved=records.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.uid===expected&&!['archived','pending_delete'].includes(p.state)&&!['archived','pending_delete'].includes(p.archiveState))
+   let legacyDocs=[];const cached=saved.filter(p=>p.url.startsWith('blob:'));
+   if(document.querySelector('[data-vault-area="booth"][open]')){
+    try{
+     const old=await fs.getDocs(fs.query(fs.collection(fs.getFirestore(auth.app),'posts'),fs.where('uid','==',expected),fs.where('source','==','photobooth')));
+     if(uid()!==expected||!privateView())return;
+     const mirrored=new Set(records.docs.map(d=>d.id));
+     const legacy=old.docs.filter(d=>!mirrored.has(d.id));legacyDocs=legacy;
+    }catch{ /* The profile query remains authoritative when the root index is unavailable. */ }
+   }
+   saved=[...records.docs,...legacyDocs].map(d=>({id:d.id,...d.data()})).filter(p=>p.uid===expected&&!['archived','pending_delete'].includes(p.state)&&!['archived','pending_delete'].includes(p.archiveState))
     .sort((a,b)=>(b.sourceCreatedAtMs||b.createdAt?.toMillis?.()||0)-(a.sourceCreatedAtMs||a.createdAt?.toMillis?.()||0))
-    .map(p=>({url:p.imageUrl||p.thumbnailUrl||p.imageUrls?.[0]||''})).filter(p=>/^https:\/\//.test(p.url)).slice(0,12);
-   paint();
+    .map(p=>({url:p.imageUrl||p.thumbnailUrl||p.imageUrls?.[0]||''})).filter(p=>/^https:\/\//.test(p.url));
+   window.StudioVault?.restore(expected,saved);
+   saved=[...cached,...saved.slice(0,12)];paint();
+   await originals;
   }catch(error){console.warn('Booth preview could not refresh:',error?.code||'unavailable');}
   finally{loading=false;}
  }

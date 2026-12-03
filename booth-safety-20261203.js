@@ -45,6 +45,7 @@ function ageAtInput(dob){
 export async function reviews(host){
  if(!host?.isConnected||host.querySelector('.booth-reviews'))return;
  const panel=document.createElement('section');panel.className='module-card wide booth-reviews';host.append(panel);
+ safetyReports(panel);
  const title=document.createElement('h2');title.textContent='Birth date corrections';panel.append(title);
  const status=document.createElement('p');status.setAttribute('role','status');panel.append(status);
  try{
@@ -85,6 +86,7 @@ export function rehearsal(host){
   return level;
  }
  input.oninput=()=>check(input.value);
+ preferences(panel);
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
  let recognizer;
  function stop(){const r=recognizer;recognizer=null;r?.abort();button.textContent='Test speech on this device'}
@@ -106,4 +108,60 @@ export function rehearsal(host){
  };
  const observer=new MutationObserver(()=>{if(!host.isConnected||host.hidden){stop();details.open=false;observer.disconnect();panel.remove()}});
  observer.observe(document.body,{childList:true,subtree:true});observer.observe(host,{attributes:true,attributeFilter:['hidden']});
+}
+
+// Only the matching service can supply these facts. No browser-entered age or
+// language rehearsal can establish eligibility. There is no signaling route.
+export function eligiblePair(a,b,policy){
+ if(!policy?.relayOnly||!policy?.moderationReady||!policy?.verifiedAdults||!a?.uid||!b?.uid||a.uid===b.uid)return false;
+ if(![a,b].every(p=>p.verifiedAdult===true&&p.optIn===true&&p.active===true&&p.suspended===false&&Array.isArray(p.blocked)&&Array.isArray(p.interests)))return false;
+ if(a.blocked.includes(b.uid)||b.blocked.includes(a.uid))return false;
+ return a.interests.some(tag=>interests.includes(tag)&&b.interests.includes(tag));
+}
+export function allowReconnect(a,b,session,policy){
+ return eligiblePair(a,b,policy)&&session?.ended===true&&session.reported===false&&session.participants?.length===2&&
+  [a,b].every(p=>p.reconnect===true&&session.participants.includes(p.uid)&&session.requests?.includes(p.uid));
+}
+const interests=['Animation','Art','Books','Fashion','Film','Games','Music','Sports','Technology','Travel'];
+function preferences(panel){
+ const key='biglwaBoothPreferencesV1',uid=window.StudioVault?.owner();
+ if(!uid)return;
+ let prior={};try{prior=JSON.parse(localStorage.getItem(key))||{}}catch{}
+ const prefs=document.createElement('form');prefs.className='booth-preferences';
+ prefs.innerHTML='<h3>Shared interests</h3><div></div><label><input type="checkbox" name="reconnect"> Allow past matches to request a reconnect</label><small>Both people must agree. Blocked or reported matches cannot reconnect. There are no live matches yet.</small><button class="module-action">Save preferences</button><small role="status"></small>';
+ for(const tag of interests){
+  const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.name='topic';c.value=tag;c.checked=prior.interests?.includes(tag)||false;l.append(c,tag);prefs.querySelector('div').append(l);
+ }
+ prefs.elements.reconnect.checked=prior.reconnect===true;
+ prefs.onsubmit=async e=>{
+  e.preventDefault();const s=prefs.querySelector('[role=status]');
+  try{
+   if(window.StudioVault.owner()!==uid||window.BigLWAAccountStorage?.uid!==uid)throw Error('Sign in again.');
+   localStorage.setItem(key,JSON.stringify({interests:new FormData(prefs).getAll('topic'),reconnect:prefs.elements.reconnect.checked}));
+   await window.BigLWAAccountStorage.flush();s.textContent=window.BigLWAAccountStorage.status||'Saved locally. Sync pending.';
+  }catch(err){s.textContent=err.message}
+ };
+ const report=document.createElement('details');
+ report.innerHTML='<summary>Report a Booth safety issue</summary><form class="booth-preferences"><select aria-label="Report reason" name="reason"><option>Hate speech</option><option>Privacy</option><option>Harassment</option><option>Other</option></select><textarea name="note" maxlength="800" required placeholder="What happened? Leave out private contact information."></textarea><small>Sent to moderators with your account ID. No camera or microphone recording is attached.</small><button class="module-action">Send report</button><p role="status"></p></form>';
+ report.querySelector('form').onsubmit=async e=>{
+  e.preventDefault();const f=e.currentTarget,s=f.querySelector('[role=status]'),button=f.querySelector('button');button.disabled=true;
+  try{await window.StudioVault.api(uid,'/report','POST',JSON.stringify(Object.fromEntries(new FormData(f))));s.textContent='Report received.';f.reset()}
+  catch(err){s.textContent=err.message}finally{button.disabled=false}
+ };
+ panel.append(prefs,report);
+}
+function safetyReports(panel){
+ const uid=window.StudioVault?.owner();if(!uid)return;
+ const button=document.createElement('button'),list=document.createElement('section');
+ button.type='button';button.className='module-action';button.textContent='Review Booth reports';let cursor='';
+ button.onclick=async()=>{
+  button.disabled=true;
+  try{
+   const data=await window.StudioVault.api(uid,'/reviews?cursor='+encodeURIComponent(cursor));
+   for(const r of data.reports){const p=document.createElement('p');p.textContent=new Date(r.time).toLocaleString()+' · '+r.uid+' · '+r.reason+' · '+r.note;list.append(p)}
+   if(!data.reports.length)list.textContent='No Booth reports.';
+   cursor=data.cursor;button.hidden=!cursor;button.textContent='More reports';
+  }catch(e){button.textContent=e.message}finally{button.disabled=false}
+ };
+ panel.append(list,button);
 }

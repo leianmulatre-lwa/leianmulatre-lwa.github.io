@@ -128,7 +128,7 @@ function lounge(root){
  async function scan(){
   if(!active()||document.hidden||loading)return;
   loading=true;
-  const [live,upcoming]=await Promise.allSettled([fetch('https://api.biglwa.com/stream/live-status',{cache:'no-store',signal:AbortSignal.timeout(8500)}).then(r=>r.json()),request('events',{},uid)]);
+  const [live,upcoming,member]=await Promise.allSettled([fetch('https://api.biglwa.com/stream/live-status',{cache:'no-store',signal:AbortSignal.timeout(8500)}).then(r=>r.json()),request('events',{},uid),window.StudioLinks?.live()]);
   loading=false;if(!active())return;
   const choices=new Map();
   if(live.value?.expiresAt>Date.now())for(const key of live.value.live||[]){
@@ -137,6 +137,7 @@ function lounge(root){
    if(provider==='twitch'&&/^\w{1,25}$/.test(id))choices.set(id,{id,title:id,twitch:true,live:true});
   }
   for(const v of upcoming.value?.events||[])if(/^[-\w]{11}$/.test(v.id))choices.set(v.id,v);
+  for(const v of member.value||[])choices.set(v.id,{...v,title:(v.creator?v.creator+' · ':'')+v.title});
   events.replaceChildren();
   for(const v of choices.values())events.append(btn((v.live?'● Live · ':new Date(v.start).toLocaleString()+' · ')+v.title,()=>select('live-'+v.id,v.title,v)));
   if(!choices.size)events.textContent=live.value?.live?'No confirmed live rooms right now.':'Live schedule unavailable.';
