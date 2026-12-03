@@ -18,7 +18,8 @@ const ordinary=Buffer.from('A real ordinary file.\n','utf8');
    if(path==='/tools-craft.js')return route.fulfill({contentType:'application/javascript',body:'export function mountCraftSuite(){}'});
    if(path==='/clip.mp4')return route.fulfill({contentType:'video/mp4',headers:{'Content-Disposition':'attachment; filename="sample.mp4"','Content-Length':String(video.length)},body:request.method()==='HEAD'?undefined:video});
    if(path==='/super-8mm-film-effect-free-overlays-2160-ytshorts.savetube.me.mp4')return route.fulfill({contentType:'video/mp4',headers:{'Content-Length':String(overlay.length)},body:request.method()==='HEAD'?undefined:overlay});
-   if(path==='/not-a-file.mp4')return route.fulfill({contentType:'text/html',body:'<html>Not a downloadable file</html>'});
+   if(path==='/misleading.mp4'&&request.method()==='HEAD')return route.fulfill({contentType:'video/mp4',status:200});
+   if(path==='/not-a-file.mp4'||path==='/misleading.mp4')return route.fulfill({contentType:'text/html',body:'<html>Not a downloadable file</html>'});
    return route.fulfill({status:404,body:'Not found'});
   });
   await page.route('https://files.example/**',async route=>{
@@ -45,7 +46,12 @@ const ordinary=Buffer.from('A real ordinary file.\n','utf8');
   await download('super-8mm-film-effect-free-overlays-2160-ytshorts.savetube.me.mp4',overlay,'Download video');
   assert.equal(await page.locator('#toolLinkPreview iframe').count(),0);
   await paste('https://biglwa.com/not-a-file.mp4');
-  await page.getByRole('button',{name:/^Download (file|video)$/}).click();
+  await page.getByRole('status').filter({hasText:'No public file was found'}).waitFor();
+  assert.equal(await page.getByRole('button',{name:/^Download (file|video)$/}).count(),0);
+  assert.equal(await page.locator('.bl-link-ready').isVisible(),false);
+  // A server can also advertise video on HEAD and return HTML only on GET.
+  await paste('https://biglwa.com/misleading.mp4');
+  await page.getByRole('button',{name:'Download video',exact:true}).click();
   await page.getByRole('status').filter({hasText:'webpage, not a file'}).waitFor();
   assert.equal(await page.locator('.bl-link-ready').isVisible(),false);
   await autoSave.check();
