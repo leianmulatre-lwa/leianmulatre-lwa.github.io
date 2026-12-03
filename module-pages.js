@@ -2510,7 +2510,7 @@ say('That connection is still loading. Try again in a moment.');return;}
       videoTab.setAttribute('aria-selected',String(video));
       photoTab.tabIndex=video?-1:0;videoTab.tabIndex=video?0:-1;
       photoPanel.hidden=video;videoPanel.hidden=!video;
-      if(video)import('/booth-safety-20261203.js?v=2').then(m=>{if(!videoPanel.hidden)m.rehearsal(videoPanel)}).catch(()=>{});
+      if(video)import('/booth-safety-20261203.js?v=3').then(m=>{if(!videoPanel.hidden)m.rehearsal(videoPanel)}).catch(()=>{});
       if(!video)stopVideoTest();
       if(video&&activeCameraStream){
         stopCamera();
@@ -4624,7 +4624,7 @@ say('That connection is still loading. Try again in a moment.');return;}
     body.innerHTML=heading('reviews')+'<div class="module-grid"><section class="module-card wide"><h2>Wallpaper reviews</h2><p id="reviewStatus">Loading…</p><div id="reviewList" class="review-list"></div></section></div>';
     if(!cloud){$('#reviewStatus',body).textContent='Account media is unavailable right now.';return}
     const admin=await cloud.isAdmin();
-    if(admin){const grid=$('.module-grid',body);import('/booth-safety-20261203.js?v=2').then(m=>m.reviews(grid)).catch(()=>{});}
+    if(admin){const grid=$('.module-grid',body);import('/booth-safety-20261203.js?v=3').then(m=>m.reviews(grid)).catch(()=>{});}
     const items=await cloud.reviews({pendingOnly:true});
     const status=$('#reviewStatus',body);
     status.textContent=admin

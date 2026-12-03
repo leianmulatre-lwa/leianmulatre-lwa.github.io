@@ -817,7 +817,7 @@ const current=localDay()===state.day&&new Date().getHours()===hour;
 const classes='stream-slot '+(show?'is-booked':pick?.kind==='twitch'?'is-twitch':'is-curated')+(chosen?' is-selected':'')+(current?' is-now':'');
 const title=show?show.title:pick.title;
 const details=show?(show.creditedCreator||'LWA programming'):pick.subtitle;
-const status=show?(window.StudioLinks?.onAir(show.videoId)?'● LIVE NOW':'APPROVED / PROGRAMMED'):pick.status;
+const status=show&&window.StudioLinks?.onAir(show.videoId)?'● LIVE NOW':show?'APPROVED / PROGRAMMED':pick.status;
 const text='<span class="stream-slot-status">'+escapeHTML(status)+'</span>'+
 '<strong>'+escapeHTML(title)+'</strong><small>'+escapeHTML(details)+'</small>';
 const attrs=show?' data-published-video="'+escapeHTML(show.videoId)+'" data-stream-program="'+escapeHTML(show.id)+'"':

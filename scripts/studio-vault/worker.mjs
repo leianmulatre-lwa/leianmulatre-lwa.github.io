@@ -97,6 +97,18 @@ export default {async fetch(request,env){
   if(url.pathname==='/live'&&request.method==='GET')return reply(await live());
   const uid=await identity(request,url.pathname==='/reviews');
   if(url.pathname==='/ebay'&&request.method==='GET')return reply(await ebay(env,url.searchParams.get('id')));
+  if(url.pathname==='/preferences'){
+   const key='preferences/'+encodeURIComponent(uid)+'/booth.json';
+   if(request.method==='GET'){
+    const row=await env.FILES.get(key);
+    return reply(row?await row.json():{interests:[],reconnect:false});
+   }
+   if(request.method!=='PUT'||!(Number(request.headers.get('content-length'))<=1024))deny('Invalid preferences.');
+   const data=await request.json(),topics=['Animation','Art','Books','Fashion','Film','Games','Music','Sports','Technology','Travel'];
+   if(!Array.isArray(data.interests)||typeof data.reconnect!=='boolean')deny('Select valid preferences.');
+   const saved={interests:topics.filter(x=>data.interests.includes(x)),reconnect:data.reconnect};
+   await env.FILES.put(key,JSON.stringify(saved));return reply(saved);
+  }
   if(url.pathname==='/file'){
    const result=await file(request,env,uid,url,headers);
    return result instanceof Response?result:reply(result);

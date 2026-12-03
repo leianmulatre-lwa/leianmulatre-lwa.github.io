@@ -124,21 +124,26 @@ export function allowReconnect(a,b,session,policy){
 }
 const interests=['Animation','Art','Books','Fashion','Film','Games','Music','Sports','Technology','Travel'];
 function preferences(panel){
- const key='biglwaBoothPreferencesV1',uid=window.StudioVault?.owner();
+ const uid=window.StudioVault?.owner();
  if(!uid)return;
- let prior={};try{prior=JSON.parse(localStorage.getItem(key))||{}}catch{}
+ let touched=false;
  const prefs=document.createElement('form');prefs.className='booth-preferences';
  prefs.innerHTML='<h3>Shared interests</h3><div></div><label><input type="checkbox" name="reconnect"> Allow past matches to request a reconnect</label><small>Both people must agree. Blocked or reported matches cannot reconnect. There are no live matches yet.</small><button class="module-action">Save preferences</button><small role="status"></small>';
  for(const tag of interests){
-  const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.name='topic';c.value=tag;c.checked=prior.interests?.includes(tag)||false;l.append(c,tag);prefs.querySelector('div').append(l);
+  const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.name='topic';c.value=tag;l.append(c,tag);prefs.querySelector('div').append(l);
  }
- prefs.elements.reconnect.checked=prior.reconnect===true;
+ prefs.oninput=()=>{touched=true};
+ window.StudioVault.api(uid,'/preferences').then(prior=>{
+  if(touched||!prefs.isConnected)return;
+  for(const c of prefs.querySelectorAll('[name=topic]'))c.checked=prior.interests.includes(c.value);
+  prefs.elements.reconnect.checked=prior.reconnect===true;
+ }).catch(()=>{if(!touched)prefs.querySelector('[role=status]').textContent='Preferences unavailable. Check your connection.'});
  prefs.onsubmit=async e=>{
   e.preventDefault();const s=prefs.querySelector('[role=status]');
   try{
    if(window.StudioVault.owner()!==uid||window.BigLWAAccountStorage?.uid!==uid)throw Error('Sign in again.');
-   localStorage.setItem(key,JSON.stringify({interests:new FormData(prefs).getAll('topic'),reconnect:prefs.elements.reconnect.checked}));
-   await window.BigLWAAccountStorage.flush();s.textContent=window.BigLWAAccountStorage.status||'Saved locally. Sync pending.';
+   touched=true;await window.StudioVault.api(uid,'/preferences','PUT',JSON.stringify({interests:new FormData(prefs).getAll('topic'),reconnect:prefs.elements.reconnect.checked}));
+   s.textContent='Preferences saved privately to your account.';
   }catch(err){s.textContent=err.message}
  };
  const report=document.createElement('details');
