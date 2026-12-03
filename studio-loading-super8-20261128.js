@@ -12,19 +12,20 @@ const curtains=['/Animated%20Vintage%20Red%20Curtain%20Grid.gif','/Vintage%20Vel
 let curtain=window.__biglwaCurtainChoice||(window.__biglwaCurtainChoice=curtains[Math.floor(Math.random()*curtains.length)]);
 const records=new Set();let pending=0,observer,disposed=false,probe=null,retry=0,failed=0,loaded='';
 if(!document.getElementById('biglwaSuper8Styles')){
- const link=document.createElement('link');link.id='biglwaSuper8Styles';link.rel='stylesheet';link.href='/studio-loading-super8-20261128.css?v=10';document.head.append(link);
+ const link=document.createElement('link');link.id='biglwaSuper8Styles';link.rel='stylesheet';link.href='/studio-loading-super8-20261128.css?v=11';document.head.append(link);
 }
 const allowed=()=>!document.hidden&&!motion.matches&&!data.matches&&!navigator.connection?.saveData;
 function visible(node){
  if(!node.isConnected||node.hidden||node.getAttribute('aria-hidden')==='true')return false;
- const s=getComputedStyle(node);return s.display!=='none'&&s.visibility!=='hidden'&&s.opacity!=='0'&&node.getClientRects().length>0;
+ const s=getComputedStyle(node);return s.display!=='none'&&s.visibility!=='hidden'&&node.getClientRects().length>0;
 }
 function ensureImage(){
  if(probe||retry||loaded===curtain||disposed)return;
+ const requested=curtain;
  const img=new Image();probe=img;
- img.onload=()=>{if(disposed||probe!==img)return;loaded=curtain;probe=null;failed=0;schedule()};
- img.onerror=()=>{if(disposed||probe!==img)return;probe=null;loaded='';failed++;curtain=curtains.find(x=>x!==curtain)||curtains[0];retry=setTimeout(()=>{retry=0;schedule()},Math.min(8000,500*2**Math.min(failed,4)));schedule()};
- img.src=curtain;
+ img.onload=()=>{if(disposed||probe!==img)return;loaded=requested;probe=null;failed=0;schedule()};
+ img.onerror=()=>{if(disposed||probe!==img)return;probe=null;if(requested!==curtain){schedule();return}loaded='';failed++;curtain=curtains.find(x=>x!==curtain)||curtains[0];retry=setTimeout(()=>{retry=0;schedule()},Math.min(8000,500*2**Math.min(failed,4)));schedule()};
+ img.src=requested;
 }
 function sync(){
  pending=0;if(disposed)return;
@@ -32,6 +33,10 @@ function sync(){
  for(const node of records)if(!node.isConnected)records.delete(node);
  let active=false;
  for(const node of document.querySelectorAll(SELECTOR)){
+  if(!records.has(node)&&node.dataset.lwaCurtain==='module'&&!failed){
+   // Reopen with the other loop, even when the previous GIF is cached.
+   curtain=curtains.find(src=>src!==curtain)||curtains[0];
+  }
   records.add(node);
   if(visible(node)&&allowed()){
    active=true;const value='url("'+curtain+'")';

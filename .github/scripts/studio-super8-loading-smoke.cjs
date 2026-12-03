@@ -29,6 +29,15 @@ const source=fs.readFileSync('studio-loading-super8-20261128.js','utf8'),css=fs.
   await page.waitForFunction(()=>!document.querySelector('.biglwa-super8-overlay'));
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.waitForFunction(()=>document.querySelector('#biglwaStartupScreen').style.getPropertyValue('--biglwa-curtain-gif'));
+  await page.addStyleTag({path:'studio-loading-pixel-20261029.css'});
+  const widget=page.locator('.lwa-pixel-curtain');
+  for(const expected of ['Vintage%20Velvet','Animated%20Vintage']){
+   await page.evaluate(()=>{
+    document.querySelector('#studioApp').innerHTML='<div class="module-shell lwa-curtain-loading" style="height:360px"><div class="lwa-curtain lwa-pixel-curtain" data-lwa-curtain="module">Loading</div></div>';
+   });
+   await page.waitForFunction(prefix=>getComputedStyle(document.querySelector('.lwa-pixel-curtain')).backgroundImage.includes(prefix),expected);
+   assert.match(await widget.evaluate(e=>getComputedStyle(e).backgroundImage),/\.gif/);
+  }
   // The real Studio bootstrap replaces the entire document, not just its children.
   await page.evaluate(()=>{document.open();document.write('<html><head></head><body><div id="biglwaStartupScreen" style="position:fixed;inset:0"><div class="biglwa-startup-inner">loading</div></div></body></html>');document.close()});
   await page.addScriptTag({content:source});

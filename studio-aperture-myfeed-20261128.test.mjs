@@ -5,4 +5,12 @@ test('Boards action survives card normalization; compact MyFeed keeps source att
 
 test('photo refresh owns the globe animation and blocks, source sits below all three columns',()=>{const v=read('feed-view.js'),c=read('studio-myfeed-filmstrip-20261029.css');assert.match(v,/HERO_GLOBE_LOOP='\/assets\/loading-globe-rotating-slow-20261129.gif'/);assert.match(v,/setHeroGlobeLoading\(anchor,Boolean\(anchor.querySelector\('\.is-photo-loading'\)\)\)/);assert.match(v,/prefers-reduced-motion: reduce/);assert.match(v,/heroSource='pulled from '\+String\([^)]+\)\.toLowerCase\(\)/);assert.match(v,/biglwa-feed-photo-loading" aria-hidden="true"><\/span>/);assert.match(c,/biglwa-feed-photo-loading::after\{[\s\S]*?loading-blocks-pixel-20261029.png/);assert.match(c,/biglwa-feed-world-source\{\s*grid-column:1\/-1/);assert.match(c,/CS Bergamot Stitched/);});
 
-test('solid scoreboard and MyFeed share one gingham finish; clear plate is excluded',()=>{const c=read('studio-myfeed-filmstrip-20261029.css');assert.match(c,/\.biglwa-profile-scoreboard:not\(\[data-scoreboard-plate="clear"\]\),\s*html body #studioApp#studioApp \.masonry #feed\.card[^\n]*\{\s*background-color:#45080e!important;\s*background-image:var\(--biglwa-red-pixel-cloth\)!important/);assert.match(c,/--biglwa-red-pixel-cloth:repeating-linear-gradient/);assert.match(c,/--biglwa-red-pixel-size:4px 4px,6px 6px,100% 100%/);const board=read('profile-scoreboard-compact-20261118.css');assert(board.includes('background-image:var(--biglwa-red-pixel-cloth,'+c.match(/--biglwa-red-pixel-cloth:([^;]+);/)[1]+')'));});
+test('MyFeed owns its curtain while rankings retain a faint maroon weave',()=>{
+ const feed=read('studio-myfeed-filmstrip-20261029.css');
+ const board=read('profile-scoreboard-compact-20261118.css');
+ assert.match(feed,/\.masonry #feed\.card[^\n]*\{\s*--biglwa-red-pixel-cloth:repeating-linear-gradient/);
+ assert.match(feed,/--biglwa-red-pixel-size:4px 4px,6px 6px,100% 100%/);
+ assert.match(feed,/background-image:var\(--biglwa-red-pixel-cloth\)!important/);
+ assert.doesNotMatch(feed,/\.biglwa-profile-scoreboard/);
+ assert.match(board,/--biglwa-red-pixel-cloth:\s*repeating-linear-gradient\(0deg,#15000614/);
+});

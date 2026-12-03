@@ -198,9 +198,9 @@ test('SoundCloud pasted share link resolves official metadata, playback and crea
  assert.equal(preview.hidden,false);assert.equal(preview.children[0].type,'iframe');
  const embed=new URL(preview.children[0].src);
  assert.equal(embed.origin,'https://w.soundcloud.com');assert.equal(embed.searchParams.get('download'),'true');
- assert(controls.children.some(x=>x.textContent==='Convert file to MP3'));
+ assert(controls.children.some(x=>x.textContent==='Download MP3'&&!x.disabled));
  assert(controls.children.some(x=>x.textContent==='Use direct file URL'));
- assert(controls.children.some(x=>x.textContent==='↓ Download'&&x.disabled));
+ assert(!controls.children.some(x=>x.textContent==='Download original'));
  assert(!controls.children.some(x=>/Open original platform|creator download options/.test(x.textContent)));
  assert(!controls.children.some(x=>x.download));
  assert.equal(api.classify(new URL('https://on.soundcloud.com/abcd')).kind,'stream');
@@ -262,4 +262,27 @@ test('URL title searches YouTube before oEmbed and retries alternate queries aft
  const queries=[];window.BigLWAStreamGuide={searchMusicVideos:async q=>{queries.push(q);return {available:false,rows:queries.length===1?[]:[{videoId:'123456789ab',title:'Purple x Swimming Pools',creator:'Example'}]}}};
  const panel=doc.createElement('aside');api.renderForQuery(panel,'https://soundcloud.com/artist/purple-x-swimming-pools');await tick();await tick();
  assert(queries.length>=2);assert.equal(queries[0],'purple x swimming pools');assert.equal(panel.children[0].children.find(x=>x.className==='bl-link-related').children[1].children.length,1);
+});
+
+for(const downloadable of [true,false])test('SoundCloud MP3 button checks the linked track before requesting a file, downloadable='+downloadable,async()=>{
+ const original='https://api.soundcloud.com/tracks/123/download';
+ const {api,doc,window,nodes,calls}=setup(url=>url===original
+  ?new Response(Uint8Array.of(73,68,51,1),{headers:{'Content-Type':'audio/mpeg'}})
+  :response('application/json',{}));
+ window.SC={Widget:Object.assign(()=>({bind(){},getCurrentSound(cb){
+  cb({title:'Sample',downloadable,download_url:original});
+ }}),{Events:{READY:'ready',PLAY:'play'}})};
+ const panel=doc.createElement('aside');
+ api.renderForQuery(panel,'https://soundcloud.com/sample/track?in=private-playlist');
+ await tick();
+ const controls=panel.children[0].children.find(x=>x.className==='bl-link-actions');
+ await controls.children.find(x=>x.textContent==='Download MP3').click();
+ assert.equal(calls.some(c=>c.url===original),downloadable);
+ assert(!calls.some(c=>c.url.includes('private-playlist')));
+ assert(!nodes.some(x=>x.type==='file'&&x.clicked));
+ if(downloadable)assert(nodes.some(x=>x.clicked&&x.download==='Sample.mp3'));
+ else{
+  assert(nodes.some(x=>x.className==='bl-link-alternate'&&!x.hidden));
+  assert(nodes.some(x=>x.textContent.includes('playback only')));
+ }
 });

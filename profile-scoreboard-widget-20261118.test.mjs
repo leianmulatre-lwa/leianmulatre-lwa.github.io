@@ -240,4 +240,11 @@ test('clock console matches the crimson scoreboard and square hardware controls'
  assert(script.includes("dialog.style.setProperty('--clock-ink',getComputedStyle(clockFace).color)"));
 });
 
-test('high contrast pixel cloth also follows the scoreboard outside the hero',()=>{const feed=read('studio-myfeed-filmstrip-20261029.css'),board=read('profile-scoreboard-compact-20261118.css');const cloth=feed.match(/--biglwa-red-pixel-cloth:([^;]+);/)[1];assert.match(cloth,/#15000670 0 2px,#f06b7659/);assert(board.includes('background-image:var(--biglwa-red-pixel-cloth,'+cloth+')'));assert.match(board,/#studioApp#studioApp#studioApp#studioApp#studioApp \.biglwa-profile-scoreboard:not\(\[data-scoreboard-plate="clear"\]\)/);for(const shell of shells)assert.equal((read(shell).match(/pixelcloth=20261202-1&clothcontrast=20261202-2/g)||[]).length,2);});
+test('the maroon plate keeps its own low contrast weave outside the hero',()=>{
+ const board=read('profile-scoreboard-compact-20261118.css');
+ const selector='.biglwa-profile-scoreboard:not([data-scoreboard-plate="clear"])';
+ const face=board.slice(board.lastIndexOf(selector)).split('}')[0];
+ assert.match(face,/--biglwa-red-pixel-cloth:\s*repeating-linear-gradient\(0deg,#15000614/);
+ assert.match(face,/linear-gradient\(145deg,#70262b 0%,#59151c 26%,#471017 68%,#31090e 100%\)/);
+ for(const shell of shells)assert.equal((read(shell).match(/pixelcloth=20261202-1&clothcontrast=20261202-2/g)||[]).length,2);
+});
