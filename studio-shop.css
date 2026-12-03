@@ -63,3 +63,13 @@
 #studioApp .shop-preview span{color:#fff;background:#21191ad9;border-radius:7px;padding:6px 12px}
 #studioApp .shop-grid button{cursor:pointer;min-height:42px}
 #studioApp .shop-panel :is(h2,p){color:#fff4df}
+@layer studioControls {
+ #studioApp #moduleWorkspace[data-module-key="trophies"] .module-heading-right{gap:10px!important;flex-wrap:wrap!important}
+ #studioApp #moduleWorkspace[data-module-key="trophies"] .trophy-heading-versions{flex-wrap:wrap!important;max-width:100%!important}
+ #studioApp #moduleWorkspace[data-module-key="trophies"] .trophy-heading-versions button{flex:1 0 auto!important}
+ @media(max-width:800px){
+  #studioApp #moduleWorkspace[data-module-key="trophies"] .module-heading{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;height:auto!important}
+  #studioApp #moduleWorkspace[data-module-key="trophies"] .module-heading-right{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;max-width:100%!important;width:100%!important;height:auto!important}
+  #studioApp #moduleWorkspace[data-module-key="trophies"] .module-heading-right>.module-action{align-self:center!important;min-height:42px!important;white-space:nowrap!important}
+ }
+}
