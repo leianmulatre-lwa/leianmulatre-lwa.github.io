@@ -640,7 +640,7 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card
    button only changes track width; the entire hero keeps the same rows. */
 @media(min-width:901px){
  html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not([data-scoreboard-view="hidden"]):not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard){
-  --lwa-score-side:clamp(310px,30vw,560px);
+  --lwa-score-side:var(--scoreboard-slot-width,clamp(310px,30vw,560px));
   --lwa-score-gap:16px;
   --lwa-score-height:246px;
   display:grid!important;grid-template-columns:minmax(0,1fr) var(--lwa-score-side)!important;
@@ -648,7 +648,7 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card
   align-items:start!important;overflow:visible!important;
  }
  html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp[data-scoreboard-view="compact"]:not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard){
-  --lwa-score-side:clamp(310px,23vw,440px);
+  --lwa-score-side:var(--scoreboard-slot-width,clamp(310px,23vw,440px));
  }
  html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not([data-scoreboard-view="hidden"]):not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)>.profile-card:not(.profile-is-editing){
   grid-column:1!important;grid-row:1!important;position:relative!important;inset:auto!important;
@@ -659,7 +659,7 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp .hero .profile-card
  html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not([data-scoreboard-view="hidden"]):not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard) .profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{
   position:absolute!important;inset:0 auto auto calc(100% + var(--lwa-score-gap))!important;
   width:var(--lwa-score-side)!important;min-width:var(--lwa-score-side)!important;max-width:var(--lwa-score-side)!important;
-  height:var(--lwa-score-height)!important;min-height:var(--lwa-score-height)!important;max-height:var(--lwa-score-height)!important;
+  height:var(--scoreboard-swap-height,var(--lwa-score-height))!important;min-height:var(--scoreboard-swap-height,var(--lwa-score-height))!important;max-height:var(--scoreboard-swap-height,var(--lwa-score-height))!important;
   margin:0!important;box-sizing:border-box!important;display:flex!important;visibility:visible!important;
  }
  html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not([data-scoreboard-view="hidden"]):not(.profile-editor-wallpaper) .hero:has(>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard)>.hero-widget-rail{grid-column:1/-1!important;grid-row:2!important}
