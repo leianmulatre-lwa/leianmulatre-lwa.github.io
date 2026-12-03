@@ -10,6 +10,9 @@ on:
       - 'tiktok-orbit.js'
       - 'module-pages.js'
       - 'orbit-body-import-regression-test.mjs'
+      - 'facebook-tiktok-media-test.mjs'
+      - 'tiktok-connect-test.mjs'
+      - 'orbit-oauth-repair-test.mjs'
       - '.github/workflows/orbit-body-import-checks.yml'
   workflow_dispatch:
 permissions:
