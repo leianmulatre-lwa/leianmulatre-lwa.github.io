@@ -23,11 +23,12 @@ assert.ok(scroll.includes('if(label.textContent!==text)label.textContent=text;')
 assert.ok(home.includes('section-scroll-assistant-20261020.js?v='),'Studio loads scrolling assistant');
 for(const path of ['privacy/index.html','about/index.html','data-deletion/index.html','settings/index.html'])
  assert.ok(read(path).includes('/section-scroll-assistant-20261020.js?v='),path+' loads the same accessible assistant');
-assert.ok(pages.includes("image.loading='eager'"),'Curated Wikimedia portraits preload even before insertion');
+const portraitLoader=pages.slice(pages.indexOf('const hydrateImage='),pages.indexOf('// User-uploaded, locally saved photos'));
+assert.match(portraitLoader,/host\.append\(image\);\s*image\.src=url;/,'Curated portraits enter the document before loading so browser-managed lazy loading can start');
 assert.ok(pages.includes("const fallback=cache.get(host.dataset.politcWiki)"),'Old broken image links retry exact Wikipedia title');
 assert.ok(pages.includes("data-politc-wiki"),'Curated people use exact named image sources only');
 assert.ok(pages.includes("input name=\"photo\" type=\"file\" accept=\"image/*\""),'New nominees may upload their own photos');
 assert.ok(pages.includes('politc-poster-monogram'),'Initials remain safe if a photo is missing');
-assert.ok(pages.includes("biglwaPolitcNominationsV2:'+ownerUid"),'Private nominations are scoped to Firebase UID');
+assert.ok(pages.includes("const suffix=ownerUid||'unowned-readonly'")&&pages.includes("biglwaPolitcNominationsV2:'+suffix")&&pages.includes("read:()=>ownerUid?array(key):[]"),'Private nominations are scoped to Firebase UID');
 assert.ok(!pages.includes("const storageKey='biglwaPolitcNominationsV1'"),'Unscoped nomination collection is not reused');
 console.log('PASS widget scroll anchors, accessible legal section navigation, compact three-body control and symmetric category rings, owner-scoped user photos and automatic curated Wikimedia portrait fallback');
