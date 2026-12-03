@@ -2784,7 +2784,7 @@ async function facebookPersonalRoute(request,env){
  *     done INTEGER NOT NULL DEFAULT 0, last_error TEXT);
  * ----------------------------------------------------------------------- */
 const ACCOUNT_SYNC_STUDIO_KEYS = new Set([
-  'biglwaRoleStickerPositionsV1','biglwaReadingMemoryV1','biglwaShortcutFoldersV1','biglwaLibraryCatalogV1','biglwaMapPins','biglwaMapMode','biglwaDepopPath',
+  'biglwaShopLooksV1','biglwaRoleStickerPositionsV1','biglwaReadingMemoryV1','biglwaShortcutFoldersV1','biglwaLibraryCatalogV1','biglwaMapPins','biglwaMapMode','biglwaDepopPath',
   'biglwaArchiveFilters','biglwaGamesPreview','biglwaCalendarView','biglwaCalendarSelected','biglwaCalendarLayoutV1',
   'biglwaCustomRooms','biglwaActiveRoom','biglwaPolitcNominationsV1',
   'biglwaPolitcVotingState','biglwaPolitcVotingZip','biglwaDYKIndex','biglwaDYKScore',
