@@ -79,7 +79,7 @@ test('compact media reels and lawful resource intents keep internal routes first
  assert.match(extras,/Project Gutenberg/);
  assert.match(extras,/L’wazi · free tools/);
  assert.match(search,/html=section\('L’wazi · free resources',resourceCards/);
- assert.match(search,/wikiCards\.filter\(x=>x\.type==='politics'\)/);
+ assert.match(search,/figures=wikiCards\.filter\(x=>x\.type==='politics'\|\|x\.type==='person'\)/);
 });
 
 test('WLA cases use stable varied finishes, original pixel spine, and existing actions',()=>{

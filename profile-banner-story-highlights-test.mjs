@@ -19,6 +19,9 @@ const dom=new JSDOM('<!doctype html><html><head></head><body>'+
  url:'https://biglwa.com/studio',pretendToBeVisual:true,runScripts:'outside-only'
 });
 const w=dom.window,doc=w.document;
+let creatorCalls=0;
+w.matchMedia=()=>({matches:true});
+w.BIGLWAHighlightEditor={openCreator:()=>{creatorCalls++}};
 w.__biglwaIdentity={uid:'uid-test'};
 w.BigLWAOrbitOAuth={get:id=>id==='snapchat'?{verifiedFromProvider:true,username:'leianmulatre'}:null};
 w.__biglwaConnections={connections:()=>({instagram:{username:'leianstanley'}})};
@@ -57,7 +60,7 @@ assert.equal(doc.querySelector('.biglwa-story-popup video').getAttribute('src'),
 doc.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
 assert.equal(doc.querySelector('.biglwa-story-popup'),null,'Escape closes Story popup');
 rail.querySelector('.biglwa-story-bubble[data-source="new"]').click();
-assert.ok(doc.querySelector('[data-biglwa-public-showcase-editor][open]'),'New bubble opens Highlights editor');
+assert.equal(creatorCalls,1,'Desktop New opens the Archive highlight creator');
 doc.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
 assert.equal(doc.querySelector('[data-biglwa-public-showcase-editor]').open,false);
 dom.window.close();
@@ -72,6 +75,7 @@ const autoDom=new JSDOM('<!doctype html><html><head></head><body>'+
  url:'https://biglwa.com/studio',pretendToBeVisual:true,runScripts:'outside-only'
 });
 const aw=autoDom.window,ad=aw.document;
+aw.matchMedia=()=>({matches:false});
 aw.__biglwaIdentity={uid:'owner-two'};
 aw.__biglwaInstagramOrbit={state:{connected:true,
  profile:{username:'owner.ig',profile_picture_url:'https://example.org/owned-avatar.jpg'},
@@ -94,7 +98,7 @@ assert.equal(autoIg.length,1,'A genuine Highlight permalink returned by the conn
 assert.equal(autoSnap.length,1,'Snapchat public username sourced from a saved profile URL fetches Spotlight automatically');
 assert.equal(urls.instagram,'https://www.instagram.com/owner.ig/','IG OAuth public URL saved to account without paste');
 assert.ok(autoIg[0].querySelector('.biglwa-story-inner img'),'Use authenticated IG profile avatar, no IG logo');
-assert.equal(banner.querySelector('.biglwa-stories-track').lastElementChild.dataset.source,'new','Plus stays last');
+assert.equal(banner.querySelector('[data-source="new"]'),null,'Mobile keeps both provider highlights without a creation button');
 assert.equal(ad.querySelector('[data-biglwa-public-showcase-editor] form').parentElement.open,false,
  'Manual link fallback is collapsed by default');
 autoSnap[0].click();
