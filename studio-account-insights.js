@@ -133,7 +133,7 @@
     merged.tiktok={...existing,...(tikProfile||{}),username:switched?(cleanHandle(tikProfile?.username)||linkHandle(tikProfile?.profile_deep_link,'tiktok.com')):tikHandle,stats,
       link:String(tikProfile?.profile_deep_link||tikProfile?.link||(switched?'':tikLink||existing.link)||''),
       sourceUserId:String(tikProfile?.open_id||existing.sourceUserId||''),
-      countCheckedAt:number(tikProfile?.follower_count)!==null?(tiktok?.profileCheckedAt||existing.countCheckedAt||last.tiktok?.observedAt||new Date().toISOString()):existing.countCheckedAt||''};
+      countCheckedAt:number(tikProfile?.follower_count)!==null?(tiktok?.profileCheckedAt||existing.countCheckedAt||''):existing.countCheckedAt||''};
   }
   const personal=window.BigLWAFacebookPersonal?.get?.();
   const business=window.__biglwaFacebookOrbit?.state;
@@ -323,7 +323,7 @@
   // Paint available live provider metrics before any network read.
   publishProfileMetrics();
   if(owner&&!pending&&window.BigLWAUserDirectory?.getAccountOverview){pending=true;const expected=owner;try{const data=await window.BigLWAUserDirectory.getAccountOverview();if(uid()===expected&&data.uid===expected)overview=data}catch{}finally{pending=false}}
-  render();saveObservation();
+  render();await saveObservation();
  }
  let savingHistory=false,historyAgain=false;const historySignatures=new Map();
  async function saveObservation(){
@@ -337,14 +337,14 @@
    for(const key of months){
     if(uid()!==expected||overview?.uid!==expected)break;
     const rows=observedMonthRows(candidates,key);
-    // Prefer the most recent source for the same handle; the original tracker is only a backfill.
-    const unique=[];for(const row of rows){const existing=unique.findIndex(x=>x.id===row.id&&(x.accountKey&&row.accountKey&&x.accountKey===row.accountKey||x.handle&&row.handle&&x.handle.toLowerCase()===row.handle.toLowerCase()));if(existing<0)unique.push(row);else if(String(row.lastCheckedAt||'')>String(unique[existing].lastCheckedAt||''))unique[existing]=row;}
-    if(!unique.length&&key!==month)continue;
-    const snapshot={sources:unique,connections:key===month&&overview.peopleConnections?Object.keys(overview.peopleConnections).length:null};
+    // Let the transactional writer merge metric-by-metric. A newer follower
+    // count must not discard a separately dated likes or reach observation.
+    if(!rows.length&&key!==month)continue;
+    const snapshot={sources:rows,connections:key===month&&overview.peopleConnections?Object.keys(overview.peopleConnections).length:null};
     const prior=overview.analyticsMonths?.[key];
-    const same=prior&&unique.every(row=>prior.sources?.some(old=>old.id===row.id&&old.accountKey===row.accountKey&&['followers','following','likes','monthlyViews','monthlyInteractions','monthlyStat','audienceObservedAt','likesObservedAt','monthlyStatObservedAt','monthlyViewsObservedAt'].every(k=>(old[k]??null)===(row[k]??null))&&JSON.stringify(old.reach||null)===JSON.stringify(row.reach||null)))&&(snapshot.connections===null||snapshot.connections===prior.connections);
+    const same=prior&&rows.every(row=>prior.sources?.some(old=>old.id===row.id&&old.accountKey===row.accountKey&&['followers','following','likes','monthlyViews','monthlyInteractions','monthlyStat','audienceObservedAt','likesObservedAt','monthlyStatObservedAt','monthlyViewsObservedAt'].every(k=>(old[k]??null)===(row[k]??null))&&JSON.stringify(old.reach||null)===JSON.stringify(row.reach||null)))&&(snapshot.connections===null||snapshot.connections===prior.connections);
     const signature=JSON.stringify(snapshot),signatureKey=expected+':'+key;
-    if(same||historySignatures.get(signatureKey)===signature||(!unique.length&&snapshot.connections===null))continue;
+    if(same||historySignatures.get(signatureKey)===signature||(!rows.length&&snapshot.connections===null))continue;
     const saved=await window.BigLWAUserDirectory.recordAnalyticsMonth(key,snapshot);
     if(uid()===expected&&overview?.uid===expected){historySignatures.set(signatureKey,signature);overview.analyticsMonths[key]=saved;render()}
    }
