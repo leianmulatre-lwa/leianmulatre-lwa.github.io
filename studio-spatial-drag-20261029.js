@@ -229,7 +229,7 @@
  const paintDrag=a=>{
   if(drag!==a)return;
   a.framePending=false;
-  a.ghost.style.setProperty('transform','translate3d('+(a.x-a.dx)+'px,'+(a.y-a.dy)+'px,0)','important');
+  a.ghost.style.setProperty('translate',(a.x+window.scrollX-a.startX)+'px '+(a.y+window.scrollY-a.startY)+'px','important');
   a.selection=selection(a.parent,a.x,a.y,a.widget);
   window.BigLWAViews?.hover(a);
   setDropPreview(a);
@@ -251,21 +251,17 @@
   e.preventDefault();e.stopImmediatePropagation();
   layout();
   const r=widget.getBoundingClientRect(),height=measured(widget);
-  const ghost=widget.cloneNode(true);
-  ghost.className=widget.className+' biglwa-spatial-ghost';
-  ghost.removeAttribute('id');ghost.removeAttribute('data-widget-id');
-  ghost.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
-  // Prevent duplicate embedded players from executing in the preview.
-  ghost.querySelectorAll('iframe,video,audio').forEach(el=>el.replaceWith(document.createElement('div')));
-  ghost.setAttribute('aria-hidden','true');
-  ghost.style.cssText='position:fixed!important;display:block!important;z-index:100000!important;pointer-events:none!important;opacity:.89!important;box-sizing:border-box!important;width:'+r.width+'px!important;height:'+height+'px!important;max-height:none!important;left:0;top:0;transition:none!important;will-change:transform;transform:translate3d('+r.left+'px,'+r.top+'px,0)!important;overflow:hidden!important;';
-  document.body.appendChild(ghost);
+  // Move the mounted card in its original styling context. Keep media, canvas and IDs intact.
+  const ghost=widget;
+  const restore=['height','translate','z-index','transition','pointer-events'].map(k=>[k,widget.style.getPropertyValue(k),widget.style.getPropertyPriority(k)]);
+  widget.classList.add('biglwa-spatial-ghost');
+  for(const [k,v] of Object.entries({height:height+'px','z-index':'100000',transition:'none','pointer-events':'none'}))widget.style.setProperty(k,v,'important');
   const target=document.createElement('div');
   target.className='biglwa-spatial-target';target.setAttribute('aria-hidden','true');
   document.body.appendChild(target);
   parent.classList.add('biglwa-spatial-dragging');
-  widget.classList.add('biglwa-spatial-origin');
-  drag={handle,widget,parent,ghost,target,height,pointerId:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top,
+
+  drag={handle,widget,parent,ghost,restore,target,height,startX:e.clientX+window.scrollX,startY:e.clientY+window.scrollY,pointerId:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top,
    selection:selection(parent,e.clientX,e.clientY,widget)};
   try{handle.setPointerCapture?.(e.pointerId)}catch{}
   drag.x=e.clientX;drag.y=e.clientY;paintDrag(drag);
@@ -273,8 +269,9 @@
  const cleanup=()=>{
   const a=drag;drag=null;if(!a)return null;
   window.BigLWAViews?.cancel();
-  a.ghost.remove();a.target.remove();
-  a.widget.classList.remove('biglwa-spatial-origin');
+  a.target.remove();
+  a.widget.classList.remove('biglwa-spatial-ghost');
+  for(const [key,value,priority] of a.restore){if(value)a.widget.style.setProperty(key,value,priority);else a.widget.style.removeProperty(key)}
   a.parent.classList.remove('biglwa-spatial-dragging');
   try{a.handle.releasePointerCapture?.(a.pointerId)}catch{}
   return a;

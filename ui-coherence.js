@@ -675,7 +675,7 @@
     ['camera','booth','◉'],
     ['stream','Stream','◌'],
     ['rooms','The Lounge','♧'],
-    ['closet','Closet','♧']
+    ['closet','Shop','♧']
   ];
   function seedSidebarNavigationCatalog(app){
     for(let i=0;i<SIDEBAR_ROUTE_FALLBACKS.length;i++){

@@ -1,0 +1,153 @@
+(()=>{
+'use strict';
+const key='biglwaShopLooksV1';
+const storageKey=()=>window.BigLWAStoragePolicy?.accepted(key)?key:key+':'+encodeURIComponent(owner());
+const owner=()=>!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')&&window.BigLWAAccountStorage?.uid;
+const el=(tag,label,cls)=>{const n=document.createElement(tag);if(label)n.textContent=label;if(cls)n.className=cls;if(tag==='button')n.type='button';return n};
+const head=['profile','scoreboard','aura','avatar','music','guest-check'];
+const aliases={profile:'.profile-card',scoreboard:'.biglwa-profile-scoreboard,.profile-scoreboard,#profileScoreboard,[data-widget-id="real-rankings"],[data-widget-id="rank"]',music:'.music-card',aura:'.aura-card',avatar:'#avatar,.avatar-card','guest-check':'.guest-check-card',neck:'.hero-action-bar'};
+const looks={neck:['pencil','pen'],head:['pearl','velvet'],widget:['chrome','stitch']};
+const names={pencil:'No. 2 pencil',pen:'Midnight pen',pearl:'Pearl glass',velvet:'Red velvet',chrome:'Liquid chrome',stitch:'Aura stitch'};
+const read=()=>{try{return owner()?JSON.parse(localStorage.getItem(storageKey()))||{}:{}}catch{return {}}};
+function apply(){
+ const app=document.querySelector('#studioApp');if(!app)return;
+ const state=read(),targets=new Map();
+ for(const button of app.querySelectorAll('#moduleWorkspace button:not(.studio-import-action)')){
+  if(/^import (?:framed )?image$/i.test(button.textContent.trim()))button.classList.add('studio-import-action');
+ }
+ for(const [id,style] of Object.entries(state.active||{})){
+  if(!names[style]||!state.owned?.includes(id+'/'+style)||!/^[-\w]+$/.test(id))continue;
+  for(const part of id==='head'?head:[id]){
+   const selector=aliases[part]||'#'+CSS.escape(part);
+   for(const n of app.querySelectorAll(selector+',[data-widget-id="'+part+'"]')){
+    if(n.closest('#moduleWorkspace,.sidebar')||n.matches('a,button'))continue;
+    if(id!=='head'||!targets.has(n))targets.set(n,style);
+   }
+  }
+ }
+ for(const n of app.querySelectorAll('[data-shop-look]'))if(!targets.has(n))delete n.dataset.shopLook;
+ for(const [n,style] of targets)if(n.dataset.shopLook!==style)n.dataset.shopLook=style;
+}
+async function personalStickers(stickers){
+ if(stickers.querySelector('.shop-personal'))return;
+ const who=owner(),shelf=el('div',null,'shop-personal');
+ stickers.append(shelf);
+ try{
+  if(!window.BigLWAStickerShelf)await import('/creative-sticker-shelf-20261129.js');
+  const items=await window.BigLWAStickerShelf.list();
+  if(who!==owner()||!shelf.isConnected)return;
+  shelf.append(el('h3','Personal stickers · this device'));
+  if(!items.length)shelf.append(el('p','Stickers made from your photos and trophies appear here.'));
+  for(const item of items){
+   const img=el('img');img.alt=item.name;img.width=82;img.height=82;img.style.objectFit='contain';
+   const url=URL.createObjectURL(item.blob);img.onload=img.onerror=()=>URL.revokeObjectURL(url);
+   img.src=url;shelf.append(img);
+  }
+ }catch{shelf.textContent='Personal stickers could not load on this device.'}
+}
+function mount(body,catalog,progress){
+ const list=body.querySelector('.module-grid');
+ const tabs=el('nav',null,'shop-switch'),shop=el('button','Shop'),closet=el('button','Closet');
+ tabs.setAttribute('aria-label','Shop views');tabs.append(shop,closet);
+ const panel=el('section',null,'shop-panel'),filters=el('div',null,'shop-filters'),section=el('select'),widget=el('select');
+ section.setAttribute('aria-label','Studio area');widget.setAttribute('aria-label','Choose widget');
+ for(const [id,name] of [['head','Head · profile widgets'],['neck','Neck · shortcut bar'],['widget','Individual widgets']])section.add(new Option(name,id));
+ const all=new Map(catalog.filter(([id])=>head.includes(id)||document.getElementById(id)?.closest('#studioApp .masonry')));
+ for(const w of document.querySelectorAll('#studioApp .masonry > [data-widget-id]')){
+  const id=w.dataset.widgetId;if(!w.matches('.manifesto-card,.biglwa-aura-avatar-pair')&&!all.has(id))all.set(id,w.dataset.widgetLabel||id);
+ }
+ for(const [id,label] of all)if(!['market','reading','room','create','reviews'].includes(id))widget.add(new Option(label,id));
+ const title=el('h2'),grid=el('div',null,'shop-grid'),status=el('p'),stickers=el('section');
+ stickers.id='shopStickers';status.setAttribute('role','status');
+ filters.append(section,widget);panel.append(filters,title,grid,status,stickers);
+ const resale=el('details',null,'shop-resale');resale.append(el('summary','Marketplace, Depop & my listings'));
+ list.before(tabs,panel,resale);resale.append(list);
+ const fb=el('p');list.querySelector('#marketplaceUrl')?.closest('.module-card')?.querySelector('h2')?.after(fb);
+ function permissions(){
+  const state=window.__biglwaFacebookOrbit?.state;
+  fb.textContent=state?.connected&&state.permissions?.includes('catalog_management')?'Catalog permission granted. This page saves listing links only.':'Catalog permission unconfirmed. Connecting a Facebook profile does not import Marketplace listings.';
+ }
+ resale.ontoggle=permissions;permissions();
+ let ownedView=false;
+ function render(){
+  const state=read(),active=state.active||{},owned=state.owned||[];
+  shop.setAttribute('aria-pressed',String(!ownedView));closet.setAttribute('aria-pressed',String(ownedView));
+  filters.hidden=ownedView;stickers.hidden=!ownedView;
+  widget.hidden=section.value!=='widget';grid.replaceChildren();
+  const part=widget.hidden?section.value:widget.value;
+  const label=id=>({head:'Head',neck:'Neck'}[id]||all.get(id)||id);
+  title.textContent=ownedView?'Your unlocks':label(part)+' designs';
+  const offers=ownedView?owned:looks[section.value].map(s=>part+'/'+s);
+  for(const code of offers){
+   const [id,style]=code.split('/');if(!names[style])continue;
+   const card=el('article'),preview=el('div',null,'shop-preview'),worn=active[id]===style;
+   preview.dataset.sample=style;preview.append(el('span',label(id)));
+   const action=el('button',worn?'Remove':owned.includes(code)?'Apply':'Get free & apply','module-action');
+   action.disabled=!owner();
+   action.onclick=()=>{
+    if(!owner())return;
+    const next=read(),a={...next.active};
+    if(worn)delete a[id];else a[id]=style;
+    try{
+     localStorage.setItem(storageKey(),JSON.stringify({owned:[...new Set([...(next.owned||[]),code])],active:a}));
+     apply();render();status.textContent=names[style]+(worn?' removed from ':' applied to ')+label(id)+'.';
+    }catch{status.textContent='Could not save this design. Check account storage and try again.'}
+   };
+   card.append(preview,el('strong',names[style]),action);grid.append(card);
+  }
+  if(ownedView){
+   for(const [id,label] of new Map([...catalog,...all]))for(const goal of [1,3]){
+    if(progress(id)<goal)continue;
+    const card=el('article');
+    if(id==='stream'){
+     const img=el('img');img.alt='';img.src='/assets/stream/stream-'+(goal===1?'day':'night')+'.avif';card.append(img);
+    }
+    card.append(el('strong',label+' · '+(id==='stream'?(goal===1?'Day frame':'Night frame'):(goal===1?'★':'★★★'))));grid.append(card);
+   }
+   if(!grid.children.length)grid.append(el('p','Get your first design in Shop or earn a widget collectible in Trophies.'));
+   window.BigLWARoleStickers?.refresh();
+   if(owner())personalStickers(stickers);
+  }
+  status.textContent=!owner()?'Sign in to save your looks.':!ownedView&&section.value==='head'?'Includes Profile, Real Rankings, Music Box, Aura, Avatar and Guest Check. Individual designs take priority.':'';
+ }
+ shop.onclick=()=>{ownedView=false;render()};closet.onclick=()=>{ownedView=true;render()};
+ section.onchange=widget.onchange=render;render();
+}
+const guide={
+ 'BIG LWA':[['Previous or next Studio tile','← / →'],['Dismiss the Studio tile menu','Esc'],['Switch Politique tabs','← / →'],['First or last Politique tab','Home / End'],['Activate focused button','Enter / Space']],
+ 'Mac':[['Find','⌘ F'],['Switch apps','⌘ Tab'],['Search with Spotlight','⌘ Space'],['Capture selection','⇧ ⌘ 4'],['Undo','⌘ Z']],
+ 'Windows':[['Find','Ctrl F'],['Switch apps','Alt Tab'],['Open Settings','Win I'],['Capture selection','Win Shift S'],['Undo','Ctrl Z']],
+ 'ChromeOS':[['Find','Ctrl F'],['Switch windows','Alt Tab'],['Show shortcuts','Ctrl Alt /'],['Capture selection','Ctrl Shift Show windows']],
+ 'Linux · GNOME':[['Activities','Super'],['Switch apps','Super Tab'],['Lock screen','Super L'],['Find','Ctrl F']],
+ 'iPad · hardware keyboard':[['Home','⌘ H'],['Search','⌘ Space'],['Switch apps','⌘ Tab'],['Show app shortcuts','Hold ⌘']],
+ 'Adobe Photoshop':[['New layer','⇧ ⌘ N','Ctrl Shift N'],['Free transform','⌘ T','Ctrl T'],['Brush','B'],['Move','V'],['Zoom','Z']],
+ 'Adobe Illustrator':[['Selection','V'],['Direct selection','A'],['Pen','P'],['Group','⌘ G','Ctrl G'],['Create outlines','⇧ ⌘ O','Ctrl Shift O']],
+ 'Adobe Premiere Pro':[['Play or pause','Space'],['Razor','C'],['Mark in / out','I / O'],['Export media','⌘ M','Ctrl M']]
+};
+function shortcuts(hub){
+ if(hub.querySelector('.shop-keys'))return;
+ const fold=el('details',null,'shop-keys'),pick=el('select'),os=el('select'),rows=el('div');
+ pick.setAttribute('aria-label','System or app');os.setAttribute('aria-label','Adobe platform');
+ for(const name of Object.keys(guide))pick.add(new Option(name,name));
+ for(const name of ['Mac','Windows'])os.add(new Option(name,name));
+ os.value=/Mac/.test(navigator.platform)?'Mac':'Windows';
+ function draw(){
+  os.hidden=!pick.value.startsWith('Adobe');rows.replaceChildren();
+  for(const [name,mac,win] of guide[pick.value]){
+   const row=el('div');row.append(el('span',name),el('kbd',os.value==='Windows'&&win?win:mac));rows.append(row);
+  }
+ }
+ pick.onchange=os.onchange=draw;draw();fold.append(el('summary','Keyboard shortcuts'),pick,os,rows);
+ const before=hub.querySelector(':scope > .skeleton-platform-key');hub.insertBefore(fold,before);
+}
+window.BigLWAStore={mount,shortcuts,apply};
+let queued=false;
+function sync(){
+ if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;apply()});
+}
+new MutationObserver(records=>{
+ if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches('#studioApp,.hero-action-bar,[data-widget-id],.masonry,.biglwa-profile-scoreboard,.module-heading')||n.querySelector('[data-widget-id],.hero-action-bar')||n.matches('#feedComposer button')))))sync();
+}).observe(document.documentElement,{childList:true,subtree:true});
+for(const e of ['biglwa:session-verified','biglwa:customization-remote','pageshow','biglwa:account-storage-status'])window.addEventListener(e,sync);
+sync();
+})();

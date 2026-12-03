@@ -62,7 +62,7 @@ function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=prof
   if(!['boards','orbit','diary'].includes(key)||restricted){
   for(const child of [...card.children]){if(child===head||child.matches('.widget-window-controls,[data-studio-drag-handle]'))continue;child.hidden=true;child.dataset.privatePreviewHidden='1'}
   let face=$('.public-widget-safe-face',card);if(!face){face=document.createElement('div');face.className='public-widget-safe-face';card.append(face)}face.hidden=false;
-  face.textContent=restricted?'🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget'):({notes:'Sqwidz · thoughts, stories & conversations',calendar:'Calendar',projects:'Visualeyez · Visualslidez',archive:'Archive',library:'Library',closet:'Closet',trophies:'Achievements',map:'Shared places'}[key]||'Read-only preview');
+  face.textContent=restricted?'🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget'):({notes:'Sqwidz · thoughts, stories & conversations',calendar:'Calendar',projects:'Visualeyez · Visualslidez',archive:'Archive',library:'Library',closet:'Shop',trophies:'Achievements',map:'Shared places'}[key]||'Read-only preview');
   }
   card.dataset.publicFaceSanitized='1';
   }

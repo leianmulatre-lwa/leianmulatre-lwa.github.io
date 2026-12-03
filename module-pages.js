@@ -1002,8 +1002,8 @@
   const routeName = $('#moduleRouteName');
   const moduleBack = $('#moduleBack');
 const known = new Set(['create','veve','calendar','orbit','feed','connect','camera','diary','stream','library','archive','closet','trophies','rooms','room','boards','notes','projects','project','visualz','games','learn','didyouknow','map','tools','reviews','politc']);
-const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',feed:'myfeed',connect:'Connect',camera:'booth',diary:'Journal',stream:'Stream',library:'Library',archive:'Archive',closet:'Closet',trophies:'Trophies',rooms:'The Lounge',room:'The Lounge',boards:'Boards',notes:'sqwibbl/r',projects:'visualize/r',project:'visualize/r',visualz:'visualize/r',games:'Games',learn:'Did You Know?',didyouknow:'Did You Know?',map:'Map',tools:"l'wazi",reviews:'Wallpaper Reviews',politc:'Politque'};
-  const desc = {create:'Start something and send it to the right part of BIGLWA.',veve:'Public discovery, user-selected sections and shared culture, shaped by real posts.',calendar:'Your events and deadlines, with Google Calendar managed through Orbit.',orbit:'Connect Instagram, TikTok, and Pinterest, and keep every other profile link in one place as a shareable link list.',feed:'All parts of your social body in one place, controlled by you.',connect:'Invite boo·kiniz to join Big LWA.',camera:'Use our booth to feel yourself or chat with other bookiniz using Big LWA.',diary:'A private writing page that autosaves in this browser.',stream:'LWA Radio, TV, live channels and independent broadcasts.',library:'Build a returnable shelf of texts, PDFs, links, cases, and research.',archive:'Record materials worth preserving with enough context to find them again.',closet:'Your wardrobe, resale links and preloved listings.',trophies:'Keep awards, achievements, athletic results, race finishes, and the links that verify them in one personal trophy case.',rooms:'A shared-space prototype for conversation and working together.',boards:'Create visual/reference boards with names and context.',notes:'Sqwibs, conversations, long reads and streams. Your private writing stays below.',projects:'A creative home for visualeyez boards and visualslidez presentations.',visualz:'A creative home for visualeyez boards and visualslidez presentations.',games:'Small culture games and learning interactions.',learn:'A playable Did You Know? deck with answers, score, context, and sources.',map:'Pin places, memories, and projects. Your saved map stays in this browser.',tools:'Meet the blocks of the R/Lwazi seriez · create, edit, save and share.',politc:'Politics, elections, the pendulum, public records and reporting.'};
+const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',feed:'myfeed',connect:'Connect',camera:'booth',diary:'Journal',stream:'Stream',library:'Library',archive:'Archive',closet:'Shop',trophies:'Trophies',rooms:'The Lounge',room:'The Lounge',boards:'Boards',notes:'sqwibbl/r',projects:'visualize/r',project:'visualize/r',visualz:'visualize/r',games:'Games',learn:'Did You Know?',didyouknow:'Did You Know?',map:'Map',tools:"l'wazi",reviews:'Wallpaper Reviews',politc:'Politque'};
+  const desc = {create:'Start something and send it to the right part of BIGLWA.',veve:'Public discovery, user-selected sections and shared culture, shaped by real posts.',calendar:'Your events and deadlines, with Google Calendar managed through Orbit.',orbit:'Connect Instagram, TikTok, and Pinterest, and keep every other profile link in one place as a shareable link list.',feed:'All parts of your social body in one place, controlled by you.',connect:'Invite boo·kiniz to join Big LWA.',camera:'Use our booth to feel yourself or chat with other bookiniz using Big LWA.',diary:'A private writing page that autosaves in this browser.',stream:'LWA Radio, TV, live channels and independent broadcasts.',library:'Build a returnable shelf of texts, PDFs, links, cases, and research.',archive:'Record materials worth preserving with enough context to find them again.',closet:'Style your Studio, revisit unlocks and manage your listings.',trophies:'Keep awards, achievements, athletic results, race finishes, and the links that verify them in one personal trophy case.',rooms:'A shared-space prototype for conversation and working together.',boards:'Create visual/reference boards with names and context.',notes:'Sqwibs, conversations, long reads and streams. Your private writing stays below.',projects:'A creative home for visualeyez boards and visualslidez presentations.',visualz:'A creative home for visualeyez boards and visualslidez presentations.',games:'Small culture games and learning interactions.',learn:'A playable Did You Know? deck with answers, score, context, and sources.',map:'Pin places, memories, and projects. Your saved map stays in this browser.',tools:'Meet the blocks of the R/Lwazi seriez · create, edit, save and share.',politc:'Politics, elections, the pendulum, public records and reporting.'};
 
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const readJSON = (k, fallback=[]) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(fallback)); } catch { return fallback; } };
@@ -2285,13 +2285,17 @@ say('That connection is still loading. Try again in a moment.');return;}
     const streamExplore=$('#feedStreamExplore',body);
     if(streamExplore)streamExplore.onclick=()=>window.BigLWAOpenModule?.('veve');
     const feedToggle=$('#feedComposerToggle',body),feedForm=$('#feedComposer',body);
+    if(feedToggle&&feedForm){
+      feedToggle.setAttribute('aria-expanded','false');feedToggle.textContent='+';feedForm.hidden=true;
+      feedForm.inert=true;
+    }
     if(feedToggle&&feedForm)feedToggle.onclick=()=>{
       const open=feedToggle.getAttribute('aria-expanded')!=='true';
       feedToggle.setAttribute('aria-expanded',String(open));
       feedToggle.setAttribute('aria-label',open?'Collapse post to the feed form':'Expand post to the feed form');
       feedToggle.title=open?'Collapse form':'Expand form';
       feedToggle.textContent=open?'−':'+';
-      feedForm.hidden=!open;
+      feedForm.hidden=!open;feedForm.inert=!open;
     };
   }
 
@@ -4423,6 +4427,7 @@ say('That connection is still loading. Try again in a moment.');return;}
     const closetDetails=fd=>['sale','brand','price','size','condition','description','delivery','bid','ends','link'].map(k=>fd.get(k)?({bid:'Opening bid ',ends:'Ends '}[k]||'')+fd.get(k):'').filter(Boolean).join(' · ');
     const storage='biglwaModule_closet',depopKey='biglwaDepopPath';const items=readJSON(storage,[]),depop=localStorage.getItem(depopKey)||'';
     body.innerHTML=heading('closet')+`<div class="module-grid"><section class="module-card wide"><h2>Facebook Marketplace</h2><p>Import a public listing link into your private closet. Facebook does not provide general Marketplace listing imports through Facebook Login.</p><div class="closet-connect"><input class="module-input" id="marketplaceUrl" type="url" placeholder="https://www.facebook.com/marketplace/item/..."><button class="module-action" id="marketplaceSave" type="button">Add listing</button></div><p id="marketplaceStatus" class="module-status" role="status"></p></section><section class="module-card"><h2>Depop connection</h2><p>Keep a store/profile path here now; we can wire a real connection/import flow later.</p><div class="closet-connect"><span class="depop-mark">DEPOP</span><input class="module-input" id="depopPath" value="${esc(depop)}" placeholder="https://depop.com/yourshop"></div><div class="module-actions"><button class="module-action" id="saveDepop" type="button">Save path</button><button class="module-action ghost" id="openDepop" type="button" ${depop?'':'disabled'}>Open Depop</button></div><div class="module-status" id="depopStatus"></div></section><section class="module-card"><h2>Create a listing</h2><form class="module-form" id="closetForm"><label>Sale format<select class="module-input" name="sale"><option>Fixed price</option><option>Offers welcome</option><option>External auction</option></select></label><input class="module-input" name="title" placeholder="Item name" required><div class="module-form two"><input class="module-input" name="price" placeholder="Price"><input class="module-input" name="size" placeholder="Size"></div><input class="module-input" name="condition" placeholder="Condition / notes"><input class="module-input" name="brand" placeholder="Brand and category"><textarea class="module-input" name="description" maxlength="1200" placeholder="Description, materials, measurements and flaws"></textarea><input class="module-input" name="delivery" placeholder="Shipping or local pickup area"><label>Opening bid, if listed elsewhere<input class="module-input" name="bid" type="number" min="0" step="0.01"></label><label>Auction ends (local time)<input class="module-input" name="ends" type="datetime-local"></label><input class="module-input" name="link" type="url" pattern="https://.+" placeholder="https://… Facebook Marketplace, eBay or Depop"><button class="module-action" type="submit">Save item</button><button class="module-action secondary" id="closetFeedUpload" type="button">Make a feed draft</button></form></section><section class="module-card wide"><h2>Your closet</h2><div class="module-list" id="closetList">${listHtml(items,'item')}</div></section></div>`;
+    window.BigLWAStore?.mount(body,trophyWidgetCatalog,widgetProgress);
     const render=()=>{
      const list=$('#closetList',body),rows=readJSON(storage,[]);list.innerHTML=listHtml(rows,'item');
      [...list.querySelectorAll('.module-list-item')].forEach((row,i)=>{
@@ -4452,7 +4457,7 @@ say('That connection is still loading. Try again in a moment.');return;}
   const trophyWidgetCatalog=[
     ['profile','Profile'],['scoreboard','Real Rankings'],['aura','Aura'],['avatar','Avatar'],['music','Music Box'],['guest-check','Guest Check'],
     ['calendar','Calendar'],['orbit','Orbit'],['feed','MyFeed'],['connect','Connect'],['camera','Booth'],['diary','Journal'],['stream','Stream'],
-    ['library','Library'],['archive','Archive'],['projects','Visualizr'],['boards','Boards'],['notes','Sqwidz'],['closet','Closet'],['games','Games'],
+    ['library','Library'],['archive','Archive'],['projects','Visualizr'],['boards','Boards'],['notes','Sqwidz'],['closet','Shop'],['games','Games'],
     ['rooms','The Lounge'],['learn','Did You Know?'],['map','Map'],['tools',"L’wazi"],['politc','Politique / Werk'],['trophies','Trophies'],['desk','Desk'],['veve','Veve'],['create','Create'],['reviews','Wallpaper'],['market','Market / Closet'],['reading','Reading Room / Lawbrary']
   ];
   function widgetProgressKey(widget){
@@ -4514,7 +4519,10 @@ say('That connection is still loading. Try again in a moment.');return;}
       button.dataset.trophyVersion=mode;button.setAttribute('aria-controls',mode==='rank'?'trophyRankVersion':mode==='market'?'trophyMarketVersion':'trophyCaseVersion');
       versionTabs.append(button);
     }
-    versionRight.prepend(versionTabs);
+    const visitShop=document.createElement('button');
+    visitShop.type='button';visitShop.className='module-action';visitShop.textContent='Go to Shop →';
+    visitShop.onclick=()=>openModule('closet');
+    versionRight.prepend(versionTabs,visitShop);
     headingRoot.classList.add('module-heading--with-versions','module-heading--single-line');
     const draw=()=>{
       const items=readTrophies();list.innerHTML=trophyEntriesMarkup(items);

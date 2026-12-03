@@ -50,14 +50,8 @@
  background:rgba(250,206,130,.25)!important;
  box-shadow:0 0 0 3px rgba(255,255,255,.56)!important;
 }
-.biglwa-spatial-ghost{
- position:fixed!important;
- z-index:100000!important;pointer-events:none!important;
- transition:none!important;will-change:transform;max-height:none!important;
- contain:paint!important;filter:none!important;
-}
+.biglwa-spatial-ghost{will-change:translate}
 .biglwa-spatial-ghost *{pointer-events:none!important}
-#studioApp .masonry.biglwa-free-layout .biglwa-spatial-origin{opacity:.45!important}
 #studioApp [data-studio-drag-handle]{touch-action:none;cursor:grab}
 #studioApp .studio-collapse-fallback:not(.studio-collapse-keep){display:none!important}
 #studioApp [data-widget-id]:not(.studio-header-only) > .studio-collapse-fallback{display:none!important}

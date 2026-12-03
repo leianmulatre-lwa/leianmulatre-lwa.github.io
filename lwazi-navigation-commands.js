@@ -26,7 +26,7 @@ const widgets={
  'my map':'map','booth':'camera','photo booth':'camera',
  'tunes':'music','jam':'music','music box':'music','archive':'archive',
  'myfeed':'feed','my feed':'feed','feed':'feed','sqwidz':'notes',
- 'projects':'projects','closet':'closet','boards':'boards',
+ 'projects':'projects','shop':'closet','closet':'closet','boards':'boards',
  'library':'library','games':'games','arcade':'games','trophies':'trophies',
  'connect':'connect','logs':'logs','workshop':'tools','lwazi workshop':'tools',
  'veve':'veve'

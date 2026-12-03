@@ -1,0 +1,65 @@
+/* Important layer keeps active text above legacy wallpaper and Aura rules. */
+@layer studioControls {
+ #studioApp .module-shell .lwa-pixel-curtain[data-lwa-curtain="module"]{
+  background-color:#45080e!important;background-image:var(--lwa-pixel-red-curtain)!important;
+  background-size:6px 6px,6px 6px,540px 100%!important;background-repeat:repeat!important;background-position:center top!important
+ }
+ #studioApp #moduleWorkspace :is(.module-heading-versions,.diary-section-nav,.politique-section-tabs,.visualz-tabs,.calendar-modes,.booth-tabs,.room-mode-tabs,.bookiniz-tabs,.stream-channels,.shop-switch){
+  background:#251a1bea!important;border:1px dashed rgba(var(--section-rgb,216,95,109),.95)!important;gap:5px!important;
+ }
+ #studioApp #moduleWorkspace :is(.module-heading-versions,.diary-section-nav,.politique-section-tabs,.visualz-tabs,.calendar-modes,.booth-tabs,.room-mode-tabs,.bookiniz-tabs,.stream-channels,.shop-switch) button{
+  color:#fff8ee!important;-webkit-text-fill-color:currentColor!important;background:transparent!important;opacity:1!important;text-shadow:none!important;mix-blend-mode:normal!important
+ }
+ #studioApp #moduleWorkspace :is(.module-heading-versions,.diary-section-nav,.politique-section-tabs,.visualz-tabs,.calendar-modes,.booth-tabs,.room-mode-tabs,.bookiniz-tabs,.stream-channels,.shop-switch) button:is([aria-pressed=true],[aria-selected=true],.is-active),
+ #studioApp #moduleWorkspace :is(.biglwa-feed-compose-actions button,.biglwa-feed-photo-picker,#feedComposerToggle,.shop-grid button,[data-profile-share] button,.module-heading-right>.module-action,.studio-import-action,.biglwa-avatar-upload,#feedComposer button){
+  background:rgb(var(--aura-rgb,216,95,109))!important;color:var(--aura-button-ink,#171010)!important;
+  -webkit-text-fill-color:currentColor!important;text-shadow:none!important;opacity:1!important;mix-blend-mode:normal!important;border-color:currentColor!important
+ }
+ #studioApp #moduleWorkspace :is(.module-heading-versions,.shop-switch) button *{color:inherit!important;-webkit-text-fill-color:currentColor!important}
+ #studioApp #moduleWorkspace :is(.module-update-privacy,.module-heading-bottom>p,.biglwa-feed-heading-tools label){
+  background:#251a1bd9!important;color:#fff7ec!important;border-radius:8px;padding:6px 9px!important;opacity:1!important
+ }
+ #studioApp .biglwa-feed-compose-card{background:#22191be8!important;color:#fff6e8!important}
+ #studioApp .biglwa-feed-compose-card :is(h2,.biglwa-feed-field){color:#fff6e8!important}
+ #studioApp #feedComposerToggle{display:inline-grid!important;place-items:center!important;min-width:0!important;min-height:0!important;width:23px!important;height:23px!important;border-radius:50%!important;font:600 16px/1 system-ui!important;padding:0!important;box-shadow:none!important}
+ #studioApp .biglwa-feed-compose-title{display:flex!important;align-items:center!important;gap:9px!important}
+ #studioApp :is(.biglwa-feed-compose-actions,[data-profile-share],.shop-filters,.shop-switch){display:flex!important;align-items:center!important;gap:12px!important;flex-wrap:wrap!important}
+ #studioApp [data-profile-share]>p{flex-basis:100%}
+ #studioApp #feedComposer[hidden],#studioApp .biglwa-feed-compose-card:has(#feedComposerToggle[aria-expanded=false]) #feedComposer,
+ #studioApp :is(.shop-panel,.shop-keys,[data-profile-share]) [hidden],#studioApp [data-profile-share][hidden]{display:none!important}
+ #studioApp .biglwa-feed-photo-picker{padding:10px 14px!important;border-radius:10px!important}
+ #studioApp .biglwa-feed-photo-picker span{color:inherit!important}
+ #studioApp .manifesto-card.is-skeleton-open,#studioApp #biglwaSkeletonHub{
+  background:radial-gradient(ellipse at 22% 0%,#c1ffff63,transparent 45%),linear-gradient(150deg,#275368f7,#143545fa 58%,#09252dfa)!important;
+  color:#f4ffff!important;border:1px solid #c4f9ffb3!important;box-shadow:inset 0 2px 3px #fff9,inset 0 -3px 7px #062738aa,0 14px 35px #041e3555!important;border-radius:22px!important
+ }
+ #studioApp #biglwaSkeletonHub>details>summary,#studioApp #biglwaSkeletonHub>.biglwa-skeleton-title{
+  background:linear-gradient(#ffffff60,#ffffff13 48%,#001f3724 51%,#63e0f12b),#17465c!important;
+  border:1px solid #c6faff83!important;border-radius:13px!important;box-shadow:inset 0 1px 1px #fff9,0 2px 4px #001c3355!important;
+  color:white!important;-webkit-text-fill-color:white!important;text-shadow:0 1px 3px #032633!important;padding:11px 14px!important
+ }
+ #studioApp #biglwaSkeletonHub>.biglwa-skeleton-title h2{color:white!important;-webkit-text-fill-color:white!important}
+ #studioApp #biglwaSkeletonHub>details{border:0!important;background:transparent!important;margin:6px 0!important;color:#f4ffff!important}
+ #studioApp #biglwaSkeletonHub .shop-keys select,.shop-filters select{background:#fffaf1!important;color:#28202a!important;border-radius:9px!important;border:1px solid #8ba3ac!important;padding:9px!important;max-width:100%!important;margin:7px 0!important}
+ #studioApp .shop-keys>div>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 3px;border-bottom:1px solid #ffffff42;color:white!important}
+ #studioApp .shop-keys kbd{color:#163546!important;background:#e7faff;border-radius:6px;padding:5px 8px;box-shadow:0 2px #82aec1;text-align:center;font:600 12px system-ui}
+ #studioApp [data-shop-look=pencil],.shop-preview[data-sample=pencil]{background:linear-gradient(90deg,#e58b8a 0 5%,#a6a9ae 5% 8%,transparent 8% 92%,#e8c191 92% 98%,#272220 98%),linear-gradient(#ffe59d,#e6a52e 49%,#cb7816 52%,#ffcf55)!important;border-radius:12px 38px 38px 12px!important}
+ #studioApp [data-shop-look=pen],.shop-preview[data-sample=pen]{background:linear-gradient(180deg,#0b192b,#477b9d 22%,#163257 42%,#071329 75%,#1b477a)!important;box-shadow:inset 0 0 0 2px #d7ddea,inset 0 4px 7px #fff8!important;border-radius:40px!important}
+ #studioApp [data-shop-look=pencil] :is(a,button):not(.active):not([aria-current]){color:#21160e!important;text-shadow:0 1px 2px #ffebbf!important}
+ #studioApp [data-shop-look=pen] :is(a,button){color:white!important}
+ #studioApp [data-shop-look=pearl],.shop-preview[data-sample=pearl]{box-shadow:inset 0 0 0 3px #e3ffff,inset 0 12px 19px #a3eaff9c,0 3px 10px #164e6c66!important}
+ #studioApp [data-shop-look=velvet],.shop-preview[data-sample=velvet]{box-shadow:inset 0 0 0 5px #79172e,inset 0 0 0 6px #fac394,0 4px 0 #450612!important}
+ #studioApp [data-shop-look=chrome],.shop-preview[data-sample=chrome]{box-shadow:inset 0 3px 0 #fff,inset 0 -4px 0 #5e6c7c,inset 0 0 0 4px #bacad9,0 2px 6px #141d25aa!important}
+ #studioApp [data-shop-look=stitch],.shop-preview[data-sample=stitch]{outline:3px dashed rgb(var(--aura-rgb,216,95,109))!important;outline-offset:-6px!important}
+}
+#studioApp .shop-switch{width:fit-content;max-width:100%;border-radius:14px;padding:6px;margin:12px 0}
+#studioApp .shop-switch button{padding:10px 24px;border:0;border-radius:9px;font:bold 15px system-ui;cursor:pointer}
+#studioApp :is(.shop-panel,.shop-resale){padding:clamp(14px,2vw,28px);background:#27191af2;color:#fff4df;border-radius:17px;margin:12px 0;min-width:0}
+#studioApp .shop-resale summary{cursor:pointer;font-weight:bold}
+#studioApp .shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:16px}
+#studioApp .shop-grid article{background:#fff2df;color:#331a20;display:grid;gap:13px;padding:14px;border-radius:14px}
+#studioApp .shop-grid img{width:100%;height:105px;object-fit:contain}
+#studioApp .shop-preview{display:grid;place-items:center;height:106px;background:linear-gradient(140deg,#8c4b45,#3c1824);border-radius:12px}
+#studioApp .shop-preview span{color:#fff;background:#21191ad9;border-radius:7px;padding:6px 12px}
+#studioApp .shop-grid button{cursor:pointer;min-height:42px}
+#studioApp .shop-panel :is(h2,p){color:#fff4df}

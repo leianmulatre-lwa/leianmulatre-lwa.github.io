@@ -696,6 +696,7 @@ hub.innerHTML='<div class="biglwa-skeleton-title"><span class="skeleton-title-ma
 publicRecordMarkup()+
 '<label class="skeleton-hint-setting"><input type="checkbox" id="skeletonHideHints"> Hide hover hints and previews</label>'+
 '<details class="lwa-ui-options"><summary>UI</summary><div class="lwa-ui-prefs"><label>Studio layout<select id="lwaStudioView"><option value="grid">Classic grid</option><option value="slide">Slide · cards</option><option value="icons">Crossbar · icons</option></select></label><label class="lwa-desktop-toolbar-preference">Toolbar side <select id="lwaDesktopToolbarSide" aria-label="Desktop toolbar side"><option value="right">Right</option><option value="left">Left</option></select></label><button type="button" id="lwaNewFolder">New widget folder</button><small>Drag a widget by its handle and hold over another for 2.5 seconds. Release when the folder appears.</small></div></details>';
+window.BigLWAStore?.shortcuts(hub);
 hub.querySelectorAll(':scope > details').forEach(section=>section.addEventListener('toggle',()=>{if(section.open)hub.querySelectorAll(':scope > details').forEach(other=>{if(other!==section)other.open=false})}));
 $('.skeleton-analytics-details',hub).addEventListener('toggle',event=>{if(event.target.open)window.BigLWAAccountInsights?.refresh?.()});
 $('.skeleton-platform-key',hub).addEventListener('toggle',event=>{
