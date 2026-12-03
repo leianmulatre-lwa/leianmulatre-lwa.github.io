@@ -13,6 +13,7 @@ const ordinary=Buffer.from('A real ordinary file.\n','utf8');
    const request=route.request(),url=new URL(request.url()),path=url.pathname;
    if(path==='/download-test')return route.fulfill({contentType:'text/html',body:'<main id="workshop"></main>'});
    if(path==='/tools-studio.js')return route.fulfill({contentType:'application/javascript',body:tools});
+   if(path==='/lwazi-tool-catalog-20261202.js')return route.fulfill({contentType:'application/javascript',body:fs.readFileSync('lwazi-tool-catalog-20261202.js','utf8')});
    if(path==='/lwazi-link-tools-20261114.js')return route.fulfill({contentType:'application/javascript',body:inspector});
    if(path==='/tools-craft.js')return route.fulfill({contentType:'application/javascript',body:'export function mountCraftSuite(){}'});
    if(path==='/clip.mp4')return route.fulfill({contentType:'video/mp4',headers:{'Content-Disposition':'attachment; filename="sample.mp4"','Content-Length':String(video.length)},body:request.method()==='HEAD'?undefined:video});
