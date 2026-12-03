@@ -23,6 +23,7 @@ const dom=new JSDOM(html,{runScripts:'outside-only',url:'https://biglwa.com/stud
 const w=dom.window,d=w.document;
 const wrapStart="(function(){const $=(s,r=document)=>r.querySelector(s);const formatTime=n=>String(n);"+
 "const setMusicStatus=message=>window.__testMusicStatus=message;"+
+"const verifiedOwner=()=>null;const viewingOwnProfile=()=>true;"+
 "const restoreMusic=()=>{};const updateMusic=async()=>{};\n";
 w.eval(wrapStart+upgradeSource+"\n upgradeMusic();})()");
 const card=d.querySelector('.music-card'),audio=d.querySelector('#studioAudio');
@@ -69,14 +70,11 @@ d.querySelector('#studioTrackInput').addEventListener('click',()=>{pickerClicks+
 eject.click();
 assert.equal(pickerClicks,1,'Eject opens real track replacement picker');
 assert.match(w.__testMusicStatus,/Choose a new song/);
-const css=readFileSync(new URL('./studio-widget-visibility-music-20261102.css',import.meta.url),'utf8');
-assert(css.includes('Stereo rebuild v3: TWO true header rows'));
-assert(css.includes('padding:72px 12px 14px')&&css.includes('padding:70px 9px 9px'),'Both variants reserve header space');
-assert(css.includes('grid-template-columns:repeat(3,minmax(0,1fr)) 25px'),'Square deck has four distinct buttons');
-assert(css.includes('music-card.stereo-music-widget.studio-header-only.studio-music-square.studio-upper-square'),
- 'Pair layout cannot override the square stereo header');
-assert(css.includes('card-kicker.studio-collapse-keep'),'Now Playing is not behind the FM dial');
-assert(css.includes('widget-window-controls.widget-window-controls'),'Three dots have independent stacking');
+// The browser layout smoke test checks actual header clearance and speaker sizing.
+assert.equal(screen.querySelectorAll('#studioMusicTitle').length,1);
+assert.equal(screen.querySelectorAll('#studioMusicArtist').length,1);
+assert.equal(screen.querySelectorAll('.stereo-panorama-copy[aria-hidden=true]').length,1);
+assert.equal(deck.querySelectorAll('button').length,4);
 dom.window.close();
 console.log('PASS actual music rewind/forward/eject, full/square layout selectors and intact player DOM');
 

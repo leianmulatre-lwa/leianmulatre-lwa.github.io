@@ -5,6 +5,12 @@ const {chromium}=require('playwright');
  const browser=await chromium.launch({headless:true});
  try{
   const page=await browser.newPage({viewport:{width:1600,height:900}});
+  // Exercise the real Studio loader before isolating the stereo geometry.
+  await page.setContent('<main id="studioApp"></main>');
+  await page.addScriptTag({path:'studio-yellow-collapse-20261026.js'});
+  for(const file of ['studio-widget-visibility-music-20261102.css','studio-upper-rail-size-contract-20261103.css']){
+   assert.equal(await page.locator('link[rel="stylesheet"][href^="/'+file+'?"]').count(),1,file);
+  }
   const styles=['studio-widget-visibility-music-20261102.css','studio-upper-rail-size-contract-20261103.css','studio-profile-banner-balance-20261120.css'].map(p=>fs.readFileSync(p,'utf8')).join('\n');
   const source=fs.readFileSync('studio-experience.js','utf8');
   const start=source.indexOf('  function upgradeMusic(){'),end=source.indexOf('\n  // Use the same audio element for tracks stored',start);
@@ -80,10 +86,10 @@ const {chromium}=require('playwright');
   assert((await page.locator('[data-profile-stat] b').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).color))).every(color=>color==='rgb(120, 80, 210)'));
   await page.evaluate(()=>{const m=document.createElement('div');m.className='masonry';m.innerHTML='<article class="card" id="feed">MyFeed</article>';document.querySelector('#studioApp').append(m)});
   const paint=await page.evaluate(()=>{const score=document.querySelector('.biglwa-profile-scoreboard'),feed=document.querySelector('#feed'),s=getComputedStyle(score),f=getComputedStyle(feed);return {score:s.backgroundImage,feed:f.backgroundImage,size:s.backgroundSize,feedSize:f.backgroundSize}});
-  assert.match(paint.score,/repeating-linear-gradient/);assert.equal(paint.score,paint.feed);assert.equal(paint.size,paint.feedSize);
+  assert.match(paint.score,/repeating-linear-gradient/);assert.notEqual(paint.score,paint.feed);assert.match(paint.score,/rgba\(21, 0, 6, 0\.0[78]/);assert.equal(paint.size,paint.feedSize);
   await page.locator('.biglwa-profile-scoreboard').evaluate(el=>{el.dataset.scoreboardPlate='clear'});assert.notEqual(await page.locator('.biglwa-profile-scoreboard').evaluate(el=>getComputedStyle(el).backgroundImage),paint.feed);
   await page.locator('.biglwa-profile-scoreboard').evaluate(el=>{el.dataset.scoreboardPlate='maroon'});await page.locator('.masonry').evaluate(el=>el.remove());
-  console.log('PASS scoreboard live Aura, white, stale green rejection, shared gingham and clear plate');
+  console.log('PASS scoreboard live Aura, white, stale green rejection, faint gingham and clear plate');
   await page.setViewportSize({width:1600,height:900});
   await page.locator('.biglwa-scoreboard-header').evaluate(el=>{
    const lights=document.createElement('span');lights.className='biglwa-scoreboard-lights';

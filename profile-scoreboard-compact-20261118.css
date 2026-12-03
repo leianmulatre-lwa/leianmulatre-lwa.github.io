@@ -447,8 +447,12 @@ html body #studioApp#studioApp#studioApp#studioApp .hero .profile-card .biglwa-p
  background-position:center top!important;
 }
 
-/* Shared red cloth stays on the actual scoreboard shell, including when swapped out of the banner. */
+/* Keep the weave faint across the banner and swapped positions. */
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .biglwa-profile-scoreboard:not([data-scoreboard-plate="clear"]){
+ --biglwa-red-pixel-cloth:
+  repeating-linear-gradient(0deg,#15000614 0 2px,#f06b7610 2px 4px),
+  repeating-linear-gradient(90deg,#1c000611 0 3px,#ff78830d 3px 6px),
+  linear-gradient(145deg,#70262b 0%,#59151c 26%,#471017 68%,#31090e 100%);
  background-color:#45080e!important;
  background-image:var(--biglwa-red-pixel-cloth,repeating-linear-gradient(0deg,#15000670 0 2px,#f06b7659 2px 4px),repeating-linear-gradient(90deg,#1c00065e 0 3px,#ff78834a 3px 6px),linear-gradient(90deg,#3d090f 0%,#5c121c 8%,#6a1520 13%,#4d0b13 19%,#37080e 25%,#5b111b 32%,#6b1520 38%,#480a12 45%,#36080e 50%,#5c121c 58%,#6a141f 64%,#480a12 71%,#37080e 76%,#5b111b 83%,#6a1520 89%,#490b13 96%,#3d090f 100%))!important;
  background-size:var(--biglwa-red-pixel-size,4px 4px,6px 6px,100% 100%)!important;
@@ -457,7 +461,7 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp .biglwa-profile-sco
 
 /* Subtle pixel LED face; preserve Alarm Clock type, current Aura ink and housing. */
 html body #studioApp#studioApp#studioApp#studioApp#studioApp .biglwa-profile-scoreboard :is([data-profile-stat] b,.biglwa-score-clock-face){
- background-image:radial-gradient(circle at 1px 1px,rgba(255,255,255,.085) .65px,transparent .9px),linear-gradient(180deg,#111013,#030305)!important;background-size:3px 3px,100% 100%!important;background-position:left top!important;background-repeat:repeat,no-repeat!important;
- text-shadow:0 0 2px currentColor,0 0 6px color-mix(in srgb,currentColor 24%,transparent)!important;
+ background-image:radial-gradient(circle at 1px 1px,rgba(255,255,255,.035) .65px,transparent .9px),linear-gradient(180deg,#111013,#030305)!important;background-size:3px 3px,100% 100%!important;background-position:left top!important;background-repeat:repeat,no-repeat!important;
+ text-shadow:0 0 3px color-mix(in srgb,currentColor 18%,transparent)!important;
 }
-html body #studioApp#studioApp#studioApp#studioApp#studioApp .biglwa-profile-scoreboard .biglwa-score-clock-face b{text-shadow:0 0 2px currentColor,0 0 5px color-mix(in srgb,currentColor 20%,transparent)!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .biglwa-profile-scoreboard .biglwa-score-clock-face b{text-shadow:0 0 3px color-mix(in srgb,currentColor 18%,transparent)!important}

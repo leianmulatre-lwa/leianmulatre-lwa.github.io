@@ -72,12 +72,8 @@
   if(!document.getElementById('studioUpperRailSizeContract')){
   const link=document.createElement('link');
   link.id='studioUpperRailSizeContract';link.rel='stylesheet';
-  link.href='/studio-upper-rail-size-contract-20261103.css?v=20261115-tunes-time-eq-v1&timeline=20261115-bottom-v1&wave=20261116-studio-tour&discovery=20261117-2&boombox=20261124-3&boardrail=20261125-1&hardware=20261128-1';
+  link.href='/studio-upper-rail-size-contract-20261103.css?v=20261115-tunes-time-eq-v1&timeline=20261115-bottom-v1&wave=20261116-studio-tour&discovery=20261117-2&boombox=20261124-3&boardrail=20261125-1&hardware=20261128-1&raisedkeys=20261130-1&reference=20261130-2&crown=20261130-3&stereoface=20261130-8&soundpanorama=20261130-3&cinemacases=20261130-1&imports=20261201-1';
   document.head.append(link);
-   const link=document.createElement('link');
-   link.id='studioUpperRailSizeContract';link.rel='stylesheet';
-   link.href='/studio-upper-rail-size-contract-20261103.css?v=20261115-tunes-time-eq-v1&timeline=20261115-bottom-v1&wave=20261116-studio-tour&discovery=20261117-2&boombox=20261124-3&boardrail=20261125-1&hardware=20261128-1&raisedkeys=20261130-1&reference=20261130-2&crown=20261130-3&stereoface=20261130-8&soundpanorama=20261130-3&cinemacases=20261130-1&imports=20261201-1';
-   document.head.append(link);
   }
  }
 
@@ -208,7 +204,6 @@
   announce(upperLabel[id]+' is already full size.');return true;
   }
   if(upperTotal()+1>UPPER_CAPACITY){
-  announce(upperLabel[id]+' is already minimized. This row is full.');return true;
    announce('This row is full. Minimize another widget to enlarge '+upperLabel[id]+'.');return true;
   }
   setUpperView(id,'long');announce(upperLabel[id]+' restored to full size.');
@@ -291,8 +286,6 @@
   widget.classList.toggle('studio-music-square',compact);
   widget.dataset.musicVariant=upperView('music',widget);
   widget.querySelectorAll('.widget-window-controls .window-light.green').forEach(button=>{button.title='Enlarge Music Box';button.setAttribute('aria-label','Enlarge Music Box');button.removeAttribute('aria-haspopup');button.removeAttribute('aria-expanded')});
-   widget.classList.toggle('studio-music-square',compact);
-   widget.dataset.musicVariant=upperView('music',widget);
 
   }
   widget.querySelectorAll('.widget-window-controls .window-light.yellow').forEach(button=>{
@@ -341,22 +334,6 @@
  window.addEventListener('click',event=>{
   if(isVisitor()||!(event.target instanceof Element))return;
   const green=event.target.closest('.widget-window-controls .window-light.green');
-  const music=green?.closest('#studioApp .music-card');
-  if(music){event.preventDefault();event.stopImmediatePropagation();enlargeMusic();return;}
-  const card=green?.closest('#studioApp .aura-card');
-  if(card&&typeof card.showPopover==='function'){
-  event.preventDefault();event.stopImmediatePropagation();
-  if(card.matches(':popover-open'))card.hidePopover();
-  else{
-  card.setAttribute('popover','auto');
-  card.addEventListener('beforetoggle',function restore(e){
-  if(e.newState!=='closed')return;
-  card.removeEventListener('beforetoggle',restore);
-  queueMicrotask(()=>{card.removeAttribute('popover');green.setAttribute('aria-expanded','false')});
-  });
-  card.showPopover();green.setAttribute('aria-expanded','true');
-  }
-  return;
   const card=green?.closest('#studioApp .music-card,#studioApp .aura-card,#studioApp .guest-check-card');
   if(card){
    event.preventDefault();event.stopImmediatePropagation();
