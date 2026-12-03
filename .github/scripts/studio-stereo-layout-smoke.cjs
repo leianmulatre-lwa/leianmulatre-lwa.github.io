@@ -104,11 +104,6 @@ const {chromium}=require('playwright');
   const assertClockClearance=async()=>{const geometry=await board.evaluate(el=>{const rect=x=>{const r=x.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};const header=el.querySelector('.biglwa-scoreboard-header'),range=document.createRange();range.selectNode(header.firstChild);const title=range.getBoundingClientRect();return {board:rect(el),header:rect(header),title:{left:title.left,right:title.right,top:title.top,bottom:title.bottom},lights:rect(header.querySelector('.biglwa-scoreboard-lights')),clock:rect(el.querySelector('.biglwa-score-clock')),label:rect(el.querySelector('.biglwa-score-clock-label')),face:rect(el.querySelector('.biglwa-score-clock-face')),zone:rect(el.querySelector('.biglwa-score-clock-zone')),stats:rect(el.querySelector('.stats')),metrics:[...el.querySelectorAll('[data-profile-stat]')].map(rect)}});const g=geometry;assert(g.title.bottom<=g.label.top&&g.header.bottom<=g.clock.top&&g.label.bottom<=g.face.top&&g.face.bottom<=g.zone.top&&g.zone.bottom<=g.stats.top,JSON.stringify(g));assert(g.title.right<=g.lights.left+1,JSON.stringify(g));assert(g.metrics.length===5&&g.metrics.every(m=>m.bottom<=g.board.bottom+1),JSON.stringify(g));};
   for(const width of [1600,1200,900,390]){await page.setViewportSize({width,height:900});await assertClockClearance()}
   await page.setViewportSize({width:1600,height:900});
-  const fullBox=await board.boundingBox();
-  await board.locator('[data-scoreboard-action="minimize"]').click();
-  await page.waitForFunction(()=>document.querySelector('#studioApp').dataset.scoreboardView==='compact');
-  const compactBox=await board.boundingBox();assert(compactBox.width<fullBox.width && Math.abs(compactBox.height-fullBox.height)<=1,JSON.stringify({fullBox,compactBox}));
-  for(const width of [1600,1200,900,390]){await page.setViewportSize({width,height:900});await assertClockClearance()}
   const fullBox=await board.boundingBox(),fullHeight=fullBox.height;
   const profile=page.locator('.hero>.profile-card');
   const fullProfile=await profile.boundingBox();
