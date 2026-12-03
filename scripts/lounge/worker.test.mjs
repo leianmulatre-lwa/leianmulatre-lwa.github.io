@@ -1,0 +1,48 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import worker,{broadcast} from './worker.mjs';
+const db=new DatabaseSync(':memory:');
+db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
+const env={DB:{prepare(sql){const s=db.prepare(sql);return {bind(...args){return {run:()=>({meta:s.run(...args)}),all:()=>({results:s.all(...args)})}}}}}};
+async function api(user,path,body={}){
+ const req=new Request('https://example.test/'+path,{method:'POST',headers:{Origin:'https://biglwa.com',Authorization:user?'Bearer '+user:''},body:JSON.stringify(body)});
+ const r=await worker.fetch(req,env);return [r.status,await r.json()];
+}
+test('Lounge account boundaries and inbox',async t=>{
+ const json=data=>Response.json(data);
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+  if(url.includes('accounts:lookup'))return json({users:[{localId:JSON.parse(options.body).idToken,emailVerified:true}]});
+  if(url.includes('moderationAdmins'))return json({});
+  if(url.includes('/users/'))return json({fields:{communityProfile:{mapValue:{fields:{age:{stringValue:url.includes('minor')?'Under 18':'18–24'},roles:{arrayValue:{values:[{stringValue:'Student'}]}},location:{stringValue:'Private location'}}}}}});
+  if(url.includes('/me?'))return json({id:'1',username:'alice'});
+  if(url.includes('/conversations?'))return json({data:[{id:'authorized',participants:{data:[{username:'bob'}]}}]});
+  if(url.includes('/authorized?'))return json({messages:{data:[{message:'hello',from:{username:'bob'}}]}});
+  throw Error('unexpected request');
+ });
+ env.OAUTH_SESSIONS={get:async key=>key.startsWith('firebase:')?'session':{firebaseUid:'alice',accessToken:'mock',expiresAt:Date.now()+60000}};
+ const b={channel:'music',body:'New record',aura:'#aa2233'};
+ assert.equal((await api('','read',b))[0],401);
+ assert.equal((await api('minor','read',b))[0],403);
+ assert.equal((await api('alice','send',b))[1].items[0].mine,true);
+ assert.equal((await api('alice','send',b))[0],429);
+ assert.equal((await api('bob','read',{channel:'stream'}))[1].items.length,0);
+ const [,data]=await api('bob','read',b);
+ assert.equal(data.items[0].mine,false);assert.equal(data.items[0].aura,b.aura);
+ assert.doesNotMatch(JSON.stringify(data),/alice|Private location/);
+ assert.equal((await api('bob','remove',{...b,id:1}))[1].items.length,1);
+ assert.equal((await api('bob','report',{...b,id:1}))[0],200);
+ assert.equal((await api('bob','reviews'))[0],403);
+ assert.equal((await api('alice','remove',{...b,id:1}))[1].items.length,0);
+ assert.equal((await api('bob','instagram'))[0],403);
+ assert.equal((await api('alice','instagram'))[1].threads[0].name,'bob');
+ assert.equal((await api('alice','instagram',{thread:'unknown'}))[0],404);
+ assert.equal((await api('alice','instagram',{thread:'authorized'}))[1].messages[0].body,'hello');
+});
+test('only current or near-future public broadcasts qualify',()=>{
+ const details={startTimestamp:new Date(Date.now()+60000).toISOString()};
+ const parse=()=>broadcast('var ytInitialPlayerResponse = '+JSON.stringify({videoDetails:{channelId:'UC6pGDc4bFGD1_36IKv3FnYg',videoId:'abcdefghijk'},microformat:{playerMicroformatRenderer:{liveBroadcastDetails:details}}})+';</script>');
+ assert.equal(parse().live,false);details.isLiveNow=true;assert.equal(parse().live,true);
+ details.endTimestamp='ended';assert.equal(parse(),undefined);
+});

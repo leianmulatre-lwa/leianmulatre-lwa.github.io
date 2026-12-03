@@ -1,0 +1,48 @@
+/* Preserve transparent cabinets and let the Studio folder layer own grouped widgets. */
+@layer communitySurfaces{
+ #studioApp .masonry #feed.card:not([data-sv-anchor]),
+ #studioApp .biglwa-profile-scoreboard:not([data-scoreboard-plate="clear"]){
+  background-color:#45080e!important;
+  background-image:repeating-linear-gradient(0deg,#13000606 0 2px,#ef627005 2px 4px),repeating-linear-gradient(90deg,#13000606 0 3px,#fc819005 3px 6px),linear-gradient(90deg,#40080e,#4c0c13 12%,#400910 24%,#510d14 38%,#420910 51%,#4d0c13 64%,#400910 77%,#4b0c13 90%,#40080e)!important;
+  background-size:4px 4px,6px 6px,100% 100%!important;background-blend-mode:normal!important;
+ }
+}
+#studioApp #socialConnect :is([data-social-friends],[data-social-results],[data-social-requests]):not([hidden]){
+ display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px;
+}
+#studioApp #socialConnect :is(.social-person,.social-result,.bookiniz-person){
+ box-sizing:border-box;display:flex!important;align-items:center;gap:12px;width:100%!important;min-width:0;min-height:84px;padding:12px!important;
+ border-radius:12px!important;text-align:left!important;border:1px solid rgba(var(--aura-rgb,216,95,109),.72)!important;
+ background:linear-gradient(115deg,rgba(var(--aura-rgb,216,95,109),.18),transparent 72%),#231b1e!important;color:#fff6eb!important;
+}
+#studioApp #socialConnect .social-result{flex-wrap:wrap}
+#studioApp #socialConnect .social-result .social-person{flex:1 1 160px;border:none!important;background:none!important;padding:0!important;min-height:0}
+#studioApp #socialConnect .social-avatar{display:grid;place-items:center;flex:0 0 54px;height:54px;border-radius:8px;background:rgba(var(--aura-rgb,216,95,109),.4);font:700 25px Georgia}
+#studioApp #socialConnect .social-person :is(strong,small){display:block;color:inherit;white-space:normal;overflow-wrap:anywhere}
+#studioApp #socialConnect .social-person small{opacity:.76;margin-top:4px}
+.cl-inbox,.cl-chat,.cl-actions{--accent:rgb(var(--aura-rgb,216,95,109))}
+.cl-inbox{box-sizing:border-box;width:min(92vw,530px);max-height:82dvh;padding:22px;background:#281a1e;color:#fff7ee;border:2px solid var(--accent);border-radius:18px;overflow:auto;overflow-wrap:anywhere}
+.cl-inbox::backdrop{background:#100408ac}
+.cl-inbox header,.cl-chat form,.cl-chat nav,.cl-actions,.cl-events{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.cl-inbox header{justify-content:space-between}
+.cl-inbox :is(h2,p){color:inherit;margin:.5em 0}
+.cl-inbox a{display:inline-block;margin-top:14px;color:#ffcfad}
+.cl-inbox section>button{display:block;width:100%;text-align:left;margin-top:6px}
+.cl-inbox button,#studioApp :is(.cl-actions,.cl-chat,.room-trend-item) button{
+ cursor:pointer;padding:9px 13px!important;border-radius:9px!important;background:#2d2025!important;color:#fff8ef!important;font:600 14px/1.3 system-ui!important;
+ border:1px dashed var(--accent,rgb(var(--aura-rgb,216,95,109)))!important;overflow-wrap:anywhere;
+}
+#studioApp .room-lounge-mode .cl-chat{order:-3;min-width:0;grid-column:1/-1;padding:clamp(12px,2vw,24px)!important;border:1px solid var(--accent)!important;background:#23191fee!important;color:#fff5e9!important;border-radius:16px!important}
+#studioApp .cl-chat :is(p,small,h2){color:inherit!important;overflow-wrap:anywhere}
+#studioApp .cl-chat :is(button[aria-pressed=true],button[type=submit]){background:color-mix(in srgb,var(--accent),#180910 55%)!important;border-style:solid!important}
+.cl-chat iframe{width:100%;max-height:52vh;aspect-ratio:16/9;border:none}
+.cl-chat small,.cl-events{font:500 13px/1.5 system-ui;opacity:.86;display:block}
+.cl-events button{margin:3px}
+.cl-log{min-height:130px;max-height:36vh;overflow:auto;background:#120f13;border-radius:9px;padding:10px;overscroll-behavior:contain}
+.cl-log article{border-left:4px solid var(--sender);background:color-mix(in srgb,var(--sender) 11%,#130f13);padding:10px;margin:5px 0;overflow-wrap:anywhere}
+.cl-log time{font-size:12px;opacity:.72;margin-left:10px}
+.cl-log details{float:right;cursor:pointer;font-size:13px}
+.cl-log p{margin:5px 0;clear:both}
+#studioApp .cl-chat input{flex:1 1 140px;min-width:0;width:auto;padding:12px;border:1px solid var(--accent);border-radius:8px;font:500 16px system-ui;caret-color:var(--accent);color:var(--accent)!important;background:#171218!important}
+#studioApp .cl-chat input.cl-light{background:#fff8f1!important}
+#studioApp .cl-chat input::placeholder{color:inherit;opacity:.85}

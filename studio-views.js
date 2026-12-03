@@ -21,7 +21,13 @@ function el(tag,cls,text){
 function button(text,fn,cls=''){
  const b=el('button',cls,text);b.type='button';b.onclick=e=>{e.stopPropagation();fn(b)};return b;
 }
-const color=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#40b7ef';
+// Blue was the original implicit default. Explicit swatches retain their own color.
+const auto=c=>!c||c==='auto'||c==='#40b7ef';
+function aura(){
+ const rgb=getComputedStyle($('#studioApp')||document.documentElement).getPropertyValue('--aura-rgb').match(/\d+/g);
+ return rgb?.length===3?'#'+rgb.map(n=>Math.min(+n,255).toString(16).padStart(2,'0')).join(''):'#d85f6d';
+}
+const color=c=>auto(c)?aura():/^#[0-9a-f]{6}$/i.test(c)?c:aura();
 function folder(c){
  const mark=el('span','sv-folder');mark.setAttribute('aria-hidden','true');mark.style.setProperty('--ink',color(c));return mark;
 }
@@ -58,15 +64,18 @@ function fields(host,data){
  const pair=el('div','sv-fields'),name=el('input',''),tone=el('input','');
  name.value=data.name;name.maxLength=48;name.setAttribute('aria-label','Folder name');
  tone.type='color';tone.value=color(data.color);tone.setAttribute('aria-label','Folder color');
- const mark=folder(tone.value);tone.oninput=()=>mark.style.setProperty('--ink',tone.value);
- pair.append(mark,name,tone);host.append(pair);
- return ()=>({name:name.value.trim()||'Folder',color:tone.value});
+ const mark=folder(data.color),sync=el('input',''),caption=el('label','sv-use-aura');
+ sync.type='checkbox';sync.checked=auto(data.color);caption.append(sync,' Match my Aura');
+ tone.oninput=()=>{sync.checked=false;mark.style.setProperty('--ink',tone.value)};
+ sync.onchange=()=>{if(sync.checked)tone.value=aura();mark.style.setProperty('--ink',tone.value)};
+ pair.append(mark,name,tone);host.append(pair,caption);
+ return ()=>({name:name.value.trim()||'Folder',color:sync.checked?'auto':tone.value.toUpperCase()});
 }
 function shortcut(b,group,name){
  b.dataset.svDefault=name;
  const data=state.shortcuts[group[0]]||{name};
- if(b.dataset.svView===JSON.stringify(data))return;
- b.dataset.svView=JSON.stringify(data);b.classList.add('sv-shortcut');
+ if(b.dataset.svView===JSON.stringify([data,aura()]))return;
+ b.dataset.svView=JSON.stringify([data,aura()]);b.classList.add('sv-shortcut');
  b.replaceChildren(folder(data.color),el('span','sv-name',data.name));b.title=data.name;b.setAttribute('aria-label','Open folder '+data.name);
 }
 function shortcutEditor(d,b,group,name,locked){
@@ -173,7 +182,7 @@ function hover(a){
 function drop(a,abort){
  const w=over,ready=!abort&&armed&&w&&target(a)===w&&uid&&uid===owner();cancel();
  if(!ready)return false;
- const group=state.groups.find(g=>g.members.includes(id(w)))||{name:'New folder',color:'#40b7ef',members:[id(w)],links:[]};
+ const group=state.groups.find(g=>g.members.includes(id(w)))||{name:'New folder',color:'auto',members:[id(w)],links:[]};
  if(!state.groups.includes(group))state.groups.push(group);
  group.members.push(id(a.widget));save();requestAnimationFrame(()=>edit(group));return true;
 }
@@ -287,7 +296,7 @@ function render(){
  if(!current)return;
  const all=widgets(),items=[],seen=new Set();
  if(focus&&!all.some(w=>id(w)===focus))focus='';
- const sig=JSON.stringify([uid,state.mode,focus,all.map(w=>[id(w),label(w)])]);
+ const sig=JSON.stringify([aura(),uid,state.mode,focus,all.map(w=>[id(w),label(w)])]);
  if(sig===signature&&(!rail||rail.isConnected)&&all.every(w=>w._svMounted))return;
  signature=sig;rail?.remove();rail=null;
  for(const w of parent.children){
@@ -323,5 +332,7 @@ const watch=new MutationObserver(records=>{
 watch.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['data-widget-id','class','hidden']});
 for(const event of ['biglwa:account-storage-status','biglwa:customization-remote','pageshow','biglwa:studio-collapse-applied'])window.addEventListener(event,schedule);
 document.addEventListener('biglwa:module-close',schedule);
-window.BigLWAViews={folder,hover,drop,cancel,shortcut,shortcutEditor};schedule();
+const palette=new MutationObserver(schedule);
+for(const node of [document.documentElement,document.body,$('#studioApp')])if(node)palette.observe(node,{attributes:true,attributeFilter:['style']});
+window.BigLWAViews={aura,folder,hover,drop,cancel,shortcut,shortcutEditor};schedule();
 })();

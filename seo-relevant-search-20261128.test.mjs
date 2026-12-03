@@ -3,15 +3,14 @@ const read=p=>readFileSync(new URL('./'+p,import.meta.url),'utf8');
 const meta=(page,kind,key)=>page.match(new RegExp('<meta\\s+[^>]*'+kind+'="'+key+'"[^>]*content="([^"]*)"','i'))?.[1]||'';
 const structured=page=>JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1]||'{}');
 
-test('public landing page names the three relevant search intents honestly',()=>{
+test('brand search leads with services while film intent has a separate page',()=>{
  const home=read('index.html');
- assert.match(home,/<title>Free Movies Online Sources, Games &amp; Creative Tools \| BIG LWA<\/title>/);
- assert.match(meta(home,'name','description'),/free movies online sources/i);
- assert.match(meta(home,'name','description'),/free video editor/i);
- assert.match(meta(home,'name','description'),/online games/i);
- assert.match(meta(home,'name','description'),/does not host or proxy films/i);
- assert.match(home,/const homeTitle='BIG LWA \| Free Movie Sources, Games &amp; Creative Tools'/);
- assert.match(home,/const homeDescription='Find free movies online sources/i);
+ for(const title of [home.match(/<title>(.*?)<\/title>/)[1],meta(home,'property','og:title'),meta(home,'name','twitter:title'),home.match(/const homeTitle='([^']+)'/)[1]])
+  assert.equal(title,'BIG LWA | Free Creative Tools &amp; Services');
+ for(const text of [meta(home,'name','description'),meta(home,'property','og:description'),meta(home,'name','twitter:description'),home.match(/const homeDescription='([^']+)'/)[1]]){
+  assert.match(text,/free video editor/i);assert.match(text,/online games/i);assert.doesNotMatch(text,/movies|films/i);
+ }
+ assert.doesNotMatch(read('discover/index.html').split('</head>')[0],/free movies/i);
 });
 
 test('free tools guide targets a free video editor without claiming full NLE parity',()=>{
