@@ -25,3 +25,20 @@
 .politc-poster .bc-related{padding:10px 0;border-block:1px dashed currentColor;margin:10px 0}
 .politc-poster .bc-related h4{margin:0 0 8px}
 .politc-poster .bc-related button{width:100%;white-space:normal}
+
+@layer boycottTab {
+ #studioApp #moduleWorkspaceBody[data-politique-section="stocks"] > :not(.module-heading,.politique-section-tabs,#politiqueStocks,style){display:none!important}
+ #studioApp #moduleWorkspaceBody .politique-section-tabs{height:auto!important;max-width:100%!important}
+}
+#politiqueStocks{grid-column:1/-1;min-width:0;background:linear-gradient(130deg,#581621,#250d15);color:#fff2df;border-radius:15px;outline:1px dashed #e4bc8a99;outline-offset:-6px;padding:clamp(15px,2.5vw,30px);margin:14px 0}
+#politiqueStocks h2{font:700 2rem Georgia,serif;margin:0 0 15px;color:inherit}
+#politiqueStocks p{color:inherit;font:14px/1.45 system-ui;margin:12px 0}
+#politiqueStocks :is(.market-search,.market-picks){display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#politiqueStocks :is(input,button){border:1px solid #bf9776;background:#34141a;color:#fff3da;border-radius:9px;font:600 14px system-ui;padding:10px 14px;min-height:42px;cursor:pointer}
+#politiqueStocks input{flex:1 1 220px;min-width:0;cursor:text}
+#politiqueStocks input,#politiqueStocks .market-search button,#politiqueStocks button[aria-pressed=true]{color:#32151a;background:#fff1d7}
+#politiqueStocks .market-search button{outline:1px dashed #845441;outline-offset:-5px}
+#politiqueStocks :focus-visible{outline:3px solid #ffc768!important;outline-offset:1px!important}
+#politiqueStocks iframe{display:block;width:100%;height:clamp(380px,60vh,650px);border:0;border-radius:9px;background:#15151b}
+#politiqueStocks a{color:#ffdba5;text-decoration:underline;text-underline-offset:3px}
+#politiqueStocks .market-status{font:12px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}

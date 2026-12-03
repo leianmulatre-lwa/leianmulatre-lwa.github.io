@@ -181,3 +181,18 @@ body.night-mode #studioAudioMixer .studio-audio-panel{background:#242229;color:#
 #studioAudioMixer .studio-fader input:disabled{cursor:not-allowed}
 body.night-mode #studioAudioMixer{--fader-track:#ddd9d2;--fader-cap:#f2eee8}
 body.night-mode #studioAudioMixer .studio-fader-cap{box-shadow:0 1px 2px #0006}
+
+/* Shift the fader inside its own column without displacing the weather or search field. */
+#studioApp .topbar #studioAudioMixer>.studio-audio-toggle{transform:translateX(8px)}
+#studioAudioMixer .studio-fader-icon::after{transition:transform .2s cubic-bezier(.22,.8,.33,1)}
+#studioAudioMixer .studio-audio-toggle[aria-expanded=true] .studio-fader-icon::after{transform:translateY(10px)}
+#studioAudioMixer #studioAudioPanel{width:min(310px,calc(100vw - 20px));min-width:0;max-width:none;overflow:auto;overscroll-behavior:contain;border-radius:13px;right:0}
+#studioAudioMixer #studioAudioPanel.opens-above{top:auto;bottom:calc(100% + 9px)}
+#studioAudioPanel .studio-meter{border-top:1px solid currentColor;margin-top:12px;padding-top:10px;text-align:left}
+#studioAudioPanel .studio-meter dl{display:grid;grid-template-columns:1fr 1.45fr;gap:8px;margin:7px 0}
+#studioAudioPanel .studio-meter dl div{padding:9px;border-radius:8px;background:rgba(var(--aura-rgb,184,122,73),.14);min-width:0}
+#studioAudioPanel .studio-meter dt{font:600 11px system-ui}
+#studioAudioPanel .studio-meter dd{margin:4px 0 0;font:700 15px/1.25 ui-monospace,monospace;overflow-wrap:anywhere}
+#studioAudioPanel .studio-meter small{display:block;white-space:normal;font:11px/1.45 system-ui}
+@media(max-width:620px){#studioApp .topbar #studioAudioMixer>.studio-audio-toggle{transform:translateX(3px)}}
+@media(prefers-reduced-motion:reduce){#studioAudioMixer .studio-fader-icon::after{transition:none}}

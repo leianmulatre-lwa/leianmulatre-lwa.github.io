@@ -70,20 +70,60 @@
   {text:'The problem of the Twentieth Century is the problem of the color-line.',author:'W. E. B. Du Bois',work:'The Souls of Black Folk, 1903',url:'https://avalon.law.yale.edu/20th_century/dubois_01.asp'},
   {text:'It is time to separate unchangeable morals from local manners.',author:'Mary Wollstonecraft',work:'A Vindication of the Rights of Woman, 1792',url:'https://www.gutenberg.org/cache/epub/3420/pg3420.html'}
  ];
+ // Only the Stocks tab contacts the chart provider. Its script has no access to Studio's origin.
+ function stockDesk(container,nav){
+  const desk=make('section','politique-stocks');desk.id='politiqueStocks';
+  desk.setAttribute('role','tabpanel');desk.setAttribute('aria-label','Stocks');
+  const form=make('form','market-search'),ticker=make('input',''),submit=make('button','','View chart');
+  ticker.setAttribute('aria-label','Ticker or exchange and ticker');ticker.placeholder='Ticker, e.g. NASDAQ:AMZN';
+  ticker.required=true;ticker.maxLength=35;ticker.autocomplete='off';ticker.spellcheck=false;
+  const picks=make('div','market-picks'),chart=make('div','market-frame'),note=make('p','market-status');
+  note.setAttribute('role','status');
+  const link=make('a','','Open chart on TradingView ↗');link.target='_blank';link.rel='noopener noreferrer';
+  const info=make('p','','TradingView updates the chart while it’s open. Stock prices may be delayed. Check the latest bar time in the chart. Use the camera in the chart toolbar to take a snapshot.');
+  form.append(ticker,submit);desk.append(make('h2','','Stocks'),form,picks,info,chart,note,link);nav.after(desk);
+  const presets=[['S&P 500 ETF','AMEX:SPY'],['Amazon','NASDAQ:AMZN'],['Tesla','NASDAQ:TSLA'],['Meta','NASDAQ:META'],['Apple','NASDAQ:AAPL'],['Microsoft','NASDAQ:MSFT']];
+  function show(value){
+   const symbol=value.trim().toUpperCase();
+   if(!/^(?:[A-Z0-9_]{1,15}:)?[A-Z0-9][A-Z0-9._-]{0,18}$/.test(symbol)){
+    note.textContent='Enter a ticker such as AAPL or NASDAQ:AAPL.';ticker.focus();return;
+   }
+   container.dataset.stockSymbol=symbol;ticker.value=symbol;
+   picks.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.symbol===symbol)));
+   link.href='https://www.tradingview.com/chart/?symbol='+encodeURIComponent(symbol);
+   const frame=make('iframe','');frame.title=symbol+' stock chart';frame.referrerPolicy='no-referrer';
+   frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads');
+   frame.setAttribute('allow','fullscreen');
+   const config={symbol,interval:'15',timezone:'Etc/UTC',theme:'dark',style:'1',locale:'en',autosize:true,allow_symbol_change:false,save_image:true,hide_side_toolbar:true,hide_top_toolbar:false};
+   // Use the chart provider's cross-origin iframe directly. Keep provider code outside Studio.
+   const url=new URL('https://www.tradingview-widget.com/embed-widget/advanced-chart/?locale=en');
+   url.hash=encodeURIComponent(JSON.stringify({...config,width:'100%',height:'100%',utm_source:'biglwa.com',utm_medium:'widget',utm_campaign:'advanced-chart','page-uri':'https://biglwa.com/studio?panel=politc'}));
+   frame.src=url.href;
+   chart.replaceChildren(frame);
+   note.textContent=symbol+' · 15-minute bars · UTC · Chart requested at '+new Date().toISOString().slice(11,19)+' UTC';
+  }
+  for(const [name,symbol] of presets){
+   const b=make('button','',name);b.type='button';b.dataset.symbol=symbol;b.onclick=()=>show(symbol);picks.append(b);
+  }
+  form.onsubmit=e=>{e.preventDefault();show(ticker.value)};
+  show(container.dataset.stockSymbol||presets[0][1]);
+ }
  function politiqueTabs(container,desk){
   const heading=container.querySelector('.module-heading');
   if(!heading)return;
   let nav=container.querySelector('.politique-section-tabs');
   if(!nav){
    nav=make('nav','politique-section-tabs');nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Politique sections');
-   for(const [key,label] of [['politique','Politique / Werk'],['reading','Reading Room'],['boycotts','Boycotts']]){
+   for(const [key,label] of [['politique','Politique / Werk'],['reading','Reading Room'],['boycotts','Boycotts'],['stocks','Stocks']]){
     const b=make('button','',label);b.type='button';b.dataset.politiqueSection=key;b.setAttribute('role','tab');b.onclick=()=>select(key);nav.append(b);
    }
    heading.after(nav);
   }
   const select=key=>{
-   const next=['politique','reading','boycotts'].includes(key)?key:'politique';
+   const next=['politique','reading','boycotts','stocks'].includes(key)?key:'politique';
    container.dataset.politiqueSection=next;
+   const stocks=container.querySelector('#politiqueStocks');
+   if(next==='stocks'){if(!stocks)stockDesk(container,nav)}else stocks?.remove();
    if(next==='boycotts')window.BigLWABoycotts.mount(container);
    nav.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-selected',String(b.dataset.politiqueSection===next));b.tabIndex=b.dataset.politiqueSection===next?0:-1;});
    if(next==='reading'){if(desk.parentElement!==container)container.insertBefore(desk,container.querySelector('.politc-board'));desk.querySelector('details').open=true;}

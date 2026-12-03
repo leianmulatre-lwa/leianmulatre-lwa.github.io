@@ -337,8 +337,74 @@ for(const delay of [500,1500,4000,9000])setTimeout(()=>{run();restoreMedia()},de
  function entries(){const stream=window.BigLWAStreamGuide?.volumeState,music=native().find(m=>m.id==='studioAudio');return [{key:'stream',label:'Stream',value:stream?.value??1,playing:!!window.BigLWAStreamGuide?.isPlaying,disabled:!!stream?.active&&!stream?.available},{key:'music',label:'Music Box',value:read('music',music?.volume??1),playing:active(music)},...native().filter(m=>m.id!=='studioAudio'&&(m.currentSrc||m.getAttribute('src'))).map((m,i)=>({key:m,label:m.getAttribute('aria-label')||m.title||m.closest('[data-module-key]')?.dataset.moduleKey||('Other player '+(i+1)),value:read(m,m.volume),playing:active(m)}))]}
  function updateStatus(){if(!panel||panel.hidden)return;const items=entries(),playing=items.filter(x=>x.playing);panel.querySelector('.studio-audio-status').textContent=playing.length>1?'Overlapping playback · '+playing.map(x=>x.label).join(' + '):playing.length?'Playing · '+playing[0].label:'No active playback';panel.querySelectorAll('.studio-audio-row').forEach((row,i)=>{const item=items[i];if(item){row.querySelector('small').textContent=item.playing?'Playing':'Idle';row.classList.toggle('is-playing',item.playing);row.querySelector('input').disabled=!!item.disabled}});if(renderedKeys.length!==items.length||items.some((item,i)=>item.key!==renderedKeys[i]))paint()}
  function paint(){if(!panel||panel.hidden)return;const list=panel.querySelector('.studio-audio-rows');list.replaceChildren();const items=entries();renderedKeys=items.map(x=>x.key);for(const item of items){const row=document.createElement('label');row.className='studio-audio-row';const label=document.createElement('span');label.textContent=item.label;const state=document.createElement('small');state.textContent=item.playing?'Playing':'Idle';const range=document.createElement('input');range.type='range';range.min='0';range.max='100';range.value=String(Math.round(item.value*100));range.setAttribute('aria-label',item.label+' volume');range.setAttribute('orient','vertical');range.disabled=!!item.disabled;const out=document.createElement('output');out.textContent=range.value+'%';const fader=document.createElement('span');fader.className='studio-fader';const track=document.createElement('span');track.className='studio-fader-track';track.setAttribute('aria-hidden','true');const travel=document.createElement('span');travel.className='studio-fader-travel';travel.setAttribute('aria-hidden','true');const cap=document.createElement('span');cap.className='studio-fader-cap';travel.append(cap);fader.append(track,travel,range);const syncFader=()=>{fader.style.setProperty('--fader-position',(100-Number(range.value))+'%');out.textContent=range.value+'%'};syncFader();range.oninput=()=>{write(item.key,Number(range.value)/100);syncFader()};row.append(label,state,fader,out);list.append(row)}updateStatus()}
- function close(){if(panel)panel.hidden=true;button?.setAttribute('aria-expanded','false');clearInterval(refreshTimer);refreshTimer=0}
- function mount(top){if(!top||top.querySelector('#studioAudioMixer'))return;const bug=top.querySelector('#studioBugButton');if(!bug)return;const shell=document.createElement('div');shell.id='studioAudioMixer';shell.innerHTML='<button type="button" class="studio-audio-toggle" aria-label="Open audio mixer" title="Audio mixer" aria-expanded="false"><span class="studio-fader-icon" aria-hidden="true"></span></button><section class="studio-audio-panel" aria-label="Player volume mixer" hidden><strong>Audio mixer</strong><p class="studio-audio-status" role="status"></p><div class="studio-audio-rows"></div><small class="studio-audio-note">Each player has its own level. Embedded providers and some mobile browsers may require their own controls.</small></section>';bug.after(shell);button=shell.querySelector('button');panel=shell.querySelector('section');button.onclick=()=>{if(!panel.hidden){close();return}panel.hidden=false;button.setAttribute('aria-expanded','true');paint();refreshTimer=setInterval(updateStatus,500)};}
+ // Sample this page only while the meter is visible. Browser heap estimates exclude GPU and media buffers.
+ let meterFrame=0;
+ function stopMeter(){cancelAnimationFrame(meterFrame);meterFrame=0}
+ function meter(){
+  stopMeter();
+  if(!panel?.isConnected||panel.hidden||document.hidden)return;
+  const fps=panel.querySelector('[data-meter-fps]'),heap=panel.querySelector('[data-meter-memory]');
+  let start=performance.now(),frames=0;
+  fps.textContent='…';
+  function memory(){
+   const bytes=performance.memory?.usedJSHeapSize;
+   heap.textContent=Number.isFinite(bytes)&&bytes>0?'≈ '+(bytes/1048576).toFixed(1)+' MiB':'Unavailable';
+  }
+  function tick(now){
+   if(!panel?.isConnected){close();return}
+   if(document.hidden||panel.hidden)return;
+   frames++;
+   if(now-start>=1000){
+    fps.textContent=String(Math.round(frames*1000/(now-start)));
+    frames=0;start=now;memory();
+   }
+   meterFrame=requestAnimationFrame(tick);
+  }
+  memory();meterFrame=requestAnimationFrame(tick);
+ }
+ function close(){
+  if(panel)panel.hidden=true;
+  button?.setAttribute('aria-expanded','false');
+  button?.setAttribute('aria-label','Open audio mixer and performance');
+  clearInterval(refreshTimer);refreshTimer=0;stopMeter();
+ }
+ function positionPanel(){
+  if(!panel||panel.hidden)return;
+  const edge=button.getBoundingClientRect().right;
+  const anchor=button.parentElement.getBoundingClientRect().right;
+  const right=Math.max(panel.offsetWidth+10,Math.min(innerWidth-10,edge));
+  panel.style.right=(anchor-right)+'px';
+  panel.classList.toggle('opens-above',button.getBoundingClientRect().top>innerHeight/2);
+  const rect=button.getBoundingClientRect();
+  panel.style.maxHeight=Math.max(80,(panel.classList.contains('opens-above')?rect.top:innerHeight-rect.bottom)-24)+'px';
+ }
+ function mount(top){
+  if(!top||top.querySelector('#studioAudioMixer'))return;
+  const bug=top.querySelector('#studioBugButton');if(!bug)return;
+  if(panel)close();
+  const shell=document.createElement('div');shell.id='studioAudioMixer';
+  shell.innerHTML=`<button type="button" class="studio-audio-toggle" aria-label="Open audio mixer and performance" title="Audio mixer & performance" aria-controls="studioAudioPanel" aria-expanded="false"><span class="studio-fader-icon" aria-hidden="true"></span></button>
+  <section class="studio-audio-panel" id="studioAudioPanel" aria-label="Player volume mixer and site performance" hidden>
+   <strong>Audio mixer</strong><p class="studio-audio-status" role="status"></p>
+   <div class="studio-audio-rows"></div>
+   <small class="studio-audio-note">Each player has its own level. Embedded providers and some mobile browsers may require their own controls.</small>
+   <div class="studio-meter"><strong>Site performance</strong>
+    <dl><div><dt>FPS</dt><dd data-meter-fps>…</dd></div><div><dt>JS memory</dt><dd data-meter-memory>…</dd></div></dl>
+    <small>Page frame rate and estimated JavaScript heap, excluding other device RAM. Some browsers hide memory use.</small>
+   </div>
+  </section>`;
+  bug.after(shell);button=shell.querySelector('button');panel=shell.querySelector('section');
+  button.onclick=()=>{
+   if(!panel.hidden){close();return}
+   panel.hidden=false;button.setAttribute('aria-expanded','true');
+   button.setAttribute('aria-label','Close audio mixer and performance');
+   paint();positionPanel();meter();
+   refreshTimer=setInterval(()=>{if(!panel.isConnected)close();else updateStatus()},500);
+  };
+ }
+ window.addEventListener('resize',positionPanel,{passive:true});
+ document.addEventListener('visibilitychange',meter);
+ window.addEventListener('pagehide',close);
  document.addEventListener('click',e=>{if(panel&&!panel.hidden&&!e.target.closest('#studioAudioMixer'))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel&&!panel.hidden){close();button.focus()}});
  for(const event of ['play','loadedmetadata'])document.addEventListener(event,e=>{const m=e.target;if(!m.matches?.('audio,video,youtube-video,tiktok-video,spotify-audio')||group(m)==='stream')return;const key=keyFor(m);try{m.volume=read(key,m.volume)}catch{}},true);
  window.BigLWAAudioMixer={mount};mount(document.querySelector('#studioApp .topbar'));
