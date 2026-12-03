@@ -1,6 +1,8 @@
 // Covers TikTok's Connect button speaking up on insecure pages and reaching the
 // /tiktok/start redirect with a valid PKCE challenge, mirroring how Pinterest now
 // works.
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
 import { readFileSync } from "node:fs";
 
 const tiktok = readFileSync(new URL("./tiktok-orbit.js", import.meta.url), "utf8");
@@ -28,10 +30,44 @@ check("base TikTok login stays basic until optional scopes are approved",
  worker.includes("const approved=['user.info.basic']")&&
  worker.includes("if(env.TIKTOK_VIDEO_LIST_APPROVED==='true')approved.push('video.list')")&&
  worker.includes("if(env.TIKTOK_USER_STATS_APPROVED==='true')approved.push('user.info.stats')"));
-check("unapproved TikTok audience stays unknown, with verified-stats fallback",
- worker.includes("const identityFields=profileScoped?basic+',username,profile_deep_link':basic")&&
- worker.includes("scoped?identityFields+',follower_count,following_count,likes_count,video_count':identityFields")&&
- worker.includes("response=await fetch('https://open.tiktokapis.com/v2/user/info/?fields='+basic"));
+// Exercise the profile route with isolated provider responses for each grant.
+async function profileWith(scope, statsUser, statsStatus = 200) {
+  const requests = [];
+  const session = {scope, expiresAt: Date.now() + 600000, access_token: 'fixture'};
+  const env = {
+    SITE_URL: 'https://biglwa.com', TIKTOK_CLIENT_KEY: 'fixture', TIKTOK_CLIENT_SECRET: 'fixture',
+    OAUTH_SESSIONS: {get: async () => session}
+  };
+  const fetch = async resource => {
+    const fields = new URL(resource).searchParams.get('fields');
+    requests.push(fields);
+    const stats = fields.includes('follower_count');
+    return Response.json({data: {user: stats ? statsUser : {open_id: 'owner'}}},
+      {status: stats ? statsStatus : 200});
+  };
+  const route = vm.runInNewContext(worker.replace('export default {', 'const handler = {') + '\nttRoute',
+    {URL, Response, Date, fetch});
+  const response = await route(new Request('https://worker.test/tiktok/profile', {
+    headers: {Origin: env.SITE_URL, Authorization: 'Bearer ' + 'x'.repeat(43)}
+  }), env);
+  assert.equal(response.status, 200);
+  return {profile: await response.json(), requests};
+}
+const basicOnly = await profileWith('user.info.basic');
+assert.equal(basicOnly.requests.length, 1);
+assert.equal(basicOnly.profile.syncStatus.stats, 'not_granted');
+assert.equal(basicOnly.profile.follower_count, undefined);
+for (const [user, status, expected] of [
+  [{open_id: 'owner', follower_count: 0}, 200, 0],
+  [{open_id: 'owner', follower_count: 12}, 200, 12],
+  [{open_id: 'different', follower_count: 42}, 200, undefined],
+  [{}, 503, undefined]
+]) {
+  const {profile} = await profileWith('user.info.basic,user.info.stats', user, status);
+  assert.equal(profile.open_id, 'owner');
+  assert.equal(profile.follower_count, expected);
+  assert.equal(profile.syncStatus.stats, expected === undefined ? 'unavailable' : 'synced');
+}
 check("TikTok token request explicitly sends form encoding",
  worker.includes("'Content-Type':'application/x-www-form-urlencoded'")&&worker.includes("body.set('redirect_uri', String(params.redirect_uri))"));
 check("token errors preserve TikTok support log ID but no secrets",
