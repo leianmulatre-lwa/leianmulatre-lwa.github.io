@@ -1,0 +1,1 @@
+import{g as e}from"./runtime-core.esm-bundler-ClSJdJqv.js";import{b as t,x as n}from"./Link-Dbb7t7ln.js";function r(r,i){let a=t(r),o=i?n(i):{};return e(()=>({...a.value,...o}))}export{r as t};

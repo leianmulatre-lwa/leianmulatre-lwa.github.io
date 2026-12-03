@@ -1,0 +1,1 @@
+import{J as e,gt as t}from"./runtime-core.esm-bundler-ClSJdJqv.js";var n=Symbol(`returnFocus`);function r(e){t(n,e)}function i(){return e(n,null)}function a(e){return e?{onCloseAutoFocus:t=>{t.preventDefault(),e()}}:{}}export{r as n,a as r,i as t};
