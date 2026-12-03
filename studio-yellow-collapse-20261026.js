@@ -386,6 +386,10 @@
   if(upper){minimizeUpper(upper);return}
   widget.classList.remove('widget-is-expanded');
   widget.classList.toggle('studio-header-only');
+  if(widget.closest('.masonry')){
+   const type=widget.classList.contains('studio-header-only')?'biglwa:widget-minimized':'biglwa:widget-restored';
+   window.dispatchEvent(new CustomEvent(type,{detail:{widget}}));
+  }
   widget.dataset.yellowCollapseTouched='1';
   widget.dataset.yellowCollapseOwner=uid()||'';
   sync(widget);

@@ -6,6 +6,12 @@ await page.route('**/*',r=>{const path=new URL(r.request().url()).pathname.slice
 const $=s=>page.locator(s),move=async()=>{await $('[data-studio-drag-handle]').first().hover();await page.mouse.down();await page.mouse.move(460,137,{steps:7})};
 await move();await page.waitForTimeout(1200);assert.equal(await $('.sv-cue').count(),0);await $('.sv-cue').waitFor();await page.mouse.up();await $('.sv-dialog').waitFor();
 await $('.sv-fields input').first().fill('Portfolio');await $('input[type=color]').fill('#cb4666');await $('.sv-dialog .sv-primary').click();await page.reload();await $('.sv-cover').waitFor();assert.match(await $('.sv-cover').innerText(),/Portfolio/);assert.equal(await $('.card:visible').count(),5);
+// Reproduce the MyFeed curtain that previously showed through the folder.
+await page.addStyleTag({path:'studio-myfeed-filmstrip-20261029.css'});
+await $('[data-sv-anchor]').evaluate(w=>w.id='feed');
+assert.equal(await $('[data-sv-anchor]').evaluate(w=>getComputedStyle(w).backgroundImage),'none');
+assert.equal(await $('[data-sv-anchor]').evaluate(w=>getComputedStyle(w).backgroundColor),'rgba(0, 0, 0, 0)');
+assert.equal(await $('[data-sv-anchor]>.card-icon').isVisible(),false);
 for(const width of [1180,480,390]){
  await page.setViewportSize({width,height:700});
  await page.locator('.masonry').evaluate((m,n)=>m.style.gridTemplateColumns='repeat('+n+',minmax(0,1fr))',width<500?2:3);

@@ -5,7 +5,7 @@ let authPromise,mediaOwner='',audience={},syncing=false,mediaSnapshot=null,publi
 const $=(s,r=document)=>r?.querySelector(s);
 const visitor=()=>document.documentElement.classList.contains('biglwa-preview-mode');
 async function auth(){if(!authPromise)authPromise=Promise.all([import('https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js')]).then(([a,f])=>f.getAuth(a.getApps()[0])).catch(e=>{authPromise=null;throw e});const a=await authPromise;await a.authStateReady();return a.currentUser}
-async function request(values){const member=await auth();if(!member)throw Error('Sign in to save profile visibility.');const response=await fetch(BASE,{method:values?'POST':'GET',cache:'no-store',headers:{Authorization:'Bearer '+await member.getIdToken(),...(values?{'Content-Type':'application/json'}:{})},...(values?{body:JSON.stringify(values)}:{})});const data=await response.json();if(!response.ok)throw Error(data.error||'Profile could not be saved.');if((await auth())?.uid!==member.uid)throw Error('Account changed. Try again.');return data}
+async function request(values,expectedUid){const member=await auth();if(expectedUid&&member?.uid!==expectedUid)throw Error("Account changed. Reopen visibility.");if(!member)throw Error('Sign in to save profile visibility.');const response=await fetch(BASE,{method:values?'POST':'GET',cache:'no-store',headers:{Authorization:'Bearer '+await member.getIdToken(),...(values?{'Content-Type':'application/json'}:{})},...(values?{body:JSON.stringify(values)}:{})});const data=await response.json();if(!response.ok)throw Error(data.error||'Profile could not be saved.');if((await auth())?.uid!==member.uid)throw Error('Account changed. Try again.');return data}
 function moveHeader(){const top=$('#studioApp .topbar'),search=$('.search-wrap',top),weather=$('#studioWeather',top),actions=$('.top-actions',top),loading=$('#lwaProfileLoading',top);if(!top||!search)return;if(loading&&loading.parentElement!==top){search.after(loading)}if(weather&&actions&&weather.nextElementSibling!==actions)actions.before(weather);if(!top.querySelector('#studioBugButton')){
  const bug=document.createElement('button');bug.id='studioBugButton';bug.type='button';
  bug.title='Report a bug';bug.setAttribute('aria-label','Report a bug');bug.setAttribute('aria-haspopup','dialog');
@@ -69,6 +69,7 @@ function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=prof
  }
 }
 function paintLocks(){
+ paintPageLock();
  if(visitor())return;
  document.querySelectorAll('.sidebar-navigation-row .widget-audience-lock').forEach(button=>button.remove());
  const list=$('#biglwaSkeletonSymbols');if(!list)return;
@@ -99,7 +100,115 @@ function paintLocks(){
   button.setAttribute('aria-label','Who can see '+key+' widget: '+level);
  }
 }
-function openAudience(key){let dialog=$('#widgetAudienceDialog');if(dialog)dialog.remove();dialog=document.createElement('dialog');dialog.id='widgetAudienceDialog';const name=document.querySelector('[data-sidebar-route-row="'+CSS.escape(key)+'"] .sidebar-route-label')?.textContent||key;const title=document.createElement('h2');title.textContent=name+' · visibility';const help=document.createElement('p');help.textContent='Choose who sees this widget preview. Private drafts and editing tools remain protected.';const select=document.createElement('select');select.setAttribute('aria-label','Widget audience');for(const [value,label]of [['everyone','Everyone'],['members','Signed-in members'],['boos','Boos · friends'],['bookiniz','Bookiniz · family'],['private','Only me']]){const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option)}select.value=audience[key]||'everyone';const save=document.createElement('button');save.textContent='Save';const close=document.createElement('button');close.textContent='Close';close.onclick=()=>dialog.close();const status=document.createElement('p');status.setAttribute('role','status');save.onclick=async()=>{save.disabled=true;try{const next={...audience,[key]:select.value},result=await request({widgetAudience:next});audience=result.widgetAudience;paintLocks();status.textContent='Saved to your account.'}catch(e){status.textContent=e.message}finally{save.disabled=false}};dialog.append(title,help,select,save,close,status);document.body.append(dialog);dialog.showModal()}
+const levels={everyone:'Everyone',members:'Signed-in members',boos:'Boos · friends',bookiniz:'Bookiniz · family',private:'Only me'};
+const viewer=()=>String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'');
+const canEdit=()=>!!viewer()&&!visitor()&&!window.__biglwaPublicStorageView;
+function previewKey(widget){
+ if(!widget?.matches('#studioApp .masonry > :is(.card,article,[data-widget-id])'))return '';
+ const key=widget.dataset.widgetId||widget.id;
+ return /^[a-z][a-z0-9-]{0,35}$/.test(key)?key:'';
+}
+function paintPageLock(){
+ const workspace=$('#studioApp #moduleWorkspace'),route=workspace?.dataset.moduleKey;
+ const old=$('.widget-page-lock',workspace||document);
+ if(!route||!canEdit()){old?.remove();return}
+ const cards=[...document.querySelectorAll('#studioApp .masonry > :is(.card,article,[data-widget-id])')];
+ const card=cards.find(w=>previewKey(w)===route)||cards.find(w=>w.dataset.widgetRoute===route)||
+  cards.find(w=>w.querySelector('.widget-window-controls [data-open="'+CSS.escape(route)+'"],.arrow-btn[data-open="'+CSS.escape(route)+'"]'));
+ const key=previewKey(card);
+ const title=$('.lwa-project-heading h1,.module-heading-copy h1,.module-heading h1',workspace);
+ if(!key||!title){old?.remove();return}
+ let b=old;
+ if(b?.parentElement!==title.parentElement||b?.dataset.previewKey!==key){
+  old?.remove();b=document.createElement('button');b.type='button';b.className='widget-page-lock';b.dataset.previewKey=key;
+  b.onclick=e=>{e.preventDefault();e.stopPropagation();openAudience(key)};
+  title.after(b);
+ }
+ const level=mediaOwner===viewer()?levels[audience[key]||'everyone']:'';
+ const text='Change widget preview visibility'+(level?' · '+level:'');
+ b.title=text;b.setAttribute('aria-label',text);
+ const glyph=level==='Everyone'?'🔓':'🔒';if(b.textContent!==glyph)b.textContent=glyph;
+}
+function reminder(){
+ $('#previewReminder')?.remove();
+ const n=document.createElement('div');n.id='previewReminder';n.setAttribute('role','status');
+ n.textContent='You can change visibility anytime from the control panel under Skeleton Key → Symbol & visibility key.';
+ document.body.append(n);setTimeout(()=>n.remove(),6500);
+}
+function openAudience(key,prompt=false){
+ if(!canEdit())return;
+ const owner=viewer(),dialog=document.createElement('dialog');
+ $('#widgetAudienceDialog')?.remove();$('#previewReminder')?.remove();
+ dialog.id='widgetAudienceDialog';dialog.dataset.owner=owner;dialog.dataset.key=key;
+ const name=document.querySelector('[data-sidebar-route-row="'+CSS.escape(key)+'"] .sidebar-route-label')?.textContent||
+  document.querySelector('#studioApp .masonry > [data-widget-id="'+CSS.escape(key)+'"]')?.dataset.widgetLabel||key;
+ const title=document.createElement('h2');title.id='previewAudienceTitle';title.textContent=name+' · visibility';
+ dialog.setAttribute('aria-labelledby',title.id);
+ const help=document.createElement('p');help.textContent=prompt?'Lock this preview or change who can see it? Minimizing alone keeps your current audience.':'Choose who sees this widget preview on your profile.';
+ const select=document.createElement('select');select.setAttribute('aria-label','Widget audience');
+ for(const [value,label] of Object.entries(levels)){const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option)}
+ select.value=audience[key]||'everyone';
+ const save=document.createElement('button'),lock=document.createElement('button'),close=document.createElement('button');
+ save.textContent='Save';lock.textContent='Lock · Only me';close.textContent=prompt?'No thanks':'Close';
+ const status=document.createElement('p');status.setAttribute('role','status');
+ let timer,changed=false;
+ const finish=()=>{if(!dialog.isConnected)return;clearTimeout(timer);dialog.close();dialog.remove();if(prompt&&!changed)reminder()};
+ close.onclick=finish;dialog.oncancel=e=>{e.preventDefault();finish()};
+ const valid=()=>dialog.isConnected&&canEdit()&&viewer()===owner;
+ async function commit(value){
+  if(!valid()||save.disabled||lock.disabled)return;
+  clearTimeout(timer);save.disabled=lock.disabled=select.disabled=close.disabled=true;status.textContent='Saving…';
+  try{
+   const current=await request();
+   if(!valid()||current.uid!==owner)throw Error('Reopen visibility for your current account.');
+   const next={...current.widgetAudience,[key]:value};
+   if(Object.keys(next).length>36)throw Error('The widget audience limit has been reached.');
+   const result=await request({widgetAudience:next},owner);
+   if(result.uid!==owner||result.widgetAudience?.[key]!==value)throw Error('Visibility was not confirmed. Please retry.');
+   if(viewer()!==owner)return;
+   audience=result.widgetAudience;mediaOwner=owner;paintLocks();select.value=value;
+   changed=true;status.textContent='Saved · '+levels[value];close.textContent='Done';
+   if(prompt)timer=setTimeout(()=>{if(valid())finish()},2400);
+  }catch(e){status.textContent=e.message}finally{save.disabled=lock.disabled=select.disabled=close.disabled=false}
+ }
+ save.onclick=()=>commit(select.value);lock.onclick=()=>commit('private');
+ dialog.append(title,help,select,save,lock,close,status);document.body.append(dialog);
+ if(prompt){
+  dialog.className='preview-suggestion';dialog.show();
+  if(dialog.contains(document.activeElement))document.activeElement.blur();
+  timer=setTimeout(()=>{if(valid()&&!dialog.contains(document.activeElement))finish()},15000);
+  for(const event of ['pointerdown','keydown','change'])dialog.addEventListener(event,()=>clearTimeout(timer));
+ }else dialog.showModal();
+ if(mediaOwner!==owner){
+  select.disabled=save.disabled=lock.disabled=true;status.textContent='Loading current audience…';
+  request().then(data=>{
+   if(!valid()||data.uid!==owner||changed)return;
+   audience=data.widgetAudience||{};mediaOwner=owner;select.value=audience[key]||'everyone';
+   select.disabled=save.disabled=lock.disabled=false;status.textContent='';paintLocks();
+  }).catch(()=>{status.textContent='Could not load current visibility. Reopen to retry.'});
+ }
+}
+window.addEventListener('biglwa:widget-restored',event=>{
+ const suggestion=$('#widgetAudienceDialog.preview-suggestion');
+ if(suggestion?.dataset.key===previewKey(event.detail?.widget))suggestion.querySelector('button:last-of-type')?.click();
+});
+window.addEventListener('biglwa:widget-minimized',event=>{
+ const key=previewKey(event.detail?.widget);
+ if(key&&canEdit())openAudience(key,true);
+});
+function syncPagePrivacy(){
+ const d=$('#widgetAudienceDialog');
+ if(d&&(!canEdit()||d.dataset.owner!==viewer()))d.remove();
+ paintPageLock();
+}
+new MutationObserver(records=>{
+ if(records.some(r=>r.type==='attributes'||[...r.addedNodes].some(n=>n.nodeType===1&&
+ (n.matches('#moduleWorkspace,.module-heading,.lwa-project-heading,h1')||n.querySelector('.module-heading,.lwa-project-heading,h1')))))syncPagePrivacy();
+}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['data-module-key']});
+window.addEventListener('biglwa:identity-updated',syncPagePrivacy);
+window.addEventListener('biglwa:public-mirror-ready',syncPagePrivacy);
+document.addEventListener('biglwa:module-open',()=>$('.preview-suggestion')?.remove());
+
 function mountLocker(){
  const panel=$('#wallpaperPanel'),tabs=$('#profileEditorTabs',panel);
  if(!tabs||visitor()||window.__biglwaPublicStorageView)return;
