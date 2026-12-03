@@ -86,7 +86,7 @@
       #studioApp .widget-drag-handle:active{cursor:grabbing!important}
       #studioApp .widget-drag-handle svg{width:12px;height:12px;display:block}
       #studioApp .widget-drag-handle:focus-visible{outline:2px solid rgb(var(--aura-rgb,216,95,109));outline-offset:2px}
-      #studioApp .widget-dragging-active{opacity:.62!important;transform:scale(.985)!important;box-shadow:0 18px 38px rgba(30,20,17,.22)!important;z-index:35!important}
+      #studioApp .widget-dragging-active{z-index:100000!important;pointer-events:none!important;transition:none!important}#studioApp .widget-dragging-active *{pointer-events:none!important}
       #studioApp .widget-drop-target{outline:2px solid rgb(var(--aura-rgb,216,95,109))!important;outline-offset:3px!important}
       #studioApp .hero-widget-rail .card-kicker{padding-right:100px!important;margin-bottom:10px!important}
 
@@ -605,24 +605,43 @@
   function bindDragging(){
     const app=$('#studioApp');if(!app||app.dataset.studioDirectDrag==='1')return;app.dataset.studioDirectDrag='1';
     let state=null;
-    const clear=()=>{if(!state)return;state.widget.classList.remove('widget-dragging-active');$$('.widget-drop-target',state.parent).forEach(item=>item.classList.remove('widget-drop-target'));try{state.handle.releasePointerCapture(state.pointerId)}catch{}state=null};
+    const clear=()=>{if(!state)return;const {widget,translation,priority}=state;
+      if(translation)widget.style.setProperty('translate',translation,priority);else widget.style.removeProperty('translate');
+      widget.classList.remove('widget-dragging-active');$$('.widget-drop-target',state.parent).forEach(item=>item.classList.remove('widget-drop-target'));try{state.handle.releasePointerCapture(state.pointerId)}catch{}state=null};
     app.addEventListener('pointerdown',event=>{
       const handle=event.target.closest('[data-studio-drag-handle]');if(!handle)return;
       const widget=handle.closest('[data-widget-id]'),parent=widget?.parentElement;if(!widget||!parent||(!parent.matches('#heroWidgetRail,.masonry')))return;
-      event.preventDefault();state={handle,widget,parent,pointerId:event.pointerId};widget.classList.add('widget-dragging-active');try{handle.setPointerCapture(event.pointerId)}catch{}
+      if(state||event.button!==0)return;
+      event.preventDefault();
+      state={handle,widget,parent,pointerId:event.pointerId,x:event.pageX,y:event.pageY,
+        translation:widget.style.getPropertyValue('translate'),priority:widget.style.getPropertyPriority('translate')};
+      widget.classList.add('widget-dragging-active');
+      try{handle.setPointerCapture(event.pointerId)}catch{}
     });
-    app.addEventListener('pointermove',event=>{
+    // Keep rail cards in their original grid slot until release so media and dimensions stay stable.
+    const preview=event=>{
       if(!state||event.pointerId!==state.pointerId)return;
-      const hit=document.elementFromPoint(event.clientX,event.clientY),target=hit?.closest('[data-widget-id]');
-      $$('.widget-drop-target',state.parent).forEach(item=>item.classList.remove('widget-drop-target'));
+      state.widget.style.setProperty('translate', (event.pageX-state.x)+'px '+(event.pageY-state.y)+'px','important');
+      const target=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-widget-id]');
+      state.target?.classList.remove('widget-drop-target');state.target=null;
       if(!target||target===state.widget||target.parentElement!==state.parent)return;
-      target.classList.add('widget-drop-target');
+      state.target=target;target.classList.add('widget-drop-target');
       const rect=target.getBoundingClientRect(),horizontal=getComputedStyle(state.parent).gridTemplateColumns.split(' ').length>1;
-      const before=horizontal?event.clientX<rect.left+rect.width/2:event.clientY<rect.top+rect.height/2;
-      state.parent.insertBefore(state.widget,before?target:target.nextSibling);
+      state.before=horizontal?event.clientX<rect.left+rect.width/2:event.clientY<rect.top+rect.height/2;
+    };
+    app.addEventListener('pointermove',preview);
+    app.addEventListener('pointerup',event=>{
+      if(!state||event.pointerId!==state.pointerId)return;
+      preview(event);
+      const {widget,target,parent,before}=state;clear();
+      if(!target)return;
+      const next=before?target:target.nextSibling;
+      if(next===widget||next===widget.nextSibling)return;
+      if(parent.moveBefore)parent.moveBefore(widget,next);else parent.insertBefore(widget,next);
+      saveOrder(parent);
     });
-    app.addEventListener('pointerup',event=>{if(!state||event.pointerId!==state.pointerId)return;saveOrder(state.parent);clear()});
     app.addEventListener('pointercancel',clear);
+    window.addEventListener('blur',clear);
     app.addEventListener('keydown',event=>{
       const handle=event.target.closest('[data-studio-drag-handle]');if(event.altKey||!handle||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key))return;
       const widget=handle.closest('[data-widget-id]'),parent=widget?.parentElement;if(!widget||!parent)return;

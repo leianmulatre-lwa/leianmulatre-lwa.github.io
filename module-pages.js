@@ -2285,18 +2285,16 @@ say('That connection is still loading. Try again in a moment.');return;}
     const streamExplore=$('#feedStreamExplore',body);
     if(streamExplore)streamExplore.onclick=()=>window.BigLWAOpenModule?.('veve');
     const feedToggle=$('#feedComposerToggle',body),feedForm=$('#feedComposer',body);
-    if(feedToggle&&feedForm){
-      feedToggle.setAttribute('aria-expanded','false');feedToggle.textContent='+';feedForm.hidden=true;
-      feedForm.inert=true;
-    }
-    if(feedToggle&&feedForm)feedToggle.onclick=()=>{
-      const open=feedToggle.getAttribute('aria-expanded')!=='true';
+    if(!feedToggle||!feedForm)return;
+    const setComposerOpen=open=>{
       feedToggle.setAttribute('aria-expanded',String(open));
       feedToggle.setAttribute('aria-label',open?'Collapse post to the feed form':'Expand post to the feed form');
       feedToggle.title=open?'Collapse form':'Expand form';
       feedToggle.textContent=open?'−':'+';
       feedForm.hidden=!open;feedForm.inert=!open;
     };
+    setComposerOpen(false);
+    feedToggle.onclick=()=>setComposerOpen(feedForm.hidden);
   }
 
   // Profile links and authorized provider identities are managed in Orbit, never Connect.
