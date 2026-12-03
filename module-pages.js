@@ -4421,14 +4421,27 @@ say('That connection is still loading. Try again in a moment.');return;}
   }
 
 
-  // Widget collectibles are informational; they do not alter Real Rank or
-  // self-reported trophies. No entitlement is granted by opening this page.
+  // Collection progress is separate from editable trophies and the Real Rank score.
   const trophyWidgetCatalog=[
     ['profile','Profile'],['scoreboard','Real Rankings'],['aura','Aura'],['avatar','Avatar'],['music','Music Box'],['guest-check','Guest Check'],
     ['calendar','Calendar'],['orbit','Orbit'],['feed','MyFeed'],['connect','Connect'],['camera','Booth'],['diary','Journal'],['stream','Stream'],
     ['library','Library'],['archive','Archive'],['projects','Visualizr'],['boards','Boards'],['notes','Sqwidz'],['closet','Closet'],['games','Games'],
     ['rooms','The Lounge'],['learn','Did You Know?'],['map','Map'],['tools',"L’wazi"],['politc','Politique / Werk'],['trophies','Trophies'],['desk','Desk'],['veve','Veve'],['create','Create'],['reviews','Wallpaper'],['market','Market / Closet'],['reading','Reading Room / Lawbrary']
   ];
+  function widgetProgressKey(widget){
+    const uid=window.BigLWAAccountStorage?.uid;
+    return uid&&widget?'biglwaWidgetMilestonesV1:'+encodeURIComponent(uid)+':'+encodeURIComponent(widget):'';
+  }
+  function widgetProgress(widget){
+    const key=widgetProgressKey(widget);
+    if(!key)return 0;
+    try{return Math.min(3,Math.max(0,parseInt(localStorage.getItem(key),10)||0))}
+    catch{return 0}
+  }
+  function recordWidgetMilestone(widget){
+    const key=widgetProgressKey(widget);
+    if(key)localStorage.setItem(key,String(Math.min(3,widgetProgress(widget)+1)));
+  }
   function trophyWidgetCollection(){
     const catalog=new Map(trophyWidgetCatalog);
     const aliases={'music-card':'music','aura-card':'aura','profile-card':'profile','real-rank':'scoreboard','real-rankings':'scoreboard','rank':'scoreboard','room':'rooms','project':'projects','visualz':'projects','visualizr':'projects','didyouknow':'learn','guestCheckWidget':'guest-check','studioAvatarCard':'avatar'};
@@ -4441,10 +4454,17 @@ say('That connection is still loading. Try again in a moment.');return;}
       catalog.set(id,node.dataset.widgetLabel||labels[node.dataset.widgetRoute]||id.replace(/[-_]/g,' '));
     });
     for(const id of known){const canonical=aliases[id]||id;if(!catalog.has(canonical))catalog.set(canonical,labels[id]||id)}
-    const frames=[['day','Day frame','/assets/stream/stream-day.avif'],['night','Night frame','/assets/stream/stream-night.avif']];
-    return '<section class="module-card trophy-widget-collection" aria-label="Studio widget collectibles"><h2>Widget market</h2><p>Every widget has a collection. Record a personal milestone or browse available collectible previews. Locked designs are not earned or equipped.</p><label>Find a widget <input type="search" class="module-input" data-trophy-widget-filter placeholder="Search widgets"></label><div class="trophy-widget-grid">'+[...catalog].map(([id,label])=>{
-      const isStream=id==='stream',achievements=readTrophies().filter(t=>t.widget===id);
-      return '<details class="trophy-widget-entry" data-trophy-widget="'+esc(id)+'"'+(isStream?' open':'')+'><summary><span class="trophy-widget-mark" aria-hidden="true">✦</span><strong>'+esc(label)+'</strong><small>'+(isStream?'2 locked frames':'Widget')+'</small></summary><div class="trophy-widget-body">'+(isStream?'<div class="trophy-frame-grid">'+frames.map(([key,name,src])=>'<article class="trophy-frame-collectible" data-stream-frame="'+key+'" data-unlocked="false"><div class="trophy-frame-preview"><img src="'+src+'" alt="'+name+' for the Stream dock" loading="lazy" decoding="async"><span class="trophy-frame-lock" aria-hidden="true">🔒</span></div><strong>'+name+'</strong><span class="trophy-frame-state">Locked</span></article>').join('')+'</div><p>Decorative frames are not equipped. The floating Stream player uses its plain dock.</p>':'<p>Collectible designs · not released yet.</p>')+'<div class="trophy-widget-achievements">'+(achievements.length?achievements.map(t=>'<p>★ '+esc(t.title)+'</p>').join(''):'<p>No personal milestones recorded for this widget.</p>')+'</div><button class="module-action" type="button" data-trophy-for-widget="'+esc(id)+'">Add widget milestone</button></div></details>';
+    const frames=[['Day frame','/assets/stream/stream-day.avif',1],['Night frame','/assets/stream/stream-night.avif',3]];
+    const trophies=readTrophies();
+    return '<section class="module-card trophy-widget-collection" aria-label="Studio widget collectibles"><h2>Widget market</h2><p>Save widget milestones while signed in to earn collectibles on this browser.</p><label>Find a widget <input type="search" class="module-input" data-trophy-widget-filter placeholder="Search widgets"></label><div class="trophy-widget-grid">'+[...catalog].map(([id,label])=>{
+      const isStream=id==='stream',progress=widgetProgress(id),achievements=trophies.filter(t=>t.widget===id);
+      const designs=isStream?frames:[[label+' first star','',1],[label+' triple star','',3]];
+      const cards=designs.map(([name,image,goal])=>{
+        const earned=progress>=goal;
+        const art=image?'<img src="'+image+'" alt="" loading="lazy" decoding="async">':'<span aria-hidden="true">'+(goal===1?'★':'★★★')+'</span>';
+        return '<article class="trophy-frame-collectible" '+(earned?'data-unlocked="true"':'data-unlocked="false"')+'><div class="trophy-frame-preview">'+art+'</div><strong>'+esc(name)+'</strong><span class="trophy-frame-state">'+(earned?'Unlocked':'Locked · '+progress+'/'+goal+' milestones')+'</span></article>';
+      }).join('');
+      return '<details class="trophy-widget-entry" data-trophy-widget="'+esc(id)+'"'+(isStream?' open':'')+'><summary><span class="trophy-widget-mark" aria-hidden="true">✦</span><strong>'+esc(label)+'</strong><small>'+designs.filter(([, , goal])=>progress>=goal).length+'/2 unlocked</small></summary><div class="trophy-widget-body"><div class="trophy-frame-grid">'+cards+'</div><div class="trophy-widget-achievements">'+achievements.map(t=>'<p>★ '+esc(t.title)+'</p>').join('')+'</div><button class="module-action" type="button" data-trophy-for-widget="'+esc(id)+'">Add widget milestone</button></div></details>';
     }).join('')+'</div></section>';
   }
 
@@ -4493,7 +4513,7 @@ say('That connection is still loading. Try again in a moment.');return;}
       const url=normalizeExternalUrl(fd.get('url'));if(url===null){status.textContent='Use a valid public web link beginning with http:// or https://.';status.classList.remove('ok');return}
       const item={title,kind:trophyKindValue(fd.get('kind')),organization:String(fd.get('organization')||'').trim(),date:trophyMonthValue(fd.get('date')),result:String(fd.get('result')||'').trim(),url,widget:String(fd.get('widget')||'').slice(0,80)};
       const items=readTrophies(),rawIndex=String(fd.get('editIndex')||''),index=rawIndex===''?-1:Number(rawIndex),editing=Number.isInteger(index)&&index>=0&&index<items.length;
-      if(editing)items[index]=item;else items.unshift(item);writeJSON(TROPHY_STORAGE,items);leaveEdit();draw();syncTrophyCard();status.textContent=editing?'Changes saved.':'Added to your trophy case.';status.classList.add('ok');
+      if(editing)items[index]=item;else items.unshift(item);writeJSON(TROPHY_STORAGE,items);if(!editing&&item.widget)recordWidgetMilestone(item.widget);leaveEdit();draw();syncTrophyCard();status.textContent=editing?'Changes saved.':'Added to your trophy case.';status.classList.add('ok');
     });
     cancelButton.addEventListener('click',()=>{leaveEdit();status.textContent='Edit cancelled.';status.classList.remove('ok')});
     list.addEventListener('click',event=>{
