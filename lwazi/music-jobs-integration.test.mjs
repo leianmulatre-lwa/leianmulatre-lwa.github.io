@@ -20,12 +20,12 @@ function envFor(script){
 const musicRuntime=envFor(music),api=musicRuntime.window.BigLWAMusicDiscovery;
 assert.ok(api,'SoundCloud integration loads');
 assert.equal(api.validateUrl('https://soundcloud.com/artist/track?utm_source=x'),'https://soundcloud.com/artist/track');
-assert.equal(api.validateUrl('https://soundcloud.com/artist/track?secret_token=abc'),'https://soundcloud.com/artist/track','No private token enters Tunes storage');
+assert.equal(api.validateUrl('https://soundcloud.com/artist/track?secret_token=abc'),'','Reject private links before they reach Tunes storage');
 for(const invalid of ['https://example.com/artist/track','javascript:alert(1)','http://soundcloud.com/a/b','https://soundcloud.com/a','https://soundcloud.com.evil.com/a/b','https://user:pass@soundcloud.com/a/b']){
  assert.equal(api.validateUrl(invalid),'','Reject unknown or insecure audio URLs');
 }
 assert.match(api.searchUrl('sza sos'),/soundcloud\.com\/search\/sounds\?q=sza%20sos/);
-assert.match(api.searchMarkup('sza sos'),/Search SoundCloud/);
+assert.ok(api.searchMarkup('sza sos').includes('href="'+api.searchUrl('sza sos')+'"'));
 assert.match(api.searchMarkup('sza sos'),/Preview track/);
 assert.match(api.searchMarkup('sza sos'),/bl-search-soundcloud-form/);
 const saved=api.saveTrack({url:'https://soundcloud.com/artist/track?ref=outside',title:'Test',artist:'Artist'});
@@ -74,4 +74,4 @@ assert.match(read('scripts/visual_life_feed.py'),/from jobspy import scrape_jobs
 assert.match(read('scripts/visual_life_feed.py'),/raise ValueError\("No valid jobs returned/,'Never publish an empty scraped feed');
 
 assert.match(music,/let track,verified=false/,'SoundCloud accepts public track links without falsely claiming metadata was verified');
-assert.match(music,/metadata could not be verified/,'UI states when SoundCloud metadata is unavailable');
+assert.match(music,/Using the track title from your link/,'UI states when SoundCloud metadata is unavailable');
