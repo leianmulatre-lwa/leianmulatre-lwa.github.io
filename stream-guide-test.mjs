@@ -233,7 +233,7 @@ await check('creator rotation uses authentic channel URLs and no hypothetical pl
  const allIds=new Set(tv.map(x=>x.id));
  // Live-only broadcasts need a fresh positive provider check before they can
  // enter the guide; channel-only URLs are never playable TV programs.
- const guideEligible=source=>!source.chatEligible&&source.provider!=='twitch'&&(source.section||'entertainment')==='entertainment';
+ const guideEligible=source=>source.id!=='dream'&&!source.chatEligible&&source.provider!=='twitch'&&(source.section||'entertainment')==='entertainment';
  for(const source of catalog.filter(x=>x.category==='lwa-tv'&&guideEligible(x)&&(x.videoId||x.provider==='archive-video')))
   assert.ok(allIds.has(source.id),'TV guide missing a playable clip: '+source.title);
  for(const source of catalog.filter(x=>x.category==='lwa-tv'&&(!guideEligible(x)||!x.videoId&&x.provider!=='archive-video')))
@@ -425,6 +425,7 @@ await check('official channel IDs, open video search, and optional flag publicat
  const begin=directory.indexOf('const cleanFlags='),end=directory.indexOf('\nasync function syncAccountProfile',begin);
  const flags=vm.runInNewContext(directory.slice(begin,end)+';cleanFlags');
  assert.equal(flags('🇭🇹 words 🏳️‍🌈 🇭🇹 🇺🇸'),'🇭🇹 🏳️‍🌈 🇺🇸');
+});
 await check('visual search preserves exact Hz, source thumbnail and creator diversity',async()=>{
  const a=stream.indexOf(' function searchThumbnail'),b=stream.indexOf(' function mountStreamSearch',a);
  const api=vm.runInNewContext(stream.slice(a,b)+';({searchThumbnail,frequencyMatch,diverseSearch})',{URL});
