@@ -147,6 +147,21 @@ await new Promise(resolve=>setTimeout(resolve,65));
 assert.deepEqual(fresh.map(el=>el.style.left),lefts,'A media height change cannot reshuffle columns');
 assert.equal(wideGrid.dataset.studioBodyColumns,'4');
 assert.equal(wideSaves,0);
+// Inline Politique occupies exactly two tracks and displaces neighboring cards.
+fresh[2].id='politc';fresh[2].classList.add('widget-is-expanded');
+await new Promise(resolve=>setTimeout(resolve,65));
+const track=(840-14*3)/4;
+assert.equal(parseFloat(fresh[2].style.width),2*track+14);
+const px=parseFloat(fresh[2].style.left),py=parseFloat(fresh[2].style.top);
+for(const other of fresh.filter(el=>el!==fresh[2])){
+ const x=parseFloat(other.style.left),y=parseFloat(other.style.top),h=other.getBoundingClientRect().height;
+ if(x<px+2*track+14&&x+track>px)assert(y+h<=py||y>=py+fresh[2].getBoundingClientRect().height,'No overlap with expanded Politique');
+}
+fresh[2].classList.remove('widget-is-expanded');
+await new Promise(resolve=>setTimeout(resolve,65));
+assert.equal(parseFloat(fresh[2].style.width),track);
+assert.deepEqual(fresh.map(el=>el.style.left),lefts);
+assert.equal(wideSaves,0);
 wideDom.window.close();
 
 const onboarding=read('studio-onboarding.js');

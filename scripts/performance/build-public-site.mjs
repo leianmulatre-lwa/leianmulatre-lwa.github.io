@@ -106,6 +106,10 @@ if(build){
  installOrbitIdleArt(destination, final.map(file=>file.path));
  if(process.env.GITHUB_ACTIONS==='true'){
   try{
+   const briefing=await import('../politique/briefing.mjs');
+   await briefing.refresh(path.join(destination,'politique-briefing.json'));
+  }catch(error){console.warn('Civic briefing unavailable.',error.message)}
+  try{
    const federal=await import('../politique/federal.mjs');
    await federal.refresh(path.join(destination,'politique-federal.json'));
   }catch(error){console.warn('Keeping dated federal roster.',error.message)}

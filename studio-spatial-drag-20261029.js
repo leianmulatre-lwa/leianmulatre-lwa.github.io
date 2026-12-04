@@ -22,6 +22,7 @@
   const narrow=query=>typeof window.matchMedia==='function'&&window.matchMedia(query).matches;
   return narrow('(max-width:620px)')?1:narrow('(max-width:980px)')?2:4;
  };
+ const widePolitique=el=>el?.id==='politc'&&el.classList.contains('widget-is-expanded');
  const rowMode=count=>count>=2&&document.documentElement.classList.contains('biglwa-ios')&&typeof window.matchMedia==='function'&&window.matchMedia('(orientation:landscape)').matches;
  const isCard=el=>!!el?.dataset?.widgetId&&el.parentElement?.matches(APP+' .masonry');
  const shown=el=>isCard(el)&&!el.hidden&&!el.classList.contains('widget-is-minimized')
@@ -131,18 +132,22 @@
   if(main?.classList.contains('module-view')||!(parent.clientWidth||parent.getBoundingClientRect().width)||
      getComputedStyle(parent).display==='none')return;
   const count=columns(),rowPacked=rowMode(count);
-  const enabled=count===4||rowPacked||!!parent.querySelector(':scope > [data-widget-id][data-biglwa-grid-position]');
+  const expanded=cards(parent).find(widePolitique);
+  const enabled=!!expanded||count===4||rowPacked||!!parent.querySelector(':scope > [data-widget-id][data-biglwa-grid-position]');
   if(!enabled){if(parent.classList.contains('biglwa-free-layout'))resetLayout(parent);return}
   parent.classList.add('biglwa-free-layout');
   parent.dataset.studioBodyColumns=String(count);
   const total=Math.max(1,parent.clientWidth||parent.getBoundingClientRect().width||960);
   const columnWidth=Math.max(90,(total-GAP*(count-1))/count);
-  const groups=rowPacked?rowsFor(parent,count):bucketsFor(parent,count);
+  const groups=rowPacked&&!expanded?rowsFor(parent,count):bucketsFor(parent,count);
+  const span=expanded?Math.min(2,count):1;
   // Width must be set BEFORE measuring height. The previous implementation
   // measured from self-referential grid-row spans and caused stacked overlays.
   for(const el of cards(parent)){
    el.style.setProperty('position','absolute','important');
-   el.style.setProperty('width',columnWidth+'px','important');
+   el.style.setProperty('width',(el===expanded?span*columnWidth+(span-1)*GAP:columnWidth)+'px','important');
+   if(el===expanded){el.style.setProperty('right','auto','important');el.style.setProperty('bottom','auto','important');el.style.setProperty('z-index','auto','important');el.style.setProperty('overflow','visible','important')}
+   else if(el.id==='politc'){for(const prop of ['right','bottom','z-index','overflow'])el.style.removeProperty(prop)}
    el.style.setProperty('box-sizing','border-box','important');
    el.style.removeProperty('grid-row-start');
    el.style.removeProperty('grid-row-end');
@@ -164,7 +169,25 @@
   }
   if(drag)return;
   let maxHeight=Math.max(0,guideHeight-GAP);
-  if(rowPacked){
+  if(expanded){
+   const home=groups.findIndex(items=>items.some(item=>item.el===expanded));
+   const start=Math.max(0,Math.min(home,count-span));
+   const tops=Array(count).fill(0);tops[0]=guideHeight;
+   const queues=groups.map(items=>items.slice());
+   const place=(el,col,top)=>{el.style.setProperty('left',col*(columnWidth+GAP)+'px','important');el.style.setProperty('top',top+'px','important');return top+measured(el)+GAP};
+   // Place the preceding cards in the original column, then use any fitting
+   // space in the neighboring column before reserving both tracks.
+   while(queues[home].length&&queues[home][0].el!==expanded)tops[home]=place(queues[home].shift().el,home,tops[home]);
+   queues[home].shift();
+   for(let col=start;col<start+span;col++)if(col!==home){
+    while(queues[col].length&&tops[col]+measured(queues[col][0].el)+GAP<=tops[home])tops[col]=place(queues[col].shift().el,col,tops[col]);
+   }
+   const top=Math.max(...tops.slice(start,start+span));
+   const bottom=place(expanded,start,top);
+   for(let col=start;col<start+span;col++)tops[col]=bottom;
+   queues.forEach((items,col)=>items.forEach(({el})=>{tops[col]=place(el,col,tops[col])}));
+   maxHeight=Math.max(maxHeight,...tops.map(top=>Math.max(0,top-GAP)));
+  }else if(rowPacked){
    const tops=Array(count).fill(0);tops[0]=guideHeight;
    groups.forEach(items=>{
     items.forEach(({el},col)=>{
@@ -246,7 +269,7 @@
   const handle=e.target.closest?.('[data-studio-drag-handle]');
   const widget=handle?.closest?.('[data-widget-id]');
   const parent=widget?.parentElement;
-  if(!parent?.matches?.(APP+' .masonry')||!shown(widget))return;
+  if(!parent?.matches?.(APP+' .masonry')||!shown(widget)||widePolitique(widget))return;
   if(e.target.closest?.('input,textarea,select'))return;
   e.preventDefault();e.stopImmediatePropagation();
   layout();

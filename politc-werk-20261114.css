@@ -323,3 +323,19 @@ html body #studioApp #moduleWorkspace[data-module-key="politc"] .politique-secti
   text-shadow:0 1px 4px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.85)!important
  }
 }
+
+/* Inline expanded civic dashboard: one skin, two Studio tracks, no overlay. */
+@layer studioControls {
+ #studioApp #politc.widget-is-expanded .politique-studio-pulse{display:grid!important;background:transparent!important;border:0!important;padding:0!important;gap:10px!important;overflow:visible!important;max-height:none!important}
+ #studioApp #politc.widget-is-expanded .politique-brief-meta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;color:var(--widget-ink,currentColor)}
+ #studioApp #politc.widget-is-expanded .politique-brief-upper,#studioApp #politc.widget-is-expanded .politique-brief-lower{display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
+ #studioApp #politc.widget-is-expanded .politique-brief-panel{display:grid;align-content:start;gap:7px;min-width:0;padding:10px;background:var(--civic-sheet);color:var(--civic-ink);border:1px solid var(--civic-rule);border-radius:9px;overflow-wrap:anywhere}
+ #studioApp #politc.widget-is-expanded .politique-brief-panel h3{font:400 18px/1.2 "CS Bergamot Stitched",Georgia,serif;margin:0 0 2px;color:var(--civic-ink)}
+ #studioApp #politc.widget-is-expanded .politique-brief-row{display:grid;gap:3px;border-top:1px solid var(--civic-rule);padding-top:7px;min-width:0}
+ #studioApp #politc.widget-is-expanded .politique-brief-row a{font-weight:650;line-height:1.35}
+ #studioApp #politc.widget-is-expanded .politique-brief-open{justify-self:start;background:rgb(var(--aura-rgb,216,95,109));color:var(--aura-button-ink,#171010);border:0;border-radius:7px;padding:8px 12px;font-weight:700;cursor:pointer}
+ #studioApp #politc.widget-is-expanded{container-type:inline-size}
+ @container (min-width:650px){#studioApp #politc.widget-is-expanded .politique-brief-lower{grid-template-columns:repeat(4,minmax(0,1fr))}}
+ @container (max-width:400px){#studioApp #politc.widget-is-expanded :is(.politique-brief-upper,.politique-brief-lower){grid-template-columns:minmax(0,1fr)}}
+}
+#studioApp #home .masonry.biglwa-free-layout>#politc.widget-is-expanded>.widget-window-controls{position:absolute!important;top:10px!important;right:10px!important;left:auto!important;margin:0!important;width:max-content!important}

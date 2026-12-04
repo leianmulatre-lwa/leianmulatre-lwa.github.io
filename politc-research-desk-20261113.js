@@ -535,6 +535,47 @@ const appendNational=host=>{
  if(p?.state==='ok'&&p.total>0)host.append(link('Project 2025 · '+p.weightedPct+'% weighted tracker progress','https://www.project2025.observer/en'));
  host.append(el('small','',(Date.now()-Date.parse(national.checkedAt)>900000?'Last verified (may be stale) · ':'Checked · ')+stamp(national.checkedAt)));const sources=el('details');sources.append(el('summary','','Other tracker sources · open for updates'));for(const [label,url] of archiveSources)sources.append(link(label,url));host.append(sources);
 };
+let briefing=null,briefingAttempt=0,briefingPending=false;
+async function refreshBriefing(){
+ if(briefingPending||Date.now()-briefingAttempt<900000)return;
+ briefingPending=true;briefingAttempt=Date.now();
+ try{const data=await timeoutFetch('/politique-briefing.json?v='+Math.floor(Date.now()/900000));
+  if(data?.version===1&&Number.isFinite(Date.parse(data.checkedAt)))briefing=data;
+ }catch{}finally{briefingPending=false;render()}
+}
+function briefingPanel(title){const panel=el('section','politique-brief-panel');panel.append(el('h3','',title));return panel}
+function appendBriefRows(panel,rows,empty){
+ if(!Array.isArray(rows)||!rows.length){panel.append(el('p','',empty));return}
+ for(const row of rows.slice(0,3)){
+  try{const url=new URL(row.url);if(url.protocol!=='https:')continue;
+   const item=el('div','politique-brief-row');item.append(link(String(row.title).slice(0,240),url.href));
+   const date=row.date&&Number.isFinite(Date.parse(row.date))?stamp(row.date):'';
+   item.append(el('small','',[row.source,date].filter(Boolean).join(' · ')));panel.append(item);
+  }catch{}
+ }
+}
+function renderBriefing(host,place,city,enabled,active){
+ const meta=el('div','politique-brief-meta');
+ meta.append(el('strong','','CIVIC BRIEFING'),el('small','',briefing?.checkedAt?'Sources checked · '+stamp(briefing.checkedAt):briefingPending?'Checking sources…':'Source update unavailable'));
+ const upper=el('div','politique-brief-upper'),localPanel=briefingPanel('Local politics'),federalPanel=briefingPanel('Federal officeholders');
+ const mayor=mayorCard(place,true);if(mayor)localPanel.append(mayor);else localPanel.append(el('p','','Set a profile city to see local officials.'));
+ if(city)localPanel.append(link('City & council records','https://www.google.com/search?q='+encodeURIComponent(place+' city council official government')));
+ localPanel.append(link('Voter information','https://www.eac.gov/voters'));
+ federalPanel.append(federalOfficials(place));upper.append(localPanel,federalPanel);
+ const lower=el('div','politique-brief-lower'),news=briefingPanel('Top headlines'),bills=briefingPanel('Bills to watch'),records=briefingPanel('Public records'),civic=briefingPanel('Election & civic data');
+ const headlines=active&&local.rows.length?local.rows.map(row=>({title:row.title,url:row.url,source:row.domain,date:row.seen?.replace(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/,'$1-$2-$3T$4:$5:$6Z')})):briefing?.headlines;
+ appendBriefRows(news,headlines,'No verified headlines available.');
+ if(!enabled&&city)news.append(el('small','','Local news is opt-in on the full Politique page.'));
+ appendBriefRows(bills,briefing?.bills,'Latest bill publications unavailable.');
+ bills.append(link('Browse bills & official actions ↗','https://www.congress.gov/'));
+ appendBriefRows(records,briefing?.records,'Latest public records unavailable.');
+ records.append(link('Federal Register ↗','https://www.federalregister.gov/'),link('Campaign finance filings ↗','https://www.fec.gov/data/'));
+ civic.append(link('Election calendars & registration ↗','https://www.vote.gov/'),link('Congressional calendar ↗','https://www.congress.gov/calendars-and-schedules'));
+ const tracker=el('details','politique-national');tracker.append(el('summary','','Political Pendulum & national data'));appendNational(tracker);civic.append(tracker);
+ lower.append(news,bills,records,civic);
+ const open=el('button','politique-brief-open','Open full Politique →');open.type='button';open.dataset.open='politc';
+ host.replaceChildren(meta,upper,lower,open);
+}
 function pulseCard(){
  const card=$('#studioApp #politc');if(!card||!own())return null;
  let host=$('.politique-studio-pulse',card);
@@ -573,15 +614,19 @@ function render(){
  const rosterKey=[uid,place,mayors?.checked||'',mayorLoading,federal?.asOf||'',!!federalAttempt&&!federalLoading,new Date().toISOString().slice(0,10)].join('|');
  const tile=$('#studioApp #politc');if(tile)tile.classList.toggle('has-civic-location',Boolean(city));
  if(host){
-  const key=JSON.stringify([rosterKey,national?.checkedAt,national?.congress?.state,national?.project2025?.state,nationalPending,nationalAttempt>0,national?Date.now()-Date.parse(national.checkedAt)>900000:false,place,enabled,active?local.rows[0]:null,active?local.status:'']);
+  const expanded=tile?.classList.contains('widget-is-expanded');
+  const key=JSON.stringify([expanded,expanded?briefing?.checkedAt:null,expanded?briefingPending:null,rosterKey,national?.checkedAt,national?.congress?.state,national?.project2025?.state,nationalPending,nationalAttempt>0,national?Date.now()-Date.parse(national.checkedAt)>900000:false,place,enabled,active?(expanded?local.rows:local.rows[0]):null,active?local.status:'']);
   if(host.dataset.renderKey!==key){
-   host.dataset.renderKey=key;host.replaceChildren(federalOfficials(place));
+   host.dataset.renderKey=key;
+   if(expanded){renderBriefing(host,place,city,enabled,active)}else{
+   host.replaceChildren(federalOfficials(place));
    const mayor=mayorCard(place,true);if(mayor)host.prepend(mayor);
    const trackers=el('details','politique-national');
    trackers.append(el('summary','','Political Pendulum & national updates'));appendNational(trackers);host.append(trackers);
    if(active&&local.rows.length){const row=local.rows[0];host.append(el('small','','Local · '+city),link(row.title,row.url));}
    else if(city&&enabled)host.append(el('small','',active?local.status:'Local coverage is being checked.'));
    else host.append(el('small','',place?'Open Politique for local updates.':'Set a profile location in Politique.'));
+   }
   }
  }
  const desk=localDesk();if(!desk)return;
@@ -618,6 +663,7 @@ function tick(){
   $('#politiqueLocalDesk')?.remove();districtChoices.clear();return;
  }
  if(!visible(card)&&!visible(module))return;
+ if(visible(card)&&card.classList.contains('widget-is-expanded'))void refreshBriefing();
  void refreshFederal();
  if(cityOf(place)&&federalState(place)&&place.includes(','))void refreshMayors();
  const cached=read('biglwaPolitcLastVerified');
@@ -629,6 +675,7 @@ function tick(){
 document.addEventListener('biglwa:module-open',()=>setTimeout(tick,0));
 document.addEventListener('biglwa:module-close',()=>setTimeout(tick,0));
 for(const event of ['biglwa:profile-location-saved','biglwa:customization-remote','biglwa:studio-update','pageshow'])window.addEventListener(event,()=>setTimeout(tick,0));
+document.addEventListener('click',event=>{if(event.target.closest?.('#politc [data-expand-widget]'))setTimeout(tick,0)},true);
 document.addEventListener('visibilitychange',tick);
 setInterval(tick,5000);setTimeout(tick,0);
 })();

@@ -889,6 +889,7 @@
 
   const fullWidgetRoutes=new Set(['veve','create','calendar','orbit','feed','connect','camera','diary','stream','library','archive','closet','trophies','rooms','room','boards','notes','projects','games','learn','didyouknow','map','tools','politc','politic']);
   function greenControlAction(route,id){
+    if(route==='politc'||route==='politic'||id==='politc')return {attribute:'data-expand-widget="'+id+'"',label:'Expand Politique in Studio'};
     if(route==='music'||id==='music'||id==='music-card')return {attribute:'data-expand-widget="'+id+'"',label:'Enlarge Music Box'};
     if(route==='aura'||id==='aura'||id==='aura-card')return {attribute:'data-expand-widget="'+id+'"',label:'Enlarge Aura widget'};
     if(route==='guest-check'||id==='guest-check')return {attribute:'data-expand-widget="'+id+'"',label:'Enlarge Guest Check in Studio'};
