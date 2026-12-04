@@ -153,7 +153,7 @@
           (direction == null ? '' : ' · Direction ' + direction);
         if (existing) marker.setTooltipContent(description);
         else marker.bindTooltip(description);
-        markers.set(key,{marker,updated,route,agency,direction,label,headsign});
+        markers.set(key,{marker,updated,route,agency,direction,label,headsign,tripId:String(vehicle.trip?.trip_id||vehicle.trip?.tripId||''),latitude,longitude,stopId:String(vehicle.stop_id||vehicle.stopId||''),sequence:Number(vehicle.current_stop_sequence??vehicle.currentStopSequence??NaN)});
         if(filter.value.trim()&&!route.toLowerCase().includes(filter.value.trim().toLowerCase()))layer.removeLayer(marker);else layer.addLayer(marker);
         if (!received) { received = true; update(); }
       });
@@ -162,6 +162,7 @@
     timer = setInterval(update,15000);
   }
 
+  window.BigLWALiveTransit={vehicles:()=>[...markers.entries()].filter(([,r])=>Date.now()-r.updated<=freshness).map(([id,r])=>({id,updated:r.updated,agency:r.agency,route:r.route,tripId:r.tripId,lat:r.latitude,lng:r.longitude,stopId:r.stopId,sequence:r.sequence})),enable:()=>{if(!sockets.length)start()}};
   button.addEventListener('click', () => sockets.length ? stop() : start());
   window.addEventListener('biglwa:transit-mode',e=>{if(!e.detail){if(sockets.length)stop();return}const bridge=window.BigLWAMapBridge;if(!sockets.length&&bridge?.map&&bridge.L.latLngBounds(...coverageBounds).contains(bridge.map.getCenter()))start()});
   window.addEventListener('pagehide', stop);

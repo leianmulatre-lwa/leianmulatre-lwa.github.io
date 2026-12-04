@@ -5,6 +5,7 @@
    Does not rewrite tracked files. Cleans only its generated dist/public directory.
 */
 import fs from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import {installOrbitIdleArt} from './orbit-idle-art.mjs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -105,6 +106,7 @@ if(build){
  }
  installOrbitIdleArt(destination, final.map(file=>file.path));
  if(process.env.GITHUB_ACTIONS==='true'){
+  try{execFileSync('python3',[path.join(root,'scripts/transit/build_gtfs.py'),path.join(destination,'data/transit')],{stdio:'inherit',timeout:150000});}catch(error){console.warn('Transit schedule build unavailable.',error.message)}
   try{
    const briefing=await import('../politique/briefing.mjs');
    await briefing.refresh(path.join(destination,'politique-briefing.json'));

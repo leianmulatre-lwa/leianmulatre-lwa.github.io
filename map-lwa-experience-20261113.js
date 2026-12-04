@@ -230,7 +230,14 @@ directions.href=url.href;directions.target='_blank';directions.rel='noopener nor
 directions.textContent='View transit directions in Apple Maps ↗';
 result.replaceChildren(directions);
 document.getElementById('metroTransitDesk')?.setAttribute('open','');
-try{const found=await window.BigLWAMetroTransit?.plan(origin,destination,result,()=>lastPlan===stamp);if(lastPlan===stamp&&!found){const note=document.createElement('p');note.textContent='No supported rail route here. Check bus routes, schedules and fares in Apple Maps.';result.prepend(note);}}catch{ /* Provider handoff remains usable. */ }
+try{
+ const found=await window.BigLWATransitTrip?.plan(origin,destination,result,()=>lastPlan===stamp);
+ if(lastPlan!==stamp)return;
+ if(!found){
+  const rail=await window.BigLWAMetroTransit?.plan(origin,destination,result,()=>lastPlan===stamp);
+  if(lastPlan===stamp&&!rail){const note=document.createElement('p');note.textContent='No supported timetable itinerary found. Check the transit provider for other services or times.';result.prepend(note);}
+ }
+}catch{if(lastPlan===stamp){const note=document.createElement('p');note.textContent='Transit timetable unavailable. Use the provider directions below.';result.prepend(note);}}
 return;
 }
 const provider=window.BigLWAMapRouteProvider;
