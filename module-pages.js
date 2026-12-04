@@ -1549,6 +1549,12 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
     try{
       const ig=window.__biglwaInstagramOrbit?.state;
       const viewerUid=String(window.__biglwaIdentity?.uid||'');
+      if(!ig?.connected||ig.uid!==viewerUid){
+        for(const row of rows)if(row.id==='instagram'){
+          row.verifiedFromProvider=false;row.needsReauth=ig?.authorizationStatus==='reconnect'||!!row.needsReauth;
+          row.authorizationPending=!row.needsReauth;
+        }
+      }
       if(ig?.connected&&ig.uid&&(!viewerUid||ig.uid===viewerUid)){
         const handle=String(ig.profile?.username||'').trim();
         rows.push({id:'instagram',label:'Instagram',name:ig.profile?.name||handle||'Instagram',
@@ -1731,7 +1737,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
         (row?'Reconnect ':'Connect ')+n;
       const urlLabel=links[k]?'Edit URL':'Link via URL';
       const stats=[orbitStat('followers','followers',row),orbitStat('posts','mediaCount',row),orbitStat('boards','boards',row),orbitStat('likes','likes',row)].filter(Boolean).join(' · ');
-      return `<div class="module-orbit-row is-oauth" data-orbit-row="${k}"><header><b>${n}</b>${row?(row.accountSaveFailed?'<em class="orbit-state">Account sync pending</em>':row.needsReauth?'<em class="orbit-state">Reconnect required</em>':row.verifiedFromProvider?'<em class="orbit-state is-on">Connected · verified</em>':'<em class="orbit-state is-on">Connected</em>'):(links[k]?'<em class="orbit-state">Profile linked</em>':'<em class="orbit-state">Not connected</em>')}</header><div class="orbit-main">`+
+      return `<div class="module-orbit-row is-oauth" data-orbit-row="${k}"><header><b>${n}</b>${row?(row.authorizationPending?'<em class="orbit-state">Authorization not verified</em>':row.accountSaveFailed?'<em class="orbit-state">Account sync pending</em>':row.needsReauth?'<em class="orbit-state">Reconnect required</em>':row.verifiedFromProvider?'<em class="orbit-state is-on">Connected · verified</em>':'<em class="orbit-state is-on">Connected</em>'):(links[k]?'<em class="orbit-state">Profile linked</em>':'<em class="orbit-state">Not connected</em>')}</header><div class="orbit-main">`+
        (row?`<div class="orbit-connected-card">${row.avatarUrl?'<img src="'+esc(row.avatarUrl)+'" alt="" width="46" height="46">':''}<span><b>${esc(row.name||row.username||'Connected')}</b>${row.username?'<small>@'+esc(row.username)+'</small>':''}${stats?'<small>'+stats+'</small>':''}${row.verifiedFromProvider?'<small>Authenticated with '+esc(n)+' · verified just now</small>':''}</span>${row.link?'<a class="orbit-hotlink" href="'+esc(row.link)+'" target="_blank" rel="noopener noreferrer">Open ↗</a>':k==='snapchat'&&!links[k]?'<small>Snapchat connected. Add your public profile URL using Link via URL to share a quick link.</small>':k==='tumblr'&&!links[k]?'<small>Connected, but no public blog URL returned. Add your Tumblr blog link below.</small>':''}${k==='snapchat'?'<small>Spotlight imports require Snapchat Public Profile API access; Login Kit alone only shares account identity and optional Bitmoji.</small>':''}</div>`
         :(k==='instagram'?'<div class="orbit-not-connected">'+(links[k]?'Profile link saved · no automatic sync.':'Personal account? Add your profile link. Live sync requires a creator or business account.')+'</div>':'<div class="orbit-not-connected">'+(links[k]?'Profile link saved.':k==='threads'&&pending?'Save your Threads profile URL below.':'Connect to show your account preview.')+'</div>'))+'</div>'+
        `<div class="module-actions">${row&&ORBIT_OAUTH_PROVIDERS.includes(k)?'<button class="module-action ghost" type="button" data-orbit-verify="'+k+'">Verify status</button>':''}${k==='instagram'?'<button class="module-action" type="button" data-orbit-edit-link="instagram">'+urlLabel+'</button>':''}<button class="module-action${k==='instagram'?' ghost':''}" type="button" data-orbit-connect="${k}" ${(!ORBIT_HANDS(k)&&k!=='instagram')||k==='threads'&&pending?'disabled':''}>${connectLabel}</button>${k==='tiktok'?'<button class="module-action ghost" type="button" data-orbit-tiktok-sync="1" title="Refresh TikTok profile and sync authorized posts without reopening Login Kit">Sync now</button>':''}${k==='x'?'<button class="module-action ghost" type="button" data-orbit-x-basic="1" title="Diagnostic: request only X profile access, without Tweet or offline permissions">Test basic X login</button>':''}${k==='facebook'?'<button class="module-action ghost" type="button" data-facebook-legacy-connect="1">Meta Business</button>':''}${row?`<button class="module-action ghost" type="button" data-orbit-unlink="${k}">Unlink</button>`:''}${k==='instagram'?'':`<button class="module-action ghost orbit-inline-link" type="button" data-orbit-edit-link="${k}">${urlLabel}</button>`}${orbitBadge(g,t)}</div>`+
@@ -1833,7 +1839,7 @@ const legacyFb=e.target.closest('[data-facebook-legacy-connect]');
        const client={instagram:window.__biglwaInstagramOrbit,tiktok:window.__biglwaTikTokOrbit,pinterest:window.__biglwaPinterest,facebook:window.BigLWAFacebookPersonal,youtube:window.__biglwaGoogleOrbit,calendar:window.__biglwaGoogleOrbit}[k];
        if(!client?.connect){
 // The Instagram link must stay live even before its provider script paints; iOS has no refresh control to recover a disabled row.
-if(k==='instagram'){location.assign('https://biglwa-instagram-api.leianmulatre-284.workers.dev/oauth/start?return_to='+encodeURIComponent(location.origin+'/studio?view=orbit&orbit_return=1'));return}
+if(k==='instagram'){say('Instagram is still loading. Please retry so we can securely link your account.');return}
 say('That connection is still loading. Try again in a moment.');return;}
        connect.disabled=true;
        if(k==='instagram')setTimeout(()=>{if(connect.isConnected)connect.disabled=false},0);
@@ -1908,6 +1914,9 @@ say('That connection is still loading. Try again in a moment.');return;}
      if(routeName.textContent==='Orbit'&&!workspace.hidden)renderOrbitPage();
    });
    document.addEventListener('biglwa:new-orbit-status',()=>{
+     if(routeName.textContent==='Orbit'&&!workspace.hidden)renderOrbitPage();
+   });
+   document.addEventListener('biglwa:instagram-status',()=>{
      if(routeName.textContent==='Orbit'&&!workspace.hidden)renderOrbitPage();
    });
    document.addEventListener('biglwa:instagram-restored',()=>{
