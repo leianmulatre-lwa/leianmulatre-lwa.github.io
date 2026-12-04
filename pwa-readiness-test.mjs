@@ -129,3 +129,11 @@ assert.match(headCss,/--ios-banner-height:156px!important/);
 assert.match(headCss,/--studio-upper-card-height:clamp\(132px,22cqi,164px\)/);
 assert.doesNotMatch(headCss,/\.masonry|\.hero-action-bar/);
 for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html'])assert.match(read(path),/biglwa-pwa\.css\?[^"']*compacthead=20261202-1/);
+
+
+const reflowCss=iosCSS.slice(iosCSS.indexOf('/* Mobile Head reflow:'));
+assert.match(reflowCss,/justify-content:space-between!important/);
+assert.match(reflowCss,/grid-template-columns:var\(--studio-upper-tracks,minmax\(0,1fr\)\)!important/);
+assert.match(reflowCss,/--ios-score-width:clamp\(235px,36vw,370px\)!important/);
+for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html'])assert.match(read(path),/biglwa-pwa\.css\?[^"']*headreflow=20261204-1/);
+console.log('PASS mobile Head fills available tracks, highlights spread, scoreboard width and cache versions');
