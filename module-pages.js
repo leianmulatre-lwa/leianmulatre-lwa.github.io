@@ -1497,7 +1497,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
   const orbitConnected=()=>{
     const rows=[];
     for(const id of ORBIT_OAUTH_PROVIDERS){const item=window.BigLWAOrbitOAuth?.get?.(id);if(item)rows.push(item)}
-    try{rows.push(...Object.values(window.__biglwaConnections?.connections?.()||{}).filter(row=>row&&row.id&&row.link))}catch{}
+    try{rows.push(...Object.values(window.__biglwaConnections?.connections?.()||{}).filter(row=>row&&row.id&&row.link).map(row=>({...row})))}catch{}
     // Google Identity Services returns a short-lived in-memory access token;
     // it is not an account-level token nor a public profile link. Reflect it in
     // the two Google-backed Orbit rows only for the signed-in member who authorized it.
@@ -1549,13 +1549,13 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
     try{
       const ig=window.__biglwaInstagramOrbit?.state;
       const viewerUid=String(window.__biglwaIdentity?.uid||'');
-      if(!ig?.connected||ig.uid!==viewerUid){
+      if(!ig?.connected||!viewerUid||ig.uid!==viewerUid){
         for(const row of rows)if(row.id==='instagram'){
           row.verifiedFromProvider=false;row.needsReauth=ig?.authorizationStatus==='reconnect'||!!row.needsReauth;
           row.authorizationPending=!row.needsReauth;
         }
       }
-      if(ig?.connected&&ig.uid&&(!viewerUid||ig.uid===viewerUid)){
+      if(ig?.connected&&ig.uid&&ig.uid===viewerUid){
         const handle=String(ig.profile?.username||'').trim();
         rows.push({id:'instagram',label:'Instagram',name:ig.profile?.name||handle||'Instagram',
           username:handle,avatarUrl:ig.profile?.profile_picture_url||'',
@@ -1842,7 +1842,7 @@ const legacyFb=e.target.closest('[data-facebook-legacy-connect]');
 if(k==='instagram'){say('Instagram is still loading. Please retry so we can securely link your account.');return}
 say('That connection is still loading. Try again in a moment.');return;}
        connect.disabled=true;
-       if(k==='instagram')setTimeout(()=>{if(connect.isConnected)connect.disabled=false},0);
+
        try{
          if(k==='instagram')await client.connect({professional:true});
          else await client.connect();
