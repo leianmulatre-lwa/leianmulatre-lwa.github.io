@@ -66,8 +66,13 @@ assert.match(html,/orbit-cards-unified-20261016\.css\?v=20261017-orbit-inline-li
   'Actual Pages loader contains the updated 140px fallback styling');
 assert.match(pages,/enforceOrbitCardGeometry\(\)/,
   'Orbit renderer enforces compact card dimensions directly');
-assert.match(pages,/grid\.dataset\.orbitSized='140'/,
-  'Orbit runtime marks its 140px card dimensions');
+assert.match(pages,/grid\.dataset\.orbitSized='portrait'/,
+  'Orbit runtime delegates portrait geometry to CSS');
+const portrait=read('orbit-space-20261114.css');
+assert.match(portrait,/min-height:290px!important;max-height:none!important/);
+assert.match(portrait,/flex-direction:column!important/);
+assert.match(portrait,/background:rgba\(27,20,53,\.24\)!important/);
+assert.match(portrait,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
 assert.ok(!pages.includes('/module-pages.js?v=20261015-provider-setup-9'),
   'Studio retry may not load the old module renderer');
 
