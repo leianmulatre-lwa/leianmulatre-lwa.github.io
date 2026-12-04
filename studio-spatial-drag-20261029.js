@@ -52,55 +52,42 @@
   for(let i=0;i<order.length;i+=count)rows.push(order.slice(i,i+count));
   return rows;
  };
+ // Maintain a deterministic plan across ResizeObserver/media loads. Height
+ // decides only the vertical offset, never which column contains a widget.
+ let planOwner='',plans=new WeakMap();
  const bucketsFor=(parent,count)=>{
-  const buckets=Array.from({length:count},()=>[]);
-  const unassigned=[];
-  cards(parent).forEach((el,index)=>{
-   const pos=slot(el);
-   if(!pos){unassigned.push({el,index});return}
-   const col=((pos.col-1)%count+count)%count;
-   buckets[col].push({el,row:pos.row,index});
+  if(planOwner!==own()){planOwner=own();plans=new WeakMap()}
+  const visible=cards(parent);
+  let parentPlans=plans.get(parent);if(!parentPlans){parentPlans=new Map();plans.set(parent,parentPlans)}
+  const previous=parentPlans.get(count)||new Map(),next=new Map(previous);
+  const buckets=Array.from({length:count},()=>[]),unassigned=[];
+  visible.forEach((el,index)=>{
+   const pos=slot(el),key=el.dataset.widgetId,raw=el.dataset.biglwaGridPosition||'',cached=previous.get(key);
+   const item={el,index,row:pos?.row??1000000+index,raw,key};
+   if(cached?.raw===raw){buckets[cached.col].push(item);return}
+   if(pos){buckets[(pos.col-1)%count].push(item);return}
+   unassigned.push(item);
   });
   buckets.forEach(items=>items.sort((a,b)=>a.row-b.row||a.index-b.index));
-  // New/migrated widgets join the currently shortest column. Do not move
-  // existing widgets or write layout to the account during hydration.
-  unassigned.forEach(item=>{
-   let chosen=0,smallest=Infinity;
-   buckets.forEach((items,c)=>{
-    const height=items.reduce((total,x)=>total+measured(x.el)+GAP,0);
-    if(height<smallest){smallest=height;chosen=c}
-   });
-   buckets[chosen].push({...item,row:1000000+item.index});
-  });
-  // A phone/tablet drag may have saved every card into only 1–2 columns.
-  // When more columns fit, fill genuinely empty tracks using the deepest
-  // donor stack. Keep account coordinates intact until an explicit drag.
-  const visibleCount=buckets.reduce((n,items)=>n+items.length,0);
-  const savedColumns=buckets.flat().map(item=>slot(item.el)?.col||0);
-  const maxSaved=Math.max(0,...savedColumns);
-  // Only recover a narrower saved layout, not deliberate desktop placements.
-  const iosThree=count===3&&document.documentElement.classList.contains('biglwa-ios');
-  if(visibleCount>=count&&maxSaved>0&&(maxSaved<=count/2||(iosThree&&maxSaved<=2))){
-   const target=Math.floor(visibleCount/count);
-   for(let c=0;c<count;c++){
-    while(buckets[c].length<target){
-     let donor=-1;for(let j=0;j<count;j++)if(buckets[j].length>target&&(donor<0||buckets[j].length>buckets[donor].length))donor=j;
-     if(donor<0)break;
-     buckets[c].unshift(buckets[donor].pop());
-    }
+  // First-time widgets join the least populated column, not the shortest
+  // measured one: changing text, media, or collapse height cannot reshuffle.
+  for(const item of unassigned){
+   let chosen=0;
+   for(let i=1;i<count;i++)if(buckets[i].length<buckets[chosen].length)chosen=i;
+   buckets[chosen].push(item);
+  }
+  // If four cards are visible on desktop, all four tracks must be occupied.
+  // Migrate only what is necessary, taking the bottom card from a donor
+  // without reordering the DOM or persisting any automatic movement.
+  if(visible.length>=count&&count>1){
+   for(let col=0;col<count;col++)if(!buckets[col].length){
+    let donor=-1;
+    for(let j=0;j<count;j++)if(buckets[j].length>1&&(donor<0||buckets[j].length>=buckets[donor].length))donor=j;
+    if(donor>=0)buckets[col].push(buckets[donor].pop());
    }
   }
-  // Desktop can also inherit a three-column layout (or lose the last
-  // visible card in column four when it is docked). Reclaim the vacant
-  // right edge from the deepest remaining stack without changing saved
-  // coordinates or moving mounted DOM nodes. Never empty a donor column.
-  if(count===4&&visibleCount>=count&&!buckets[count-1].length){
-   let donor=-1;
-   for(let c=0;c<count-1;c++){
-    if(buckets[c].length>1&&(donor<0||buckets[c].length>=buckets[donor].length))donor=c;
-   }
-   if(donor>=0)buckets[count-1].push(buckets[donor].pop());
-  }
+  buckets.forEach((items,col)=>items.forEach(item=>next.set(item.key,{col,raw:item.raw})));
+  parentPlans.set(count,next);
   return buckets;
  };
  const watch=parent=>{
@@ -125,6 +112,7 @@
  };
  function resetLayout(parent){
   parent.classList.remove('biglwa-free-layout');
+  delete parent.dataset.studioBodyColumns;
   parent.style.removeProperty('height');
   for(const el of [...parent.children].filter(el=>isCard(el)||el.matches?.('.manifesto-card'))){
    for(const key of ['position','left','top','width','grid-row-start','grid-row-end','grid-column-start','grid-column-end'])
@@ -143,9 +131,10 @@
   if(main?.classList.contains('module-view')||!(parent.clientWidth||parent.getBoundingClientRect().width)||
      getComputedStyle(parent).display==='none')return;
   const count=columns(),rowPacked=rowMode(count);
-  const enabled=rowPacked||!!parent.querySelector(':scope > [data-widget-id][data-biglwa-grid-position]');
+  const enabled=count===4||rowPacked||!!parent.querySelector(':scope > [data-widget-id][data-biglwa-grid-position]');
   if(!enabled){if(parent.classList.contains('biglwa-free-layout'))resetLayout(parent);return}
   parent.classList.add('biglwa-free-layout');
+  parent.dataset.studioBodyColumns=String(count);
   const total=Math.max(1,parent.clientWidth||parent.getBoundingClientRect().width||960);
   const columnWidth=Math.max(90,(total-GAP*(count-1))/count);
   const groups=rowPacked?rowsFor(parent,count):bucketsFor(parent,count);
@@ -298,6 +287,8 @@
    return;
   }
   const groups=bucketsFor(a.parent,count).map(list=>list.filter(item=>item.el!==a.widget));
+  // Explicit moves are authoritative; invalidate projected columns before reflow.
+  plans.get(a.parent)?.delete(count);
   groups[a.selection.col].splice(a.selection.index,0,{el:a.widget});
   groups.forEach((list,c)=>list.forEach(({el},index)=>{
    // Slot migration: old sparse (row,col) values are compacted by column.
