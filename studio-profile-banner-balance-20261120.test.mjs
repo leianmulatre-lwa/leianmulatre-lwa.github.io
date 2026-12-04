@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
 import vm from 'node:vm';
 
 const read=path=>readFileSync(new URL('./'+path,import.meta.url),'utf8');
@@ -309,4 +310,20 @@ test('rotating loading globe repeats indefinitely without changing original fram
  assert.match(curtain,/linear-gradient\(90deg,#3d090f 0%/);
  assert.match(curtain,/--biglwa-red-pixel-size:4px 4px,6px 6px,100% 100%/);assert.match(curtain,/background-size:var\(--biglwa-red-pixel-size\)!important/);
  assert.doesNotMatch(curtain,/var\(--lwa-pixel-red-curtain\)/);
+});
+
+test('desktop Studio preview keeps four masonry columns above 980px',()=>{
+ const previewMasonry=s=>/\.masonry\{display:block!important;columns:4;column-gap:14px/.test(s);
+ const twoColumnRule=s=>s.includes('@media(max-width:980px){.masonry{columns:2 250px!important}}');
+ const noThreeColumn=s=>!s.includes('@media(max-width:1280px){.masonry{columns:3');
+ const payload=read('live-studio-payload.html');
+ assert(previewMasonry(payload),'readable Studio payload uses a fixed four-column count');
+ assert(twoColumnRule(payload),'readable Studio payload drops to two columns at 980px');
+ assert(noThreeColumn(payload),'readable Studio payload no longer forces three columns at desktop widths');
+ const legacy=gunzipSync(Buffer.from([1,2,3,4,5].map(i=>read('site-'+i+'.txt')).join(''),'base64')).toString('utf8');
+ assert(previewMasonry(legacy),'served legacy Studio payload uses a fixed four-column count');
+ assert(twoColumnRule(legacy),'served legacy Studio payload drops to two columns at 980px');
+ assert(noThreeColumn(legacy),'served legacy Studio payload no longer forces three columns at desktop widths');
+ assert(read('base-v1.html').includes('site-1.txt?v=20261204-four-column-1'),'legacy payload fetch is cache-busted');
+ for(const shell of shells)assert(read(shell).includes('base-v1.html?v=20261204-four-column-1'),shell+' loads the fresh legacy payload');
 });
