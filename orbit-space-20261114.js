@@ -102,7 +102,7 @@
    ctx.fillStyle='rgba('+tint+','+alpha+')';
    ctx.beginPath();ctx.arc(px,py,star.size,0,Math.PI*2);ctx.fill();
   }
-  constellation(layer,points,dt);
+  // Connection edges are rendered by the real account-planet map in module-pages.js.
   // Smooth cursor position drives the vanishing point and warp velocity.
   // Only the canvas pixels move; pointer events and DOM/card layout never do.
   const easing=Math.min(1,dt*5.5);
