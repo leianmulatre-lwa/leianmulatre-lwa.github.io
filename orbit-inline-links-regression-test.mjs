@@ -14,8 +14,8 @@ assert.ok(pages.includes('data-orbit-edit-link=')&&pages.includes('data-orbit-li
 assert.ok(pages.includes('dialog?.showModal')&&pages.includes('data-orbit-close-link'),'Link editor opens and closes without enlarging cards');
 assert.ok(pages.includes('data-orbit-save=')&&pages.includes('await manager.save(k,url)'),'Account-link save behavior remains');
 assert.ok(!pages.includes('<div class="orbit-facebook-profile"><label')&&!pages.includes('<div class="orbit-link-utility"><label'),'No app reserves an extra link row');
-assert.ok(pages.includes("grid.dataset.orbitSized='140'"),'Renderer applies 140px geometry');
-assert.ok(css.includes('height:140px!important')&&css.includes('grid-template-areas:"head" "preview" "actions"'),'CSS matches renderer with 3 visible rows');
+assert.ok(pages.includes("grid.dataset.orbitSized='portrait'"),'Renderer applies portrait geometry');
+assert.ok(read('orbit-space-20261114.css').includes('flex-direction:column!important')&&pages.includes("'max-height':'none'"),'Portrait renderer and CSS allow all actions to grow');
 assert.ok(css.includes('.orbit-link-dialog[open]')&&css.includes('.orbit-link-dialog::backdrop'),'Editor uses the modal top layer');
 assert.ok(pages.includes('data-orbit-connect=')&&pages.includes('data-facebook-legacy-connect'),'Provider auth buttons are intact');
 assert.ok(fb.includes("one('.orbit-link-dialog-actions', card)"),'Meta media option does not add a card row');

@@ -77,3 +77,13 @@ assert.ok(!pages.includes('/module-pages.js?v=20261015-provider-setup-9'),
   'Studio retry may not load the old module renderer');
 
 console.log('PASS eight default planets, personal Facebook, rotating suggestions, salmon YouTube, original 3D art');
+
+assert.match(pages,/function paintOrbitConstellation\(\)/);
+assert.match(pages,/const active=points\.filter\(p=>p\.on\)/);
+assert.match(pages,/data-orbit-planet/);
+assert.match(pages,/Connect another TikTok account/);
+assert.match(pages,/client\.connect\(2\)/);
+assert.match(pages,/secondary\?\.status==='verified'\?secondInstagram/);
+assert.match(pages,/'flex-direction':'column'/);
+assert.match(read('tiktok-orbit.js'),/querySelector\(':scope > \.tiktok-secondary-slot'\)/);
+assert.match(read('cloudflare-worker-instagram.js'),/if\(slot===2\)dest\.searchParams\.set\('disable_auto_auth','1'\)/);

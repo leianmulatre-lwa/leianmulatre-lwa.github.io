@@ -645,3 +645,15 @@ body:not(.night-mode) #studioApp#studioApp #moduleWorkspace[data-module-key="orb
 body:not(.night-mode) #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"]>.orbit-space-canvas{
  mix-blend-mode:normal!important;filter:none!important;opacity:.8!important;
 }
+
+/* Actual planet constellation, not decorative star-to-star edges. */
+#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-constellation{padding:14px 12px;margin:14px 0 18px;border:1px solid #aa84ce77;border-radius:13px;background:rgba(12,9,34,.38);color:#f2e8ff}
+#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-constellation h3{margin:0 0 5px;font-family:inherit}
+#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-constellation p{font-size:12px;line-height:1.4;margin:0 0 6px;color:inherit}
+#studioApp #moduleWorkspace[data-module-key="orbit"] [data-orbit-constellation] svg{max-height:520px}
+#studioApp #moduleWorkspace[data-module-key="orbit"] [data-orbit-planet]{cursor:pointer;outline:none}
+#studioApp #moduleWorkspace[data-module-key="orbit"] [data-orbit-planet]:is(:hover,:focus-visible) circle{stroke-width:4}
+#studioApp #moduleWorkspace[data-module-key="orbit"] .module-orbit-row>.tiktok-secondary-slot{border-top:1px dashed currentColor;padding:9px 0 0;white-space:normal;overflow-wrap:anywhere}
+#studioApp #moduleWorkspace[data-module-key="orbit"] .module-orbit-row>.tiktok-secondary-slot button{justify-self:stretch!important}
+body:not(.night-mode) #studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-constellation{color:#4b315e;background:rgba(255,250,255,.7)}
+@media(max-width:540px){#studioApp #moduleWorkspace[data-module-key="orbit"] [data-orbit-constellation] svg{max-height:none}}

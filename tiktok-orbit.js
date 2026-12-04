@@ -218,7 +218,7 @@
       const challenge = btoa(String.fromCharCode(...digest)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
       if(slot===2)location.assign(API + '/tiktok/start?slot=2&challenge=' + encodeURIComponent(challenge) + '&return_to=' + encodeURIComponent(location.origin + '/studio?view=orbit&orbit_return=1'));
       else location.assign(API + '/tiktok/start?challenge=' + encodeURIComponent(challenge) + '&return_to=' + encodeURIComponent(location.origin + '/studio?view=orbit&orbit_return=1'));
-    } catch (e) { notice(e.message); }
+    } catch (e) { notice(e.message);if(slot===2){secondaryError=e.message;secondaryPanel();} }
   }
   async function syncTikTokDrafts(){
     if(videoPermissionPending||!videos.length)return;
@@ -637,16 +637,18 @@
 
   let secondaryBusy=false,secondaryUid='',secondaryProfile=null,secondaryError='',secondaryChecked=false;
   function secondaryPanel(){
-    const row=document.querySelector('#moduleWorkspace[data-module-key="orbit"] [data-orbit-row="tiktok"] .orbit-main');if(!row)return;
+    const row=document.querySelector('#moduleWorkspace[data-module-key="orbit"] [data-orbit-row="tiktok"]');if(!row)return;
     if(!authUid||window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode')){row.querySelector('.tiktok-secondary-slot')?.remove();return}
     if(secondaryUid!==authUid)secondaryProfile=null;
-    let box=row.querySelector('.tiktok-secondary-slot');if(!box){box=document.createElement('section');box.className='tiktok-secondary-slot';row.append(box)}
+    let box=row.querySelector(':scope > .tiktok-secondary-slot');if(!box){box=document.createElement('section');box.className='tiktok-secondary-slot';row.append(box)}
+    for(const [k,v] of Object.entries({display:'flex','flex-direction':'column','align-items':'stretch',width:'100%',height:'auto','max-height':'none',overflow:'visible',gap:'6px','min-width':'0'}))box.style.setProperty(k,v,'important');
     const name=document.createElement('strong');name.textContent='TikTok · second account';
     const detail=document.createElement('span');detail.textContent=secondaryError||(secondaryProfile?String(secondaryProfile.username?'@'+secondaryProfile.username:secondaryProfile.display_name||'Authorized TikTok account')+' · connected':secondaryBusy?'Checking connection…':'Not connected');
-    const b=document.createElement('button');b.type='button';b.className='module-action ghost';b.textContent=secondaryProfile?'Reconnect second TikTok':'Connect second TikTok';b.disabled=secondaryBusy;b.onclick=()=>connect(2);
+    const b=document.createElement('button');b.type='button';b.className='module-action ghost';b.textContent=secondaryProfile?'Reconnect second TikTok':'Connect another TikTok account';b.disabled=secondaryBusy;b.onclick=()=>connect(2);
     const refresh=document.createElement('button');refresh.type='button';refresh.className='module-action ghost';refresh.textContent='Verify second account';refresh.disabled=secondaryBusy;refresh.onclick=()=>refreshSecondary();
     box.replaceChildren(name,detail,b,refresh);
     if(secondaryProfile){const remove=document.createElement('button');remove.type='button';remove.className='module-action ghost';remove.textContent='Disconnect second account';remove.disabled=secondaryBusy;remove.onclick=()=>refreshSecondary(true);box.append(remove)}
+    for(const btn of box.querySelectorAll('button'))for(const [k,v] of Object.entries({width:'100%','min-width':'0','max-width':'100%',height:'auto','min-height':'34px','max-height':'none','white-space':'normal','overflow-wrap':'anywhere',overflow:'visible'}))btn.style.setProperty(k,v,'important');
   }
   async function refreshSecondary(disconnect=false){
     if(secondaryBusy)return;secondaryBusy=true;secondaryError='';secondaryPanel();
@@ -656,7 +658,7 @@
       if(result.connected&&/^[A-Za-z0-9_-]{43}$/.test(result.session)){const action=disconnect?'disconnect':'profile';const r=await fetch(API+'/tiktok/'+action,{method:disconnect?'POST':'GET',headers:{Authorization:'Bearer '+result.session},cache:'no-store'});const p=await r.json();if(!r.ok)throw Error(p.error||'Second account verification failed.');if(authUid!==uid)throw Error('Account changed.');if(!disconnect&&p.open_id)secondaryProfile=p}
     }catch(e){secondaryProfile=null;secondaryError=e.message}finally{secondaryBusy=false;secondaryChecked=true;secondaryPanel()}
   }
-  function secondarySchedule(){const row=document.querySelector('#moduleWorkspace[data-module-key="orbit"] [data-orbit-row="tiktok"]');if(!row)return;if(secondaryUid!==authUid){secondaryProfile=null;secondaryChecked=false;secondaryError=''}if(!row.querySelector('.tiktok-secondary-slot'))secondaryPanel();if(!secondaryChecked&&!secondaryBusy&&authUid)refreshSecondary()}
+  function secondarySchedule(){const row=document.querySelector('#moduleWorkspace[data-module-key="orbit"] [data-orbit-row="tiktok"]');if(!row)return;if(secondaryUid!==authUid){secondaryProfile=null;secondaryChecked=false;secondaryError=''}if(!row.querySelector('.tiktok-secondary-slot')||row.querySelector('[data-orbit-tiktok-second]'))secondaryPanel();if(!secondaryChecked&&!secondaryBusy&&authUid)refreshSecondary()}
   document.addEventListener('biglwa:module-open',()=>setTimeout(secondarySchedule,100));document.addEventListener('biglwa:tiktok-status',()=>setTimeout(secondarySchedule,100));
   new MutationObserver(records=>{if(records.some(r=>Array.from(r.addedNodes).some(n=>n.nodeType===1&&(n.matches?.('[data-orbit-row="tiktok"]')||n.querySelector?.('[data-orbit-row="tiktok"]')))))secondarySchedule()}).observe(document.documentElement,{childList:true,subtree:true});
 

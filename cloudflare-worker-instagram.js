@@ -811,6 +811,8 @@ async function ttRoute(request, env) {
     if(env.TIKTOK_USER_PROFILE_APPROVED==='true')approved.push('user.info.profile');
     dest.search = new URLSearchParams({ client_key: env.TIKTOK_CLIENT_KEY, response_type: 'code',
       scope:approved.join(','), redirect_uri: ttCallback(request, env), state }).toString();
+    // TikTok Login Kit: show authorization instead of silently reusing the first account.
+    if(slot===2)dest.searchParams.set('disable_auto_auth','1');
     return ttRedirect(dest.href, browser);
   }
   if (path === '/tiktok/callback' && request.method === 'GET') {
