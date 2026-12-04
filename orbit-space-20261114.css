@@ -657,3 +657,36 @@ body:not(.night-mode) #studioApp#studioApp #moduleWorkspace[data-module-key="orb
 #studioApp #moduleWorkspace[data-module-key="orbit"] .module-orbit-row>.tiktok-secondary-slot button{justify-self:stretch!important}
 body:not(.night-mode) #studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-constellation{color:#4b315e;background:rgba(255,250,255,.7)}
 @media(max-width:540px){#studioApp #moduleWorkspace[data-module-key="orbit"] [data-orbit-constellation] svg{max-height:none}}
+
+/* Compact masonry: account controls remain in their original DOM, collapsed
+   by default. Planets never disappear, and their positions anchor the SVG. */
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-masonry-shell{position:relative;isolation:isolate;min-width:0}
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-masonry-shell>[data-orbit-constellation]{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-masonry-shell>[data-orbit-constellation]>svg{display:block;width:100%;height:100%;max-height:none;overflow:visible}
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-masonry-shell>.module-orbit{position:relative;z-index:1;display:block!important;column-width:190px;column-gap:14px!important}
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .module-orbit>.module-orbit-row[data-orbit-row]{width:100%!important;min-height:0!important;height:auto!important;max-height:none!important;margin:0 0 12px!important;break-inside:avoid;page-break-inside:avoid;box-sizing:border-box}
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .module-orbit-row[data-orbit-row]>.module-actions{margin-top:0!important}
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .module-orbit-row:not(.orbit-expanded)>.module-actions>:not(.orbit-platform-badge),
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .module-orbit-row:not(.orbit-expanded)>:is(.tiktok-secondary-slot,[data-instagram-secondary]),
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .module-orbit-row:not(.orbit-expanded)>.orbit-main>:is(.orbit-not-connected,.orbit-link-summary){display:none!important}
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .module-orbit-row:not(.orbit-expanded)>.orbit-main:not(:has(.orbit-connected-card)){display:none!important}
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .module-orbit-row .orbit-main .orbit-connected-card{min-height:0!important;padding:6px!important}
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .module-orbit-row .orbit-main .orbit-connected-card img{width:30px!important;height:30px!important}
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .module-orbit-row .orbit-disclosure,
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-map-toolbar button{cursor:pointer;color:inherit;background:transparent;border:1px solid currentColor;border-radius:6px;font:600 11px/1.3 system-ui;min-height:30px;padding:6px 9px}
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .module-orbit-row .orbit-disclosure:focus-visible,
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-map-toolbar button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-map-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0}
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-map-toolbar p{margin:0;font:12px/1.4 system-ui}
+@media(hover:hover) and (pointer:fine){
+ body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-masonry-shell:not(.orbit-show-details) .module-orbit>.module-orbit-row[data-orbit-row]:not(:hover):not(:focus-within):not(.orbit-expanded){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+ body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-masonry-shell:not(.orbit-show-details) .module-orbit-row:not(:hover):not(:focus-within):not(.orbit-expanded)>:is(header,.orbit-main,.orbit-disclosure){opacity:0!important;pointer-events:none}
+ body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-masonry-shell .module-orbit-row>:is(header,.orbit-main,.orbit-disclosure){transition:opacity .18s ease}
+ body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-masonry-shell .module-orbit-row .orbit-platform-badge{opacity:1!important;visibility:visible!important;filter:drop-shadow(0 0 8px #a5a2ff44)}
+}
+@media(max-width:540px){
+ body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-masonry-shell>.module-orbit{column-count:2!important;column-gap:8px!important}
+ body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .module-orbit>.module-orbit-row[data-orbit-row]{margin-bottom:8px!important}
+}
+@media(max-width:320px){body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-masonry-shell>.module-orbit{column-count:1!important}}
+@media(prefers-reduced-motion:reduce){body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-masonry-shell .module-orbit-row>*{transition:none!important}}
