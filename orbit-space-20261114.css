@@ -640,3 +640,8 @@ body:not(.night-mode) #studioApp#studioApp #moduleWorkspace[data-module-key="orb
 @media(prefers-reduced-motion:reduce){
  body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .module-orbit>.module-orbit-row[data-orbit-row]{transition:none!important}
 }
+
+/* Darker constellation strokes need normal blending against the light sky. */
+body:not(.night-mode) #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"]>.orbit-space-canvas{
+ mix-blend-mode:normal!important;filter:none!important;opacity:.8!important;
+}
