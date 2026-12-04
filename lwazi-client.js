@@ -41,7 +41,7 @@
     const abortFromCaller=()=>controller.abort();
     if(upstreamSignal?.aborted)controller.abort();
     else upstreamSignal?.addEventListener?.('abort',abortFromCaller,{once:true});
-    const timeout=setTimeout(()=>controller.abort(),options?.mode==='deep'?26000:12000);
+    const timeout=setTimeout(()=>controller.abort(),options?.mode==='deep'?95000:65000);
     try{
       const publicSources=Array.isArray(sources)?sources.slice(0,6).map(x=>({
         title:String(x.title||'').slice(0,140),
@@ -59,8 +59,8 @@
       }
       if(!response.body)throw Error('L’wazi API does not support streaming.');
       const reader=response.body.getReader();const decoder=new TextDecoder();
-      let remainder='',output='',finished=false;
-      while(!finished){
+      let remainder='',output='',finished=false,interrupted=false;
+      try{while(!finished){
         const packet=await reader.read();
         if(packet.done)break;
         remainder+=decoder.decode(packet.value,{stream:true});
@@ -73,10 +73,12 @@
           if(data.type==='delta'&&typeof data.text==='string'){
             output+=data.text;if(typeof onDelta==='function')onDelta(output);
           }
-          if(data.type==='done'){finished=true;break}
+          if(data.type==='done'){finished=true;interrupted=data.incomplete===true;break}
         }
       }
+      }catch(error){if(!output)throw error;interrupted=true}
       if(!output)throw Error('L’wazi produced an empty answer.');
+      if(interrupted||!finished)output+='\n\n*This answer was interrupted before completion. Ask L’wazi to continue from the last point.*';
       return output;
     }finally{clearTimeout(timeout);upstreamSignal?.removeEventListener?.('abort',abortFromCaller)}
   }
