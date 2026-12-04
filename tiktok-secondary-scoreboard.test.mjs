@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const source=readFileSync(new URL('./studio-account-insights.js',import.meta.url),'utf8');
+const logic=source.slice(source.indexOf("'use strict';"),source.indexOf(" function publishProfileMetrics()"));
+test('second TikTok stats aggregate independently and never leak between accounts',()=>{
+ const uid='owner',stamp=new Date().toISOString(),store=new Map();
+ const primary={open_id:'primary',username:'one',follower_count:100,following_count:10,likes_count:1000};
+ const secondary={open_id:'secondary',username:'two',follower_count:20,following_count:3,likes_count:40};
+ const state={uid,connected:true,profile:primary,profileCheckedAt:stamp,secondary:{connected:true,profile:secondary,profileCheckedAt:stamp}};
+ const w={__biglwaIdentity:{uid},__biglwaTikTokOrbit:{state}};
+ const {sources,summarize}=new Function('window','localStorage','document',logic+'\nreturn {sources,summarize};')(w,{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},{});
+ const totals=summarize(sources(),stamp.slice(0,7));
+ assert.equal(totals.followers,120);assert.equal(totals.following,13);assert.equal(totals.likes,1040);assert.equal(totals.reach,null);
+ state.secondary.profile={...secondary,open_id:'primary'};assert.equal(sources().length,1);
+ state.secondary={connected:true,profile:{open_id:'secondary',username:'two'},profileCheckedAt:stamp,publicStats:{uid,sourceUserId:'secondary',handle:'two',followers:25,sourceObservedAt:stamp,verifiedFromProvider:false}};
+ assert.equal(sources()[1].followers,25);assert.equal(sources()[1].externalVerified,true);assert.equal(sources()[1].likes,null);
+ state.secondary.profile={open_id:'replacement',username:'three'};assert.equal(sources()[1].followers,null);
+ state.secondary.connected=false;assert.equal(sources().length,1);
+ state.uid='another-owner';assert.equal(sources().length,0);
+});
