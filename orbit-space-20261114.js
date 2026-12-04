@@ -45,6 +45,39 @@
    tone:rand(),bright:.48+rand()*.52
   }));
  }
+ // Connect a bounded set of neighboring twinkling stars, not the moving warp
+ // particles. Cache the edges until the viewport dimensions change.
+ function constellation(layer,points,dt){
+  if(layer.kind!=='page')return;
+  const {ctx,width:w,height:h}=layer;
+  const interacting=!!layer.target.querySelector?.('.module-orbit-row:hover,.module-orbit-row:focus-within');
+  const target=interacting?0:1;
+  if(layer.constellationAlpha===undefined)layer.constellationAlpha=target;
+  layer.constellationAlpha+=(target-layer.constellationAlpha)*(dt?Math.min(1,dt*6):1);
+  if(layer.constellationAlpha<.01)return;
+  const radius=Math.min(150,Math.max(72,w*.105));
+  if(layer.edgeWidth!==w||layer.edgeHeight!==h){
+   layer.edgeWidth=w;layer.edgeHeight=h;layer.edges=[];
+   const used=new Set();
+   for(let i=0;i<points.length;i++){
+    const nearest=points.map((p,j)=>({j,d:Math.hypot((p.star.x-points[i].star.x)*w,(p.star.y-points[i].star.y)*h)}))
+     .filter(p=>p.j!==i&&p.d<radius).sort((a,b)=>a.d-b.d).slice(0,2);
+    for(const {j,d} of nearest){
+     const key=Math.min(i,j)+':'+Math.max(i,j);
+     if(used.has(key))continue;used.add(key);layer.edges.push({i,j,d});
+    }
+   }
+  }
+  const daylight=document.body?.classList?.contains('night-mode')===false;
+  const tone=daylight?'95,66,155':'206,221,255';
+  ctx.lineWidth=.8;
+  for(const {i,j,d} of layer.edges){
+   const a=points[i],b=points[j];
+   const opacity=layer.constellationAlpha*(.18+.30*(1-d/radius));
+   ctx.strokeStyle='rgba('+tone+','+opacity.toFixed(3)+')';
+   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+  }
+ }
  function paint(layer,dt){
   const {ctx,width:w,height:h}=layer;
   if(!w||!h)return;
@@ -54,6 +87,7 @@
   // Cursor position steers the camera, NOT the velocity of the stars.
   const launch=Math.pow(.5,layer.elapsed*1.5)*8;
   const warp=1+launch;
+  const points=[];
   for(const star of layer.twinkles){
    star.phase+=dt*star.rate;
    const glow=.12+.88*Math.pow((1+Math.sin(star.phase))/2,2.2);
@@ -62,11 +96,13 @@
    const depth=.34+star.bright*.72;
    const px=star.x*w-layer.cursorX*w*.28*depth;
    const py=star.y*h-layer.cursorY*h*.28*depth;
+   if(layer.kind==='page')points.push({star,x:px,y:py});
    ctx.fillStyle='rgba('+tint+','+(alpha*.18)+')';
    ctx.beginPath();ctx.arc(px,py,star.size*2.6,0,Math.PI*2);ctx.fill();
    ctx.fillStyle='rgba('+tint+','+alpha+')';
    ctx.beginPath();ctx.arc(px,py,star.size,0,Math.PI*2);ctx.fill();
   }
+  constellation(layer,points,dt);
   // Smooth cursor position drives the vanishing point and warp velocity.
   // Only the canvas pixels move; pointer events and DOM/card layout never do.
   const easing=Math.min(1,dt*5.5);
@@ -245,6 +281,13 @@
   for(let i=0;i<count;i++){
    const star={};seed(star);layer.stars.push(star);
   }
+  if(kind==='page'){
+   // Static reduced-motion mode still shows idle constellations and responds to focus.
+   const repaint=()=>{if(reduced?.matches&&layer.target.dataset?.moduleKey==='orbit')paint(layer,0)};
+   target.addEventListener('pointerover',repaint,{passive:true});
+   target.addEventListener('pointerout',()=>{if(reduced?.matches)requestAnimationFrame(repaint)},{passive:true});
+   target.addEventListener('focusin',repaint);target.addEventListener('focusout',()=>{if(reduced?.matches)requestAnimationFrame(repaint)});
+  }
   if(kind==='widget'&&target.style){
    layer.trail=[];
    const portal=document.createElement('div');portal.className='orbit-portal-tiles';portal.setAttribute('aria-hidden','true');
@@ -337,7 +380,7 @@
  // Wake on scrolling back to the card after a long idle; don't permanently
  // stop the renderer after an inaccurate offscreen/hidden observer callback.
  window.addEventListener('scroll',wake,{passive:true,capture:true});
- window.BigLWAOrbitSpace=Object.freeze({version:'20261127-portal-tiles-12',refresh:schedule,detachPage});
+ window.BigLWAOrbitSpace=Object.freeze({version:'20261204-portrait-constellation-1',refresh:schedule,detachPage});
  // Aura: DVD-style motion within the actual card, not the viewport. Use the
  // existing orb and its live theme color; no replacement widget or data writes.
  let aura=null,auraCard=null,auraFrame=0,auraLast=0,ax=0,ay=0,vx=66,vy=48,cursor=null,cursorMode=false;
