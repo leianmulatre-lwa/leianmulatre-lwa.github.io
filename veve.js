@@ -61,9 +61,9 @@
     return rows;
   }
   let daCache=[],daCachedAt=0,daPending=null;
-  async function deviantArtDaily(limit=8){
+  async function deviantArtDaily(limit=8,force=false){
     const count=clamp(Number(limit)||8,0,12);
-    if(daCache.length&&Date.now()-daCachedAt<300000)return daCache.slice(0,count);
+    if(!force&&daCache.length&&Date.now()-daCachedAt<300000)return daCache.slice(0,count);
     if(daPending)return (await daPending).slice(0,count);
     daPending=(async()=>{
       const controller=new AbortController();
@@ -230,7 +230,7 @@
     document.dispatchEvent(new CustomEvent('biglwa:veve-load-state',{detail:{stage,ready:state.initialReady,loading:state.loading}}));
   }
   let inFlightLoad=null;
-  async function load(){
+  async function load(force=false){
     // Repeated feed-ready / route events must await the same request.
     // Otherwise the later refresh paints an empty wall and discards the
     // earlier result due to its generation counter.
@@ -265,7 +265,7 @@
       }else{state.sqwibs=[];state.resqwibs=[]}
     }catch(err){state.sqwibs=[];state.resqwibs=[];state.loadError+=(state.loadError?' ':'')+'Sqwib discovery is not available until its security rules are published.';}
     loadProgress('Loading DeviantArt daily deviations…');
-    try{state.daily=await deviantArtDaily(8)}catch{state.daily=[]}
+    try{state.daily=await deviantArtDaily(8,force)}catch{state.daily=[]}
     state.loading=false;
     loadProgress('Arranging your Veve…');
     })();
@@ -722,11 +722,17 @@
       if(state.interests.length&&state.prefs?.sort==='latest')state.prefs.sort='for-you';
       if(state.mounted?.isConnected){draw();savePrefs()}
     });
+    document.addEventListener('visibilitychange',()=>{
+      if(document.visibilityState!=='visible'||state.loading||!state.mounted?.isConnected)return;
+      if(daCache.length&&Date.now()-daCachedAt<300000)return;
+      // A tab left open overnight should not keep yesterday's picks.
+      deviantArtDaily(8,true).then(rows=>{state.daily=rows;if(state.mounted?.isConnected)draw()}).catch(()=>{});
+    });
   }
-  async function refresh(){
+  async function refresh(force=false){
     const generation=++state.renderGen;
     say('Refreshing public discovery…');
-    await load();
+    await load(force);
     if(state.renderGen===generation){
       draw();
       state.initialReady=true;
@@ -820,7 +826,7 @@
         const original=d.querySelector('#vevePreviewOriginal');original.hidden=false;original.href=frame.src;d.showModal();const id=String(b.dataset.veveReader).match(/(?:ebooks\/|files\/|pg)(\d+)/)?.[1];if(id)import('/viewer-comments-20261201.js?v=1').then(m=>{if(d.open&&stage.contains(frame))m.mountViewerComments(d,{id:'gutenberg:'+id},{kind:'book'})}).catch(()=>{});return;
       }
       if(b.hasAttribute('data-veve-route')){window.openBIGLWAModule?.(b.dataset.veveRoute);return}
-      if(b.hasAttribute('data-veve-refresh')){await refresh();return}
+      if(b.hasAttribute('data-veve-refresh')){await refresh(true);return}
       if(b.hasAttribute('data-veve-settings')){state.showSettings=!state.showSettings;draw();return}
       if(b.hasAttribute('data-veve-move')){
         const p=state.prefs.sections,key=b.dataset.veveMove,n=p.indexOf(key),to=n+Number(b.dataset.dir);
