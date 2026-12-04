@@ -242,19 +242,27 @@ html body #studioApp #moduleWorkspace[data-module-key="politc"] .politique-secti
  body.night-mode #studioApp :is(#moduleWorkspace[data-module-key="politc"],#politc){
   --civic-sheet:#281c21;--civic-ink:#fff5e8;--civic-muted:#e4caba;--civic-rule:#976d64;--civic-link:#ffb8ae;--civic-inset:#39272d;
  }
- #studioApp #moduleWorkspace[data-module-key="politc"] :is(.module-heading,.politique-daily-quote,#politiqueLocalDesk,.politc-live-rail),
+ #studioApp #moduleWorkspace[data-module-key="politc"] :is(.politique-daily-quote,#politiqueLocalDesk,.politc-live-rail),
  #studioApp #politc .politique-studio-pulse{
   box-sizing:border-box!important;background:var(--civic-sheet)!important;color:var(--civic-ink)!important;
   border:1px solid var(--civic-rule)!important;border-radius:12px!important;opacity:1!important;
   -webkit-text-fill-color:currentColor!important;text-shadow:none!important;mix-blend-mode:normal!important
  }
- #studioApp #moduleWorkspace[data-module-key="politc"] .module-heading{padding:14px!important}
+ /* Leave the Politique masthead open to the user's wallpaper. Civic cards
+    and the independent daily quote retain their solid readable surfaces. */
+ #studioApp #moduleWorkspace[data-module-key="politc"] .module-heading{
+  padding:14px!important;background:transparent!important;border:0!important;
+  box-shadow:none!important;backdrop-filter:none!important;
+ }
+ #studioApp #moduleWorkspace[data-module-key="politc"] .module-heading :is(.module-heading-bottom>p,.module-update-privacy){
+  background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important
+ }
  #studioApp #moduleWorkspace[data-module-key="politc"] :is(.module-heading h1,.module-heading-bottom>p,.module-update-privacy,.politique-daily-quote,.politc-live-rail,.politique-local-desk),
  #studioApp #moduleWorkspace[data-module-key="politc"] :is(.politique-daily-quote,.politc-live-rail,.politique-local-desk) :is(h2,h3,label,p,small,blockquote,span,strong),
  #studioApp #politc .politique-studio-pulse :is(strong,span,small,summary,label,p){
   color:var(--civic-ink)!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;text-shadow:none!important
  }
- #studioApp #moduleWorkspace[data-module-key="politc"] :is(.module-heading-bottom>p,.module-update-privacy,.politique-daily-quote){background:var(--civic-inset)!important}
+ #studioApp #moduleWorkspace[data-module-key="politc"] .politique-daily-quote{background:var(--civic-inset)!important}
  #studioApp #moduleWorkspace[data-module-key="politc"] :is(.politique-daily-quote,.politc-live-rail,.politique-local-desk) a,
  #studioApp #politc .politique-studio-pulse a{color:var(--civic-link)!important;-webkit-text-fill-color:currentColor!important;text-decoration:underline;text-underline-offset:3px}
  #studioApp #moduleWorkspace[data-module-key="politc"] .politc-live-rail{padding:12px 10px!important;overflow-wrap:anywhere}
@@ -305,4 +313,13 @@ html body #studioApp #moduleWorkspace[data-module-key="politc"] .politique-secti
  #studioApp #politc .politique-mayor{padding:6px;gap:9px}
  #studioApp #politc .politique-mayor-copy>a{font-size:17px!important}
  #studioApp #politc .politique-mayor img.politique-mayor-photo{width:52px!important;height:64px!important}
+}
+
+@layer studioControls {
+ #studioApp #moduleWorkspace[data-module-key="politc"] .module-heading :is(h1,.module-heading-bottom>p,.module-update-privacy){
+  text-shadow:0 1px 3px rgba(255,249,240,.85)!important
+ }
+ body.night-mode #studioApp #moduleWorkspace[data-module-key="politc"] .module-heading :is(h1,.module-heading-bottom>p,.module-update-privacy){
+  text-shadow:0 1px 4px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.85)!important
+ }
 }
