@@ -1651,15 +1651,15 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
      const grid=body.querySelector('.module-orbit');if(!grid)return;
      grid.dataset.orbitSized='portrait';
      const set=(el,props)=>{if(el)for(const [key,value] of Object.entries(props))el.style.setProperty(key,value,'important')};
-     set(grid,{display:'block','column-width':'190px','column-gap':'14px'});
+     set(grid,{display:'block','column-width':window.innerWidth<=540?'auto':'190px'});
      for(const row of grid.querySelectorAll(':scope > .module-orbit-row')){
        set(row,{display:'flex','flex-direction':'column','align-items':'stretch','justify-content':'flex-start','height':'auto','min-height':'0','max-height':'none','overflow':'visible','padding':'60px 10px 10px',gap:'6px','box-sizing':'border-box',position:'relative','break-inside':'avoid'});
        row.style.removeProperty('background');
        set(row.querySelector(':scope > header'),{display:'flex','flex-direction':'column','align-items':'center','justify-content':'center','height':'auto','max-height':'none','overflow':'visible'});
-       const main=row.querySelector(':scope > .orbit-main');
-       set(main,{display:'flex','flex-direction':'column','align-items':'stretch',height:'auto','max-height':'none','min-height':'0',overflow:'visible',gap:'5px'});
+       const main=row.querySelector(':scope > .orbit-main');main?.style.removeProperty('display');
+       set(main,{'flex-direction':'column','align-items':'stretch',height:'auto','max-height':'none','min-height':'0',overflow:'visible',gap:'5px'});
        for(const card of main?.querySelectorAll(':scope > .orbit-connected-card,:scope > .orbit-not-connected,:scope > .orbit-link-summary')||[]){
-         set(card,{display:'flex','flex-direction':'column','align-items':'center','justify-content':'center','text-align':'center',height:'auto','min-height':'0','max-height':'none',overflow:'visible',gap:'4px'});
+         card.style.removeProperty('display');set(card,{'flex-direction':'column','align-items':'center','justify-content':'center','text-align':'center',height:'auto','min-height':'0','max-height':'none',overflow:'visible',gap:'4px'});
          set(card.querySelector(':scope > span'),{width:'100%',flex:'0 1 auto',overflow:'visible'});
          for(const text of card.querySelectorAll('b,small'))set(text,{'white-space':'normal','overflow-wrap':'anywhere',overflow:'visible'});
        }
