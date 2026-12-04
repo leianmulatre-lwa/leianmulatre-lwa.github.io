@@ -283,10 +283,10 @@
   }
   if(kind==='page'){
    // Static reduced-motion mode still shows idle constellations and responds to focus.
-   const repaint=()=>{if(reduced?.matches&&layer.target.dataset?.moduleKey==='orbit')paint(layer,0)};
-   target.addEventListener('pointerover',repaint,{passive:true});
-   target.addEventListener('pointerout',()=>{if(reduced?.matches)requestAnimationFrame(repaint)},{passive:true});
-   target.addEventListener('focusin',repaint);target.addEventListener('focusout',()=>{if(reduced?.matches)requestAnimationFrame(repaint)});
+   const repaint=()=>{if(reduced?.matches&&layers.get(target)===layer&&layer.target.dataset?.moduleKey==='orbit')paint(layer,0)};
+   const later=()=>{if(reduced?.matches)requestAnimationFrame(repaint)};
+   layer.constellationListeners=[['pointerover',repaint],['pointerout',later],['focusin',repaint],['focusout',later]];
+   for(const [event,fn] of layer.constellationListeners)target.addEventListener(event,fn,{passive:true});
   }
   if(kind==='widget'&&target.style){
    layer.trail=[];
@@ -324,6 +324,7 @@
  }
  function release(target,layer){
   visibility?.unobserve(target);resizing?.unobserve(target);
+  for(const [event,fn] of layer.constellationListeners||[])target.removeEventListener?.(event,fn);
   layer.canvas.remove?.();layer.portal?.remove();layer.foreground?.remove();
   delete target.dataset?.orbitSpaceMounted;
   layers.delete(target);
