@@ -14,7 +14,7 @@
         window.__biglwaModulePagesWaitingForMain = false;
         if (!document.querySelector('.main') || window.__biglwaModulePagesReadyV3) return;
         const script = document.createElement('script');
-        script.src = '/module-pages.js?v=20261118-map-live-guide&widgets=20261110-2&previewfix=20261110-1&crushes=20261110-2&y8=20261112-1&polish=20261112-2&mapsplit=20261113-1&booth=20261114-1&rfont=20261114-mixed1&roomheader=20261114-1&orbitcanvas=20261114-2&calendar=20261116-events-news&studioTour=20261116-1&desk=20261116-2&faceicon=20261117-1&igpersonal=20261124-1&orbitsync=20261127-1&callback=20261124-2&threads=20261125-1&avatarload=20261125-1&linkmedia=20261125-1&myfeed=20261125-1&crushlayout=20261126-1&caldedupe=20261126-1&orbitex=20261127-3&orbitpolish=20261127-2&lounge=20261127-2&boothalign=20261128-1&dayreader=20261128-1&accountability=20261201-2&widgetcollectibles=20261202-1&release=20261202-4';
+        script.src = '/module-pages.js?v=20261118-map-live-guide&widgets=20261110-2&previewfix=20261110-1&crushes=20261110-2&y8=20261112-1&polish=20261112-2&mapsplit=20261113-1&booth=20261114-1&rfont=20261114-mixed1&roomheader=20261114-1&orbitcanvas=20261114-2&calendar=20261116-events-news&studioTour=20261116-1&desk=20261116-2&faceicon=20261117-1&igpersonal=20261124-1&orbitsync=20261127-1&callback=20261124-2&threads=20261125-1&avatarload=20261125-1&linkmedia=20261125-1&myfeed=20261125-1&crushlayout=20261126-1&caldedupe=20261126-1&orbitex=20261127-3&orbitpolish=20261127-2&lounge=20261127-2&boothalign=20261128-1&dayreader=20261128-1&accountability=20261201-2&widgetcollectibles=20261202-1&release=20261202-4&orbitportrait=20261204-1';
         document.head.appendChild(script);
       }, 250);
     }
@@ -1645,55 +1645,9 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
      if(workspace.dataset.moduleKey!=='orbit'||workspace.hidden)return;
      const grid=body.querySelector('.module-orbit');
      if(!grid)return;
-     const set=(element,props)=>{
-       if(!element)return;
-       for(const [property,value] of Object.entries(props))element.style.setProperty(property,value,'important');
-     };
-     const width=grid.parentElement?.clientWidth||window.innerWidth-120;
-     const cols=width>=960?4:width>=700?3:width>=430?2:1;
-     set(grid,{'display':'grid','grid-template-columns':'repeat('+cols+',minmax(0,1fr))',
-       'grid-auto-flow':'row','align-items':'stretch','gap':'10px','min-width':'0','width':'100%'});
-     for(const card of grid.querySelectorAll(':scope > .module-orbit-row[data-orbit-row]')){
-       set(card,{'display':'grid','grid-template-columns':'minmax(0,1fr)',
-         'grid-template-rows':'20px 48px 34px',
-         'grid-template-areas':'"head" "preview" "actions"',
-         'row-gap':'8px','height':'140px','min-height':'140px','max-height':'140px',
-         'padding':'10px','margin':'0','width':'100%','min-width':'0',
-         'box-sizing':'border-box','overflow':'hidden','align-content':'center',
-         'position':'relative','border-radius':'13px'});
-       set(card.querySelector(':scope > header'),{'grid-area':'head','display':'flex',
-         'align-items':'center','justify-content':'space-between','height':'20px',
-         'gap':'5px','min-width':'0','margin':'0','overflow':'hidden'});
-       const main=card.querySelector(':scope > .orbit-main');
-       set(main,{'grid-area':'preview','height':'48px','max-height':'48px',
-         'min-height':'0','width':'100%','min-width':'0','margin':'0','overflow':'hidden'});
-       for(const child of main?.children||[])set(child,{'width':'100%','height':'48px',
-         'min-height':'0','max-height':'48px','box-sizing':'border-box',
-         'margin':'0','padding':'7px 9px','overflow':'hidden','border-radius':'8px'});
-       const actions=card.querySelector(':scope > .module-actions');
-       set(actions,{'grid-area':'actions','display':'flex','flex-wrap':'nowrap','align-items':'center',
-         'gap':'4px','width':'100%','height':'34px','max-height':'34px',
-         'min-width':'0','box-sizing':'border-box','padding':'0 33px 0 0',
-         'margin':'0','position':'static','grid-template-columns':'none',
-         'overflow-x':'auto','overflow-y':'hidden','scrollbar-width':'thin',
-         'overscroll-behavior-x':'contain'});
-       if(actions){actions.tabIndex=0;actions.setAttribute('role','group');
-         actions.setAttribute('aria-label','Scrollable connection actions for '+(card.dataset.orbitRow||'this provider'))}
-       for(const button of actions?.querySelectorAll(':scope > button')||[]){
-         set(button,{'height':'30px','min-height':'30px','max-height':'30px',
-           'min-width':'max-content','max-width':'none','width':'max-content','padding':'4px 6px',
-           'margin':'0','flex':'0 0 auto','font-size':'9px','line-height':'1.15',
-           'white-space':'nowrap','overflow':'hidden','text-overflow':'ellipsis',
-           'border-radius':'7px','box-sizing':'border-box'});
-       }
-       set(actions?.querySelector('.orbit-platform-badge'),{'position':'absolute',
-         'inset':'auto 10px 10px auto','right':'10px','bottom':'10px',
-         'left':'auto','top':'auto','width':'30px','min-width':'30px',
-         'height':'30px','margin':'0','padding':'0','display':'grid',
-         'place-items':'center','border-radius':'50%','z-index':'2','transform':'none'});
-     }
-     grid.dataset.orbitSized='140';
-     grid.dataset.orbitColumns=String(cols);
+     // The portrait layout is CSS-driven, so every provider (including secondary
+     // accounts and asynchronously injected controls) can grow without clipping.
+     grid.dataset.orbitSized='portrait';
    }
    window.addEventListener('resize',()=>{if(workspace.dataset.moduleKey==='orbit')enforceOrbitCardGeometry()});
    // Public links are edited in a compact modal, never a separate card row.
