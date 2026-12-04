@@ -79,7 +79,12 @@ assert.ok(!pages.includes('/module-pages.js?v=20261015-provider-setup-9'),
 console.log('PASS eight default planets, personal Facebook, rotating suggestions, salmon YouTube, original 3D art');
 
 assert.match(pages,/function paintOrbitConstellation\(\)/);
-assert.match(pages,/const active=points\.filter\(p=>p\.on\)/);
+assert.match(pages,/!account\.verifiedFromProvider\)continue/);
+assert.match(pages,/badge\.getBoundingClientRect\(\)/);
+assert.match(pages,/stroke-dasharray="1 7"/);
+assert.match(pages,/data-orbit-disclosure/);
+assert.match(portrait,/break-inside:avoid/);
+assert.match(portrait,/\.module-orbit-row:not\(\.orbit-expanded\)/);
 assert.match(pages,/data-orbit-planet/);
 assert.match(pages,/Connect another TikTok account/);
 assert.match(pages,/client\.connect\(2\)/);
