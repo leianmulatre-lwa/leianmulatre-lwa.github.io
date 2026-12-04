@@ -1182,7 +1182,7 @@
               if(panel===host){
                 var answer=host.querySelector('.bl-lwazi-answer');
                 if(answer)answer.hidden=false;
-                renderAnswer(host.querySelector('.bl-lwazi-answer-body'),result?.answer||result);
+                renderAnswer(host.querySelector('.bl-lwazi-answer-body'),result?.answer||result);attachLwaziVoice(answer,host.querySelector('.bl-lwazi-answer-body'),true);
               }
               msg.textContent='Image analyzed using L’wazi’s free-allowance vision model.';
             }catch(e){
