@@ -338,6 +338,52 @@ for(const delay of [500,1500,4000,9000])setTimeout(()=>{run();restoreMedia()},de
  function updateStatus(){if(!panel||panel.hidden)return;const items=entries(),playing=items.filter(x=>x.playing);panel.querySelector('.studio-audio-status').textContent=playing.length>1?'Overlapping playback · '+playing.map(x=>x.label).join(' + '):playing.length?'Playing · '+playing[0].label:'No active playback';panel.querySelectorAll('.studio-audio-row').forEach((row,i)=>{const item=items[i];if(item){row.querySelector('small').textContent=item.playing?'Playing':'Idle';row.classList.toggle('is-playing',item.playing);row.querySelector('input').disabled=!!item.disabled}});if(renderedKeys.length!==items.length||items.some((item,i)=>item.key!==renderedKeys[i]))paint()}
  function paint(){if(!panel||panel.hidden)return;const list=panel.querySelector('.studio-audio-rows');list.replaceChildren();const items=entries();renderedKeys=items.map(x=>x.key);for(const item of items){const row=document.createElement('label');row.className='studio-audio-row';const label=document.createElement('span');label.textContent=item.label;const state=document.createElement('small');state.textContent=item.playing?'Playing':'Idle';const range=document.createElement('input');range.type='range';range.min='0';range.max='100';range.value=String(Math.round(item.value*100));range.setAttribute('aria-label',item.label+' volume');range.setAttribute('orient','vertical');range.disabled=!!item.disabled;const out=document.createElement('output');out.textContent=range.value+'%';const fader=document.createElement('span');fader.className='studio-fader';const track=document.createElement('span');track.className='studio-fader-track';track.setAttribute('aria-hidden','true');const travel=document.createElement('span');travel.className='studio-fader-travel';travel.setAttribute('aria-hidden','true');const cap=document.createElement('span');cap.className='studio-fader-cap';travel.append(cap);fader.append(track,travel,range);const syncFader=()=>{fader.style.setProperty('--fader-position',(100-Number(range.value))+'%');out.textContent=range.value+'%'};syncFader();range.oninput=()=>{write(item.key,Number(range.value)/100);syncFader()};row.append(label,state,fader,out);list.append(row)}updateStatus()}
  // Sample this page only while the meter is visible. Browser heap estimates exclude GPU and media buffers.
+ // Profile on demand. Pixel dimensions estimate one uncompressed RGBA surface,
+ // never assign the JS heap to individual widgets or sum it with pixel estimates.
+ async function inspectMemory(details){
+  if(!details.open||document.hidden)return;
+  const out=details.querySelector('[data-usage]');
+  const mib=b=>(b/1048576).toFixed(1)+' MiB';
+  const areas=new Map(),seen=new Set();
+  for(const el of document.querySelectorAll('img,canvas,video,iframe')){
+   const host=el.closest('#bl-studio-search-results,[data-module-key],[data-widget],.widget,.card,#biglwaPersistentStreamPlayer');
+   const name=(host?.dataset.moduleKey||host?.dataset.widget||host?.querySelector('.card-head h2,.card-head h3')?.textContent?.trim()||host?.id||'Page').slice(0,45);
+   const key=({'bl-studio-search-results':'L’wazi',biglwaPersistentStreamPlayer:'Stream'})[name]||name;
+   if(!areas.has(key))areas.set(key,{pixels:0,images:0,canvases:0,players:0,frames:0});
+   const a=areas.get(key);
+   if(el.tagName==='IMG'&&el.naturalWidth){
+    a.images++;
+    if(!seen.has(el.currentSrc||el.src)){seen.add(el.currentSrc||el.src);a.pixels+=el.naturalWidth*el.naturalHeight}
+   }else if(el.tagName==='CANVAS'){a.canvases++;a.pixels+=el.width*el.height}
+   else if(el.tagName==='VIDEO')a.players++;
+   else if(el.tagName==='IFRAME')a.frames++;
+  }
+  const lines=[];
+  for(const [name,a] of [...areas].sort((x,y)=>y[1].pixels-x[1].pixels)){
+   const parts=[a.images&&a.images+' img',a.canvases&&a.canvases+' canvas',a.players&&a.players+' video',a.frames&&a.frames+' frames'].filter(Boolean);
+   if(parts.length)lines.push(name+' · '+parts.join(', ')+(a.pixels?' ≈ '+mib(a.pixels*4):''));
+  }
+  out.textContent='Image & canvas estimates\n'+(lines.join('\n')||'No loaded surfaces')+'\n\n'+document.getElementsByTagName('*').length.toLocaleString()+' page elements';
+  if(!window.crossOriginIsolated||!performance.measureUserAgentSpecificMemory){
+   out.textContent+='\nDetailed browser memory unavailable.';return;
+  }
+  if(details.pending)return;
+  details.pending=true;
+  try{
+   const {bytes,breakdown}=await performance.measureUserAgentSpecificMemory();
+   if(!details.open||!details.isConnected||panel.hidden)return;
+   const totals=new Map();
+   for(const part of breakdown){
+    if(!part.bytes)continue;
+    const who=part.attribution?.length===1?part.attribution[0]:null;
+    const scope=who?.scope==='Window'?(who.url===location.href?'Page':'Embedded page'):who?.scope||'Shared';
+    const label=scope+' · '+(part.types?.join(', ')||'Other');
+    totals.set(label,(totals.get(label)||0)+part.bytes);
+   }
+   out.textContent='Browser snapshot · '+mib(bytes)+'\n'+[...totals].map(([k,v])=>k+' '+mib(v)).join('\n')+'\n\n'+out.textContent;
+  }catch{out.textContent+='\nDetailed browser memory unavailable.'}
+  finally{details.pending=false}
+ }
  let meterFrame=0;
  function stopMeter(){cancelAnimationFrame(meterFrame);meterFrame=0}
  function meter(){
@@ -391,12 +437,16 @@ for(const delay of [500,1500,4000,9000])setTimeout(()=>{run();restoreMedia()},de
    <div class="studio-meter"><strong>Site performance</strong>
     <dl><div><dt>FPS</dt><dd data-meter-fps>…</dd></div><div><dt>JS memory</dt><dd data-meter-memory>…</dd></div></dl>
     <small>Page frame rate and estimated JavaScript heap, excluding other device RAM. Some browsers hide memory use.</small>
+    <details><summary>Where memory goes</summary><div data-usage></div><small>Estimates use 4 bytes per pixel. Shared images count once, under the first area. Video and frame counts exclude buffer sizes. These estimates are separate from JS memory.</small><button type="button" data-usage-refresh>Refresh snapshot</button></details>
    </div>
   </section>`;
   bug.after(shell);button=shell.querySelector('button');panel=shell.querySelector('section');
+  const details=panel.querySelector('.studio-meter details');
+  details.ontoggle=()=>inspectMemory(details);
+  panel.querySelector('[data-usage-refresh]').onclick=()=>inspectMemory(details);
   button.onclick=()=>{
    if(!panel.hidden){close();return}
-   panel.hidden=false;button.setAttribute('aria-expanded','true');
+   panel.hidden=false;inspectMemory(details);button.setAttribute('aria-expanded','true');
    button.setAttribute('aria-label','Close audio mixer and performance');
    paint();positionPanel();meter();
    refreshTimer=setInterval(()=>{if(!panel.isConnected)close();else updateStatus()},500);

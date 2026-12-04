@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS ratings (
+ community TEXT NOT NULL, member TEXT NOT NULL,
+ score INTEGER NOT NULL CHECK(score BETWEEN 1 AND 5),
+ PRIMARY KEY(community,member)
+) WITHOUT ROWID;

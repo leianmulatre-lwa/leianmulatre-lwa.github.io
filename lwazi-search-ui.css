@@ -330,3 +330,33 @@
  }
  #studioApp .bl-directory-mark{font:bold 14px/1 ui-monospace,monospace}
 }
+
+/* L’wazi reader and Hunting Season research shortcuts */
+svg.bl-provider{display:inline-block!important;vertical-align:middle;flex:none;width:21px!important;height:21px!important;position:static!important;pointer-events:none}
+.bl-lwazi-mode-menu [data-directory] svg.bl-provider{float:left;margin:3px 10px 5px 0}
+svg.bl-reddit-logo,svg.bl-reddit-logo path{fill:#ff4500!important}
+svg.bl-github-logo,svg.bl-github-logo path{fill:currentColor!important}
+.bl-poster-links,.bl-directory-actions,.bl-votes{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.bl-poster-links{margin:10px 0}
+#studioApp .bl-directory-card .bl-directory-actions{margin-top:auto;width:100%}
+#studioApp .bl-directory-card .bl-directory-actions .bl-search-go{margin:0!important;width:auto!important;min-width:0!important;padding:9px 10px!important;box-sizing:border-box}
+#studioApp .bl-directory-card .bl-directory-actions button+a.bl-search-go{background:transparent!important;color:#39252b!important;outline:none}
+dialog.bl-resource{box-sizing:border-box;width:min(660px,94vw);max-height:86dvh;overflow:auto;overscroll-behavior:contain;border:1px solid #96694e;border-radius:18px;padding:0;background:#fff8ee;color:#301e24;font:15px/1.5 system-ui;box-shadow:0 22px 80px #13070a6b;text-align:left}
+dialog.bl-resource::backdrop{background:#160c14ac}
+dialog.bl-resource header{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;padding:14px 19px;background:#481320;color:#fff7ed;border-bottom:2px dashed #d2a985;overflow-wrap:anywhere}
+dialog.bl-resource header button{margin-left:auto;font-size:21px;line-height:1}
+dialog.bl-resource main{display:block;padding:18px;overflow-wrap:anywhere}
+dialog.bl-resource :is(p,pre,small,strong,label){color:inherit}
+dialog.bl-resource a{color:#822637;text-decoration:underline;font-weight:700}
+dialog.bl-resource iframe{border:0;width:100%;height:min(48dvh,480px);background:white;border-radius:10px}
+dialog.bl-resource :is(section.bl-helpful,form,article){display:block;border-top:1px solid #c5ac96;margin-top:15px;padding:14px 0 0}
+dialog.bl-resource pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
+dialog.bl-resource input{display:block;width:100%;box-sizing:border-box;background:white;color:#271d24;border:1px solid #946d64;padding:11px;border-radius:9px;margin:7px 0}
+dialog.bl-resource button,.politc-poster .bl-poster-links button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 12px;border:1px solid #947267;border-radius:10px;color:#391d25;background:#fffaf5;font:700 13px/1.35 system-ui;min-width:38px;cursor:pointer}
+dialog.bl-resource button.bl-thread{display:block;width:100%;text-align:left;margin:8px 0}
+dialog.bl-resource button:is(:hover,[aria-pressed=true],:focus-visible),.politc-poster .bl-poster-links button:hover{background:#6c2030;color:white}
+dialog.bl-resource button:disabled{opacity:.58;cursor:default}
+dialog.bl-resource small{display:block;margin:8px 0}
+#studioAudioPanel .studio-meter details{white-space:normal;margin-top:9px;font:12px/1.45 system-ui}
+#studioAudioPanel .studio-meter summary{cursor:pointer;font-weight:700}
+#studioAudioPanel .studio-meter [data-usage]{white-space:pre-line;overflow-wrap:anywhere;margin:8px 0;font-variant-numeric:tabular-nums}

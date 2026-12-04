@@ -1,0 +1,21 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import worker from './worker.mjs';
+test('Community votes are per verified member, case-insensitive, editable and removable',async t=>{
+ const db=new DatabaseSync(':memory:');
+ t.after(()=>db.close());
+ db.exec(readFileSync(new URL('schema.sql',import.meta.url),'utf8'));
+ const DB={prepare:sql=>({bind:(...values)=>()=>({results:db.prepare(sql).all(...values)})}),batch:ops=>ops.map(op=>op())};
+ t.mock.method(globalThis,'fetch',async(_,options)=>Response.json({users:[{emailVerified:true,localId:JSON.parse(options.body).idToken}]}));
+ const call=(member,method='GET',score,name='UCLA')=>worker.fetch(new Request('https://example.org/r/'+name,{method,headers:member?{Authorization:'Bearer '+member}:{},body:score?JSON.stringify({score}):undefined}),{DB});
+ assert.equal((await call(null,'PUT',4)).status,401);
+ assert.equal((await call('one','PUT',6)).status,400);
+ assert.equal((await call('one','PUT',2)).status,200);
+ await call('two','PUT',5,'ucla');
+ await call('one','PUT',4);
+ assert.deepEqual(await (await call()).json(),{votes:2,average:4.5,mine:null});
+ assert.deepEqual(await (await call('two','DELETE')).json(),{votes:1,average:4,mine:null});
+ assert.equal((await (await call('one')).json()).mine,4);
+});

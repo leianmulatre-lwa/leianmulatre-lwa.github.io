@@ -206,14 +206,180 @@
     }
     function sectionId(title){return 'bl-section-'+String(title).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
     // Search links stay local until clicked. Request repository data only on GitHub selection.
-    function directoryCard(kind,kicker,title,summary,url,action){
+    // Simple Icons v13. Inline marks avoid requests to either service until a reader opens.
+    function directoryLogo(kind){
+      return kind==='reddit'?'<svg class="bl-provider bl-reddit-logo" width="22" height="22" fill="#ff4500" aria-hidden="true" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 0C5.373 0 0 5.373 0 12c0 3.314 1.343 6.314 3.515 8.485l-2.286 2.286C.775 23.225 1.097 24 1.738 24H12c6.627 0 12-5.373 12-12S18.627 0 12 0Zm4.388 3.199c1.104 0 1.999.895 1.999 1.999 0 1.105-.895 2-1.999 2-.946 0-1.739-.657-1.947-1.539v.002c-1.147.162-2.032 1.15-2.032 2.341v.007c1.776.067 3.4.567 4.686 1.363.473-.363 1.064-.58 1.707-.58 1.547 0 2.802 1.254 2.802 2.802 0 1.117-.655 2.081-1.601 2.531-.088 3.256-3.637 5.876-7.997 5.876-4.361 0-7.905-2.617-7.998-5.87-.954-.447-1.614-1.415-1.614-2.538 0-1.548 1.255-2.802 2.803-2.802.645 0 1.239.218 1.712.585 1.275-.79 2.881-1.291 4.64-1.365v-.01c0-1.663 1.263-3.034 2.88-3.207.188-.911.993-1.595 1.959-1.595Zm-8.085 8.376c-.784 0-1.459.78-1.506 1.797-.047 1.016.64 1.429 1.426 1.429.786 0 1.371-.369 1.418-1.385.047-1.017-.553-1.841-1.338-1.841Zm7.406 0c-.786 0-1.385.824-1.338 1.841.047 1.017.634 1.385 1.418 1.385.785 0 1.473-.413 1.426-1.429-.046-1.017-.721-1.797-1.506-1.797Zm-3.703 4.013c-.974 0-1.907.048-2.77.135-.147.015-.241.168-.183.305.483 1.154 1.622 1.964 2.953 1.964 1.33 0 2.47-.81 2.953-1.964.057-.137-.037-.29-.184-.305-.863-.087-1.795-.135-2.769-.135Z"/></svg>':'<svg class="bl-provider bl-github-logo" width="22" height="22" fill="currentColor" aria-hidden="true" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>';
+    }
+    function directoryLink(raw){
+      let url;
+      try{url=new URL(raw)}catch{return}
+      if(!/^https?:$/.test(url.protocol))return;
+      if(/^(?:(?:old|www|new|m)\.)?reddit\.com$/.test(url.hostname)){
+        const m=url.pathname.match(/^\/r\/([\w]{1,21})(?:\/comments\/([a-z0-9]+)(?:\/([\w%-]+)(?:\/([a-z0-9]+))?)?)?\/?$/i);
+        if(m)return {kind:'reddit',name:m[1],path:m[2]?url.pathname:''};
+      }
+      if(/^(?:www\.)?github\.com$/.test(url.hostname)){
+        const m=url.pathname.match(/^\/([\w-]+\/[\w.-]+)(?:\/(?:issues|pull)\/(\d+))?\/?$/);
+        if(m&&!/^(search|topics|orgs|settings|users|features)\//.test(m[1]))return {kind:'github',name:m[1],issue:m[2]};
+      }
+    }
+    function readerWindow(kind,title){
+      document.querySelector('dialog.bl-resource[open]')?.close();
+      const dlg=document.createElement('dialog');
+      dlg.className='bl-resource';dlg.setAttribute('aria-label',title);
+      dlg.innerHTML='<header>'+directoryLogo(kind)+'<strong>'+esc(title)+'</strong><button type="button" aria-label="Close reader">×</button></header><main></main>';
+      const abort=new AbortController();
+      dlg.addEventListener('close',()=>{abort.abort();dlg.remove()},{once:true});
+      dlg.querySelector('button').onclick=()=>dlg.close();
+      dlg.addEventListener('keydown',e=>e.stopPropagation());
+      document.body.append(dlg);dlg.showModal();
+      return {body:dlg.querySelector('main'),signal:abort.signal};
+    }
+    function outside(url,label){
+      return '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>';
+    }
+    async function helpfulness(box,name,signal){
+      const endpoint='https://biglwa-community-ratings.leianmulatre-284.workers.dev/r/'+name.toLowerCase();
+      box.innerHTML='<strong>How helpful is r/'+esc(name)+'?</strong><p role="status">Loading ratings…</p><div class="bl-votes"></div><small>1 · Not helpful &nbsp; · &nbsp; 5 · Very helpful</small>';
+      const msg=box.querySelector('p'),row=box.querySelector('div');
+      let auth,member;
+      async function refresh(method='GET',score){
+        row.querySelectorAll('button').forEach(b=>b.disabled=true);
+        try{
+          const headers={};
+          if(member){
+            if(auth.currentUser?.uid!==member.uid)throw Error('Account changed. Reopen this community.');
+            headers.Authorization='Bearer '+await member.getIdToken();
+          }
+          if(score)headers['Content-Type']='application/json';
+          const response=await fetch(endpoint,{method,headers,body:score?JSON.stringify({score}):undefined,signal,cache:'no-store',redirect:'error',credentials:'omit'});
+          const result=await response.json();
+          if(!response.ok)throw Error(result.error||'Ratings unavailable.');
+          if(signal.aborted||member&&member.uid!==auth.currentUser?.uid)return;
+          const {average,votes,mine}=result;
+          msg.textContent=(votes?average.toFixed(1)+' / 5 · '+votes+' BIG LWA rating'+(votes===1?'':'s'):'No ratings yet')+(mine?' · Your rating '+mine+'/5':member?'':' · Sign in to BIG LWA with a verified email to rate.');
+          row.replaceChildren();
+          for(const n of [1,2,3,4,5,...(mine?[0]:[])]){
+            const b=document.createElement('button');b.type='button';b.textContent=n||'Remove';
+            if(n){b.setAttribute('aria-label',n+' out of 5');b.setAttribute('aria-pressed',String(mine===n))}
+            b.disabled=!member;b.onclick=()=>refresh(n?'PUT':'DELETE',n);row.append(b);
+          }
+        }catch(e){
+          if(signal.aborted)return;
+          msg.textContent=e.message+' Reopen to retry.';
+          row.querySelectorAll('button').forEach(b=>b.disabled=!member);
+        }
+      }
+      try{
+        const [app,sdk]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js')]);
+        if(app.getApps().length){
+          auth=sdk.getAuth(app.getApps()[0]);await auth.authStateReady();
+          if(signal.aborted)return;
+          member=auth.currentUser?.emailVerified?auth.currentUser:null;
+          const stop=sdk.onAuthStateChanged(auth,user=>{if(member&&member.uid!==user?.uid)box.closest('dialog')?.close()});
+          signal.addEventListener('abort',stop,{once:true});
+        }
+      }catch{}
+      if(!signal.aborted)refresh();
+    }
+    function readReddit({name,path},term=''){
+      const {body,signal}=readerWindow('reddit',name?'r/'+name:'Reddit');
+      const target=path?'https://www.reddit.com'+path:name?'https://www.reddit.com/r/'+name+'/':'https://www.reddit.com/search/?'+new URLSearchParams({q:term});
+      body.innerHTML=(path?'<iframe title="Reddit post or comment" referrerpolicy="no-referrer" src="https://embed.reddit.com'+esc(path)+'?showmedia=true&amp;showtitle=true&amp;depth=2"></iframe>':'')+
+        '<p>'+outside(target,path?'Join the conversation on Reddit':name?'Browse r/'+name:'Find posts on Reddit')+'</p>'+
+        (path?'<small>Sign in on Reddit to reply or see the full thread. Some posts cannot be embedded.</small>':'')+
+        (name?'<section class="bl-helpful"></section>':'')+
+        '<form><label>Read a public post or comment, or rate a community<input required placeholder="Reddit permalink or r/community" maxlength="2048"></label><button>Open</button><small role="status"></small></form>';
+      if(name)helpfulness(body.querySelector('section'),name,signal);
+      body.querySelector('form').onsubmit=e=>{
+        e.preventDefault();
+        const raw=e.target.querySelector('input').value.trim();
+        const ref=directoryLink(raw.replace(/^\/?r\//i,'https://www.reddit.com/r/'));
+        if(ref?.kind==='reddit')readReddit(ref);
+        else e.target.querySelector('small').textContent='Use a full reddit.com/r/… link or r/community.';
+      };
+    }
+    async function readGithub({name,issue,query}){
+      const {body,signal}=readerWindow('github',name?name+(issue?' #'+issue:''):'Issues · '+query);
+      const repo='/repos/'+name,thread=repo+'/issues/'+issue;
+      const url=name?'https://github.com/'+name+(issue?'/issues/'+issue:''):'https://github.com/search?'+new URLSearchParams({q:query,type:'issues'});
+      body.innerHTML='<div role="status">Loading GitHub…</div><section></section><p>'+outside(url,'Open on GitHub')+'</p>';
+      const status=body.firstChild,list=body.querySelector('section');
+      async function get(path,raw=false){
+        const r=await fetch('https://api.github.com'+path,{signal,credentials:'omit',headers:{Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json'}});
+        if(!r.ok)throw Error(String(r.status));
+        return raw?r.text():r.json();
+      }
+      function entry(label,text){
+        const item=document.createElement('article');
+        item.innerHTML='<strong>'+esc(label)+'</strong><pre>'+esc(String(text||'').slice(0,48000))+'</pre>';list.append(item);
+      }
+      try{
+        if(issue){
+          const post=await get(thread);entry(post.title+' · @'+post.user.login,post.body);
+          status.textContent=post.comments+' comments';
+          let page=1;
+          const more=document.createElement('button');more.textContent='More comments';
+          more.onclick=async()=>{
+            more.disabled=true;
+            try{
+              const comments=await get(thread+'/comments?per_page=20&page='+page);
+              comments.forEach(c=>entry('@'+c.user.login,c.body));
+              if(page++*20<post.comments&&comments.length)list.append(more);else more.remove();
+            }catch{status.textContent='Comments unavailable. Try GitHub.'}
+            finally{more.disabled=false}
+          };
+          if(post.comments)await more.onclick();
+        }else{
+          const rows=name?await get(repo+'/issues?per_page=12'):(await get('/search/issues?'+new URLSearchParams({q:query,per_page:'15'}))).items;
+          status.textContent=rows.length?'Issues & pull requests':'No matching threads.';
+          rows.forEach(item=>{
+            const ref=directoryLink(item.html_url);if(ref?.kind!=='github'||!ref.issue)return;
+            const b=document.createElement('button');b.className='bl-thread';b.textContent=(name?'':ref.name+' · ')+'#'+ref.issue+' '+item.title+' · '+item.comments+' replies';b.onclick=()=>readGithub(ref);list.append(b);
+          });
+          if(name){
+            const read=document.createElement('button');read.textContent='Read README';list.prepend(read);
+            read.onclick=async()=>{read.disabled=true;try{const text=await get(repo+'/readme',true);list.replaceChildren();status.textContent='README';entry(name,text)}catch{read.textContent='README unavailable'}};
+          }
+        }
+      }catch{status.textContent='GitHub could not load this resource. Try the original link.'}
+    }
+    document.addEventListener('toggle',event=>{
+      const details=event.target;
+      if(!details.open||!details.matches?.('.politc-poster.is-record > details.politc-poster-context')||details.querySelector('.bl-poster-links'))return;
+      const subject=details.parentElement.querySelector(':scope > strong')?.textContent.trim();
+      if(!subject)return;
+      const links=document.createElement('div');links.className='bl-poster-links';
+      for(const kind of ['reddit','github']){
+        const label=kind==='reddit'?'Reddit':'GitHub';
+        const b=document.createElement('button');b.type='button';b.title='Search '+label+' for '+subject;
+        b.innerHTML=directoryLogo(kind)+label;
+        b.onclick=()=>{const q=kind+': '+subject;const input=document.getElementById('globalSearch');if(input)input.value=q;openPanel(q)};
+        links.append(b);
+      }
+      details.append(links);
+    },true);
+    document.addEventListener('click',event=>{
+      const b=event.target.closest?.('[data-bl-reader]');if(!b)return;
+      event.preventDefault();event.stopPropagation();
+      const ref=directoryLink(b.dataset.blReader);
+      if(ref?.kind==='reddit')readReddit(ref);
+      else if(ref?.kind==='github')readGithub(ref);
+      else if(b.dataset.blReader==='reddit')readReddit({},b.dataset.term);
+      else readGithub({query:b.dataset.term});
+    },true);
+    function directoryCard(kind,kicker,title,summary,url,action,term=''){
+      const local=kicker==='Reddit · Community'||action==='View repository';
+      const reader=local?url:kind==='github'&&title==='Issues'?'github':kind==='reddit'&&['Posts','Comments','Communities'].includes(title)?'reddit':'';
+      const label=kind==='github'?'Read threads':local?'Read & rate':title==='Communities'?'Rate an r/…':'Read a link';
+      const launch=reader?'<button type="button" class="bl-search-go bl-search-primary-action" data-bl-reader="'+esc(reader)+'" data-term="'+esc(term)+'">'+label+'</button>':'';
       return '<article class="bl-search-card bl-directory-card bl-directory-'+kind+'" data-bl-destination="'+esc(url)+'">'+
         '<div class="bl-search-card-body"><span class="bl-search-kicker">'+esc(kicker)+'</span>'+
         '<h3>'+esc(title)+'</h3><p>'+esc(summary)+'</p>'+
-        '<a class="bl-search-go bl-search-primary-action" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(action)+' ↗</a></div></article>';
+        '<div class="bl-directory-actions">'+launch+'<a class="bl-search-go'+(reader?'':' bl-search-primary-action')+'" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(reader?'Original':action)+' ↗</a></div></div></article>';
     }
     function redditDirectory(q){
-      const cards=[],match=q.match(/^\/?r\/([a-z0-9_]{2,21})(?:\s+(.+))?$/i);
+      const cards=[],match=q.match(/^\/?r\/([a-z0-9_]{1,21})(?:\s+(.+))?$/i);
       const term=match?.[2]||match?.[1]||q;
       const communities=[
         ['Music',/\bmusic|album|song|guitar|playlist|hip hop|jazz/i],
@@ -232,7 +398,7 @@
       };
       if(match)within(match[1]);
       for(const [type,label,detail] of [['link','Posts','Find discussions and recommendations'],['sr','Communities','Find subreddits by topic'],['comment','Comments','Look through replies and conversations'],['user','People','Look up public Reddit profiles']]){
-        cards.push(directoryCard('reddit','Reddit search',label,detail+' for “'+term+'”.','https://www.reddit.com/search/?'+new URLSearchParams({q:term,type}),'Search Reddit'));
+        cards.push(directoryCard('reddit','Reddit search',label,detail+' for “'+term+'”.','https://www.reddit.com/search/?'+new URLSearchParams({q:term,type}),'Search Reddit',term));
       }
       if(!match)communities.filter(([,pattern])=>pattern.test(q)).slice(0,4).forEach(([name])=>within(name));
       return cards;
@@ -244,7 +410,7 @@
       });
       for(const [type,title] of [['repositories','Repositories'],['issues','Issues'],['discussions','Discussions'],['users','People & organizations']]){
         const info=type==='repositories'&&state.message?state.message:'Search GitHub '+title.toLowerCase()+' for “'+q+'”.';
-        cards.push(directoryCard('github','GitHub search',title,info,'https://github.com/search?'+new URLSearchParams({q,type}),'Search GitHub'));
+        cards.push(directoryCard('github','GitHub search',title,info,'https://github.com/search?'+new URLSearchParams({q,type}),'Search GitHub',q));
       }
       return cards;
     }
@@ -260,7 +426,7 @@
       }finally{clearTimeout(timeout);delete current._githubRequest}
     }
     function sectionSymbol(title){
-      if(title==='Reddit'||title==='GitHub')return '<span class="bl-directory-mark" aria-hidden="true">'+(title==='Reddit'?'r/':'&lt;/&gt;')+'</span>';
+      if(title==='Reddit'||title==='GitHub')return directoryLogo(title.toLowerCase());
       const route=/^all$/i.test(title)?'veve':/images?/i.test(title)?'feed':/politic|politque/i.test(title)?'politc':/research/i.test(title)?'tools':/stream|video/i.test(title)?'stream':/people|users/i.test(title)?'connect':/books|herstory/i.test(title)?'library':/sqwidz/i.test(title)?'notes':/songs/i.test(title)?'music':/place|map/i.test(title)?'map':/games?/i.test(title)?'games':/widget/i.test(title)?'studio':null;
       if(route&&window.BigLWADiscoveryExtras?.symbol){const art=window.BigLWADiscoveryExtras.symbol(route);return /^herstory$/i.test(title)?'<span class="bl-herstory-symbol">'+art+'</span>':art;}
       if(/^all$/i.test(title))return '<span class="bl-veve-symbol" aria-hidden="true">✺</span>';
@@ -485,6 +651,9 @@
 
     async function openPanel(raw,options){
       var q=String(raw==null?'':raw).trim().replace(/^@/,'').replace(/^ask lwazi\s*/i,'').trim();if(!q)return;
+      const direct=directoryLink(q.replace(/^(reddit|github):\s*/i,''));
+      if(direct)return direct.kind==='reddit'?readReddit(direct):readGithub(direct);
+      if(/^\/?r\/[\w]{1,21}(?:\s|$)/i.test(q))q='reddit: '+q;
       options=options||{};
       var history=historyService(),saved=options.historyId&&history?.read().find(function(item){return item.id===options.historyId});
       if(saved&&saved.q!==q)saved=null;
@@ -822,7 +991,7 @@
     function installLwaziButton(){
       var search=document.getElementById('globalSearch');if(!search)return;
       var wrap=search.closest('.search-wrap')||search.parentNode;if(!wrap)return;
-      if(!search.dataset.linkPasteBound){search.dataset.linkPasteBound='1';search.addEventListener('paste',()=>setTimeout(()=>{const value=search.value.trim();if(/^https?:\/\/\S+$/i.test(value)&&window.BigLWALinkTools?.parse(value))openPanel(value)},0))}
+      if(!search.dataset.linkPasteBound){search.dataset.linkPasteBound='1';search.addEventListener('paste',()=>setTimeout(()=>{const value=search.value.trim();if(/^https?:\/\/\S+$/i.test(value)&&(directoryLink(value)||window.BigLWALinkTools?.parse(value)))openPanel(value)},0))}
       search.__biglwaSearchBound=1;
       if(wrap.tagName&&wrap.tagName.toLowerCase()==='label'){
         var div=document.createElement('div');div.className=wrap.className;div.style.cssText=wrap.style.cssText;
@@ -859,8 +1028,8 @@
           '<button type="button" role="menuitemradio" data-lwazi-mode="off" aria-checked="true">Search only<small>Results, no AI answer</small></button>'+
           '<button type="button" role="menuitemradio" data-lwazi-mode="npc" aria-checked="false">NPC<small>Quick conversation and replies</small></button>'+
           '<button type="button" role="menuitemradio" data-lwazi-mode="deep" aria-checked="false">Deep<small>More detailed reasoning</small></button>'+
-          '<p>Search directories</p><button type="button" role="menuitem" data-directory="reddit">Reddit<small>Posts, communities and comments</small></button>'+
-          '<button type="button" role="menuitem" data-directory="github">GitHub<small>Repositories, issues and people</small></button>';
+          '<p>Search directories</p><button type="button" role="menuitem" data-directory="reddit">'+directoryLogo('reddit')+'Reddit<small>Posts, communities and comments</small></button>'+
+          '<button type="button" role="menuitem" data-directory="github">'+directoryLogo('github')+'GitHub<small>Repositories, issues and people</small></button>';
         menu.addEventListener('click',function(event){
           const directory=event.target.closest('button[data-directory]')?.dataset.directory;
           if(directory){
