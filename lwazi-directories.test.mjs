@@ -34,3 +34,17 @@ test('GitHub only shows public repository paths, with escaped metadata and direc
  await assert.rejects(context.repositoryMatches('art',panel));
  assert.equal(context.githubDirectory('art',{rows:[],message:'Unavailable'}).length,4);
 });
+
+test('Public reader recognizes community, post, comment and GitHub issue links without tracking parameters',()=>{
+ const reader=vm.createContext({URL});
+ vm.runInContext(extract('function directoryLink','function readerWindow'),reader);
+ const link=reader.directoryLink;
+ assert.equal(link('https://www.reddit.com/r/R/').name,'R');
+ assert.equal(link('https://old.reddit.com/r/UCLA/comments/abc/college/def/?utm_source=x').path,'/r/UCLA/comments/abc/college/def/');
+ assert.equal(link('https://www.reddit.com/r/Music/comments/abc/').name,'Music');
+ assert.equal(link('https://github.com/org/project/issues/42#comment').issue,'42');
+ assert.equal(link('https://github.com/org/project/pull/24').name,'org/project');
+ assert.equal(link('https://github.com/search?q=abc'),undefined);
+ assert.equal(link('https://reddit.com.example.org/r/Music'),undefined);
+ assert.equal(link('https://github.com.example.org/org/project'),undefined);
+});
