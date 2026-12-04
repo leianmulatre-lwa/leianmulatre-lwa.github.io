@@ -110,6 +110,10 @@ if(build){
    await federal.refresh(path.join(destination,'politique-federal.json'));
   }catch(error){console.warn('Keeping dated federal roster.',error.message)}
   try{
+   const {default:mayors}=await import('../politique/mayors.cjs');
+   await mayors.refresh(path.join(destination,'politique-mayors.json'));
+  }catch(error){console.warn('Keeping dated mayor roster.',error.message)}
+  try{
    const {default:campaigns}=await import('../politique/campaigns.cjs');
    await campaigns.refresh(path.join(destination,'politique-campaigns.json'));
   }catch(error){console.warn('Using checked-in campaign metadata.',error.message)}

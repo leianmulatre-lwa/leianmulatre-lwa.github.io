@@ -289,3 +289,20 @@ html body #studioApp #moduleWorkspace[data-module-key="politc"] .politique-secti
   #studioApp #moduleWorkspace[data-module-key="politc"] #politiqueLocalDesk{grid-template-columns:minmax(0,1fr);gap:14px}
  }
 }
+
+@layer studioControls {
+ #studioApp .politique-mayor{
+  display:flex;align-items:center;gap:13px;padding:10px;min-width:0;background:var(--civic-inset);
+  border:1px solid var(--civic-rule);border-radius:10px;overflow-wrap:anywhere
+ }
+ #studioApp .politique-mayor-copy{display:grid;min-width:0;gap:3px}
+ #studioApp .politique-mayor-copy>small:first-child{font-weight:700!important;letter-spacing:.06em;text-transform:uppercase}
+ #studioApp .politique-mayor-copy>a{font:700 21px/1.2 Georgia,serif!important}
+ #studioApp .politique-mayor img.politique-mayor-photo{
+  display:block!important;position:static!important;flex:none;width:72px!important;height:88px!important;
+  object-fit:cover!important;object-position:50% 22%!important;border-radius:6px!important;filter:none!important;box-shadow:0 0 0 1px var(--civic-rule)
+ }
+ #studioApp #politc .politique-mayor{padding:6px;gap:9px}
+ #studioApp #politc .politique-mayor-copy>a{font-size:17px!important}
+ #studioApp #politc .politique-mayor img.politique-mayor-photo{width:52px!important;height:64px!important}
+}

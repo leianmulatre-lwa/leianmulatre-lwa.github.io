@@ -426,6 +426,46 @@ function federalState(place){
  const state=stateNames.find(s=>s.slice(3).toLowerCase()===region.toLowerCase()||s.slice(0,2)===region.toUpperCase());
  return state?.slice(0,2)||'';
 }
+let mayors=null,mayorAttempt=0,mayorLoading=false;
+async function refreshMayors(){
+ if(mayorLoading||Date.now()-mayorAttempt<(mayors?21600000:300000))return;
+ mayorAttempt=Date.now();mayorLoading=true;
+ try{
+  const data=await timeoutFetch('/politique-mayors.json?v='+Math.floor(Date.now()/21600000));
+  if(Array.isArray(data?.rows)&&/^\d{4}-\d{2}-\d{2}$/.test(data.checked))mayors=data;
+ }catch{/* Keep the dated roster on a transient failure. */}
+ finally{mayorLoading=false;if(own())render()}
+}
+function mayorCard(place,compact=false){
+ const city=cityOf(place),state=federalState(place);
+ if(!city)return null;
+ const card=el('section','politique-mayor');
+ const normalize=s=>s.toLowerCase().replace(/\s+/g,' ').trim();
+ const key=state==='NY'&&/^(new york|nyc)$/i.test(city)?'new york city':normalize(city);
+ const row=place.includes(',')&&state&&mayors?.rows.find(r=>federalState(r.state)===state&&normalize(r.city)===key);
+ if(!row||Date.now()-Date.parse(row.checked||mayors.checked)>45*86400000){
+  if(compact)return null;
+  if(!place.includes(',')||!state)card.append(el('small','','Add a city and U.S. state to look up your mayor.'));
+  else if(!mayors&&mayorLoading)card.append(el('small','','Looking up your mayor…'));
+  else card.append(link('Find the mayor’s office for '+city+', '+state,'https://www.google.com/search?q='+encodeURIComponent(city+', '+state+' mayor official site:.gov')));
+  return card;
+ }
+ const date=row.checked||mayors.checked;
+ const text=el('div','politique-mayor-copy');
+ text.append(el('small','','Mayor · '+row.city+', '+state),link(row.name,row.official||row.source));
+ const credit=el('small','');
+ credit.append(link('Roster · '+date,row.local?row.source:mayors.source));
+ if(row.portrait||row.image){
+  const img=el('img','politique-mayor-photo');
+  img.alt='';img.width=72;img.height=88;img.loading='lazy';img.referrerPolicy='no-referrer';
+  img.onerror=()=>img.remove();
+  img.src=row.portrait?'/assets/mayors/'+row.portrait:row.image;
+  card.append(img);
+  if(row.credit)credit.append(' · ',link('Photo',row.credit));
+ }
+ text.append(credit);card.append(text);
+ return card;
+}
 const districtChoices=new Map();
 let federal=null,federalAttempt=0,federalLoading=false;
 async function refreshFederal(){
@@ -530,12 +570,13 @@ function render(){
  const uid=own();if(!uid)return;
  const place=location(),city=cityOf(place),enabled=uid&&read(optKey(uid),false)===true,active=enabled&&local.key===uid+'|'+city;
  const host=pulseCard();
- const rosterKey=[uid,place,federal?.asOf||'',!!federalAttempt&&!federalLoading,new Date().toISOString().slice(0,10)].join('|');
+ const rosterKey=[uid,place,mayors?.checked||'',mayorLoading,federal?.asOf||'',!!federalAttempt&&!federalLoading,new Date().toISOString().slice(0,10)].join('|');
  const tile=$('#studioApp #politc');if(tile)tile.classList.toggle('has-civic-location',Boolean(city));
  if(host){
   const key=JSON.stringify([rosterKey,national?.checkedAt,national?.congress?.state,national?.project2025?.state,nationalPending,nationalAttempt>0,national?Date.now()-Date.parse(national.checkedAt)>900000:false,place,enabled,active?local.rows[0]:null,active?local.status:'']);
   if(host.dataset.renderKey!==key){
    host.dataset.renderKey=key;host.replaceChildren(federalOfficials(place));
+   const mayor=mayorCard(place,true);if(mayor)host.prepend(mayor);
    const trackers=el('details','politique-national');
    trackers.append(el('summary','','Political Pendulum & national updates'));appendNational(trackers);host.append(trackers);
    if(active&&local.rows.length){const row=local.rows[0];host.append(el('small','','Local · '+city),link(row.title,row.url));}
@@ -546,6 +587,8 @@ function render(){
  const desk=localDesk();if(!desk)return;
  if(desk.dataset.roster!==rosterKey){
   desk.dataset.roster=rosterKey;
+  desk.querySelector('.politique-mayor')?.remove();
+  const mayor=mayorCard(place);if(mayor)desk.querySelector('.politique-local-controls h3').after(mayor);
   desk.querySelector('.politique-officials')?.remove();desk.append(federalOfficials(place));
  }
  const input=$('input[name=location]',desk),check=$('input[type=checkbox]',desk),list=$('.politique-local-results',desk);
@@ -576,6 +619,7 @@ function tick(){
  }
  if(!visible(card)&&!visible(module))return;
  void refreshFederal();
+ if(cityOf(place)&&federalState(place)&&place.includes(','))void refreshMayors();
  const cached=read('biglwaPolitcLastVerified');
  if(validNational(cached)&&(!national||Date.parse(cached.checkedAt)>Date.parse(national.checkedAt)))national=cached;
  render();

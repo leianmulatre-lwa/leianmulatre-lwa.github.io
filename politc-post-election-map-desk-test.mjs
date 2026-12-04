@@ -238,3 +238,19 @@ test('Federal roster uses the profile state and excludes expired terms',()=>{
  assert.match(desk,/r.end>today/);
  assert.match(desk,/biglwaPolitiqueDistrict:.*own\(\)/);
 });
+
+test('Mayor portraits belong to distinct city and state records',()=>{
+ const {rows}=JSON.parse(read('politique-mayors.json'));
+ assert.ok(rows.length>=50);
+ assert.equal(new Set(rows.map(r=>r.city+'|'+r.state)).size,rows.length);
+ const rochesters=rows.filter(r=>r.city==='Rochester');
+ assert.ok(rochesters.some(r=>r.state==='Minnesota'));
+ assert.ok(rochesters.some(r=>r.state==='New York'));
+ assert.notEqual(rochesters[0].portrait,rochesters[1].portrait);
+ for(const row of rows){
+  assert.ok(row.name&&row.source.startsWith('https://'));
+  assert.match(row.portrait,/^[a-z0-9-]+\.(jpg|png)$/);
+  assert.ok(read('assets/mayors/'+row.portrait).length>500);
+  assert.ok(row.credit.startsWith('https://'));
+ }
+});
