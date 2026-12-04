@@ -1641,52 +1641,58 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
    // Earlier standalone CSS patches lost to later module/provider styles and
    // left X/YouTube stretched while Facebook's link editor grew taller.
    // Inline !important wins those competing styles without changing OAuth.
+   let orbitLayoutObserver,orbitLayoutFrame=0;
+   function queueOrbitConstellation(){
+     if(orbitLayoutFrame)return;
+     orbitLayoutFrame=requestAnimationFrame(()=>{orbitLayoutFrame=0;paintOrbitConstellation()});
+   }
    function enforceOrbitCardGeometry(){
      if(workspace.dataset.moduleKey!=='orbit'||workspace.hidden)return;
-     const grid=body.querySelector('.module-orbit');
-     if(!grid)return;
-     // The portrait layout is CSS-driven, so every provider (including secondary
-     // accounts and asynchronously injected controls) can grow without clipping.
+     const grid=body.querySelector('.module-orbit');if(!grid)return;
      grid.dataset.orbitSized='portrait';
-     // Retire the legacy 140px grid and inline overrides on every actual Orbit render.
      const set=(el,props)=>{if(el)for(const [key,value] of Object.entries(props))el.style.setProperty(key,value,'important')};
-     const mobile=window.innerWidth<=540;
-     set(grid,{display:'grid','grid-template-columns':mobile?(window.innerWidth<=320?'minmax(0,1fr)':'repeat(2,minmax(0,1fr))'):'repeat(auto-fill,minmax(min(100%,190px),1fr))','align-items':'stretch',gap:mobile?'10px':'16px'});
+     set(grid,{display:'block','column-width':'190px','column-gap':'14px'});
      for(const row of grid.querySelectorAll(':scope > .module-orbit-row')){
-       set(row,{display:'flex','flex-direction':'column','align-items':'stretch','justify-content':'flex-start','height':'auto','min-height':'300px','max-height':'none','overflow':'visible','padding':'65px 12px 12px',gap:'9px','box-sizing':'border-box',position:'relative',background:document.body.classList.contains('night-mode')?'rgba(31,23,58,.68)':'rgba(255,252,255,.78)'});
+       set(row,{display:'flex','flex-direction':'column','align-items':'stretch','justify-content':'flex-start','height':'auto','min-height':'0','max-height':'none','overflow':'visible','padding':'60px 10px 10px',gap:'6px','box-sizing':'border-box',position:'relative','break-inside':'avoid'});
+       row.style.removeProperty('background');
        set(row.querySelector(':scope > header'),{display:'flex','flex-direction':'column','align-items':'center','justify-content':'center','height':'auto','max-height':'none','overflow':'visible'});
        const main=row.querySelector(':scope > .orbit-main');
-       set(main,{display:'flex','flex-direction':'column','align-items':'stretch',height:'auto','max-height':'none','min-height':'0',overflow:'visible',gap:'8px'});
+       set(main,{display:'flex','flex-direction':'column','align-items':'stretch',height:'auto','max-height':'none','min-height':'0',overflow:'visible',gap:'5px'});
        for(const card of main?.querySelectorAll(':scope > .orbit-connected-card,:scope > .orbit-not-connected,:scope > .orbit-link-summary')||[]){
-         set(card,{display:'flex','flex-direction':'column','align-items':'center','justify-content':'center','text-align':'center',height:'auto','min-height':'76px','max-height':'none',overflow:'visible',gap:'6px'});
+         set(card,{display:'flex','flex-direction':'column','align-items':'center','justify-content':'center','text-align':'center',height:'auto','min-height':'0','max-height':'none',overflow:'visible',gap:'4px'});
          set(card.querySelector(':scope > span'),{width:'100%',flex:'0 1 auto',overflow:'visible'});
          for(const text of card.querySelectorAll('b,small'))set(text,{'white-space':'normal','overflow-wrap':'anywhere',overflow:'visible'});
        }
        const actions=row.querySelector(':scope > .module-actions');
-       set(actions,{display:'flex','flex-direction':'column','align-items':'stretch',height:'auto','max-height':'none','min-height':'0',overflow:'visible',padding:'0',gap:'6px','margin-top':'auto',position:'static'});
-       for(const button of actions?.querySelectorAll(':scope > button')||[])set(button,{width:'100%','min-width':'0','max-width':'100%',height:'auto','min-height':'34px','max-height':'none','white-space':'normal','overflow-wrap':'anywhere',overflow:'visible',flex:'0 0 auto'});
+       set(actions,{display:'flex','flex-direction':'column','align-items':'stretch',height:'auto','max-height':'none','min-height':'0',overflow:'visible',padding:'0',gap:'5px','margin-top':'0',position:'static'});
        const badge=actions?.querySelector('.orbit-platform-badge');
-       set(badge,{position:'absolute',inset:'12px auto auto 50%',transform:'translateX(-50%)',width:'44px',height:'44px','min-width':'44px',background:'repeating-linear-gradient(159deg, transparent 0 6px, #ffffff30 7px 11px, #00000020 12px 15px), radial-gradient(ellipse at 35% 30%,var(--orbit-source,#aa84ce),#191126)',animation:'none'});
-       const secondary=row.querySelector(':scope > .tiktok-secondary-slot,:scope > [data-instagram-secondary]');
-       set(secondary,{display:'flex','flex-direction':'column','align-items':'stretch',height:'auto','max-height':'none',overflow:'visible',gap:'6px',width:'100%','min-width':'0','box-sizing':'border-box'});
+       set(badge,{position:'absolute',inset:'10px auto auto 50%',transform:'translateX(-50%)',width:'42px',height:'42px','min-width':'42px',animation:'none'});
+       if(!row.querySelector(':scope > [data-orbit-disclosure]')){
+         const toggle=document.createElement('button');toggle.type='button';toggle.className='orbit-disclosure';toggle.dataset.orbitDisclosure=row.dataset.orbitRow;toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Manage '+(row.querySelector('header b')?.textContent||row.dataset.orbitRow));toggle.textContent='Manage ▾';row.insertBefore(toggle,actions||null);
+       }
      }
-     paintOrbitConstellation();
+     orbitLayoutObserver?.disconnect();
+     if(typeof ResizeObserver==='function'){
+       orbitLayoutObserver=new ResizeObserver(()=>{if(!grid.isConnected||workspace.dataset.moduleKey!=='orbit'){orbitLayoutObserver?.disconnect();return}queueOrbitConstellation()});
+       orbitLayoutObserver.observe(grid);for(const row of grid.querySelectorAll(':scope > .module-orbit-row'))orbitLayoutObserver.observe(row);
+     }
+     queueOrbitConstellation();
    }
    function paintOrbitConstellation(){
-     const host=body.querySelector('[data-orbit-constellation]');if(!host)return;
-     const entries=[...ORBIT_APPS,...PLANETARY_APPS];
+     const host=body.querySelector('[data-orbit-constellation]'),grid=body.querySelector('.module-orbit');if(!host||!grid||workspace.dataset.moduleKey!=='orbit')return;
+     const bounds=grid.getBoundingClientRect(),w=bounds.width,h=bounds.height;if(!w||!h)return;
      const connected=Object.fromEntries(orbitConnected().map(r=>[r.id,r]));
-     const links=orbitLinks(),cols=window.innerWidth<=540?3:7,w=cols*124,h=Math.ceil(entries.length/cols)*108;
-     const points=entries.map(([id,glyph,label,tint],i)=>({id,glyph,label,tint:id==='website'?'#bd789d':tint,x:62+(i%cols)*124,y:39+Math.floor(i/cols)*108,on:!!(connected[id]&&!connected[id].needsReauth&&!connected[id].authorizationPending&&connected[id].verifiedFromProvider||links[id])}));
-     const active=points.filter(p=>p.on),edges=[];
-     // Connect only linked planets, using a nearest-neighbor spanning tree.
-     if(active.length){const visited=[active[0]],remaining=active.slice(1);while(remaining.length){let best={distance:Infinity};for(const a of visited)for(let i=0;i<remaining.length;i++){const b=remaining[i],distance=Math.hypot(a.x-b.x,a.y-b.y);if(distance<best.distance)best={a,b,i,distance}}edges.push(best);visited.push(best.b);remaining.splice(best.i,1)}}
-     const tone=document.body.classList.contains('night-mode')?'#d8c9ff':'#624778';
-     host.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" role="group" aria-label="Platform planets and connected constellation" style="width:100%;height:auto;display:block;max-width:100%"><defs>'+points.map((p,i)=>'<clipPath id="orbitPlanetClip'+i+'"><circle cx="'+p.x+'" cy="'+p.y+'" r="24"/></clipPath>').join('')+'</defs>'+
-       edges.map(({a,b})=>'<path d="M'+a.x+' '+a.y+' L'+b.x+' '+b.y+'" stroke="'+tone+'" stroke-width="2" stroke-opacity=".9" fill="none"/>').join('')+
-       points.map((p,i)=>'<a href="#orbit-card-'+esc(p.id)+'" data-orbit-planet="'+esc(p.id)+'" aria-label="'+esc(p.label+(p.on?' connected or linked':' not connected'))+'"><title>'+esc(p.label)+'</title><g opacity="'+(p.on?'1':'.68')+'">'+
-       (i%4===1?'<ellipse cx="'+p.x+'" cy="'+p.y+'" rx="35" ry="10" fill="none" stroke="'+p.tint+'" stroke-width="3" transform="rotate(-24 '+p.x+' '+p.y+')"/>':'')+
-       '<circle cx="'+p.x+'" cy="'+p.y+'" r="24" fill="'+p.tint+'" stroke="'+tone+'" stroke-width="'+(p.on?'1.8':'.7')+'"/><g clip-path="url(#orbitPlanetClip'+i+')" transform="rotate(-19 '+p.x+' '+p.y+')">'+[-19,-7,7,18].map((d,j)=>'<path d="M'+(p.x-30)+' '+(p.y+d)+' Q'+p.x+' '+(p.y+d+10)+' '+(p.x+30)+' '+(p.y+d-3)+'" fill="none" stroke="'+(j%2?'#fff':'#151326')+'" stroke-opacity="'+(j%2?'.24':'.26')+'" stroke-width="'+(j%2?7:10)+'"/>').join('')+'</g><text x="'+p.x+'" y="'+(p.y+3)+'" fill="white" stroke="#000" stroke-width=".9" paint-order="stroke" font-size="10" font-weight="800" text-anchor="middle">'+esc(p.glyph)+'</text></g><text x="'+p.x+'" y="'+(p.y+40)+'" fill="'+tone+'" font-size="11" text-anchor="middle">'+esc(p.label)+'</text></a>').join('')+'</svg>';
+     const points=[];
+     for(const row of grid.querySelectorAll(':scope > .module-orbit-row')){
+       const id=row.dataset.orbitRow,account=connected[id],badge=row.querySelector('.orbit-platform-badge');
+       if(!badge||!account||account.needsReauth||account.authorizationPending||account.accountSaveFailed||!account.verifiedFromProvider)continue;
+       const r=badge.getBoundingClientRect();if(r.width&&r.height)points.push({x:r.left-bounds.left+r.width/2,y:r.top-bounds.top+r.height/2});
+     }
+     // Nearest-neighbor spanning tree, anchored to the real planet centers.
+     const edges=[],visited=points.slice(0,1),remaining=points.slice(1);
+     while(remaining.length){let best={distance:Infinity};for(const a of visited)for(let i=0;i<remaining.length;i++){const b=remaining[i],distance=Math.hypot(a.x-b.x,a.y-b.y);if(distance<best.distance)best={a,b,i,distance}}edges.push(best);visited.push(best.b);remaining.splice(best.i,1)}
+     const tone=document.body.classList.contains('night-mode')?'#e5d9ff':'#624778';
+     host.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" aria-hidden="true"><g fill="none" stroke="'+tone+'" stroke-width="1.3" stroke-linecap="round" stroke-opacity=".84" stroke-dasharray="1 7">'+edges.map(({a,b})=>'<path d="M'+a.x+' '+a.y+' L'+b.x+' '+b.y+'"/>').join('')+'</g></svg>';
    }
    window.addEventListener('resize',()=>{if(workspace.dataset.moduleKey==='orbit')enforceOrbitCardGeometry()});
    // Public links are edited in a compact modal, never a separate card row.
@@ -1725,7 +1731,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
     const secondary=igState?.uid===String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'')?igState?.secondary:null;
     const secondInstagram=()=>`<div class="orbit-main" data-instagram-secondary><div class="orbit-connected-card"><span><b>Second Instagram account</b><small>${secondary?.status==='verified'?'@'+esc(secondary.profile.username)+' · verified':secondary?.status==='reconnect'?'Reconnect required':secondary?.status==='unavailable'?'Authorization not verified':'Add another account without replacing your first.'}</small></span></div><div class="module-actions"><button class="module-action ghost" type="button" data-orbit-instagram-second>${secondary?.status==='verified'||secondary?.status==='reconnect'?'Reconnect second account':'Connect another Instagram account'}</button>${secondary?.status==='verified'?'<button class="module-action ghost" type="button" data-orbit-instagram-second-unlink>Unlink second account</button>':''}</div></div>`;
     const legacyCount=window.BigLWAOrbitAccountLinks?.localPending?.()?.length||0;
-    body.innerHTML=heading('orbit')+`<div class="module-grid"><section class="module-card wide"><h2>Your orbit</h2><p>Connect your platforms or save a profile link. Your Orbit destinations follow your Big LWA account; imports require a supported provider authorization.</p><div class="module-status" id="orbitPageStatus" role="status"></div>${legacyCount?'<button type="button" class="module-action ghost" id="orbitImportLocalLinks">Move '+legacyCount+' saved browser link(s) to my account</button>':''}${orbitQuickLinks()}<section class="orbit-constellation" aria-label="Your constellation"><h3>your constellation</h3><p>Connected and linked planets form your constellation. Select a planet to manage its account.</p><div data-orbit-constellation></div></section><div class="module-orbit">${[...ORBIT_APPS,...PLANETARY_APPS].map(([k,g,n,t])=>{
+    body.innerHTML=heading('orbit')+`<div class="module-grid"><section class="module-card wide"><h2>Your orbit</h2><p>Connect your platforms or save a profile link. Your Orbit destinations follow your Big LWA account; imports require a supported provider authorization.</p><div class="module-status" id="orbitPageStatus" role="status"></div>${legacyCount?'<button type="button" class="module-action ghost" id="orbitImportLocalLinks">Move '+legacyCount+' saved browser link(s) to my account</button>':''}${orbitQuickLinks()}<div class="orbit-map-toolbar"><p>Hover a planet to reveal its app. Connected planets form your constellation.</p><button type="button" data-orbit-show-details aria-pressed="false">Show all details</button></div><div class="orbit-masonry-shell"><div data-orbit-constellation aria-hidden="true"></div><div class="module-orbit">${[...ORBIT_APPS,...PLANETARY_APPS].map(([k,g,n,t])=>{
      if(ORBIT_CONNECTED.has(k)){
       const row=connected[k],pending=!ORBIT_LIVE.has(k);
       const connectLabel=k==='instagram'?(row?'Reconnect sync':'Live sync · pro'):
@@ -1740,7 +1746,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
        (k==='instagram'&&secondary?.status==='verified'?secondInstagram():'')+(k==='tiktok'?'<section class="tiktok-secondary-slot" data-tiktok-secondary><strong>TikTok · second account</strong><button type="button" class="module-action ghost" data-orbit-tiktok-second>Connect another TikTok account</button></section>':'')+orbitLinkEditor(k,n,links[k]||'')+'</div>';
      }
      return `<div class="module-orbit-row is-profile-link" id="orbit-card-${k}" data-orbit-row="${k}"><header><b>${n}</b><em class="orbit-state${links[k]?' is-on':''}">${links[k]?'Linked':'Not linked'}</em></header><div class="orbit-main"><div class="orbit-link-summary">${links[k]?'Your profile link is saved.':'Save your profile URL.'}</div></div><div class="module-actions"><button class="module-action" type="button" data-orbit-edit-link="${k}">${links[k]?'Edit URL':'Link via URL'}</button><button class="module-action ghost" type="button" data-orbit-open="${k}" ${links[k]?'':'disabled'}>Open</button>${orbitBadge(g,t)}</div>`+orbitLinkEditor(k,n,links[k]||'')+'</div>';
-     }).join('')}</div></section><section class="module-card wide" id="biglwaMessengerPackages" aria-label="Messenger packages"></section></div>`;
+     }).join('')}</div></div></section><section class="module-card wide" id="biglwaMessengerPackages" aria-label="Messenger packages"></section></div>`;
     enforceOrbitCardGeometry();
     renderOrbitAccountManagement();
     /* Looked up after the markup exists, so the status line is the node that is actually
@@ -1751,6 +1757,10 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
     const instagramNotice=String(window.__biglwaInstagramOrbit?.notice?.()||'');
     if(instagramNotice)say(instagramNotice);
     body.onclick=async e=>{
+     const reveal=e.target.closest('[data-orbit-show-details]');
+     if(reveal){const shell=body.querySelector('.orbit-masonry-shell'),show=reveal.getAttribute('aria-pressed')!=='true';shell?.classList.toggle('orbit-show-details',show);reveal.setAttribute('aria-pressed',String(show));reveal.textContent=show?'Show constellation only':'Show all details';return}
+     const disclosure=e.target.closest('[data-orbit-disclosure]');
+     if(disclosure){const row=disclosure.closest('.module-orbit-row'),open=disclosure.getAttribute('aria-expanded')!=='true';row.classList.toggle('orbit-expanded',open);disclosure.setAttribute('aria-expanded',String(open));disclosure.textContent=open?'Close ▴':'Manage ▾';queueOrbitConstellation();return}
      const planet=e.target.closest('[data-orbit-planet]');
      if(planet){e.preventDefault();const card=body.querySelector('#orbit-card-'+planet.dataset.orbitPlanet);card?.scrollIntoView({block:'center',behavior:'auto'});card?.querySelector('button')?.focus({preventScroll:true});return;}
      const tikSecond=e.target.closest('[data-orbit-tiktok-second]');
