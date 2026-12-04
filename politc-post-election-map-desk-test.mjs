@@ -207,10 +207,10 @@ test('Wider Map retains interactive canvas and lets right-hand tools scroll the 
  assert.match(map,/map-lwa-experience-20261113\.css\?v=20261114-wider-map-page-scroll-v7/);
 });
 
-test('Politique has two Aura-stitched tabs and uses the account location',()=>{
+test('Politique has four Aura-stitched tabs and uses the account location',()=>{
  const research=read('politc-research-desk-20261113.js'),css=read('politc-werk-20261114.css'),directory=read('firebase-directory.js');
  assert.doesNotThrow(()=>new vm.Script(research));
- assert.match(research,/\[\['politique','Politique \/ Werk'\],\['reading','Reading Room'\]\]/);
+ assert.match(research,/\[\['politique','Politique \/ Werk'\],\['reading','Reading Room'\],\['boycotts','Boycotts'\],\['stocks','Stocks'\]\]/);
  assert.match(css,/\.politique-section-tabs\{/);
  assert.match(css,/border:1px dashed rgba\(var\(--section-rgb/);
  assert.match(research,/biglwaOwnProfileV1:/);
@@ -220,4 +220,21 @@ test('Politique has two Aura-stitched tabs and uses the account location',()=>{
  assert.match(research,/biglwa-politc-live\.leianmulatre-284\.workers\.dev\/politc/);
  assert.doesNotMatch(research,/navigator\.geolocation/);
  for(const path of shells)assert.match(read(path),/politiqueLive=20261202-1/);
+});
+
+test('Federal roster uses the profile state and excludes expired terms',()=>{
+ const desk=read('politc-research-desk-20261113.js');
+ const state=vm.runInNewContext(desk.slice(desk.indexOf('const stateNames='),desk.indexOf('let federal=null'))+';federalState');
+ assert.equal(state('Los Angeles, CA'),'CA');
+ assert.equal(state('Rochester, Minnesota, USA'),'MN');
+ assert.equal(state('Washington, DC'),'DC');
+ assert.equal(state('London, UK'),'');
+ assert.equal(state('Los Angeles'),'');
+ const roster=JSON.parse(read('politique-federal.json'));
+ assert.equal(roster.rows.filter(r=>r.office==='prez').length,1);
+ assert.ok(roster.rows.every(r=>r.end>roster.asOf&&r.name));
+ assert.ok(roster.rows.filter(r=>r.office==='rep').length>400);
+ assert.ok(roster.rows.filter(r=>r.office==='sen').length>90);
+ assert.match(desk,/r.end>today/);
+ assert.match(desk,/biglwaPolitiqueDistrict:.*own\(\)/);
 });

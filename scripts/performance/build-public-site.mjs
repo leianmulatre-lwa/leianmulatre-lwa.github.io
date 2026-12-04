@@ -106,6 +106,10 @@ if(build){
  installOrbitIdleArt(destination, final.map(file=>file.path));
  if(process.env.GITHUB_ACTIONS==='true'){
   try{
+   const federal=await import('../politique/federal.mjs');
+   await federal.refresh(path.join(destination,'politique-federal.json'));
+  }catch(error){console.warn('Keeping dated federal roster.',error.message)}
+  try{
    const {default:campaigns}=await import('../politique/campaigns.cjs');
    await campaigns.refresh(path.join(destination,'politique-campaigns.json'));
   }catch(error){console.warn('Using checked-in campaign metadata.',error.message)}

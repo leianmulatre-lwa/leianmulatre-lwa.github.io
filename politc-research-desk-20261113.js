@@ -418,6 +418,67 @@ const refreshLocal=async(force=false)=>{
  finally{if(localPending===key)localPending='';render();}
 };
 const seenStamp=v=>/^\d{8}T\d{6}Z$/.test(v)?stamp(v.slice(0,4)+'-'+v.slice(4,6)+'-'+v.slice(6,8)+'T'+v.slice(9,11)+':'+v.slice(11,13)+':'+v.slice(13,15)+'Z'):'';
+const stateNames='AL Alabama|AK Alaska|AZ Arizona|AR Arkansas|CA California|CO Colorado|CT Connecticut|DE Delaware|DC District of Columbia|FL Florida|GA Georgia|HI Hawaii|ID Idaho|IL Illinois|IN Indiana|IA Iowa|KS Kansas|KY Kentucky|LA Louisiana|ME Maine|MD Maryland|MA Massachusetts|MI Michigan|MN Minnesota|MS Mississippi|MO Missouri|MT Montana|NE Nebraska|NV Nevada|NH New Hampshire|NJ New Jersey|NM New Mexico|NY New York|NC North Carolina|ND North Dakota|OH Ohio|OK Oklahoma|OR Oregon|PA Pennsylvania|RI Rhode Island|SC South Carolina|SD South Dakota|TN Tennessee|TX Texas|UT Utah|VT Vermont|VA Virginia|WA Washington|WV West Virginia|WI Wisconsin|WY Wyoming|AS American Samoa|GU Guam|MP Northern Mariana Islands|PR Puerto Rico|VI U.S. Virgin Islands'.split('|');
+function federalState(place){
+ const parts=place.split(',').map(p=>p.trim()).filter(Boolean);
+ if(parts.length>1&&/^(?:USA?|U\.S\.(?:A\.)?|United States(?: of America)?)$/i.test(parts.at(-1)))parts.pop();
+ const region=parts.at(-1)||'';
+ const state=stateNames.find(s=>s.slice(3).toLowerCase()===region.toLowerCase()||s.slice(0,2)===region.toUpperCase());
+ return state?.slice(0,2)||'';
+}
+let federal=null,federalAttempt=0,federalLoading=false;
+async function refreshFederal(){
+ if(federalLoading||Date.now()-federalAttempt<(federal?21600000:300000))return;
+ federalAttempt=Date.now();federalLoading=true;
+ try{
+  const data=await timeoutFetch('/politique-federal.json?v='+Math.floor(Date.now()/21600000));
+  if(Array.isArray(data?.rows)&&/^\d{4}-\d{2}-\d{2}$/.test(data.asOf))federal=data;
+ }catch{/* Retain the last dated snapshot and provide official directories. */}
+ finally{federalLoading=false;if(own())render()}
+}
+function federalOfficials(place){
+ const panel=el('section','politique-officials'),state=federalState(place);
+ const title=el('strong','','Federal officeholders'+(state?' · '+state:''));
+ panel.append(title);
+ const today=new Date().toISOString().slice(0,10);
+ const rows=(federal?.rows||[]).filter(r=>r.end>today&&(!r.state||r.state===state));
+ const directory='https://www.house.gov/representatives/find-your-representative';
+ const senate='https://www.senate.gov/senators/';
+ const whiteHouse='https://www.whitehouse.gov/administration/';
+ if(!rows.length){
+  panel.append(el('small','',!federalAttempt||federalLoading?'Loading officeholders…':'Roster unavailable. Check official directories.'),link('White House',whiteHouse),link('Senate',senate),link('House',directory));return panel;
+ }
+ function person(label,r){
+  const row=el('div','politique-office');
+  const url=r.state?'https://bioguide.congress.gov/search/bio/'+encodeURIComponent(r.id):whiteHouse;
+  row.append(el('span','',label),link(r.name,url));return row;
+ }
+ for(const [office,label] of [['prez','President'],['viceprez','Vice president'],['sen','U.S. Senator']]){
+  for(const row of rows.filter(r=>r.office===office))panel.append(person(label,row));
+ }
+ const reps=rows.filter(r=>r.office==='rep').sort((a,b)=>a.district-b.district);
+ if(!state)panel.append(el('small','','Add a U.S. state in Local politics to see members of Congress.'));
+ else if(reps.length===1&&reps[0].district===0)panel.append(person(['AS','DC','GU','MP','VI'].includes(state)?'Delegate':state==='PR'?'Resident commissioner':'House · At large',reps[0]));
+ else if(reps.length){
+  const label=el('label','politique-district','U.S. House'),select=el('select');
+  const storageKey='biglwaPolitiqueDistrict:'+own()+':'+state;
+  const saved=read(storageKey,null);
+  select.add(new Option('Choose district',''));
+  for(const r of reps)select.add(new Option(state+'–'+r.district+' · '+r.name,String(r.district)));
+  const selected=reps.find(r=>r.district===saved);
+  if(selected){select.value=String(saved);panel.append(person('House · '+state+'–'+saved,selected))}
+  const account=own();
+  select.onchange=()=>{
+   if(!account||account!==own())return;
+   write(storageKey,select.value?Number(select.value):null);
+   document.querySelectorAll('.politique-officials').forEach(node=>node.replaceWith(federalOfficials(location())));
+  };
+  label.append(select);panel.append(label);
+ }else panel.append(link('Senate directory',senate));
+ const foot=el('small','politique-official-sources');
+ foot.append(link('Find district',directory),' · ',link('Roster · '+federal.asOf,'https://github.com/unitedstates/congress-legislators'));
+ panel.append(foot);return panel;
+}
 const appendNational=host=>{
  if(!national){host.append(el('p','',nationalAttempt&&!nationalPending?'National tracker data unavailable; open Politique for source links.':'Checking national trackers…'));return;}
  const c=national.congress,p=national.project2025;
@@ -447,7 +508,8 @@ function localDesk(){
  const consent=el('label','politique-local-consent'),check=el('input');check.type='checkbox';check.checked=read(optKey(own()),false)===true;consent.append(check,document.createTextNode(' Show nearby civic news (shares only the city name with GDELT)'));
  const state=el('p','politique-local-status');state.setAttribute('role','status');
  const list=el('div','politique-local-results');
- form.append(label,save);panel.append(title,desc,form,note,consent,state,list);nav.after(panel);
+ const controls=el('div','politique-local-controls');
+ form.append(label,save);controls.append(title,desc,form,note,consent,state,list);panel.append(controls);nav.after(panel);
  form.addEventListener('submit',async ev=>{
   ev.preventDefault();const uid=own(),value=input.value.trim();if(!uid){state.textContent='Sign in to save a location.';return;}
   if(value&&!cityOf(value)){state.textContent='Enter a city or region, not a street address.';return;}
@@ -459,19 +521,27 @@ function localDesk(){
  return panel;
 }
 function render(){
- const uid=own(),place=location(),city=cityOf(place),enabled=uid&&read(optKey(uid),false)===true,active=enabled&&local.key===uid+'|'+city;
+ const uid=own();if(!uid)return;
+ const place=location(),city=cityOf(place),enabled=uid&&read(optKey(uid),false)===true,active=enabled&&local.key===uid+'|'+city;
  const host=pulseCard();
+ const rosterKey=[uid,place,federal?.asOf||'',!!federalAttempt&&!federalLoading,new Date().toISOString().slice(0,10)].join('|');
  const tile=$('#studioApp #politc');if(tile)tile.classList.toggle('has-civic-location',Boolean(city));
  if(host){
-  const key=JSON.stringify([uid,national?.checkedAt,national?.congress?.state,national?.project2025?.state,nationalPending,nationalAttempt>0,national?Date.now()-Date.parse(national.checkedAt)>900000:false,place,enabled,active?local.rows[0]:null,active?local.status:'']);
+  const key=JSON.stringify([rosterKey,national?.checkedAt,national?.congress?.state,national?.project2025?.state,nationalPending,nationalAttempt>0,national?Date.now()-Date.parse(national.checkedAt)>900000:false,place,enabled,active?local.rows[0]:null,active?local.status:'']);
   if(host.dataset.renderKey!==key){
-   host.dataset.renderKey=key;host.replaceChildren(el('strong','','Politique · live desk'));appendNational(host);
+   host.dataset.renderKey=key;host.replaceChildren(federalOfficials(place));
+   const trackers=el('details','politique-national');
+   trackers.append(el('summary','','Political Pendulum & national updates'));appendNational(trackers);host.append(trackers);
    if(active&&local.rows.length){const row=local.rows[0];host.append(el('small','','Local · '+city),link(row.title,row.url));}
    else if(city&&enabled)host.append(el('small','',active?local.status:'Local coverage is being checked.'));
    else host.append(el('small','',place?'Open Politique for local updates.':'Set a profile location in Politique.'));
   }
  }
  const desk=localDesk();if(!desk)return;
+ if(desk.dataset.roster!==rosterKey){
+  desk.dataset.roster=rosterKey;
+  desk.querySelector('.politique-officials')?.remove();desk.append(federalOfficials(place));
+ }
  const input=$('input[name=location]',desk),check=$('input[type=checkbox]',desk),list=$('.politique-local-results',desk);
  if(input!==document.activeElement&&input.dataset.savedPlace!==place){input.value=place;input.dataset.savedPlace=place;}
  check.checked=!!enabled;
@@ -496,6 +566,7 @@ function tick(){
  const visible=node=>node&&node.getClientRects().length>0&&!node.closest('[hidden],.widget-is-minimized');
  if(!uid){if(card)$('.politique-studio-pulse',card)?.remove();return;}
  if(!visible(card)&&!visible(module))return;
+ void refreshFederal();
  const cached=read('biglwaPolitcLastVerified');
  if(validNational(cached)&&(!national||Date.parse(cached.checkedAt)>Date.parse(national.checkedAt)))national=cached;
  render();
