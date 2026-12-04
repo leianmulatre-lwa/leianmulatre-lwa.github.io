@@ -57,7 +57,10 @@ function renderJournalCoverInitial(name){
   if(mark.textContent!==value)mark.textContent=value;
 }
 export function renderIdentityChrome(profile) {
-  const who = profile || identity() || {};
+  // All account chrome entry points (including late account boot) respect the public view.
+  const publicView=window.__biglwaPublicStorageView||document.documentElement.classList.contains("biglwa-preview-mode");
+  const viewed=window.__biglwaViewedProfile;
+  const who = publicView ? (viewed ? {...viewed,avatarUrl:viewed.avatarUrl||viewed.profilePhotoUrl||viewed.profilePhoto?.url||""} : previewOverride||{}) : (profile || identity() || {});
   const realName=clean(who.name);
   const username=clean(who.username).replace(/^@/,"");
   const name=realName && realName.toLowerCase()!==username.toLowerCase() ? realName : "";
@@ -102,7 +105,8 @@ export function startChrome() {
     requestAnimationFrame(()=>{
       pending=false;
       if(document.documentElement.classList.contains('biglwa-preview-mode')&&!previewOverride)return;
-      const who=previewOverride||identity()||{};
+      const viewed=window.__biglwaViewedProfile;
+      const who=window.__biglwaPublicStorageView ? (viewed?{...viewed,avatarUrl:viewed.avatarUrl||viewed.profilePhotoUrl||viewed.profilePhoto?.url||""}:previewOverride||{}) : (previewOverride||identity()||{});
       if(!who.uid&&!previewOverride)return;
       for(const el of avatarTargets())if(!seen.has(el)){seen.add(el);renderAvatar(el,who.avatarUrl,who.name);}
       renderJournalCoverInitial(who.name);
