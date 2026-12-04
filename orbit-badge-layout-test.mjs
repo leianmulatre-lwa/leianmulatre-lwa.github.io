@@ -96,16 +96,29 @@ assert.match(read('cloudflare-worker-instagram.js'),/if\(slot===2\)dest\.searchP
 assert.match(portrait,/@keyframes biglwa-orbit-living-float/);
 assert.match(portrait,/radial-gradient\(ellipse at 28% 22%/);
 assert.match(pages,/--orbit-float-delay/);
-assert.match(pages,/paths\[i\]\?\.setAttribute\('d',orbitCurve\(a,b,i\)\)/);
+assert.match(pages,/paths\[i\]\?\.setAttribute\('d',orbitLine\(a,b\)\)/);
 assert.match(pages,/cancelAnimationFrame\(orbitMotionFrame\)/);
 assert.match(pages,/motion\.matches\)return/);
-const curveSource=pages.slice(pages.indexOf('   function orbitCurve('),pages.indexOf('   function paintOrbitConstellation('));
-const curve=Function(curveSource+';return orbitCurve;')();
-assert.equal(curve({x:0,y:0},{x:100,y:0},0),'M0 0 C30 18 70 18 100 0');
-assert.equal(curve({x:0,y:0},{x:100,y:0},1),'M0 0 C30 -18 70 -18 100 0');
+const lineSource=pages.slice(pages.indexOf('   function orbitLine('),pages.indexOf('   function paintOrbitConstellation('));
+const line=Function(lineSource+';return orbitLine;')();
+assert.equal(line({x:0,y:0},{x:100,y:30}),'M0 0 L100 30');
+const spreadSource=pages.slice(pages.indexOf('   function orbitSpreadEntries('),pages.indexOf('   function queueOrbitConstellation('));
+const spread=Function(spreadSource+';return orbitSpreadEntries;')();
+const entries=['instagram','threads','facebook','tiktok','pinterest','x','snapchat','tumblr','youtube','soundcloud','spotify','drive','calendar','goodreads','letterboxd','imdb','deviantart','vsco','bereal','substack','xbox','website','whatsapp'].map(id=>[id]);
+const connected=Object.fromEntries(['instagram','facebook','tiktok','pinterest','tumblr'].map(id=>[id,{verifiedFromProvider:true}]));
+for(const width of [320,400,760,1500]){
+ const result=spread(entries,connected,width);
+ assert.equal(new Set(result.map(e=>e[0])).size,entries.length);
+ assert.deepEqual(result,spread(entries,connected,width));
+ const slots=result.map((e,i)=>connected[e[0]]?i:-1).filter(i=>i>=0);
+ assert(slots.at(-1)-slots[0]>=entries.length/2,'Connected anchors spread over masonry');
+}
+assert.match(pages,/data-orbit-quick-toggle/);
+assert.match(pages,/orbitQuickCollapsed/);
+assert.match(portrait,/--orbit-card-width/);
 for(const shell of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
  const source=read(shell);
  for(const asset of ['module-pages.js','orbit-space-20261114.css']){
-   assert(source.match(new RegExp(asset.replaceAll('.','\\.')+'\\?[^"\\x27<> ]*livingplanets=20261204-1')),shell+' must load current '+asset);
+   assert(source.match(new RegExp(asset.replaceAll('.','\\.')+'\\?[^"\\x27<> ]*orbitshape=20261204-1')),shell+' must load current '+asset);
  }
 }
