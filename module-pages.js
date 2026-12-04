@@ -3006,6 +3006,7 @@ say('That connection is still loading. Try again in a moment.');return;}
       requestPortraits(revealed.map(card=>card.querySelector('.politc-poster-photo[data-politc-wiki]')).filter(Boolean));
     }));
     bindNominationPanels(body,store,renderPolitc);
+    window.BigLWABoycotts?.decorate(body);
   }
 
   function renderRoom(){

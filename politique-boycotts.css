@@ -42,3 +42,22 @@
 #politiqueStocks iframe{display:block;width:100%;height:clamp(380px,60vh,650px);border:0;border-radius:9px;background:#15151b}
 #politiqueStocks a{color:#ffdba5;text-decoration:underline;text-underline-offset:3px}
 #politiqueStocks .market-status{font:12px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+
+@layer boycottTab {
+ #politiqueBoycotts .bc-title{display:flex;align-items:center;gap:12px;margin:9px 0 4px}
+ #politiqueBoycotts .bc-title h3{margin:0}
+ #studioApp .bc-badges{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin:8px 0 10px;grid-column:1/-1}
+ #studioApp .bc-badges>span{width:100%;font:700 10px/1.4 system-ui;letter-spacing:.13em;text-transform:uppercase;text-align:center}
+ #studioApp .politc-poster .bc-badges button{
+  display:inline-flex!important;position:static!important;align-items:center;justify-content:center;gap:5px;
+  background:#fff!important;color:#361719!important;border:1px solid #b79977!important;border-radius:8px!important;
+  width:auto!important;max-width:100%;height:auto!important;min-height:44px;padding:4px 8px!important;cursor:pointer;font:700 12px/1.25 system-ui!important
+ }
+ #studioApp .bc-badges button:is(:hover,:focus-visible){outline:2px solid #b75232!important;outline-offset:1px}
+ #studioApp :is(.bc-title,.bc-badges) img.bc-logo{
+  display:block!important;position:static!important;object-fit:contain!important;filter:none!important;flex:none;
+  width:68px!important;height:48px!important;box-sizing:border-box!important;padding:5px!important;
+  border-radius:7px!important;background:white!important;box-shadow:0 0 0 1px #60281420
+ }
+ #studioApp .bc-badges button img.bc-logo{width:42px!important;height:32px!important;padding:1px!important;box-shadow:none}
+}

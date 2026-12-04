@@ -37,9 +37,20 @@
   }).catch(e=>{pending=null;throw e});
   return pending;
  }
+ function mark(row){
+  if(!/^[a-z0-9][a-z0-9.-]*\.(png|jpg)$/i.test(row.logo))return null;
+  const img=node('img',null,'bc-logo');
+  img.alt='';img.loading='lazy';img.decoding='async';
+  img.onerror=()=>img.remove();
+  img.src='/assets/boycotts/'+row.logo;
+  return img;
+ }
  function card(row){
   const [name,url]=sources[row.source], el=node('article',null,'bc-card');
-  el.append(node('small',row.category),node('h3',row.name));
+  const title=node('div',null,'bc-title'),logo=mark(row);
+  if(logo)title.append(logo);
+  title.append(node('h3',row.name));
+  el.append(node('small',row.category),title);
   if(row.organizer){
    el.append(node('p',row.organizer+(row.started?' · Since '+row.started:'')));
    if(row.company&&row.company!==row.name)el.append(node('p',row.company));
@@ -103,29 +114,54 @@
   }
   load();
  }
- window.BigLWABoycotts={mount};
- document.addEventListener('toggle',async event=>{
-  const details=event.target;
-  if(!details.open||!details.matches?.('.politc-poster.is-record > details.politc-poster-context')||details.querySelector('.bc-related'))return;
-  const poster=details.parentElement,container=poster.closest('#moduleWorkspaceBody');
-  const id=poster.querySelector('[data-politc-delete]')?.dataset.politcDelete;
-  const matches=associations.filter(a=>a[0]===id&&a[1]===poster.querySelector(':scope > strong')?.textContent);
-  if(!matches.length||!container)return;
-  const box=node('section',null,'bc-related');details.querySelector('summary').after(box);
+ async function decorate(container){
+  const posters=new Set(associations.map(([id])=>container.querySelector('[data-politc-delete="'+id+'"]')?.closest('.politc-poster.is-record')));
+  posters.delete(undefined);posters.delete(null);
+  if(!posters.size)return;
   let rows;
-  try{rows=await directory()}catch{box.remove();return}
-  for(const [,,name,role,url] of matches){
-   const n=rows.filter(r=>r.name===name).length;
-   if(!n)continue;
-   if(!box.childElementCount)box.append(node('h4','Boycott campaigns'));
-   const button=node('button',name+' · '+n+' campaign'+(n===1?'':'s')+' →');
-   button.onclick=()=>{
-    container.querySelector('.politique-section-tabs [data-politique-section="boycotts"]').click();
-    const panel=container.querySelector('#politiqueBoycotts');
-    panel.dispatchEvent(new CustomEvent('campaign-target',{detail:name}));
-    panel.scrollIntoView({block:'start'});
-   };
-   box.append(button,link(role,url));
+  try{rows=await directory()}catch{return}
+  for(const poster of posters){
+   const details=poster.querySelector(':scope > details.politc-poster-context');
+   if(!container.contains(poster)||!details||details.querySelector('.bc-related'))continue;
+   const id=poster.querySelector('[data-politc-delete]').dataset.politcDelete;
+   const person=poster.querySelector(':scope > strong')?.textContent.trim();
+   const badges=node('div',null,'bc-badges'),box=node('section',null,'bc-related');
+   badges.append(node('span','Boycotts'));
+   box.append(node('h4','Boycott campaigns'));
+   for(const [record,label,name,role,url] of associations){
+    if(record!==id||person!==label)continue;
+    const campaigns=rows.filter(r=>r.name===name),n=campaigns.length;
+    if(!n)continue;
+    const open=()=>{
+     container.querySelector('.politique-section-tabs [data-politique-section="boycotts"]')?.click();
+     const panel=container.querySelector('#politiqueBoycotts');
+     panel?.dispatchEvent(new CustomEvent('campaign-target',{detail:name}));
+     panel?.scrollIntoView({block:'start'});
+    };
+    const badge=node('button'),logo=mark(campaigns[0]);
+    badge.onclick=open;
+    if(logo)badge.append(logo);
+    badge.append(document.createTextNode(name));
+    badge.setAttribute('aria-label','View boycott campaigns for '+name);
+    badges.append(badge);
+    const button=node('button',name+' · '+n+' campaign'+(n===1?'':'s')+' →');
+    button.onclick=open;
+    box.append(button,link(role,url));
+   }
+   if(badges.childElementCount>1){
+    details.before(badges);
+    details.querySelector('summary').after(box);
+   }
+  }
+ }
+ window.BigLWABoycotts={mount,decorate};
+ // Also handle a late script load or retry after a directory request failed.
+ const current=document.querySelector('#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody');
+ if(current)decorate(current);
+ document.addEventListener('toggle',event=>{
+  if(event.target.open&&event.target.matches?.('.politc-poster.is-record > details.politc-poster-context')&&!event.target.querySelector('.bc-related')){
+   const container=event.target.closest('#moduleWorkspaceBody');
+   if(container)decorate(container);
   }
  },true);
 })();
