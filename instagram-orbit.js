@@ -210,14 +210,15 @@
      return goes to the site root the app actually runs from. */
   // A personal profile link is available without Meta OAuth. Never send
   // a member into Business Login unless they explicitly choose live sync.
-  async function mintBindTicket() {
+  async function mintBindTicket(slot=1) {
     const token=await firebaseAuthToken(),owner=activeAccountUid;
     if(!token||!owner)throw Error('Sign in to BIG LWA before connecting Instagram.');
-    const response=await fetch(API+'/oauth/bind',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},cache:'no-store'});
+    const response=await fetch(API+'/oauth/bind',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({slot}),cache:'no-store'});
     const body=await response.json().catch(()=>({}));
     const ctx=await firebaseContext();
     if(ctx.auth.currentUser?.uid!==owner||activeAccountUid!==owner)throw Error('Account changed. Please reopen Orbit.');
     if(!response.ok||!body.ticket)throw Error(body.error||'Could not verify your BIG LWA account. Try again.');
+    if(slot===2&&body.slot!==2)throw Error('Second Instagram account support is not available on the server yet. Your first account is unchanged.');
     return body.ticket;
   }
   async function connect(options) {
@@ -231,8 +232,9 @@
     if(state.connecting)return;
     state.connecting=true;
     try{
-      const ticket=await mintBindTicket();
-      window.location.assign(API+'/oauth/start?return_to='+encodeURIComponent(window.location.origin+'/studio?view=orbit&orbit_return=1')+'&bind='+encodeURIComponent(ticket));
+      const slot=options?.slot===2?2:1;
+      const ticket=await mintBindTicket(slot);
+      window.location.assign(API+'/oauth/start?return_to='+encodeURIComponent(window.location.origin+'/studio?view=orbit&orbit_return=1')+'&bind='+encodeURIComponent(ticket)+(slot===2?'&slot=2':''));
     }catch(error){state.connecting=false;status(error.message);orbitNotice(error.message);throw error;}
   }
   async function restore({silent=false}={}) {
@@ -345,6 +347,38 @@
       state.connected=false;state.authorizationStatus='unavailable';render();return false;
     });
   }
+  // Secondary authorization is account-scoped on the server; never overwrite
+  // the primary local token, archive, profile mirror or analytics.
+  async function restoreSecondary(){
+    const token=await firebaseAuthToken(),owner=activeAccountUid;
+    if(!token||!owner)return false;
+    const same=()=>activeAccountUid===owner&&state.uid===owner;
+    try{
+      const res=await fetch(API+'/session/account?slot=2',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+      const data=await res.json();
+      if(!same())return false;
+      if(!res.ok||data.slot!==2){state.secondary={status:'unavailable'};render();return false;}
+      if(!data.connected||!data.session){state.secondary={status:data.needsReconnect?'reconnect':'empty'};render();return false;}
+      const response=await fetch(API+'/instagram/profile',{headers:{Authorization:'Bearer '+data.session},cache:'no-store'});
+      const profile=await response.json();
+      if(!same())return false;
+      if(!response.ok||!profile.username){state.secondary={status:'reconnect'};render();return false;}
+      state.secondary={status:'verified',profile:{username:profile.username,name:profile.name||profile.username}};
+      render();return true;
+    }catch{if(same()){state.secondary={status:'unavailable'};render();}return false;}
+  }
+  async function disconnectSecondary(){
+    const token=await firebaseAuthToken(),owner=activeAccountUid;
+    if(!token||!owner)throw Error('Sign in to BIG LWA first.');
+    const res=await fetch(API+'/session/account?slot=2',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+    const data=await res.json();
+    if(activeAccountUid!==owner||!res.ok||data.slot!==2)throw Error('Could not verify the second account.');
+    if(data.connected&&data.session){
+      const response=await fetch(API+'/instagram/disconnect',{method:'POST',headers:{Authorization:'Bearer '+data.session}});
+      if(!response.ok)throw Error('Could not disconnect the second account.');
+    }
+    if(activeAccountUid===owner){state.secondary={status:'empty'};render();}
+  }
   function consumeHandoff() {
     var url=new URL(window.location.href);
     var pendingRaw='';try{pendingRaw=sessionStorage.getItem(PENDING_KEY)||''}catch{}
@@ -383,6 +417,7 @@
         var linked='✓ Instagram is linked to your BIG LWA account. Open BIG LWA to see it.';
         status(linked);orbitNotice(linked);return {linked:true};
       }
+      if(result.slot===2)return restoreSecondary();
       saveSession(result.session);
       return restore();
     }).then(function (restored) {
@@ -402,7 +437,7 @@
       const linked=!!window.BigLWAOrbitAccountLinks?.get?.().instagram;
       all('[data-orbit-app="instagram"]').forEach(function (tile) { tile.classList.toggle('orbit-connected', state.connected); tile.classList.toggle('is-linked',linked); tile.setAttribute('aria-label', state.connected ? 'View connected Instagram account' : 'Manage Instagram profile link or live sync'); var small = one('small', tile); if (small) small.textContent = state.authorizationStatus==='checking'?'Checking':state.connected ? 'Connected' : linked ? 'Linked' : 'Link'; });
       renderFeed();
-      const signature=[state.uid,state.authorizationStatus,state.connected,state.error].join('|');
+      const signature=[state.uid,state.authorizationStatus,state.connected,state.error,state.secondary?.status,state.secondary?.profile?.username].join('|');
       if(signature!==lastAuthorizationPaint){lastAuthorizationPaint=signature;document.dispatchEvent(new CustomEvent('biglwa:instagram-status'));}
     } catch (error) { console.error('BIGLWA Instagram render isolated:', error); }
   }
@@ -683,7 +718,7 @@
       return;
     }
  var target = event.target && event.target.closest ? event.target : null; if (!target) return; if (target.closest('[data-orbit-app="instagram"]')) { event.preventDefault(); event.stopImmediatePropagation(); if(!state.connected)connect(); else window.openBIGLWAModule?.('orbit'); return; } if (target.closest('[data-instagram-disconnect]')) { event.preventDefault(); disconnect(); return; } if (target.closest('[data-open="orbit"],[data-open="feed"]')) setTimeout(render, 80); }, true);
-  window.__biglwaInstagramOrbit = { connect: connect, disconnect: disconnect, restore: restore, state: state, render: render, renderFeed: renderFeed, notice: function(){return orbitNoticeMessage} };
+  window.__biglwaInstagramOrbit = { connect: connect, disconnect: disconnect, restore: restore, restoreSecondary, disconnectSecondary, state: state, render: render, renderFeed: renderFeed, notice: function(){return orbitNoticeMessage} };
   // iOS can restore a pre-OAuth page from the back-forward cache with the connect
   // button still disabled by the click that navigated away. There is no refresh
   // control in the installed app, so make the link live again on every return.
@@ -709,12 +744,13 @@
       ctx.auth.onAuthStateChanged(function(user){
         const uid=user?.uid||'';
         if(uid===lastUid)return;
-        lastUid=uid;activeAccountUid=uid;state.uid=uid;state.authorizationStatus='checking';state.connecting=false;state.connected=false;state.profile=null;state.media=[];state.hostedById={};state.importError='';
+        lastUid=uid;activeAccountUid=uid;state.uid=uid;state.secondary=null;state.authorizationStatus='checking';state.connecting=false;state.connected=false;state.profile=null;state.media=[];state.hostedById={};state.importError='';
         if(!uid){
           state.authorizationStatus='';state.connected=false;state.error='';state.sessionLookupError='';
           one('#biglwaInstagramStatus')?.remove();
           render();return;
         }
+        restoreSecondary().catch(()=>{});
         consumeHandoff().catch(function(error){
           console.warn('Instagram background account recovery:',error);
         });
