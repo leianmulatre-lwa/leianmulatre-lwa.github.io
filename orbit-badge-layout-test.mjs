@@ -96,7 +96,7 @@ assert.match(read('cloudflare-worker-instagram.js'),/if\(slot===2\)dest\.searchP
 assert.match(portrait,/@keyframes biglwa-orbit-living-float/);
 assert.match(portrait,/radial-gradient\(ellipse at 28% 22%/);
 assert.match(pages,/--orbit-float-delay/);
-assert.match(pages,/paths\[i\]\?\.setAttribute\('d',orbitLine\(a,b\)\)/);
+assert.match(pages,/paths\[i\]\?\.setAttribute\('d',d\)/);
 assert.match(pages,/cancelAnimationFrame\(orbitMotionFrame\)/);
 assert.match(pages,/motion\.matches\)return/);
 const lineSource=pages.slice(pages.indexOf('   function orbitLine('),pages.indexOf('   function paintOrbitConstellation('));
@@ -122,3 +122,18 @@ for(const shell of ['index.html','studio/index.html','404.html','live-studio-she
    assert(source.match(new RegExp(asset.replaceAll('.','\\.')+'\\?[^"\\x27<> ]*orbitshape=20261204-1')),shell+' must load current '+asset);
  }
 }
+
+const {orbitRoute,orbitSegmentClear,orbitRoutedPath}=Function(lineSource+';return {orbitRoute,orbitSegmentClear,orbitRoutedPath};')();
+const a={x:50,y:100,rx:22,ry:22},b={x:650,y:100,rx:22,ry:22};
+const obstacles=[{x:200,y:100,rx:20,ry:20},{x:400,y:105,rx:22,ry:22},{x:550,y:100,rx:20,ry:20}];
+const route=orbitRoute(a,b,obstacles,700,300);
+assert.ok(route&&route.length>0,'Disconnected planets require a detour');
+const chain=[a,...route,b];
+assert.ok(chain.slice(1).every((p,i)=>orbitSegmentClear(chain[i],p,obstacles,20)));
+assert.ok(orbitRoutedPath(a,b,route,obstacles));
+assert.equal(orbitRoutedPath(a,b,[],obstacles),'','Unsafe straight path never renders');
+assert.deepEqual(orbitRoute(a,b,[],700,300),[]);
+assert.equal(orbitRoute(a,b,[{x:350,y:150,rx:30,ry:200}],700,300),null);
+const moving={x:200,y:100,rx:20,ry:20},waypoints=orbitRoute(a,b,[moving],700,300);
+moving.y=waypoints[0].y;
+assert.equal(orbitRoutedPath(a,b,waypoints,[moving]),'','Animated obstacles cannot be crossed');
