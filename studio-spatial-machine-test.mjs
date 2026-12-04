@@ -37,7 +37,10 @@ feed.className='card';feed.dataset.widgetId='myfeed';feed.dataset.biglwaGridPosi
 feed.innerHTML='<h2>MyFeed</h2><p>Feed content preserved</p>';
 map.getBoundingClientRect=()=>rect(435,20,200,map.classList.contains('studio-header-only')?56:296);
 feed.getBoundingClientRect=()=>rect(435,338,200,126);
-masonry.append(map,feed);
+// Keep a card in the remaining desktop track, so the independent-stack
+// collapse test does not also exercise empty-column migration.
+const filler=d.createElement('article');filler.className='card';filler.dataset.widgetId='filler';filler.dataset.biglwaGridPosition='1:1';filler.getBoundingClientRect=()=>rect(10,10,200,100);
+masonry.append(filler,map,feed);
 await new Promise(resolve=>setTimeout(resolve,65));
 const feedBefore=parseFloat(feed.style.top);
 assert(feedBefore>=296+14,'Tall Map initially pushes only its own column down, without overlapping');
@@ -127,6 +130,23 @@ assert.equal(wideSaves,0,'Automatic migration does not save account layout');
 wide.dispatchEvent(new wide.Event('resize'));
 await new Promise(resolve=>setTimeout(resolve,65));
 assert.equal(parseFloat(desktopCards[4].style.left),fourthLeft,'Repeated reflow keeps the migrated card in the same column');
+// Fresh, unsaved layouts also occupy all four columns. Media resizing
+// must not move any widget horizontally or change persisted coordinates.
+wideGrid.replaceChildren();
+const fresh=Array.from({length:9},(_,i)=>{
+ const el=wide.document.createElement('article');el.className='card';el.dataset.widgetId='fresh-'+i;
+ el.getBoundingClientRect=()=>rect(10,10,200,100+i*45);wideGrid.append(el);return el;
+});
+wide.dispatchEvent(new wide.Event('resize'));
+await new Promise(resolve=>setTimeout(resolve,65));
+assert.equal(new Set(fresh.map(el=>el.style.left)).size,4);
+const lefts=fresh.map(el=>el.style.left);
+fresh[0].getBoundingClientRect=()=>rect(10,10,200,850);
+wide.dispatchEvent(new wide.Event('resize'));
+await new Promise(resolve=>setTimeout(resolve,65));
+assert.deepEqual(fresh.map(el=>el.style.left),lefts,'A media height change cannot reshuffle columns');
+assert.equal(wideGrid.dataset.studioBodyColumns,'4');
+assert.equal(wideSaves,0);
 wideDom.window.close();
 
 const onboarding=read('studio-onboarding.js');
