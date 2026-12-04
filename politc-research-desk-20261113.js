@@ -426,6 +426,7 @@ function federalState(place){
  const state=stateNames.find(s=>s.slice(3).toLowerCase()===region.toLowerCase()||s.slice(0,2)===region.toUpperCase());
  return state?.slice(0,2)||'';
 }
+const districtChoices=new Map();
 let federal=null,federalAttempt=0,federalLoading=false;
 async function refreshFederal(){
  if(federalLoading||Date.now()-federalAttempt<(federal?21600000:300000))return;
@@ -462,7 +463,7 @@ function federalOfficials(place){
  else if(reps.length){
   const label=el('label','politique-district','U.S. House'),select=el('select');
   const storageKey='biglwaPolitiqueDistrict:'+own()+':'+state;
-  const saved=read(storageKey,null);
+  const saved=districtChoices.has(storageKey)?districtChoices.get(storageKey):read(storageKey,null);
   select.add(new Option('Choose district',''));
   for(const r of reps)select.add(new Option(state+'–'+r.district+' · '+r.name,String(r.district)));
   const selected=reps.find(r=>r.district===saved);
@@ -470,8 +471,13 @@ function federalOfficials(place){
   const account=own();
   select.onchange=()=>{
    if(!account||account!==own())return;
-   write(storageKey,select.value?Number(select.value):null);
-   document.querySelectorAll('.politique-officials').forEach(node=>node.replaceWith(federalOfficials(location())));
+   const choice=select.value?Number(select.value):null;
+   districtChoices.set(storageKey,choice);write(storageKey,choice);
+   document.querySelectorAll('.politique-officials').forEach(node=>{
+    const replacement=federalOfficials(location());
+    node.replaceWith(replacement);
+    if(node===panel)replacement.querySelector('select')?.focus({preventScroll:true});
+   });
   };
   label.append(select);panel.append(label);
  }else panel.append(link('Senate directory',senate));
@@ -564,7 +570,10 @@ function tick(){
  if(uid!==lastUid||place!==lastPlace){lastUid=uid;lastPlace=place;local={key:'',rows:[],status:''};localAttempt=0;}
  const card=$('#studioApp #politc'),module=$('#moduleWorkspace[data-module-key="politc"]');
  const visible=node=>node&&node.getClientRects().length>0&&!node.closest('[hidden],.widget-is-minimized');
- if(!uid){if(card)$('.politique-studio-pulse',card)?.remove();return;}
+ if(!uid){
+  if(card){$('.politique-studio-pulse',card)?.remove();card.classList.remove('has-civic-location')}
+  $('#politiqueLocalDesk')?.remove();districtChoices.clear();return;
+ }
  if(!visible(card)&&!visible(module))return;
  void refreshFederal();
  const cached=read('biglwaPolitcLastVerified');
