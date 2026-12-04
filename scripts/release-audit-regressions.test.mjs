@@ -17,7 +17,7 @@ assert.match(loading,/resetModuleReadiness\(\)/,'Navigation resets the latch');
 assert.match(loading,/setTimeout\(\(\)=>\{moduleStableTimer=0;schedule\(\)\},480\)/);
 assert.match(orbit,/'flex-direction':'column'/,'Orbit actions stack vertically rather than clip');
 assert.match(orbit,/'max-height':'none',overflow:'visible'/,'Orbit controls are not hidden by a fixed height');
-assert.match(orbit,/flex':'0 0 auto'/,'Buttons cannot shrink to zero width');
+assert.match(orbit,/flex:'0 0 auto'/,'Buttons cannot shrink to zero width');
 assert.match(read('orbit-space-20261114.css'),/flex-direction:column!important/,'Portrait CSS agrees with JS');
 assert.match(orbitCss,/flex:0 0 auto!important/,'CSS keeps Orbit actions reachable');
 assert.match(orbit,/data-orbit-tiktok-sync/,'TikTok has an explicit account-scoped Sync now action');
