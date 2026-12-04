@@ -1,11 +1,32 @@
 /* One account session and one connections roster for header, Connect, Logs and Sqwidz. */
 (()=>{
 'use strict';if(window.BigLWASocial)return;
-const BASE='https://biglwa-instagram-api.leianmulatre-284.workers.dev/social/';
+const BASE='https://api.biglwa.com/social/';
+const LEGACY_BASE='https://biglwa-instagram-api.leianmulatre-284.workers.dev/social/';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let sdk,identity='',people=[],online=[],inbox=[],incoming=[],outgoing=[],timer,refreshing=null,rosterError='',rosterReady=false;
 async function auth(){if(!sdk)sdk=Promise.all([import('https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js')]).then(([a,f])=>{const account=f.getAuth(a.getApps()[0]);f.onAuthStateChanged(account,user=>{if(identity&&identity!==user?.uid){identity='';people=[];online=[];inbox=[];incoming=[];outgoing=[];rosterReady=false;rosterError='';document.querySelectorAll('[data-social-private]').forEach(el=>{el._bookinizRun=null;el.replaceChildren()});document.querySelectorAll('[data-social-send]').forEach(el=>el.hidden=true);document.querySelectorAll('[data-social-mail]').forEach(el=>{delete el.dataset.recipient});paintPeople()}if(user)setTimeout(refresh,0)});return account});let a;try{a=await sdk}catch(e){sdk=null;throw e}await a.authStateReady();if(!a.currentUser)throw Error('Sign in to continue.');return a.currentUser}
-async function request(path,body){const user=await auth(),uid=user.uid,token=await user.getIdToken();const response=await fetch(BASE+path,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+token,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});if((await auth()).uid!==uid)throw Error('Account changed. Try again.');const data=await response.json();if(!response.ok)throw Error(data.error||'Could not complete this update.');return data}
+async function request(path,body){
+ const user=await auth(),uid=user.uid,token=await user.getIdToken();
+ const options={method:body===undefined?'GET':'POST',cache:'no-store',headers:{Authorization:'Bearer '+token,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})};
+ // Both addresses route to the same Worker. Only retry safe reads and
+ // canonical pair creation (idempotent for an existing pending/accepted pair).
+ const retryable=body===undefined||path==='friends'||path==='presence';
+ async function attempt(base){
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
+  try{return await fetch(base+path,{...options,signal:controller.signal})}finally{clearTimeout(timeout)}
+ }
+ let response;
+ try{response=await attempt(BASE)}catch(error){
+  if((await auth()).uid!==uid)throw Error('Account changed. Try again.');
+  if(!retryable)throw Error('Could not reach BIG LWA. Check your connection and try again.');
+  try{response=await attempt(LEGACY_BASE)}catch{throw Error('Could not reach BIG LWA. Check your connection and try again.')}
+ }
+ if((await auth()).uid!==uid)throw Error('Account changed. Try again.');
+ let data;try{data=await response.json()}catch{throw Error('BIG LWA returned an unexpected response. Try again.')}
+ if(!response.ok)throw Error(data.error||'Could not complete this update. Try again.');
+ return data;
+}
 async function upload(file){if(file.size>25*1024*1024)throw Error('Choose a file up to 25 MB.');const user=await auth(),uid=user.uid,token=await user.getIdToken();try{const {optimizeUpload}=await import('/media-renditions.js?v=fullsize1');file=await optimizeUpload(file)}catch{}const response=await fetch(BASE+'upload',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':file.type},body:file});const data=await response.json();if(!response.ok)throw Error(data.error||'Upload failed.');if((await auth()).uid!==uid)throw Error('Account changed. Try again.');return data.asset}
 const say=(host,message)=>{const el=host.querySelector('[data-social-status]');if(el)el.textContent=message};
 function personMarkup(person,action='message'){return '<button type="button" class="social-person" data-social-person="'+esc(person.username)+'" data-person-action="'+action+'"><span class="social-avatar">'+esc((person.name||person.username||'?').slice(0,1).toUpperCase())+'</span><span><strong>'+esc(person.name||person.username)+'</strong><small>@'+esc(person.username)+'</small></span>'+(online.includes(person.uid)?'<i class="online-dot" aria-label="Online"></i>':'')+'</button>'}
@@ -13,7 +34,7 @@ const matchesPerson=(p,name,uid)=>uid&&p.uid===uid||String(p.username||'').toLow
 function friendStatus(name,uid){return people.some(p=>matchesPerson(p,name,uid))?'accepted':incoming.some(p=>matchesPerson(p,name,uid))?'incoming':outgoing.some(p=>matchesPerson(p,name,uid))?'outgoing':'none'}
 function syncRequestButton(b){const status=friendStatus(b.dataset.blBoo||b.dataset.socialAdd,b.dataset.blBooUid);const label=b.querySelector('.bl-boo-label')||b;label.textContent=status==='accepted'?'Boo ✓':status==='outgoing'?'Request sent':status==='incoming'?'Respond to Boo Request':'Boo Request';b.disabled=b.dataset.sending==='1'||status==='accepted'||status==='outgoing';b.setAttribute('aria-label',label.textContent+' · @'+(b.dataset.blBoo||b.dataset.socialAdd));}
 function applyFriendResult(result){const p=result.person;if(!p?.uid)return;people=people.filter(x=>x.uid!==p.uid);incoming=incoming.filter(x=>x.uid!==p.uid);outgoing=outgoing.filter(x=>x.uid!==p.uid);if(result.status==='accepted')people.push(p);if(result.status==='incoming')incoming.push(p);if(result.status==='outgoing')outgoing.push(p);paintPeople()}
-async function sendBoo(username){const result=await request('friends',{username});if(!['accepted','outgoing','incoming'].includes(result.status))throw Error('Boo Request service is unavailable. Try again.');applyFriendResult(result);await refresh(true);return result}
+async function sendBoo(username){const handle=String(username||'').trim().replace(/^@/,'').toLowerCase();if(!handle)throw Error('Choose a BIG LWA member.');const result=await request('friends',{username:handle});if(!result.person?.uid||!['accepted','outgoing','incoming'].includes(result.status))throw Error('Boo Request service is unavailable. Try again.');applyFriendResult(result);void refresh(true);return result}
 function paintPeople(){
  const button=document.getElementById('socialOnlineFriends');if(button){button.innerHTML='<i class="online-dot"></i><span>'+online.length+' friends online</span>';button.title='Open Boos in Logs';if(incoming.length)button.querySelector('span').textContent+=' · '+incoming.length+' Boo request'+(incoming.length===1?'':'s')}
  document.querySelectorAll('[data-social-friends]').forEach(el=>{el.innerHTML=people.map(p=>personMarkup(p)).join('')||'<p class="social-empty">'+esc(rosterError||(!rosterReady?'Loading Boos…':'No accepted Boos yet. Find a member to send a Boo Request.'))+'</p>'});
