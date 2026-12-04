@@ -99,6 +99,36 @@ assert.equal(two.dataset.biglwaGridPosition,'1:1','Opening the key never changes
 guide.classList.remove('is-skeleton-open');guide.style.display='none';
 await new Promise(resolve=>setTimeout(resolve,65));
 assert.equal(parseFloat(two.style.top),0,'Closing the key reclaims the reserved space');
+// Desktop must recover a vacant fourth column even when the saved layout
+// already uses three columns. Automatic reflow must not save or remount.
+const wideDom=new JSDOM(markup,{url:'https://biglwa.com/studio',runScripts:'outside-only'});
+const wide=wideDom.window,wideGrid=wide.document.querySelector('.masonry');
+wide.matchMedia=()=>({matches:false});
+wide.__biglwaIdentity={uid:'desktop-owner'};
+let wideSaves=0;
+wide.BigLWAStudioLayout={save:()=>{wideSaves++}};
+wideGrid.getBoundingClientRect=()=>rect(10,10,840,760);
+wideGrid.replaceChildren();
+const positions=['1:1','1:2','1:3','2:3','3:3','2:2'];
+const desktopCards=positions.map((pos,i)=>{
+ const el=wide.document.createElement('article');
+ el.className='card';el.dataset.widgetId='wide-'+i;el.dataset.biglwaGridPosition=pos;
+ el.getBoundingClientRect=()=>rect(10,10,200,140);
+ wideGrid.append(el);return el;
+});
+wide.eval(read('studio-spatial-drag-20261029.js'));
+await new Promise(resolve=>setTimeout(resolve,65));
+const fourthLeft=3*((840-14*3)/4+14);
+assert.equal(parseFloat(desktopCards[4].style.left),fourthLeft,'A three-column saved desktop layout fills the vacant rightmost track');
+assert.equal(parseFloat(desktopCards[4].style.top),0,'Migrated card rises to the top of the empty column');
+assert.deepEqual(desktopCards.map(el=>el.dataset.biglwaGridPosition),positions,'Automatic migration preserves saved account coordinates');
+assert.deepEqual([...wideGrid.children],desktopCards,'Automatic migration keeps all mounted widget nodes in DOM order');
+assert.equal(wideSaves,0,'Automatic migration does not save account layout');
+wide.dispatchEvent(new wide.Event('resize'));
+await new Promise(resolve=>setTimeout(resolve,65));
+assert.equal(parseFloat(desktopCards[4].style.left),fourthLeft,'Repeated reflow keeps the migrated card in the same column');
+wideDom.window.close();
+
 const onboarding=read('studio-onboarding.js');
 assert(!onboarding.includes('<span class="skeleton-green-cue">'),'The green dot is removed from the ankh');
 assert(onboarding.includes('skeleton-pin-marker'),'The pin replaces the key drag marker');

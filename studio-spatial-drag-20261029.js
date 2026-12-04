@@ -90,6 +90,17 @@
     }
    }
   }
+  // Desktop can also inherit a three-column layout (or lose the last
+  // visible card in column four when it is docked). Reclaim the vacant
+  // right edge from the deepest remaining stack without changing saved
+  // coordinates or moving mounted DOM nodes. Never empty a donor column.
+  if(count===4&&visibleCount>=count&&!buckets[count-1].length){
+   let donor=-1;
+   for(let c=0;c<count-1;c++){
+    if(buckets[c].length>1&&(donor<0||buckets[c].length>=buckets[donor].length))donor=c;
+   }
+   if(donor>=0)buckets[count-1].push(buckets[donor].pop());
+  }
   return buckets;
  };
  const watch=parent=>{
