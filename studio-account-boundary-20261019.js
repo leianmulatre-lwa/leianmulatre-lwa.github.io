@@ -1,9 +1,9 @@
-//BI'WST statup gate: never expose embedded prototype/prototype/profile data while auth restores. */
+/* BIGLWA startup privacy gate: never expose embedded prototype/profile data while auth restores. */
 (()=>{'use strict';
  if(window.__biglwaAccountBoundaryStarted)return;
  window.__biglwaAccountBoundaryStarted=true;
  const doc=document,html=doc.documentElement;
- const owner=()==String(window.BigLWAAccountStorage?.uid||'').trim();
+ const owner=()=>String(window.BigLWAAccountStorage?.uid||'').trim();
  const isPublicProfile=()=>/^[a-z0-9._-]{5,24}$/i.test((new URLSearchParams(location.search).get('route')||location.pathname).replace(/^\/+|\/+$/g,''))&&!/^\/(?:studio|login|settings|privacy|about|terms|rights|archive)/i.test(location.pathname);
  let sanitized=false,revealed=false;
  const began=Date.now();
