@@ -564,7 +564,7 @@
       const snapshot=await f.getDocs(f.query(f.collection(db,'posts'),f.where('uid','==',profile.uid),f.where('state','==','approved'),f.where('veveFeatured','==',true),f.where('veveOptOut','==',false),f.limit(12)));
       const cards=[];
       for(const d of snapshot.docs){
-        const p=d.data();if(p.uid!==profile.uid||p.state!=='approved'||p.veveFeatured!==true||p.veveOptOut!==false)continue;
+        const p=d.data();if(p.uid!==profile.uid||p.state!=='approved'||p.veveFeatured!==true||p.veveOptOut!==false||p.visibility==='private')continue;
         const raw=p.thumbnailUrl||p.coverImageUrl||p.imageUrl||p.imageUrls?.[0]||'';
         let photo='';try{const u=new URL(raw);if(u.protocol==='https:'&&!u.username&&!u.password)photo=u.href}catch{}
         if(!photo)continue;
@@ -781,7 +781,7 @@
         if(!follow||send.disabled)return;
         input.value='';
         var prior=turns.slice(-6).map(function(t){return (t.role==='user'?'User: ':'L’wazi: ')+t.text.slice(0,220)}).join('\n');
-        var fullPrompt=('You are L’wazi inside BIG LWA. Reply to the latest user conversationally, with wit, warmth, personality, and a little playful confidence when it fits; no corporate chatbot filler or forced slang. Be precise and acknowledge uncertainty.\n'+prior+'\nUser: '+follow+'\nL’wazi:').slice(-1850);
+        var fullPrompt=('You are L’wazi inside BIG LWA. Reply to the latest user conversationally, with wit, warmth, personality, and a little playful confidence when it fits; no corporate chatbot filler or forced slang. Be precise and acknowledge uncertainty.\n'+prior+'\nUser: '+follow+'\nL’wazi:').slice(-1500);
         threaded=true;
         turns.push({role:'user',text:follow},{role:'assistant',text:'Thinking…'});
         turns=turns.slice(-12);
