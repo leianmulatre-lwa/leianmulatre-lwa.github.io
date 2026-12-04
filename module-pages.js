@@ -1608,6 +1608,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
       return host+path+(identity.size?'?'+identity.toString():'');
     }catch{return ''}
   }
+  let orbitQuickCollapsed=false;
   function orbitQuickLinks(){
     // One visible quick link per platform, and one per normalized destination.
     // Provider-verified links win over old manually saved links; neither entry is
@@ -1630,9 +1631,9 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
       if(url)add(k,url,ORBIT_APP_NAMES[k]||k,'Saved link','is-saved is-'+k);
     });
     if(!chips.length)return '';
-    return '<section class="orbit-quick" aria-label="Your links"><h3>Quick links</h3><p>These are the places people can reach you. Anyone viewing your profile sees the same links.</p><div class="orbit-quick-row">'+
+    return '<section class="orbit-quick" aria-label="Your links"><h3><button type="button" class="orbit-quick-toggle" data-orbit-quick-toggle aria-expanded="'+String(!orbitQuickCollapsed)+'" aria-controls="orbitQuickContent">Quick links <span aria-hidden="true">'+(orbitQuickCollapsed?'▸':'▾')+'</span><small>'+chips.length+'</small></button></h3><div id="orbitQuickContent"'+(orbitQuickCollapsed?' hidden':'')+'><p>These are the places people can reach you. Anyone viewing your profile sees the same links.</p><div class="orbit-quick-row">'+
       chips.map(({href,label,handle,cls})=>'<a class="orbit-quick-link '+esc(cls||'')+'" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer"><b>'+esc(label)+'</b>'+(handle?'<small>'+esc(handle)+'</small>':'')+'<i aria-hidden="true">↗</i></a>').join('')+
-      '</div></section>';
+      '</div></div></section>';
   }
   /* The source clients each own their own connect button, so the Orbit page hands the click
      over rather than reimplementing the OAuth start. */
@@ -1642,6 +1643,23 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
    // left X/YouTube stretched while Facebook's link editor grew taller.
    // Inline !important wins those competing styles without changing OAuth.
    let orbitLayoutObserver,orbitLayoutFrame=0,orbitMotionFrame=0;
+   function orbitSpreadEntries(entries,connected,width){
+     // Spread verified and commonly connected apps across estimated masonry columns.
+     const common=['instagram','facebook','tiktok','pinterest','tumblr','youtube','snapchat','threads','x','whatsapp','spotify'];
+     const verified=id=>!!(connected[id]?.verifiedFromProvider&&!connected[id]?.needsReauth&&!connected[id]?.authorizationPending&&!connected[id]?.accountSaveFailed);
+     const rank=id=>common.includes(id)?common.indexOf(id):common.length;
+     const priority=entries.filter(e=>verified(e[0])||common.includes(e[0])).sort((a,b)=>Number(verified(b[0]))-Number(verified(a[0]))||rank(a[0])-rank(b[0]));
+     const cols=Math.max(1,width<=320?1:width<=540?2:Math.floor((width+14)/204)),rows=Math.ceil(entries.length/cols);
+     const slots=entries.map((_,i)=>({i,x:Math.floor(i/rows)*1.25,y:i%rows}));
+     const chosen=[],result=new Array(entries.length).fill(null);
+     for(const entry of priority){
+       const free=slots.filter(p=>!result[p.i]);
+       const score=p=>chosen.length?Math.min(...chosen.map(q=>Math.hypot(p.x-q.x,p.y-q.y))):-Math.hypot(p.x-(cols-1)*.4,p.y-(rows-1)*.45);
+       free.sort((a,b)=>score(b)-score(a)||a.i-b.i);
+       const pick=free[0];if(!pick)break;result[pick.i]=entry;chosen.push(pick);
+     }
+     const filler=entries.filter(e=>!priority.includes(e));return result.map(e=>e||filler.shift());
+   }
    function queueOrbitConstellation(){
      if(orbitLayoutFrame)return;
      orbitLayoutFrame=requestAnimationFrame(()=>{orbitLayoutFrame=0;paintOrbitConstellation()});
@@ -1652,8 +1670,21 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
      grid.dataset.orbitSized='portrait';
      const set=(el,props)=>{if(el)for(const [key,value] of Object.entries(props))el.style.setProperty(key,value,'important')};
      set(grid,{display:'block','column-width':window.innerWidth<=540?'auto':'190px'});
-     for(const row of grid.querySelectorAll(':scope > .module-orbit-row')){
-       set(row,{display:'flex','flex-direction':'column','align-items':'stretch','justify-content':'flex-start','height':'auto','min-height':'0','max-height':'none','overflow':'visible','padding':'60px 10px 10px',gap:'6px','box-sizing':'border-box',position:'relative','break-inside':'avoid'});
+     const cards=Array.from(grid.querySelectorAll(':scope > .module-orbit-row'));
+     const connections=Object.fromEntries(orbitConnected().map(r=>[r.id,r]));
+     const entries=[...ORBIT_APPS,...PLANETARY_APPS].map(([id])=>[id,cards.find(row=>row.dataset.orbitRow===id)]).filter(e=>e[1]);
+     const arranged=orbitSpreadEntries(entries,connections,grid.clientWidth||window.innerWidth);
+     if(!grid.contains(document.activeElement)&&!grid.querySelector('.orbit-expanded')&&arranged.some((entry,i)=>entry[1]!==cards[i]))for(const [,row] of arranged)grid.append(row);
+     const actual=Array.from(grid.querySelectorAll(':scope > .module-orbit-row'));
+     for(const row of actual){
+       const i=actual.indexOf(row),id=row.dataset.orbitRow,account=connections[id];
+       const verified=!!(account?.verifiedFromProvider&&!account.needsReauth&&!account.authorizationPending&&!account.accountSaveFailed);
+       const linked=!!row.querySelector('.orbit-state.is-on');
+       const size=verified?50+(i%3)*3:linked?43:34+(i%4)*3;
+       row.dataset.orbitWeight=verified?'anchor':linked?'linked':'satellite';
+       row.style.setProperty('--orbit-card-width',(verified?100:linked?94:78+(i%4)*6)+'%');
+       row.style.setProperty('--orbit-card-offset',(i%5===0?20:i%3===0?10:2)+'px');
+       set(row,{display:'flex','flex-direction':'column','align-items':'stretch','justify-content':'flex-start','height':'auto','min-height':'0','max-height':'none','overflow':'visible','padding':(size+16)+'px 10px 9px',gap:'6px','box-sizing':'border-box',position:'relative','break-inside':'avoid'});
        row.style.removeProperty('background');
        set(row.querySelector(':scope > header'),{display:'flex','flex-direction':'column','align-items':'center','justify-content':'center','height':'auto','max-height':'none','overflow':'visible'});
        const main=row.querySelector(':scope > .orbit-main');main?.style.removeProperty('display');
@@ -1667,8 +1698,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
        set(actions,{display:'flex','flex-direction':'column','align-items':'stretch',height:'auto','max-height':'none','min-height':'0',overflow:'visible',padding:'0',gap:'5px','margin-top':'0',position:'static'});
        for(const button of actions?.querySelectorAll(':scope > button')||[])set(button,{flex:'0 0 auto',width:'100%','min-width':'0','max-width':'100%',height:'auto','white-space':'normal','overflow-wrap':'anywhere'});
        const badge=actions?.querySelector('.orbit-platform-badge');
-       const i=Array.from(grid.children).indexOf(row);
-       set(badge,{position:'absolute',inset:'10px auto auto 50%',transform:'translateX(-50%)',width:'46px',height:'46px','min-width':'46px'});
+       set(badge,{position:'absolute',inset:'10px auto auto 50%',transform:'translateX(-50%)',width:size+'px',height:size+'px','min-width':size+'px'});
        if(badge){badge.style.removeProperty('animation');badge.style.setProperty('--orbit-float-duration',(6.8+(i%7)*.63)+'s');badge.style.setProperty('--orbit-float-delay',(-i*1.37)+'s');badge.style.setProperty('--orbit-drift-x',((i%2?-1:1)*(2+i%4))+'px');}
        if(!row.querySelector(':scope > [data-orbit-disclosure]')){
          const toggle=document.createElement('button');toggle.type='button';toggle.className='orbit-disclosure';toggle.dataset.orbitDisclosure=row.dataset.orbitRow;toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Manage '+(row.querySelector('header b')?.textContent||row.dataset.orbitRow));toggle.textContent='Manage ▾';row.insertBefore(toggle,actions||null);
@@ -1681,11 +1711,8 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
      }
      queueOrbitConstellation();
    }
-   function orbitCurve(a,b,index){
-     const dx=b.x-a.x,dy=b.y-a.y,distance=Math.hypot(dx,dy)||1;
-     const bend=Math.min(42,Math.max(12,distance*.18))*(index%2?-1:1);
-     const nx=-dy/distance,ny=dx/distance;
-     return 'M'+a.x+' '+a.y+' C'+(a.x+dx*.30+nx*bend)+' '+(a.y+dy*.30+ny*bend)+' '+(a.x+dx*.70+nx*bend)+' '+(a.y+dy*.70+ny*bend)+' '+b.x+' '+b.y;
+   function orbitLine(a,b){
+     return 'M'+a.x+' '+a.y+' L'+b.x+' '+b.y;
    }
    function paintOrbitConstellation(){
      if(orbitMotionFrame){cancelAnimationFrame(orbitMotionFrame);orbitMotionFrame=0;}
@@ -1701,7 +1728,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
      const edges=[],visited=points.slice(0,1),remaining=points.slice(1);
      while(remaining.length){let best={distance:Infinity};for(const a of visited)for(let i=0;i<remaining.length;i++){const b=remaining[i],distance=Math.hypot(a.x-b.x,a.y-b.y);if(distance<best.distance)best={a,b,i,distance}}edges.push(best);visited.push(best.b);remaining.splice(best.i,1)}
      const tone=document.body.classList.contains('night-mode')?'#e5d9ff':'#624778';
-     host.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" aria-hidden="true"><g class="orbit-living-edges" fill="none" stroke="'+tone+'" stroke-width="1.6" stroke-linecap="round" stroke-opacity=".84" stroke-dasharray="1 7">'+edges.map(({a,b},i)=>'<path d="'+orbitCurve(a,b,i)+'"/>').join('')+'</g></svg>';
+     host.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" aria-hidden="true"><g class="orbit-living-edges" fill="none" stroke="'+tone+'" stroke-width="1.6" stroke-linecap="round" stroke-opacity=".84" stroke-dasharray="1 7">'+edges.map(({a,b},i)=>'<path d="'+orbitLine(a,b)+'"/>').join('')+'</g></svg>';
      if(!edges.length)return;
      const paths=Array.from(host.querySelectorAll('path')),motion=window.matchMedia('(prefers-reduced-motion: reduce)');
      let last=0;
@@ -1714,7 +1741,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
          last=now;const frame=grid.getBoundingClientRect();
          if(frame.bottom>0&&frame.top<window.innerHeight){
            for(const p of points){const r=p.badge.getBoundingClientRect();p.x=r.left-frame.left+r.width/2;p.y=r.top-frame.top+r.height/2;}
-           edges.forEach(({a,b},i)=>paths[i]?.setAttribute('d',orbitCurve(a,b,i)));
+           edges.forEach(({a,b},i)=>paths[i]?.setAttribute('d',orbitLine(a,b)));
          }
        }
        orbitMotionFrame=requestAnimationFrame(tick);
@@ -1785,6 +1812,8 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
     const instagramNotice=String(window.__biglwaInstagramOrbit?.notice?.()||'');
     if(instagramNotice)say(instagramNotice);
     body.onclick=async e=>{
+     const quick=e.target.closest('[data-orbit-quick-toggle]');
+     if(quick){orbitQuickCollapsed=quick.getAttribute('aria-expanded')==='true';quick.setAttribute('aria-expanded',String(!orbitQuickCollapsed));quick.querySelector('span').textContent=orbitQuickCollapsed?'▸':'▾';const content=body.querySelector('#orbitQuickContent');if(content)content.hidden=orbitQuickCollapsed;queueOrbitConstellation();return}
      const reveal=e.target.closest('[data-orbit-show-details]');
      if(reveal){const shell=body.querySelector('.orbit-masonry-shell'),show=reveal.getAttribute('aria-pressed')!=='true';shell?.classList.toggle('orbit-show-details',show);reveal.setAttribute('aria-pressed',String(show));reveal.textContent=show?'Show constellation only':'Show all details';return}
      const disclosure=e.target.closest('[data-orbit-disclosure]');
