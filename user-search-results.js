@@ -484,23 +484,6 @@
     window.addEventListener('biglwa:desktop-toolbar-side',()=>requestAnimationFrame(fitSearchPanel));
     new MutationObserver(fitSearchPanel).observe(document.body,{attributes:true,attributeFilter:['class']});
     function section(title,cards,category){if(!cards||!cards.length)return '';var ui=window.__biglwaLwaziSearchUi;var markup=cards.map(function(card,i){return ui&&ui.decorateCard?ui.decorateCard(card,i,title):card});var sid=sectionId(title);var compact=/^(BigLWA users|Games|Stream videos|Veve video vibes|Cinema & video|WLA · Movies & series|Politics & public life|Public figures|Public Figures & Politics|Herstory|Research & culture|Books|Songs)$/.test(title);return '<section class="bl-search-section'+(compact?' bl-compact-reel':'')+'" data-bl-category="'+esc(category||'research')+'" id="'+sid+'"><div class="bl-reel-heading"><h2><span class="bl-search-section-icon" aria-hidden="true">'+(title==='BigLWA users'?'<span class="bl-profile-section-emblem" aria-hidden="true"></span>':sectionSymbol(title))+'</span>'+esc(title)+'</h2><div class="bl-reel-arrows"><button type="button" data-bl-reel-step="-1" aria-label="Previous '+esc(title)+'" aria-controls="'+sid+'-reel" disabled>‹</button><span class="bl-reel-count" aria-hidden="true"></span><button type="button" data-bl-reel-step="1" aria-label="More '+esc(title)+'" aria-controls="'+sid+'-reel">›</button></div></div><div class="bl-search-grid bl-search-reel" id="'+sid+'-reel" role="region" aria-label="'+esc(title)+' results" tabindex="0"'+(cards.length===1?' data-bl-single="true"':'')+'>'+markup.join('')+'</div></section>'}
-    function lwaziInline(raw){
-      var source=String(raw||''),out='',from=0;
-      var tokens=/\*\*([^*\n]+)\*\*|__([^_\n]+)__|(?<!\*)\*([^*\n]+)\*(?!\*)|(?<!_)_([^_\n]+)_(?!_)|`([^`\n]+)`|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g;
-      var hit;
-      while((hit=tokens.exec(source))){
-        out+=esc(source.slice(from,hit.index));
-        if(hit[1]!=null||hit[2]!=null)out+='<strong>'+esc(hit[1]||hit[2])+'</strong>';
-        else if(hit[3]!=null||hit[4]!=null)out+='<em>'+esc(hit[3]||hit[4])+'</em>';
-        else if(hit[5]!=null)out+='<code>'+esc(hit[5])+'</code>';
-        else if(hit[6]!=null){
-          var href='';try{var u=new URL(hit[7]);if(/^https?:$/.test(u.protocol))href=u.href}catch(e){}
-          out+=href?'<a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+esc(hit[6])+'</a>':esc(hit[0]);
-        }
-        from=tokens.lastIndex;
-      }
-      return out+esc(source.slice(from));
-    }
     // Replaceable speech output. A future trusted voice adapter implements
     // start(text,{onEnd,onError}) and returns {pause,resume,stop}. No uploaded
     // code, model weights, or voice credentials are executed in the browser.
@@ -534,7 +517,7 @@
         if(active?.notify!==notify){play(text,notify);return}
         const job=active;
         try{if(job.state==='playing'){if(typeof job.session?.pause!=='function'){stop();return}job.session.pause();job.state='paused';notify('paused','Paused')}
-        else{job.session?.resume();job.state='playing';notify('playing','Reading aloud')}}catch(e){stop();notify('idle',String(e.message||e))}
+        else{if(typeof job.session?.resume!=='function'){stop();return}job.session.resume();job.state='playing';notify('playing','Reading aloud')}}catch(e){stop();notify('idle',String(e.message||e))}
       }
       window.addEventListener('pagehide',stop);
       return Object.freeze({play,toggle,stop,chunks,registerProvider(adapter){if(adapter!==null&&typeof adapter?.start!=='function')throw Error('Voice adapter needs start(text, callbacks).');stop();provider=adapter}});
@@ -553,6 +536,23 @@
       const notify=(state,message)=>{play.textContent=state==='playing'?'Ⅱ Pause':state==='paused'?'▶ Resume':'🔊 Listen';play.setAttribute('aria-label',state==='playing'?'Pause reading':state==='paused'?'Resume reading':'Read L’wazi response aloud');stop.hidden=state==='idle';status.textContent=message||''};
       play.onclick=()=>lwaziVoice.toggle(spoken,notify);stop.onclick=()=>lwaziVoice.stop();controls.append(play,stop,status);host.append(controls);
       if(autoplay&&lwaziAutoRead)lwaziVoice.play(spoken,notify);
+    }
+    function lwaziInline(raw){
+      var source=String(raw||''),out='',from=0;
+      var tokens=/\*\*([^*\n]+)\*\*|__([^_\n]+)__|(?<!\*)\*([^*\n]+)\*(?!\*)|(?<!_)_([^_\n]+)_(?!_)|`([^`\n]+)`|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g;
+      var hit;
+      while((hit=tokens.exec(source))){
+        out+=esc(source.slice(from,hit.index));
+        if(hit[1]!=null||hit[2]!=null)out+='<strong>'+esc(hit[1]||hit[2])+'</strong>';
+        else if(hit[3]!=null||hit[4]!=null)out+='<em>'+esc(hit[3]||hit[4])+'</em>';
+        else if(hit[5]!=null)out+='<code>'+esc(hit[5])+'</code>';
+        else if(hit[6]!=null){
+          var href='';try{var u=new URL(hit[7]);if(/^https?:$/.test(u.protocol))href=u.href}catch(e){}
+          out+=href?'<a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+esc(hit[6])+'</a>':esc(hit[0]);
+        }
+        from=tokens.lastIndex;
+      }
+      return out+esc(source.slice(from));
     }
     function renderAnswer(target,value){
       if(!target)return;
