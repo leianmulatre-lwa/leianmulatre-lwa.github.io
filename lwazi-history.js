@@ -21,7 +21,7 @@
    const q=String(entry.q||'').trim().slice(0,250);if(!q)return null;
    const turns=(Array.isArray(entry.turns)?entry.turns:[]).slice(-MAX_TURNS).map(t=>({
      role:t?.role==='assistant'?'assistant':'user',
-     text:String(t?.text||'').slice(0,1200)
+     text:String(t?.text||'').slice(0,t?.role==='assistant'?32000:2000)
    })).filter(t=>t.text.trim());
    return {id:String(entry.id||'').slice(0,110)||'history-'+at,
      at,q,mode:['off','npc','deep'].includes(entry.mode)?entry.mode:'off',turns};
@@ -37,7 +37,9 @@
    try{
      const fresh=items.map(sanitize).filter(Boolean).sort((a,b)=>b.at-a.at);
      const allowedMonths=new Set(fresh.map(e=>month(e.at)).filter(Boolean).slice(0,MAX_MONTHS));
-     store().setItem(key(),JSON.stringify(fresh.filter(e=>allowedMonths.has(month(e.at))).slice(0,MAX_ENTRIES)));
+     const retained=fresh.filter(e=>allowedMonths.has(month(e.at))).slice(0,MAX_ENTRIES);
+     let payload=JSON.stringify(retained);while(payload.length>1800000&&retained.length>1){retained.pop();payload=JSON.stringify(retained)}
+     store().setItem(key(),payload);
      emit();return true;
    }catch{return false}
  }

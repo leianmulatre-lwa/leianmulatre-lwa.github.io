@@ -504,19 +504,20 @@
     function renderAnswer(target,value){
       if(!target)return;
       var raw=String(value==null?'':typeof value==='object'?(value.answer||value.text||'No answer available.'):value).replace(/\r\n?/g,'\n');
-      var parts=[],block=[],bullets=[];
-      function flushBullets(){if(bullets.length){parts.push('<ul>'+bullets.map(function(line){return '<li>'+lwaziInline(line)+'</li>'}).join('')+'</ul>');bullets=[]}}
+      var parts=[],block=[],items=[],listType='',startAt=1;
+      function flushList(){if(items.length){parts.push('<'+listType+(listType==='ol'&&startAt!==1?' start="'+startAt+'"':'')+'>'+items.map(function(line){return '<li>'+lwaziInline(line)+'</li>'}).join('')+'</'+listType+'>');items=[];listType=''}}
       function flushBlock(){if(block.length){parts.push('<p>'+block.map(lwaziInline).join('<br>')+'</p>');block=[]}}
       raw.split('\n').forEach(function(line){
-        var item=line.match(/^\s*(?:[-•]|\d+[.)])\s+(.+)$/);
-        if(item){flushBlock();bullets.push(item[1]);return}
-        flushBullets();
+        var heading=line.match(/^\s*(#{1,6})\s+(.+?)\s*#*\s*$/);
+        var boldHeading=line.match(/^\s*\*\*([^*\n]+)\*\*\s*$/);
+        if(heading||boldHeading){flushBlock();flushList();var level=heading?Math.min(6,heading[1].length+2):3;parts.push('<h'+level+' class="bl-lwazi-md-heading">'+lwaziInline(heading?heading[2]:boldHeading[1])+'</h'+level+'>');return}
+        var item=line.match(/^\s*(?:([-*+•])|(\d+)[.)])\s+(.+)$/);
+        if(item){flushBlock();var kind=item[2]?'ol':'ul';if(listType!==kind){flushList();listType=kind;startAt=Number(item[2]||1)}items.push(item[3]);return}
+        flushList();
         if(!line.trim()){flushBlock();return}
-        var heading=line.match(/^\s*#{1,3}\s+(.+)$/);
-        if(heading){flushBlock();parts.push('<p><strong>'+lwaziInline(heading[1])+'</strong></p>');return}
         block.push(line);
       });
-      flushBlock();flushBullets();
+      flushBlock();flushList();
       target.innerHTML=parts.join('')||'<p></p>';
     }
     function renderThreadReply(node,value){renderAnswer(node,value);var prefix=document.createElement('strong');prefix.className='bl-lwazi-turn-prefix';prefix.textContent='L’wazi · ';node.prepend(prefix)}
@@ -549,6 +550,29 @@
     }
 
 
+
+    function creatorSiteIntent(q){
+      return /\b(?:big\s*lwa|leian\s+(?:mulatre|stanley)|@leian\b)\b/i.test(q)||/\b(?:who (?:made|created|built|designed) (?:you|this (?:site|website|app|platform)|l['’]?wazi)|your (?:creator|founder))\b/i.test(q);
+    }
+    async function creatorPublicMedia(){
+      const directory=window.BigLWAUserDirectory;
+      if(!directory?.loadPublicProfile)return [];
+      const profile=await directory.loadPublicProfile('leian');
+      if(!profile?.uid||profile.accountVisibility!=='public')return [];
+      const [app,f]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js')]);
+      const db=f.getFirestore(app.getApps().find(a=>a.options?.projectId==='biglwa'));
+      const snapshot=await f.getDocs(f.query(f.collection(db,'posts'),f.where('uid','==',profile.uid),f.where('state','==','approved'),f.where('veveFeatured','==',true),f.where('veveOptOut','==',false),f.limit(12)));
+      const cards=[];
+      for(const d of snapshot.docs){
+        const p=d.data();if(p.uid!==profile.uid||p.state!=='approved'||p.veveFeatured!==true||p.veveOptOut!==false||p.visibility==='private')continue;
+        const raw=p.thumbnailUrl||p.coverImageUrl||p.imageUrl||p.imageUrls?.[0]||'';
+        let photo='';try{const u=new URL(raw);if(u.protocol==='https:'&&!u.username&&!u.password)photo=u.href}catch{}
+        if(!photo)continue;
+        cards.push('<article class="bl-lwazi-photo-card"><a href="/leian" aria-label="View creator profile"><img src="'+esc(photo)+'" alt="'+esc(String(p.caption||'Public MyFeed media').slice(0,100))+'" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a><strong>'+esc(String(p.caption||'From public MyFeed').slice(0,100))+'</strong></article>');
+        if(cards.length>=3)break;
+      }
+      return cards;
+    }
 
     function wantsResearchSources(question){
       var q=String(question||'').toLowerCase().trim();
@@ -615,7 +639,7 @@
         try{
           var libraryForHook=window.__biglwaLwaziDeepThinking?await Promise.race([sourceLibraryPromise,new Promise(function(resolve){setTimeout(function(){resolve(null)},120)})]):null;
           var hookController=new AbortController();
-          var hookStop,hookTimeout=new Promise(function(_,reject){hookStop=setTimeout(function(){hookController.abort();reject(Error('Lwazi provider timed out'))},window.__biglwaLwaziDeepThinking?27000:13000)});
+          var hookStop,hookTimeout=new Promise(function(_,reject){hookStop=setTimeout(function(){hookController.abort();reject(Error('Lwazi provider timed out'))},window.__biglwaLwaziDeepThinking?100000:70000)});
           var external;
           try{external=await Promise.race([Promise.resolve().then(function(){return hooks[0](q,sources,libraryForHook&&libraryForHook.critical_reasoning,onPartial,{mode:window.__biglwaLwaziDeepThinking?'deep':'auto',signal:hookController.signal})}),hookTimeout])}
           finally{clearTimeout(hookStop)}
@@ -757,7 +781,7 @@
         if(!follow||send.disabled)return;
         input.value='';
         var prior=turns.slice(-6).map(function(t){return (t.role==='user'?'User: ':'L’wazi: ')+t.text.slice(0,220)}).join('\n');
-        var fullPrompt=('You are L’wazi inside BIG LWA. Reply to the latest user conversationally, with wit, warmth, personality, and a little playful confidence when it fits; no corporate chatbot filler or forced slang. Be precise and acknowledge uncertainty.\n'+prior+'\nUser: '+follow+'\nL’wazi:').slice(-1850);
+        var fullPrompt=('You are L’wazi inside BIG LWA. Reply to the latest user conversationally, with wit, warmth, personality, and a little playful confidence when it fits; no corporate chatbot filler or forced slang. Be precise and acknowledge uncertainty.\n'+prior+'\nUser: '+follow+'\nL’wazi:').slice(-1500);
         threaded=true;
         turns.push({role:'user',text:follow},{role:'assistant',text:'Thinking…'});
         turns=turns.slice(-12);
@@ -768,12 +792,12 @@
           var quick=fastLwaziResponse(follow);
           var response=quick||await askLwazi(fullPrompt,[],function(partial){
             if(panel!==current||turns.at(-1)!==liveTurn)return;
-            liveTurn.text=String(partial||'').slice(0,1200);
+            liveTurn.text=String(partial||'');
             var last=turnArea.lastElementChild;
             if(last){renderThreadReply(last,liveTurn.text);turnArea.scrollTop=turnArea.scrollHeight}
           });
           if(panel!==current||turns.at(-1)!==liveTurn)return;
-          liveTurn.text=String(response||'No answer available.').slice(0,1200);
+          liveTurn.text=String(response||'No answer available.');
         }catch(e){
           if(panel!==current||turns.at(-1)!==liveTurn)return;
           liveTurn.text=explainModelFailure(e)||'That reply did not come through. Ask me again.';
@@ -868,7 +892,11 @@
       var wikiDataPromise=(isSocialGreeting?Promise.resolve([]):searchWikipedia(clean)).catch(function(){return []});
        var wikiDetailsPromise=wikiDataPromise.then(function(items){return Promise.all([wikipediaImages(items),publicFigureMetadata(items)]).then(function([images,metadata]){return {items:items,images:images,metadata:metadata}})}).catch(function(){return {items:[],images:{}}});
        var wikiPromise=wikiDetailsPromise.then(function(data){return data.items.map(function(w){var facts=w.title+' '+plainSnippet(w.snippet);var type=/\b(politician|senator|prime minister|president of|governor of)\b/i.test(facts)?'politics':/\b(?:born|was an?|is an?)\b[^.]{0,100}\b(?:actor|actress|singer|rapper|musician|artist|writer|author|poet|activist|scientist|athlete|director|journalist|lawyer|philosopher|historian|educator|politician)\b|\b(?:actor|actress|singer|rapper|musician|artist|writer|author|poet|activist|scientist|athlete|journalist|philosopher|historian)\s*\(born\b/i.test(facts)?'person':/\b(film|movie|cinema|television series)\b/i.test(facts)?'movie':/\b(political|electoral|government|court|parliament|legislature)\b/i.test(facts)?'politics':'research';var person=data.metadata?.[w.pageid];if(person?.human&&type==='research')type='person';return {type:type,image:!!data.images[w.title],woman:!!person?.woman,html:wikiCard(w,data.images[w.title],type)}})}).catch(function(){return []});
-       if(aiActive){wikiDetailsPromise.then(function(data){if(panel!==current||!current.isConnected)return;renderLwaziPhotoPreview(photoPreview,clean,data.items,data.images)})}
+       if(aiActive&&creatorSiteIntent(clean)){
+        photoPreview.hidden=false;
+        photoPreview.innerHTML='<h3>BIG LWA · Creator & contact</h3><p><a href="/leian-mulatre/">Leian Mulatre / Leian Stanley</a> · <a href="/about/">About BIG LWA</a> · <a href="/leian">Studio profile</a></p><p><a href="https://www.instagram.com/leianstanley/" target="_blank" rel="noopener noreferrer">Instagram ↗</a> · <a href="mailto:leian@biglwa.com">leian@biglwa.com</a></p><div class="bl-lwazi-photo-grid" data-creator-media></div>';
+        creatorPublicMedia().then(function(cards){if(panel!==current||!current.isConnected)return;var grid=photoPreview.querySelector('[data-creator-media]');if(grid)grid.innerHTML=cards.join('')||'<p>No publicly shared MyFeed media available.</p>'}).catch(function(){if(panel===current){var grid=photoPreview.querySelector('[data-creator-media]');if(grid)grid.textContent='Public MyFeed media unavailable.'}});
+       }else if(aiActive){wikiDetailsPromise.then(function(data){if(panel!==current||!current.isConnected)return;renderLwaziPhotoPreview(photoPreview,clean,data.items,data.images)})}
       var libraryPromise=isSocialGreeting?Promise.resolve([]):sourceLibraryPromise.then(function(library){return sourceLibraryMatches(library,clean)}).catch(function(){return []});
        var needsResearchSources=lwaziMode!=='off'&&wantsResearchSources(clean);
        var sourcePreparation=needsResearchSources?Promise.all([libraryPromise,Promise.race([wikiDataPromise,new Promise(function(resolve){setTimeout(function(){resolve([])},1200)})])]):Promise.resolve([[],[]]);
@@ -971,7 +999,7 @@
       if(answerPromise)answerPromise.then(function(answer){
         if(panel!==current||!current.isConnected)return;
         var text=String(answer==null?'No answer available.':answer);
-        turns.push({role:'assistant',text:text.slice(0,1200)});
+        turns.push({role:'assistant',text:text});
         turns=turns.slice(-12);persistTurns();showTurns();
         if(answerBody)renderAnswer(answerBody,text);
       }).catch(function(error){

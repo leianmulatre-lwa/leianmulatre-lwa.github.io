@@ -24,7 +24,7 @@ export function rankedFreeModels(mode){
 }
 export function inferenceOptions(model,mode){
   const deep=mode==='deep';
-  const opts={stream:true,messages:[],max_tokens:deep?1250:mode==='code'?950:mode==='research'?850:600};
+  const opts={stream:true,messages:[],max_tokens:deep?4096:mode==='code'?3072:mode==='research'?3072:2048};
   if(model.id==='gemma')opts.chat_template_kwargs={enable_thinking:deep};
   if(model.id==='qwen'){
     opts.reasoning_effort=deep?'xhigh':mode==='research'||mode==='code'?'medium':'low';
