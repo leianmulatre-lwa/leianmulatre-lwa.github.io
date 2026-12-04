@@ -59,7 +59,7 @@
   if(planOwner!==own()){planOwner=own();plans=new WeakMap()}
   const visible=cards(parent);
   let parentPlans=plans.get(parent);if(!parentPlans){parentPlans=new Map();plans.set(parent,parentPlans)}
-  const previous=parentPlans.get(count)||new Map(),next=new Map();
+  const previous=parentPlans.get(count)||new Map(),next=new Map(previous);
   const buckets=Array.from({length:count},()=>[]),unassigned=[];
   visible.forEach((el,index)=>{
    const pos=slot(el),key=el.dataset.widgetId,raw=el.dataset.biglwaGridPosition||'',cached=previous.get(key);
