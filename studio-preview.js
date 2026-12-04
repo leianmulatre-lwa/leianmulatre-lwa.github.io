@@ -23,7 +23,8 @@ promptOpen:false,
 lastReason:"",
 abort:null,
 bannerObserver:null,
-openModule:null
+openModule:null,
+wrappedModule:null
 };
 const $ = (sel,root=document)=>root.querySelector(sel);
 const PREVIEW_REQUESTED=new URLSearchParams(location.search).get('preview')==='1'||window.__biglwaEntryPreview===true;
@@ -111,15 +112,15 @@ function applyIdentity(data){
   const name=clean(data.name)||clean(data.username);
   if(display && name) display.textContent=name;
   if(handle && data.username) handle.textContent="@"+clean(data.username).replace(/^@/,"");
-  if(bio && data.bio!=null) bio.textContent=clean(data.bio);
+  if(bio) bio.textContent=clean(data.bio);
   let flags=$(".profile-representing",card);if(!flags){flags=document.createElement("div");flags.className="profile-representing";bio?.after(flags)}flags.textContent=data.accountVisibility==="private"?"":clean(data.representing);flags.hidden=!flags.textContent;flags.setAttribute("aria-label","Representing "+flags.textContent);
-  if(meta && data.location!=null){
+  if(meta){
     const spot=$("span",meta);
     if(spot) spot.textContent=clean(data.location)?"⌖ "+clean(data.location):"";
     const rail=$(".profile-rail-location",card);
     if(rail) rail.textContent=clean(data.location);
   }
-  if(meta && data.website!=null){
+  if(meta){
     const link=$("a",meta),site=clean(data.website);
     if(link){ link.textContent=site; link.href=site?(/^https?:\/\//.test(site)?site:"https://"+site):"#"; link.classList.toggle("is-empty",!site); }
   }
@@ -130,7 +131,7 @@ function applyIdentity(data){
     moodCard.dataset.moodPreview=clean(data.mood)?"0":"1";
     if(clean(data.moodStyle)) moodCard.dataset.moodStyle=clean(data.moodStyle);
   }
-  if(data.auraText!=null) renderAuraCopy(data.auraText);
+  renderAuraCopy(data.auraText);
   // Preserve only the owner's explicitly public aggregate observations.
   const stats=data.publicStats;
   const cardStats=$(".stats",card);
@@ -177,6 +178,7 @@ function applyIdentity(data){
   /* The top-right chip repeats the viewer's own name, so a previewing visitor sees their
      own account labelled on somebody else's studio. Paint the profile being looked at. */
   showPreviewIdentity({
+    uid:data.uid,
     name,
     username: data.username,
     avatarUrl: data.avatarUrl || data.profilePhotoUrl || data.profilePhoto?.url || ""
@@ -713,7 +715,7 @@ const ORBIT_KEYS = new Set(["orbit","orbits"]);
 const ARCHIVE_KEYS = new Set(["archive"]);
 function guardOrbit(){
 const open=window.openBIGLWAModule;
-if(typeof open!=="function" || preview.openModule===open) return;
+if(typeof open!=="function" || preview.wrappedModule===open) return;
 preview.openModule=open;
 const wrapped=function(key,...rest){
 const name=String(key||"").toLowerCase();
@@ -726,6 +728,7 @@ return;
 }
 return open.call(this,key,...rest);
 };
+preview.wrappedModule=wrapped;
 window.openBIGLWAModule=wrapped;
 }
 function unbindGate(){
@@ -735,6 +738,7 @@ preview.abort=null;
 if(preview.openModule){
 window.openBIGLWAModule=preview.openModule;
 preview.openModule=null;
+preview.wrappedModule=null;
 }
 }
 function standDown(){
@@ -875,7 +879,8 @@ node.dataset.biglwaPublicVisible=visible.has(key)?'1':'0';
 function enforce(){
 if(!preview.active) return;
 synchronizeOwnerPreview();syncPreviewBannerMember();
-studioApp()?.querySelector('.main')?.classList.remove('module-view');
+// A read-only widget page remains open until its Back control is used.
+if($('#moduleWorkspace')?.hidden)studioApp()?.querySelector('.main')?.classList.remove('module-view');
 if(!document.getElementById('biglwaPreviewBanner'))buildBanner();
 const app=studioApp();
 if(!app) return;
@@ -966,12 +971,15 @@ let mine=identity()||window.__biglwaIdentity||null;
 if(!mine)try{mine=await Promise.race([dir.loadProfile(),new Promise(resolve=>setTimeout(()=>resolve(null),1500))])}catch{}
 if(mine){
 const mineUsername=clean(mine.profile?.username||mine.username).toLowerCase();
-if(mineUsername===username.toLowerCase()&&!PREVIEW_REQUESTED) return;
+if(mineUsername===username.toLowerCase()&&!PREVIEW_REQUESTED){window.__biglwaPublicStorageView=false;return;}
 preview.signedIn=true;
 }
 const profile=await Promise.race([dir.loadPublicProfile(username),new Promise(resolve=>setTimeout(()=>resolve(null),10000))]);
 if(moved()) return;
-if(!profile){
+if(!profile || clean(profile.username).toLowerCase()!==username.toLowerCase() || !profile.uid){
+// A failed lookup must not leave the signed-in owner visible under another handle.
+if(studioApp())studioApp().classList.remove("is-active");
+loginPage()?.classList.add("is-active");
 noticeMissing(username);
 if(PREVIEW_REQUESTED){
 const banner=$('#biglwaPreviewBanner');

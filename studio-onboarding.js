@@ -468,6 +468,7 @@ background:color-mix(in srgb,rgb(var(--aura-rgb,216,95,109)) 47%,#29212b)!import
 border-color:rgba(var(--aura-rgb,216,95,109),.85)!important
 }
 
+#studioApp .masonry:not(.biglwa-free-layout) > .manifesto-card.is-skeleton-open{order:-1000!important;grid-row-start:1!important;grid-column-start:1!important}
 #studioApp .masonry > .manifesto-card.is-skeleton-open{
 background:color-mix(in srgb,rgb(var(--aura-rgb,216,95,109)) 60%,#f7eee6)!important;
 background-image:none!important;border:1px solid rgba(var(--aura-rgb,216,95,109),.54)!important;
@@ -908,6 +909,10 @@ const reloadIdentity=()=>{clearTimeout(saveTimer);prGeneration++;state=blank();r
 render();
 if(uid()!=='guest')load();
 }
+function pinSkeleton(){
+const parent=card?.parentElement;
+if(parent?.matches("#studioApp .masonry")&&card.classList.contains("is-skeleton-open")&&parent.firstElementChild!==card)parent.prepend(card);
+}
 function openSkeleton(){
 if(!card?.isConnected)attach();
 if(!card)return;
@@ -916,6 +921,7 @@ if(!hub)return;
 card.classList.remove('is-tutorial-dismissed','is-skeleton-collapsed');
 card.classList.add('is-skeleton-open');
 hub.hidden=false;
+pinSkeleton();
 const minimize=card.querySelector('[data-skeleton-minimize]');
 if(minimize){minimize.setAttribute('aria-expanded','true');minimize.setAttribute('aria-label','Minimize Skeleton Key');minimize.title='Minimize Skeleton Key'}
 window.dispatchEvent(new Event('biglwa:skeleton-layout-changed'));
@@ -959,6 +965,7 @@ pin.width=22;pin.height=22;marker.append(pin);card.append(marker);
 if(!card.classList.contains('is-skeleton-open'))card.classList.toggle('is-tutorial-dismissed',readDismissed());
 const hub=skeletonHub();
 if(!readDismissed()){card.classList.add('is-skeleton-open');hub.hidden=false}
+pinSkeleton();
 let actions=$('.biglwa-tour-actions',card);
 if(!actions){actions=document.createElement('div');actions.className='biglwa-tour-actions';card.append(actions)}
 actions.setAttribute('role','group');actions.setAttribute('aria-label','Skeleton Key window controls');
@@ -999,6 +1006,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 window.BigLWASiteGuide={open:openTour,openKeys:openSkeleton,openAnalytics};
 let pending=false;
 const observer=new MutationObserver(()=>{
+if(card?.isConnected && card.classList.contains('is-skeleton-open') && card.parentElement?.matches('#studioApp .masonry') && card.parentElement.firstElementChild!==card)pinSkeleton();
 if(card?.isConnected && $('.biglwa-tour-actions',card) &&
 $('#skeletonKeyLauncher') && $('#biglwaSkeletonHub'))return;
 if(pending)return;
