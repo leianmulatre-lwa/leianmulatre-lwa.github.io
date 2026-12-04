@@ -373,9 +373,11 @@ html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-source{f
 
 
 /* MyFeed's original curtain is independent of the scoreboard cabinet. */
-html body #studioApp#studioApp .masonry #feed.card:not(#orbit):not(#stream):not(#camera){
+:root{
  --biglwa-red-pixel-cloth:repeating-linear-gradient(0deg,#00000024 0 2px,#d42c3324 2px 4px),repeating-linear-gradient(90deg,#00000026 0 3px,#ef526218 3px 6px),linear-gradient(90deg,#3d090f 0%,#5c121c 8%,#6a1520 13%,#4d0b13 19%,#37080e 25%,#5b111b 32%,#6b1520 38%,#480a12 45%,#36080e 50%,#5c121c 58%,#6a141f 64%,#480a12 71%,#37080e 76%,#5b111b 83%,#6a1520 89%,#490b13 96%,#3d090f 100%);
  --biglwa-red-pixel-size:4px 4px,6px 6px,100% 100%;
+}
+html body #studioApp#studioApp .masonry #feed.card:not(#orbit):not(#stream):not(#camera){
  background-color:#45080e!important;
  background-image:var(--biglwa-red-pixel-cloth)!important;
  background-size:var(--biglwa-red-pixel-size)!important;background-position:center top!important;
@@ -403,3 +405,31 @@ html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-source{
  font:400 11px/1.3 "CS Bergamot Stitched",Georgia,serif!important;text-transform:lowercase!important;letter-spacing:.025em;margin:1px 0 0!important;
 }
 @media(prefers-reduced-motion:reduce){html body #studioApp#studioApp #feed #biglwaFeedHero .is-photo-loading .biglwa-feed-photo-loading::after{animation:none!important}}
+
+/* Night velvet uses the same woven pixel-cloth as MyFeed; only base surfaces
+   change. Keep widget colors, wallpaper and day mode independent. */
+html body.night-mode #studioApp#studioApp{--skeleton-rail-surface:#45080e}
+html body.night-mode #studioApp#studioApp :is(.topbar,.sidebar,#biglwaSkeletonHub,.manifesto-card.is-skeleton-open),
+html body.night-mode #studioApp#studioApp .topbar :is(.search-wrap,#globalSearch),
+html body.night-mode .bl-search-panel.bl-search-panel{
+ background-color:#45080e!important;
+ background-image:var(--biglwa-red-pixel-cloth)!important;
+ background-size:var(--biglwa-red-pixel-size)!important;
+ background-position:center top!important;
+ background-repeat:repeat,repeat,no-repeat!important;
+ background-blend-mode:normal!important;
+ color:#fff3ec!important;
+}
+html body.night-mode #studioApp#studioApp .topbar #globalSearch::placeholder{color:#e4c7cc!important;opacity:1}
+html body.night-mode .bl-search-panel.bl-search-panel :is(.bl-search-category-nav,.bl-lwazi-answer,.bl-lwazi-conversation,.bl-lwazi-inline-preview){color:#fff3ec!important}
+html body.night-mode .bl-search-panel.bl-search-panel :is(.bl-lwazi-answer-body,.bl-lwazi-turn){color:#fff3ec!important}
+html body.night-mode .bl-search-panel.bl-search-panel :is(.bl-search-muted,.bl-lwazi-photo-credit,.bl-lwazi-conversation-label){color:#ead4d6!important}
+html body.night-mode .bl-search-panel.bl-search-panel .bl-lwazi-inline-preview a{color:#ffceaa!important}
+.bl-search-panel .bl-lwazi-md-heading{font-family:system-ui,sans-serif!important;font-weight:750!important;line-height:1.25!important;letter-spacing:normal!important;text-transform:none!important;margin:1em 0 .4em!important;color:inherit!important}
+.bl-search-panel h3.bl-lwazi-md-heading{font-size:1.24em!important}
+.bl-search-panel h4.bl-lwazi-md-heading{font-size:1.12em!important}
+.bl-search-panel :is(h5,h6).bl-lwazi-md-heading{font-size:1.04em!important}
+.bl-search-panel :is(.bl-lwazi-answer-body,.bl-lwazi-turn) :is(ul,ol){padding-inline-start:1.5em!important;margin:.4em 0 .8em!important;list-style-position:outside!important}
+.bl-search-panel :is(.bl-lwazi-answer-body,.bl-lwazi-turn) ul{list-style-type:disc!important}
+.bl-search-panel :is(.bl-lwazi-answer-body,.bl-lwazi-turn) ol{list-style-type:decimal!important}
+.bl-search-panel :is(.bl-lwazi-answer-body,.bl-lwazi-turn) li{display:list-item!important;margin:.2em 0!important}
