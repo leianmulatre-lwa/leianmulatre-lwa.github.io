@@ -49,3 +49,11 @@ body.night-mode .logs-connect-mark :is(img,svg){filter:brightness(0) invert(1)}
 #studioLogsDialog .logs-connect-heading nav{display:flex;gap:5px;flex-wrap:wrap}
 #studioLogsDialog .logs-connect-heading nav button[aria-pressed=true]{background:#235e40!important;color:#fff!important}
 @media(max-width:600px){#studioLogsDialog .visitor-dialog-head .logs-connect-heading{gap:4px;flex-direction:column;align-items:flex-end}#studioLogsDialog .logs-connect-heading nav button{padding:5px!important;font-size:10px!important}.logs-connect-mark,.logs-connect-mark :is(img,svg){width:18px!important;height:18px!important}}
+
+/* Boo Requests: keep names and actions visible in the narrow Logs rail. */
+[data-social-requests] .social-result{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;min-width:0}
+[data-social-requests] .social-result .social-person{flex:1 0 100%;min-width:0}
+[data-social-requests] .social-person>span:nth-child(2),.logs-connect-rail .social-person>span:nth-child(2){min-width:0;overflow-wrap:anywhere}
+[data-social-requests] .social-result>button:not(.social-person){cursor:pointer;color:inherit;background:transparent;border:1px solid currentColor;border-radius:4px;padding:6px 8px;font:600 11px system-ui}
+[data-social-requests] .social-result>button:disabled{opacity:.5;cursor:default}
+[data-social-requests] h4{font:600 12px system-ui;margin:12px 0 4px}
