@@ -1714,34 +1714,93 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
    function orbitLine(a,b){
      return 'M'+a.x+' '+a.y+' L'+b.x+' '+b.y;
    }
+   // Use padded planet rectangles as obstacles, including every unconnected
+   // satellite. A route must never imply that passing through one is a link.
+   function orbitSegmentClear(a,b,obstacles,padding=14){
+     for(const p of obstacles){
+       const rx=p.rx+padding,ry=p.ry+padding;
+       let lo=0,hi=1;
+       for(const [v,d,min,max] of [[a.x,b.x-a.x,p.x-rx,p.x+rx],[a.y,b.y-a.y,p.y-ry,p.y+ry]]){
+         if(Math.abs(d)<1e-8){if(v<min||v>max){lo=2;break}}
+         else{const t1=(min-v)/d,t2=(max-v)/d;lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));if(lo>hi)break}
+       }
+       if(lo<=hi&&hi>=0&&lo<=1)return false;
+     }
+     return true;
+   }
+   function orbitRoute(a,b,obstacles,w,h){
+     if(orbitSegmentClear(a,b,obstacles,20))return [];
+     const nodes=[a,b],inside=p=>p.x>=3&&p.y>=3&&p.x<=w-3&&p.y<=h-3;
+     // Corner waypoints sit outside the larger clearance rectangle. This
+     // produces straight, angled segments, not curves or fake star nodes.
+     for(const p of obstacles)for(const sx of [-1,1])for(const sy of [-1,1]){
+       const n={x:p.x+sx*(p.rx+24),y:p.y+sy*(p.ry+24)};
+       if(inside(n)&&orbitSegmentClear(n,n,obstacles,20))nodes.push(n);
+     }
+     const distances=nodes.map(()=>Infinity),prev=nodes.map(()=>-1),done=new Set();distances[0]=0;
+     for(let count=0;count<nodes.length;count++){
+       let u=-1;for(let i=0;i<nodes.length;i++)if(!done.has(i)&&(u<0||distances[i]<distances[u]))u=i;
+       if(u<0||!Number.isFinite(distances[u]))break;
+       if(u===1){const route=[];for(let i=prev[1];i>0;i=prev[i])route.unshift(nodes[i]);return route}
+       done.add(u);
+       for(let v=1;v<nodes.length;v++){
+         if(done.has(v)||u===v)continue;
+         const length=Math.hypot(nodes[u].x-nodes[v].x,nodes[u].y-nodes[v].y),next=distances[u]+length+8;
+         if(next<distances[v]&&orbitSegmentClear(nodes[u],nodes[v],obstacles,20)){distances[v]=next;prev[v]=u}
+       }
+     }
+     return null;
+   }
+   function orbitRoutedPath(a,b,waypoints,obstacles){
+     if(!waypoints)return '';
+     const chain=[a,...waypoints,b];
+     if(chain.slice(1).some((p,i)=>!orbitSegmentClear(chain[i],p,obstacles,12)))return '';
+     // End at the outside of each planet, not behind its lettering.
+     const trim=(p,t)=>{const dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy);if(!d)return p;const radius=Math.min(d/2,Math.max(p.rx||0,p.ry||0)+3);return {x:p.x+dx/d*radius,y:p.y+dy/d*radius}};
+     chain[0]=trim(a,chain[1]);chain[chain.length-1]=trim(b,chain[chain.length-2]);
+     if(chain.length===2)return orbitLine(chain[0],chain[1]);
+     return 'M'+chain.map(p=>p.x+' '+p.y).join(' L');
+   }
    function paintOrbitConstellation(){
      if(orbitMotionFrame){cancelAnimationFrame(orbitMotionFrame);orbitMotionFrame=0;}
      const host=body.querySelector('[data-orbit-constellation]'),grid=body.querySelector('.module-orbit');if(!host||!grid||workspace.dataset.moduleKey!=='orbit'||workspace.hidden)return;
      const bounds=grid.getBoundingClientRect(),w=bounds.width,h=bounds.height;if(!w||!h)return;
      const connected=Object.fromEntries(orbitConnected().map(r=>[r.id,r]));
-     const points=[];
+     const points=[],planets=[];
      for(const row of grid.querySelectorAll(':scope > .module-orbit-row')){
        const id=row.dataset.orbitRow,account=connected[id],badge=row.querySelector('.orbit-platform-badge');
-       if(!badge||!account||account.needsReauth||account.authorizationPending||account.accountSaveFailed||!account.verifiedFromProvider)continue;
-       const r=badge.getBoundingClientRect();if(r.width&&r.height)points.push({badge,x:r.left-bounds.left+r.width/2,y:r.top-bounds.top+r.height/2});
+       if(!badge)continue;
+       const r=badge.getBoundingClientRect();if(!r.width||!r.height)continue;
+       const p={id,badge,x:r.left-bounds.left+r.width/2,y:r.top-bounds.top+r.height/2,rx:r.width/2,ry:r.height/2};planets.push(p);
+       if(!account||account.needsReauth||account.authorizationPending||account.accountSaveFailed||!account.verifiedFromProvider)continue;
+       points.push(p);
      }
      const edges=[],visited=points.slice(0,1),remaining=points.slice(1);
-     while(remaining.length){let best={distance:Infinity};for(const a of visited)for(let i=0;i<remaining.length;i++){const b=remaining[i],distance=Math.hypot(a.x-b.x,a.y-b.y);if(distance<best.distance)best={a,b,i,distance}}edges.push(best);visited.push(best.b);remaining.splice(best.i,1)}
+     while(remaining.length){
+       const candidates=[];for(const a of visited)for(let i=0;i<remaining.length;i++){const b=remaining[i];candidates.push({a,b,i,distance:Math.hypot(a.x-b.x,a.y-b.y)})}
+       candidates.sort((a,b)=>a.distance-b.distance);
+       let best=null;
+       for(const edge of candidates){const obstacles=planets.filter(p=>p!==edge.a&&p!==edge.b);const route=orbitRoute(edge.a,edge.b,obstacles,w,h);if(route!==null){best={...edge,obstacles,route};break}}
+       if(!best)break;
+       edges.push(best);visited.push(best.b);remaining.splice(best.i,1);
+     }
      const tone=document.body.classList.contains('night-mode')?'#e5d9ff':'#624778';
-     host.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" aria-hidden="true"><g class="orbit-living-edges" fill="none" stroke="'+tone+'" stroke-width="1.6" stroke-linecap="round" stroke-opacity=".84" stroke-dasharray="1 7">'+edges.map(({a,b},i)=>'<path d="'+orbitLine(a,b)+'"/>').join('')+'</g></svg>';
+     host.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" aria-hidden="true"><g class="orbit-living-edges" fill="none" stroke="'+tone+'" stroke-width="1.6" stroke-linecap="round" stroke-opacity=".84" stroke-dasharray="1 7">'+edges.map(({a,b,route,obstacles})=>'<path d="'+orbitRoutedPath(a,b,route,obstacles)+'"/>').join('')+'</g></svg>';
      if(!edges.length)return;
      const paths=Array.from(host.querySelectorAll('path')),motion=window.matchMedia('(prefers-reduced-motion: reduce)');
-     let last=0;
+     let last=0,lastReroute=0;
      function tick(now){
        orbitMotionFrame=0;
        if(!host.isConnected||!grid.isConnected||workspace.hidden||workspace.dataset.moduleKey!=='orbit'||motion.matches)return;
-       // Read all moving centers before writing paths. Cap at 30fps and skip
-       // offscreen maps; the CSS floats remain independent and compositor-driven.
+       // Track all animated planets, not just connected endpoints. Reuse safe
+       // waypoints, and hide a blocked edge until a new safe route is found.
        if(!document.hidden&&now-last>=32){
          last=now;const frame=grid.getBoundingClientRect();
          if(frame.bottom>0&&frame.top<window.innerHeight){
-           for(const p of points){const r=p.badge.getBoundingClientRect();p.x=r.left-frame.left+r.width/2;p.y=r.top-frame.top+r.height/2;}
-           edges.forEach(({a,b},i)=>paths[i]?.setAttribute('d',orbitLine(a,b)));
+           for(const p of planets){const r=p.badge.getBoundingClientRect();p.x=r.left-frame.left+r.width/2;p.y=r.top-frame.top+r.height/2;p.rx=r.width/2;p.ry=r.height/2;}
+           const canReroute=now-lastReroute>=250;let rerouted=false;
+           edges.forEach((edge,i)=>{const {a,b,obstacles}=edge;let d=orbitRoutedPath(a,b,edge.route,obstacles);if(!d&&canReroute){edge.route=orbitRoute(a,b,obstacles,frame.width,frame.height);d=orbitRoutedPath(a,b,edge.route,obstacles);rerouted=true}paths[i]?.setAttribute('d',d)});
+           if(rerouted)lastReroute=now;
          }
        }
        orbitMotionFrame=requestAnimationFrame(tick);
