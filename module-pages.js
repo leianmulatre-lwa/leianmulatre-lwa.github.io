@@ -1641,7 +1641,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
    // Earlier standalone CSS patches lost to later module/provider styles and
    // left X/YouTube stretched while Facebook's link editor grew taller.
    // Inline !important wins those competing styles without changing OAuth.
-   let orbitLayoutObserver,orbitLayoutFrame=0;
+   let orbitLayoutObserver,orbitLayoutFrame=0,orbitMotionFrame=0;
    function queueOrbitConstellation(){
      if(orbitLayoutFrame)return;
      orbitLayoutFrame=requestAnimationFrame(()=>{orbitLayoutFrame=0;paintOrbitConstellation()});
@@ -1666,7 +1666,9 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
        const actions=row.querySelector(':scope > .module-actions');
        set(actions,{display:'flex','flex-direction':'column','align-items':'stretch',height:'auto','max-height':'none','min-height':'0',overflow:'visible',padding:'0',gap:'5px','margin-top':'0',position:'static'});
        const badge=actions?.querySelector('.orbit-platform-badge');
-       set(badge,{position:'absolute',inset:'10px auto auto 50%',transform:'translateX(-50%)',width:'42px',height:'42px','min-width':'42px',animation:'none'});
+       const i=Array.from(grid.children).indexOf(row);
+       set(badge,{position:'absolute',inset:'10px auto auto 50%',transform:'translateX(-50%)',width:'46px',height:'46px','min-width':'46px'});
+       if(badge){badge.style.removeProperty('animation');badge.style.setProperty('--orbit-float-duration',(6.8+(i%7)*.63)+'s');badge.style.setProperty('--orbit-float-delay',(-i*1.37)+'s');badge.style.setProperty('--orbit-drift-x',((i%2?-1:1)*(2+i%4))+'px');}
        if(!row.querySelector(':scope > [data-orbit-disclosure]')){
          const toggle=document.createElement('button');toggle.type='button';toggle.className='orbit-disclosure';toggle.dataset.orbitDisclosure=row.dataset.orbitRow;toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Manage '+(row.querySelector('header b')?.textContent||row.dataset.orbitRow));toggle.textContent='Manage ▾';row.insertBefore(toggle,actions||null);
        }
@@ -1678,22 +1680,47 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
      }
      queueOrbitConstellation();
    }
+   function orbitCurve(a,b,index){
+     const dx=b.x-a.x,dy=b.y-a.y,distance=Math.hypot(dx,dy)||1;
+     const bend=Math.min(42,Math.max(12,distance*.18))*(index%2?-1:1);
+     const nx=-dy/distance,ny=dx/distance;
+     return 'M'+a.x+' '+a.y+' C'+(a.x+dx*.30+nx*bend)+' '+(a.y+dy*.30+ny*bend)+' '+(a.x+dx*.70+nx*bend)+' '+(a.y+dy*.70+ny*bend)+' '+b.x+' '+b.y;
+   }
    function paintOrbitConstellation(){
-     const host=body.querySelector('[data-orbit-constellation]'),grid=body.querySelector('.module-orbit');if(!host||!grid||workspace.dataset.moduleKey!=='orbit')return;
+     if(orbitMotionFrame){cancelAnimationFrame(orbitMotionFrame);orbitMotionFrame=0;}
+     const host=body.querySelector('[data-orbit-constellation]'),grid=body.querySelector('.module-orbit');if(!host||!grid||workspace.dataset.moduleKey!=='orbit'||workspace.hidden)return;
      const bounds=grid.getBoundingClientRect(),w=bounds.width,h=bounds.height;if(!w||!h)return;
      const connected=Object.fromEntries(orbitConnected().map(r=>[r.id,r]));
      const points=[];
      for(const row of grid.querySelectorAll(':scope > .module-orbit-row')){
        const id=row.dataset.orbitRow,account=connected[id],badge=row.querySelector('.orbit-platform-badge');
        if(!badge||!account||account.needsReauth||account.authorizationPending||account.accountSaveFailed||!account.verifiedFromProvider)continue;
-       const r=badge.getBoundingClientRect();if(r.width&&r.height)points.push({x:r.left-bounds.left+r.width/2,y:r.top-bounds.top+r.height/2});
+       const r=badge.getBoundingClientRect();if(r.width&&r.height)points.push({badge,x:r.left-bounds.left+r.width/2,y:r.top-bounds.top+r.height/2});
      }
-     // Nearest-neighbor spanning tree, anchored to the real planet centers.
      const edges=[],visited=points.slice(0,1),remaining=points.slice(1);
      while(remaining.length){let best={distance:Infinity};for(const a of visited)for(let i=0;i<remaining.length;i++){const b=remaining[i],distance=Math.hypot(a.x-b.x,a.y-b.y);if(distance<best.distance)best={a,b,i,distance}}edges.push(best);visited.push(best.b);remaining.splice(best.i,1)}
      const tone=document.body.classList.contains('night-mode')?'#e5d9ff':'#624778';
-     host.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" aria-hidden="true"><g fill="none" stroke="'+tone+'" stroke-width="1.3" stroke-linecap="round" stroke-opacity=".84" stroke-dasharray="1 7">'+edges.map(({a,b})=>'<path d="M'+a.x+' '+a.y+' L'+b.x+' '+b.y+'"/>').join('')+'</g></svg>';
+     host.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" aria-hidden="true"><g class="orbit-living-edges" fill="none" stroke="'+tone+'" stroke-width="1.6" stroke-linecap="round" stroke-opacity=".84" stroke-dasharray="1 7">'+edges.map(({a,b},i)=>'<path d="'+orbitCurve(a,b,i)+'"/>').join('')+'</g></svg>';
+     if(!edges.length)return;
+     const paths=Array.from(host.querySelectorAll('path')),motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+     let last=0;
+     function tick(now){
+       orbitMotionFrame=0;
+       if(!host.isConnected||!grid.isConnected||workspace.hidden||workspace.dataset.moduleKey!=='orbit'||motion.matches)return;
+       // Read all moving centers before writing paths. Cap at 30fps and skip
+       // offscreen maps; the CSS floats remain independent and compositor-driven.
+       if(!document.hidden&&now-last>=32){
+         last=now;const frame=grid.getBoundingClientRect();
+         if(frame.bottom>0&&frame.top<window.innerHeight){
+           for(const p of points){const r=p.badge.getBoundingClientRect();p.x=r.left-frame.left+r.width/2;p.y=r.top-frame.top+r.height/2;}
+           edges.forEach(({a,b},i)=>paths[i]?.setAttribute('d',orbitCurve(a,b,i)));
+         }
+       }
+       orbitMotionFrame=requestAnimationFrame(tick);
+     }
+     if(!motion.matches)orbitMotionFrame=requestAnimationFrame(tick);
    }
+   window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',queueOrbitConstellation);
    window.addEventListener('resize',()=>{if(workspace.dataset.moduleKey==='orbit')enforceOrbitCardGeometry()});
    // Public links are edited in a compact modal, never a separate card row.
    // Keeping inputs in the dialog also preserves account-linked save validation.
