@@ -31,6 +31,7 @@ const broadcast=()=>{
   if(note)note.textContent='Profile links are saved to your BIGLWA account. Imported media is stored separately in your archive.';
   document.querySelectorAll('#studioApp [data-orbit-app]').forEach(el=>{
     const id=el.dataset.orbitApp;
+    if(id==='instagram'){const state=window.__biglwaInstagramOrbit?.state,badge=el.querySelector('small');const verified=!!state?.connected&&state.uid===uid;if(badge)badge.textContent=verified?'Connected':links[id]?'Linked':'Link';el.classList.toggle('orbit-connected',verified);el.classList.toggle('is-linked',!!links[id]||verified);return;}
     const live=window.BigLWAOrbitOAuth?.get?.(id)||window.__biglwaConnections?.connections?.()?.[id];
     if(live){const badge=el.querySelector('small');if(badge)badge.textContent=live.needsReauth?'Reconnect':'Connected';el.classList.add('is-linked');return}
     if(['instagram','pinterest','tiktok','facebook'].includes(id))return;
