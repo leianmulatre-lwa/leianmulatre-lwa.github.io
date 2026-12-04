@@ -45,6 +45,48 @@ async function personalStickers(stickers){
   }
  }catch{shelf.textContent='Personal stickers could not load on this device.'}
 }
+// Reuse the Studio symbol even when the original card is minimized.
+const art={aura:'/Sunsum.webp',avatar:'/sesa-wo-suban-medium.png',tools:'/assets/tools-hand-eye.svg',politc:'/assets/politc-nyame-baatanpa.svg',feed:'/assets/feed-symbol-generated.png',diary:'/assets/diary-symbol-generated.png',learn:'/assets/did-you-know-symbol-generated.png',notes:'/assets/quick-notes-symbol-generated.png',projects:'/assets/projects-symbol.png',closet:'/assets/closet-symbol.png'};
+const glyph={profile:'★',scoreboard:'★',music:'♫','guest-check':'✓',calendar:'▦',orbit:'◎',connect:'⌘',camera:'◉',stream:'◌',library:'▥',archive:'▤',boards:'⊞',games:'♟',rooms:'♧',map:'⌖',trophies:'♛',desk:'⌗',veve:'✺',create:'＋',reviews:'▧',reading:'▥',head:'★',neck:'☰'};
+function paintMark(slot,id){
+ if(!/^[\w-]+$/.test(id))return;
+ const key=id==='market'?'closet':id;
+ const template=document.createElement('template');
+ const source=/^[a-z_]/i.test(key)?window.BigLWAWidgetSymbols?.markup(key):'';
+ if(source)template.innerHTML=source;
+ if(key==='profile'&&(!source||source==='P'))template.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2Z"/></svg>';
+ const img=template.content.querySelector('img');
+ const svg=template.content.querySelector('svg');
+ const text=template.content.textContent.trim();
+ let mark;
+ if(img?.getAttribute('src')||art[key]&&!svg){
+  mark=el('img');mark.alt='';mark.src=img?.getAttribute('src')||art[key];
+  mark.onerror=()=>{if(mark.parentNode===slot)slot.textContent=glyph[key]||'◇'};
+ }else if(svg){
+  mark=svg;
+  for(const node of [mark,...mark.querySelectorAll('*')]){
+   for(const attr of ['style','class','id','data-heading-layout','tabindex'])node.removeAttribute(attr);
+  }
+  mark.setAttribute('focusable','false');
+  if(template.content.querySelector('.biglwa-archive-horizontal-symbol'))mark.classList.add('shop-horizontal');
+ }else{
+  const usable=text&&!/^(?:[a-z]|•)$/i.test(text)&&text.length<6;
+  mark=document.createTextNode(usable?text:glyph[key]||id[0].toUpperCase());
+ }
+ if(slot.firstChild?.isEqualNode(mark)&&slot.childNodes.length===1)return;
+ slot.replaceChildren(mark);
+}
+function refreshMarks(root=document){
+ for(const slot of root.querySelectorAll('.trophy-widget-mark,.shop-widget-mark')){
+  const id=slot.dataset.shopSymbol||slot.closest('[data-trophy-widget]')?.dataset.trophyWidget;
+  if(id)paintMark(slot,id);
+ }
+}
+function widgetMark(id){
+ const slot=el('span',null,'shop-widget-mark');slot.dataset.shopSymbol=id;slot.setAttribute('aria-hidden','true');
+ paintMark(slot,id);return slot;
+}
+document.addEventListener('biglwa:widget-symbols-ready',()=>refreshMarks());
 function mount(body,catalog,progress){
  const list=body.querySelector('.module-grid');
  const tabs=el('nav',null,'shop-switch'),shop=el('button','Shop'),closet=el('button','Closet');
@@ -59,7 +101,8 @@ function mount(body,catalog,progress){
  for(const [id,label] of all)if(!['market','reading','room','create','reviews'].includes(id))widget.add(new Option(label,id));
  const title=el('h2'),grid=el('div',null,'shop-grid'),status=el('p'),stickers=el('section');
  stickers.id='shopStickers';status.setAttribute('role','status');
- filters.append(section,widget);panel.append(filters,title,grid,status,stickers);
+ const selected=widgetMark(widget.value||'head');
+ filters.append(section,selected,widget);panel.append(filters,title,grid,status,stickers);
  const resale=el('details',null,'shop-resale');resale.append(el('summary','Marketplace, Depop & my listings'));
  list.before(tabs,panel,resale);resale.append(list);
  const fb=el('p');list.querySelector('#marketplaceUrl')?.closest('.module-card')?.querySelector('h2')?.after(fb);
@@ -73,7 +116,9 @@ function mount(body,catalog,progress){
   const state=read(),active=state.active||{},owned=state.owned||[];
   shop.setAttribute('aria-pressed',String(!ownedView));closet.setAttribute('aria-pressed',String(ownedView));
   filters.hidden=ownedView;stickers.hidden=!ownedView;
-  widget.hidden=section.value!=='widget';grid.replaceChildren();
+  widget.hidden=section.value!=='widget';selected.hidden=widget.hidden;
+  if(!widget.hidden){selected.dataset.shopSymbol=widget.value;paintMark(selected,widget.value)}
+  grid.replaceChildren();
   const part=widget.hidden?section.value:widget.value;
   const label=id=>({head:'Head',neck:'Neck'}[id]||all.get(id)||id);
   title.textContent=ownedView?'Your unlocks':label(part)+' designs';
@@ -81,7 +126,7 @@ function mount(body,catalog,progress){
   for(const code of offers){
    const [id,style]=code.split('/');if(!names[style])continue;
    const card=el('article'),preview=el('div',null,'shop-preview'),worn=active[id]===style;
-   preview.dataset.sample=style;preview.append(el('span',label(id)));
+   preview.dataset.sample=style;const badge=el('span',label(id),'shop-preview-name');badge.prepend(widgetMark(id));preview.append(badge);
    const action=el('button',worn?'Remove':owned.includes(code)?'Apply':'Get free & apply','module-action');
    action.disabled=!owner();
    action.onclick=()=>{
@@ -102,7 +147,7 @@ function mount(body,catalog,progress){
     if(id==='stream'){
      const img=el('img');img.alt='';img.src='/assets/stream/stream-'+(goal===1?'day':'night')+'.avif';card.append(img);
     }
-    card.append(el('strong',label+' · '+(id==='stream'?(goal===1?'Day frame':'Night frame'):(goal===1?'★':'★★★'))));grid.append(card);
+    card.append(widgetMark(id),el('strong',label+' · '+(id==='stream'?(goal===1?'Day frame':'Night frame'):(goal===1?'★':'★★★'))));grid.append(card);
    }
    if(!grid.children.length)grid.append(el('p','Get your first design in Shop or earn a widget collectible in Trophies.'));
    window.BigLWARoleStickers?.refresh();
@@ -140,7 +185,7 @@ function shortcuts(hub){
  pick.onchange=os.onchange=draw;draw();fold.append(el('summary','Keyboard shortcuts'),pick,os,rows);
  const before=hub.querySelector(':scope > .skeleton-platform-key');hub.insertBefore(fold,before);
 }
-window.BigLWAStore={mount,shortcuts,apply};
+window.BigLWAStore={mount,shortcuts,apply,refreshMarks};
 let queued=false;
 function sync(){
  if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;apply()});

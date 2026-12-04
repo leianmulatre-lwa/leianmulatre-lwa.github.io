@@ -4494,7 +4494,7 @@ say('That connection is still loading. Try again in a moment.');return;}
         const art=image?'<img src="'+image+'" alt="" loading="lazy" decoding="async">':'<span aria-hidden="true">'+(goal===1?'★':'★★★')+'</span>';
         return '<article class="trophy-frame-collectible" '+(earned?'data-unlocked="true"':'data-unlocked="false"')+'><div class="trophy-frame-preview">'+art+'</div><strong>'+esc(name)+'</strong><span class="trophy-frame-state">'+(earned?'Unlocked':'Locked · '+progress+'/'+goal+' milestones')+'</span></article>';
       }).join('');
-      return '<details class="trophy-widget-entry" data-trophy-widget="'+esc(id)+'"'+(isStream?' open':'')+'><summary><span class="trophy-widget-mark" aria-hidden="true">✦</span><strong>'+esc(label)+'</strong><small>'+designs.filter(([, , goal])=>progress>=goal).length+'/2 unlocked</small></summary><div class="trophy-widget-body"><div class="trophy-frame-grid">'+cards+'</div><div class="trophy-widget-achievements">'+achievements.map(t=>'<p>★ '+esc(t.title)+'</p>').join('')+'</div><button class="module-action" type="button" data-trophy-for-widget="'+esc(id)+'">Add widget milestone</button></div></details>';
+      return '<details class="trophy-widget-entry" data-trophy-widget="'+esc(id)+'"'+(isStream?' open':'')+'><summary><span class="trophy-widget-mark" aria-hidden="true"></span><strong>'+esc(label)+'</strong><small>'+designs.filter(([, , goal])=>progress>=goal).length+'/2 unlocked</small></summary><div class="trophy-widget-body"><div class="trophy-frame-grid">'+cards+'</div><div class="trophy-widget-achievements">'+achievements.map(t=>'<p>★ '+esc(t.title)+'</p>').join('')+'</div><button class="module-action" type="button" data-trophy-for-widget="'+esc(id)+'">Add widget milestone</button></div></details>';
     }).join('')+'</div></section>';
   }
 
@@ -4508,6 +4508,7 @@ say('That connection is still loading. Try again in a moment.');return;}
       const bottom=$('.module-heading-bottom',headingRoot);
       if(bottom)headingRoot.insertBefore(versionRight,bottom);else headingRoot.append(versionRight);
     }
+    window.BigLWAStore?.refreshMarks?.(marketPane);
     const versionTabs=document.createElement('nav');
     versionTabs.className='module-heading-versions trophy-heading-versions';
     versionTabs.setAttribute('aria-label','Trophies page versions');
@@ -4528,7 +4529,7 @@ say('That connection is still loading. Try again in a moment.');return;}
     };
     const setVersion=mode=>{
       const rank=mode==='rank';
-      rankPane.hidden=!rank;casePane.hidden=mode!=='case';marketPane.hidden=mode!=='market';if(mode==='market')marketPane.innerHTML=trophyWidgetCollection();
+      rankPane.hidden=!rank;casePane.hidden=mode!=='case';marketPane.hidden=mode!=='market';if(mode==='market'){marketPane.innerHTML=trophyWidgetCollection();window.BigLWAStore?.refreshMarks?.(marketPane)}
       versionTabs.querySelectorAll('[data-trophy-version]').forEach(button=>{
         const active=button.dataset.trophyVersion===mode;
         button.setAttribute('aria-pressed',String(active));button.classList.toggle('is-active',active);
