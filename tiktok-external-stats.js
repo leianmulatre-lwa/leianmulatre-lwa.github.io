@@ -156,6 +156,7 @@ async function checkPublic(account){
 }
 async function refresh(manual=false){
  if(busy)return;
+ if(manual)void window.__biglwaTikTokOrbit?.refreshSecondary?.();
  const before=current();
  if(!before){lastMessage='Connect TikTok first.';paint();return}
  busy=true;lastMessage='Checking connected profile…';paint();
