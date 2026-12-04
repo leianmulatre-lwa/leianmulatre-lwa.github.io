@@ -646,8 +646,10 @@ async function getAccountOverview(){
 }
 async function addPerson(username){
  const c=await ownAccountContext(),name=normalize(username);if(!/^[a-z0-9._-]{1,30}$/.test(name))throw Error('Invalid username.');
- const token=await c.auth.currentUser.getIdToken();const response=await fetch('https://biglwa-instagram-api.leianmulatre-284.workers.dev/social/friends',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({username:name})});
- const result=await response.json();if(!response.ok||!['accepted','outgoing','incoming'].includes(result.status))throw Error(result.error||'Friend request service is updating. Try again.');
+ const token=await c.auth.currentUser.getIdToken();let response,result;
+ try{response=await fetch('https://biglwa-instagram-api.leianmulatre-284.workers.dev/social/friends',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({username:name})});result=await response.json()}
+ catch{throw Error('Connection service is unavailable. Check your connection and try again.')}
+ if(!response.ok||!['accepted','outgoing','incoming'].includes(result?.status))throw Error(result?.error||'Friend request service is updating. Try again.');
  if(c.auth.currentUser?.uid!==c.owner)throw Error('Account changed. Try again.');return {...await getAccountOverview(),requestStatus:result.status};
 }
 async function recordAnalyticsMonth(month,snapshot){
