@@ -62,14 +62,15 @@
   const accountUid=uid();if(!accountUid)return [];
   const activeOverview=overview?.uid===accountUid?overview:{connections:{},orbitConnectedProfiles:{}};
   const last=previousCounts(accountUid),updates={...last},rows=[];
-  const ingest=(id,record,count,checkedAt,metric='followers')=>{
+  const ingest=(id,record,count,checkedAt,metric='followers',slot=1,externalOverride=null)=>{
     if(!record||!id)return;
     const handle=displayHandle(record);
     const username=cleanHandle(record.username);
     const sourceUserId=String(record.sourceUserId||'').trim();
     const accountKey=sourceUserId||username;
-    const fresh=number(count),prev=last[id];
-    const external=id==='tiktok'&&window.BigLWAExternalTiktok?.snapshot?.();
+    const cacheId=slot===2?id+':2':id;
+    const fresh=number(count),prev=last[cacheId];
+    const external=slot===2?externalOverride:id==='tiktok'&&window.BigLWAExternalTiktok?.snapshot?.();
     const externalMine=!!external&&!external.trackerOnly&&external.uid===accountUid&&(!external.sourceUserId||!sourceUserId||external.sourceUserId===sourceUserId)&&(!username||!external.handle||username.toLowerCase()===String(external.handle).toLowerCase());
     const externalCount=externalMine?number(external.followers):null;
     const priorKey=prev?.accountKey||prev?.sourceUserId||'';
@@ -86,19 +87,19 @@
     const value=fresh??externalCount??fallback;
     const observedAt=recoveredByProvider||externalVerified?dated(external.sourceObservedAt||(recoveredByProvider?external.checkedAt:'')):
       fresh!==null?dated(checked)||(sameAccount?dated(prev.observedAt):''):sameAccount?dated(prev.observedAt):'';
-    if(fresh!==null||externalCount!==null)updates[id]={followers:fresh??externalCount,handle,accountKey,sourceUserId,observedAt,metric,provenance:fresh!==null||recoveredByProvider?'provider':'external'};
+    if(fresh!==null||externalCount!==null)updates[cacheId]={followers:fresh??externalCount,handle,accountKey,sourceUserId,observedAt,metric,provenance:fresh!==null||recoveredByProvider?'provider':'external'};
     const providerLikes=record.verifiedFromProvider===false?null:number(record.stats?.likes??record.likes);
     const externalLikes=externalMine?number(external.likes):null;
     const receivedLikes=providerLikes??externalLikes;
     const following=number(record.stats?.following??record.following??record.following_count)??(externalMine?number(external.following):null)??(sameAccount?number(prev.following):null);
-    if(id==='tiktok'&&(fresh!==null||externalCount!==null||following!==null))updates[id]={...(sameAccount?prev:{}),...updates[id],handle,accountKey,sourceUserId,following};
+    if(id==='tiktok'&&(fresh!==null||externalCount!==null||following!==null))updates[cacheId]={...(sameAccount?prev:{}),...updates[cacheId],handle,accountKey,sourceUserId,following};
     const monthlyReach=record.stats?.monthlyReach??record.monthlyReach??record.reach??null;
     const monthlyViews=number(record.stats?.monthlyViews??record.monthlyViews);
     const monthlyInteractions=number(record.stats?.monthlyInteractions??record.monthlyInteractions);
     const trackerDate=externalMine?dated(external.trackerObservedAt):'';
     const monthlyStat=externalMine&&(!trackerDate||monthOf(trackerDate)===monthOf(Date.now()))?number(external.monthlyStat):null;
     const monthlyStatLabel=externalMine?String(external.monthlyStatLabel||''):'';
-    rows.push({id,followers:value,following,likes:receivedLikes,monthlyViews,monthlyInteractions,monthlyStat,monthlyStatLabel,
+    rows.push({id,slot,followers:value,following,likes:receivedLikes,monthlyViews,monthlyInteractions,monthlyStat,monthlyStatLabel,
       lastCheckedAt:observedAt,audienceObservedAt:observedAt,likesObservedAt:providerLikes!==null?dated(checked):externalMine?dated(external.verifiedFromProvider&&number(external.likes)!==null?external.sourceObservedAt||external.checkedAt:external.trackerObservedAt||external.sourceObservedAt):'',monthlyStatObservedAt:trackerDate,monthlyViewsObservedAt:dated(record.insightsCheckedAt||checked),reach:monthlyReach,
       handle,username,accountKey,sourceUserId,link:record.link||'',metric,
       displayName:id==='facebook'?String(record.name||record.displayName||'').trim().slice(0,75):'',
@@ -161,6 +162,16 @@
   for(const [id,row]of Object.entries(merged)){
     if(row&&typeof row==='object')
       ingest(id,row,row.stats?.followers??row.followers,row.countCheckedAt||'');
+  }
+  // Slot two is independently verified by the OAuth client. Never inherit the
+  // primary profile shortcut, tracker, or cached metrics. Same open_id is one account.
+  const second=tiktok?.uid===accountUid&&tiktok.secondary?.connected?tiktok.secondary:null;
+  const p2=second?.profile,secondId=String(p2?.open_id||'');
+  if(secondId&&!rows.some(row=>row.id==='tiktok'&&row.sourceUserId===secondId)){
+    const handle=cleanHandle(p2.username)||linkHandle(p2.profile_deep_link,'tiktok.com');
+    const pub=second.publicStats;
+    const matched=pub?.uid===accountUid&&pub.sourceUserId===secondId&&!!handle&&String(pub.handle||'').toLowerCase()===handle.toLowerCase()?pub:null;
+    ingest('tiktok',{username:handle,sourceUserId:secondId,link:p2.profile_deep_link||'',stats:{followers:number(p2.follower_count),following:number(p2.following_count),likes:number(p2.likes_count)},verifiedFromProvider:true},p2.follower_count,second.profileCheckedAt||'','followers',2,matched);
   }
   const google=window.__biglwaGoogleOrbit?.state;
   const channel=google?.connected?google.youtube:null;
@@ -297,7 +308,7 @@
         icon.src='/assets/orbit-icons/'+row.id+'.svg';icon.alt='';icon.loading='lazy';icon.width=23;icon.height=23;
       }else{icon.alt='';icon.style.display='none'}
       const copy=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('small');
-      title.textContent=row.id.charAt(0).toUpperCase()+row.id.slice(1)+(row.handle?' · @'+row.handle:row.displayName?' · '+row.displayName:'');
+      title.textContent=row.id.charAt(0).toUpperCase()+row.id.slice(1)+(row.slot===2?' · second account':'')+(row.handle?' · @'+row.handle:row.displayName?' · '+row.displayName:'');
       const segments=[metricFormat('followers',row.followers)+' '+(row.metric||'followers')];
       if(row.likes!=null)segments.push(metricFormat('likes',row.likes)+' likes');
       if(number(row.monthlyViews)!=null)segments.push(metricFormat('reach',row.monthlyViews)+' monthly views'+(row.id==='instagram'?' · Meta':' · reach'));
