@@ -202,14 +202,14 @@ async function syncSource(source, uid) {
   let profile;
   try {
     const response = await fetch(WORKER + source.profile, { headers });
-    if(response.status===401 && source.id==="instagram"){
+    if([401,403].includes(response.status) && source.id==="instagram"){
       // Recheck the account instead of deleting its public connection merely
       // because a cached browser token or provider request expired.
       session=await recoverInstagramSession(uid);
       if(!session)return {outcome:"no-session"};
       headers={Authorization:"Bearer "+session};
       const retry=await fetch(WORKER+source.profile,{headers});
-      if(retry.status===401)return {outcome:"stale"};
+      if([401,403].includes(retry.status))return {outcome:"no-session"};
       if(!retry.ok)return {outcome:"stale"};
       profile=await retry.json();
     }else if (response.status === 401 && ["pinterest","tiktok"].includes(source.id)) {
@@ -490,7 +490,7 @@ export function refresh(uid) {
         /* "no-session" keeps what the account recorded: this device simply has not been
            authorised, which is not evidence the connection is gone. "stale" keeps the last
            known good record for the same reason. */
-        if (next[source.id]) next[source.id] = { ...next[source.id], needsReauth: outcome === "no-session" };
+        if (next[source.id]) next[source.id] = { ...next[source.id], needsReauth: outcome === "no-session" || !!next[source.id].needsReauth };
       }
       current = next;
       emit();
@@ -522,7 +522,7 @@ export async function refreshSource(id, uid) {
     delete next[id];
     await clearStored(who, id);
   } else if (next[id]) {
-    next[id] = { ...next[id], needsReauth: result.outcome === "no-session" };
+    next[id] = { ...next[id], needsReauth: result.outcome === "no-session" || !!next[id].needsReauth };
   }
   current = next;
   emit();

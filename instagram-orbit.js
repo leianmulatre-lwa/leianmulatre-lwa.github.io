@@ -6,7 +6,7 @@
   var SESSION_KEY = 'biglwaInstagramSession';
   var PENDING_KEY = 'biglwaInstagramPending';
   var BIND_KEY = 'biglwaInstagramBind';
-  var activeAccountUid = '';
+  var activeAccountUid = ''; var lastAuthorizationPaint='';
   var state = { connected: false, uid: '', accountSaveFailed: false, profile: null, media: [], hostedById: {}, error: '', importError: '', sessionLookupError: '', importsSaved: 0, importsSkipped: 0, importsPartial: 0, importAttempted: false, importWarning: '' };
   var orbitNoticeMessage = '';
   function orbitNotice(message){
@@ -61,6 +61,7 @@
     if(!uid)return;
     const key=scopedSessionKey(uid);
     try{if(value)localStorage.setItem(key,value);else localStorage.removeItem(key)}catch{}
+    try{sessionStorage.removeItem(key)}catch{}
     try{localStorage.removeItem(SESSION_KEY)}catch{}
   }
   async function firebaseContext() {
@@ -85,7 +86,7 @@
   async function accountSession() {
     var token = await firebaseAuthToken();
     if (!token) {
-      state.sessionLookupError=''; // An external connection is optional, not a Big LWA login.
+      state.sessionLookupError='BIG LWA account verification is unavailable. Please retry.';
       return '';
     }
     try {
@@ -99,7 +100,7 @@
           : (body.error || 'Your account could not be read from BIGLWA.');
         return '';
       }
-      if (!body.connected) { state.sessionLookupError = ''; return ''; }
+      if (!body.connected) { state.sessionLookupError = ''; state.authorizationStatus='reconnect'; return ''; }
       state.sessionLookupError = '';
       return body.session || '';
     } catch (error) { state.sessionLookupError = 'BIGLWA could not reach your account to restore Instagram on this device.'; return ''; }
@@ -210,37 +211,40 @@
   // A personal profile link is available without Meta OAuth. Never send
   // a member into Business Login unless they explicitly choose live sync.
   async function mintBindTicket() {
-    var token = await firebaseAuthToken();
-    if (!token || !activeAccountUid) return;
-    try {
-      var response = await fetch(API + '/oauth/bind', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token } });
-      var body = await response.json().catch(function () { return {}; });
-      if (response.ok && body.ticket) try { sessionStorage.setItem(BIND_KEY, JSON.stringify({ ticket: body.ticket, uid: activeAccountUid, expiresAt: Date.now() + 540000 })); } catch (error) {}
-    } catch (error) {}
+    const token=await firebaseAuthToken(),owner=activeAccountUid;
+    if(!token||!owner)throw Error('Sign in to BIG LWA before connecting Instagram.');
+    const response=await fetch(API+'/oauth/bind',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},cache:'no-store'});
+    const body=await response.json().catch(()=>({}));
+    const ctx=await firebaseContext();
+    if(ctx.auth.currentUser?.uid!==owner||activeAccountUid!==owner)throw Error('Account changed. Please reopen Orbit.');
+    if(!response.ok||!body.ticket)throw Error(body.error||'Could not verify your BIG LWA account. Try again.');
+    return body.ticket;
   }
-  function connect(options) {
+  async function connect(options) {
     if(options?.professional!==true){
       if(typeof window.openBIGLWAModule==='function')window.openBIGLWAModule('orbit');
       else status('Open Orbit to link your personal Instagram or authorize live sync.');
       return;
     }
-    var bind = '';
-    try {
-      var ticket = JSON.parse(sessionStorage.getItem(BIND_KEY) || '{}');
-      if (ticket.ticket && ticket.expiresAt > Date.now() && (!ticket.uid || ticket.uid === (activeAccountUid || window.__biglwaIdentity?.uid || '')))
-        bind = '&bind=' + encodeURIComponent(ticket.ticket);
-    } catch (error) {}
-    window.location.assign(API + '/oauth/start?return_to=' + encodeURIComponent(window.location.origin + '/studio?view=orbit&orbit_return=1') + bind);
+    // Bind every attempt to the currently authenticated member. Do not reuse a
+    // consumed ticket or silently fall back to a browser-only OAuth grant.
+    if(state.connecting)return;
+    state.connecting=true;
+    try{
+      const ticket=await mintBindTicket();
+      window.location.assign(API+'/oauth/start?return_to='+encodeURIComponent(window.location.origin+'/studio?view=orbit&orbit_return=1')+'&bind='+encodeURIComponent(ticket));
+    }catch(error){state.connecting=false;status(error.message);orbitNotice(error.message);throw error;}
   }
   async function restore({silent=false}={}) {
     // The canonical connection belongs to the authenticated account on the
     // Worker, not this device. Refresh it first on every restore.
+    state.authorizationStatus='checking';render();
     var savedSession = await accountSession();
     if(savedSession)saveSession(savedSession);
     else if(!state.sessionLookupError){
       // The Worker confirmed there is no authorized account connection.
       // Keep the public profile record and saved R2 photos; only hide live import.
-      state.connected=false;
+      saveSession('');state.authorizationStatus='reconnect';state.connected=false;
       state.profile=null;
       state.media=[];
       state.error='';
@@ -251,6 +255,7 @@
       savedSession=session();
     }
     if(!savedSession) {
+      state.authorizationStatus='unavailable';state.connected=false;render();
       if(state.sessionLookupError&&!silent)status(state.sessionLookupError);
       return false;
     }
@@ -261,7 +266,7 @@
       if(!profile?.username&&!profile?.id)throw Error('Instagram did not return a valid profile.');
       const previous=state.profile;
       if(previous&&(previous.id&&profile.id?String(previous.id)!==String(profile.id):previous.username!==profile.username)){state.media=[];state.hostedById={};}
-      state.profile=profile;state.profileCheckedAt=new Date().toISOString();state.connected=true;state.error='';state.importError='';
+      state.profile=profile;state.profileCheckedAt=new Date().toISOString();state.connected=true;state.authorizationStatus='verified';state.error='';state.importError='';
       render();
       window.dispatchEvent(new CustomEvent('biglwa:instagram-restored'));
       // Persist identity without overwriting prior media metadata if the media request fails.
@@ -327,17 +332,17 @@
       /* Only an expired credential may end the connection. A dropped connection or an
          Instagram-side fault used to discard the session, so one bad moment forced the
          member through the whole authorisation flow again. */
-      if (error.status === 401) {
+      if (error.status === 401 || error.status === 403) {
         // A browser credential can be stale even when the Firebase-linked
         // account is healthy. Retry recovery once without disconnecting.
         return accountSession().then(next=>{
           if(next && next!==savedSession){saveSession(next);return restore({silent});}
           state.error='Instagram authorization expired. Reconnect to refresh permission.';
-          state.connected=false;render();return false;
+          state.connected=false;state.authorizationStatus='reconnect';render();return false;
         });
       }
       state.error = error.message;
-      render();return false;
+      state.connected=false;state.authorizationStatus='unavailable';render();return false;
     });
   }
   function consumeHandoff() {
@@ -395,8 +400,10 @@
   function render() {
     try {
       const linked=!!window.BigLWAOrbitAccountLinks?.get?.().instagram;
-      all('[data-orbit-app="instagram"]').forEach(function (tile) { tile.classList.toggle('orbit-connected', state.connected); tile.classList.toggle('is-linked',linked); tile.setAttribute('aria-label', state.connected ? 'View connected Instagram account' : 'Manage Instagram profile link or live sync'); var small = one('small', tile); if (small) small.textContent = state.connected ? 'Connected' : linked ? 'Linked' : 'Link'; });
+      all('[data-orbit-app="instagram"]').forEach(function (tile) { tile.classList.toggle('orbit-connected', state.connected); tile.classList.toggle('is-linked',linked); tile.setAttribute('aria-label', state.connected ? 'View connected Instagram account' : 'Manage Instagram profile link or live sync'); var small = one('small', tile); if (small) small.textContent = state.authorizationStatus==='checking'?'Checking':state.connected ? 'Connected' : linked ? 'Linked' : 'Link'; });
       renderFeed();
+      const signature=[state.uid,state.authorizationStatus,state.connected,state.error].join('|');
+      if(signature!==lastAuthorizationPaint){lastAuthorizationPaint=signature;document.dispatchEvent(new CustomEvent('biglwa:instagram-status'));}
     } catch (error) { console.error('BIGLWA Instagram render isolated:', error); }
   }
   function importStatusHtml() {
@@ -702,16 +709,16 @@
       ctx.auth.onAuthStateChanged(function(user){
         const uid=user?.uid||'';
         if(uid===lastUid)return;
-        lastUid=uid;activeAccountUid=uid;state.uid=uid;state.connected=false;state.profile=null;state.media=[];state.hostedById={};state.importError='';
+        lastUid=uid;activeAccountUid=uid;state.uid=uid;state.authorizationStatus='checking';state.connecting=false;state.connected=false;state.profile=null;state.media=[];state.hostedById={};state.importError='';
         if(!uid){
-          state.connected=false;state.error='';state.sessionLookupError='';
+          state.authorizationStatus='';state.connected=false;state.error='';state.sessionLookupError='';
           one('#biglwaInstagramStatus')?.remove();
           render();return;
         }
         consumeHandoff().catch(function(error){
           console.warn('Instagram background account recovery:',error);
         });
-        mintBindTicket().catch(function(error){console.warn('Instagram connection ticket:',error)});
+
       },function(error){console.warn('Instagram auth observation delayed:',error)});
     }).catch(function(error){console.warn('Instagram awaiting Big LWA session:',error)});
   }
