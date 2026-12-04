@@ -433,3 +433,56 @@ html body.night-mode .bl-search-panel.bl-search-panel .bl-lwazi-inline-preview a
 .bl-search-panel :is(.bl-lwazi-answer-body,.bl-lwazi-turn) ul{list-style-type:disc!important}
 .bl-search-panel :is(.bl-lwazi-answer-body,.bl-lwazi-turn) ol{list-style-type:decimal!important}
 .bl-search-panel :is(.bl-lwazi-answer-body,.bl-lwazi-turn) li{display:list-item!important;margin:.2em 0!important}
+
+/* A single viewport-aligned velvet field: the header and either rail side
+   sample the same cloth, rather than scaling independent rectangles. */
+body.night-mode{
+ --lwa-velvet-maroon:#32080f;
+ --lwa-velvet-grain:repeating-linear-gradient(0deg,#00000013 0 1px,#f0959d05 1px 3px),repeating-linear-gradient(90deg,#00000013 0 1px,#f0959d05 1px 3px);
+ --lwa-velvet-folds:repeating-linear-gradient(90deg,#29060b 0px,#31080f 22px,#460d17 51px,#4d111c 69px,#3a0a12 91px,#25050a 112px,#2c070d 137px,#421019 170px,#4b101a 189px,#350911 218px,#29060b 252px);
+ --lwa-velvet-field:var(--lwa-velvet-grain),var(--lwa-velvet-folds);
+}
+html body.night-mode #studioApp#studioApp#studioApp#studioApp{
+ --skeleton-rail-surface:var(--lwa-velvet-maroon);
+}
+html body.night-mode #studioApp#studioApp#studioApp#studioApp.is-active>.topbar,
+html body.night-mode #studioApp#studioApp#studioApp#studioApp.is-active>aside.sidebar,
+html body.night-mode .bl-search-panel.bl-search-panel{
+ background-color:var(--lwa-velvet-maroon)!important;
+ background-image:var(--lwa-velvet-field)!important;
+ background-size:3px 3px,3px 3px,100vw 100vh!important;
+ background-position:0 0,0 0,0 0!important;
+ background-repeat:repeat!important;
+ background-attachment:fixed,fixed,fixed!important;
+ background-blend-mode:normal!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html body.night-mode #studioApp#studioApp#studioApp#studioApp.is-active>.topbar{
+ border-bottom-color:transparent!important;box-shadow:none!important;
+}
+html body.night-mode #studioApp#studioApp#studioApp#studioApp.is-active>aside.sidebar{
+ border-top-color:transparent!important;box-shadow:none!important;
+}
+html body.night-mode #studioApp#studioApp#studioApp#studioApp .topbar :is(.search-wrap,#globalSearch,.studio-brand-row){
+ background-color:transparent!important;background-image:none!important;box-shadow:none!important;
+}
+html body.night-mode #studioApp#studioApp#studioApp#studioApp :is(#biglwaSkeletonHub,.manifesto-card.is-skeleton-open){
+ background-color:var(--lwa-velvet-maroon)!important;
+ background-image:var(--lwa-velvet-field)!important;
+ background-size:3px 3px,3px 3px,100% 100%!important;
+ background-position:left top!important;background-repeat:repeat!important;
+}
+.bl-lwazi-voice-controls{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:10px 0 4px}
+.bl-lwazi-voice-controls button{background:transparent;color:inherit;border:1px solid currentColor;border-radius:6px;font:600 12px/1.2 system-ui;padding:7px 10px;cursor:pointer}
+.bl-lwazi-voice-controls button[hidden]{display:none!important}
+.bl-lwazi-voice-controls button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.bl-lwazi-voice-controls span{font:12px/1.4 system-ui;opacity:.85}
+.bl-lwazi-auto-voice{display:inline-flex;align-items:center;gap:5px;font:600 12px/1.4 system-ui;margin:0 0 8px;cursor:pointer;color:inherit}
+.bl-lwazi-auto-voice input{accent-color:var(--accent,#a94b60)}
+/* Fixed backgrounds are not reliably supported on iOS. Keep both rails
+   at the same dark base there instead of introducing a bright seam. */
+@supports(-webkit-touch-callout:none){
+ html body.night-mode #studioApp#studioApp#studioApp#studioApp.is-active>.topbar,
+ html body.night-mode #studioApp#studioApp#studioApp#studioApp.is-active>aside.sidebar,
+ html body.night-mode .bl-search-panel.bl-search-panel{background-attachment:scroll!important}
+}
