@@ -32,7 +32,7 @@ assert.equal(codeAssets.length-new Set(codeAssets).size,intentionalDuplicates.le
 assert.match(modules,/function orbitLinkEditor\(k,name,url\)/,'Link editor in current renderer');
 assert.match(modules,/data-orbit-edit-link="\$\{k\}"/,'Link action is in the same row as Connect');
 assert.doesNotMatch(modules,/<div class="orbit-link-utility">/,'Do not reintroduce separate profile link row');
-assert.match(modules,/grid\.dataset\.orbitSized='140'/,'Compact 140px cards actually enforced');
+assert.match(modules,/grid\.dataset\.orbitSized='portrait'/,'Vertical Orbit cards actually enforced');
 assert.match(css,/\.orbit-link-dialog\[open\]/,'Link dialogs have working modal styling');
 assert.doesNotMatch(modules,/module-pages\.js\?v=20261015-provider-setup-9/,'No stale renderer retry path');
 assert.ok(original.includes('id=\\"orbitGrid\\"'),'Studio shell contains Orbit grid');
