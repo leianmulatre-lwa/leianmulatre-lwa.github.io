@@ -417,7 +417,7 @@
         var linked='✓ Instagram is linked to your BIG LWA account. Open BIG LWA to see it.';
         status(linked);orbitNotice(linked);return {linked:true};
       }
-      if(result.slot===2)return restoreSecondary();
+      if(result.slot===2){restore().catch(()=>{});return restoreSecondary();}
       saveSession(result.session);
       return restore();
     }).then(function (restored) {
