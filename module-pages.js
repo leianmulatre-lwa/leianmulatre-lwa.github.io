@@ -1780,6 +1780,8 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
       if(live)ORBIT_LIVE.add(id);
       else ORBIT_LIVE.delete(id)
     }
+    const expandedOrbitRows=new Set(Array.from(body.querySelectorAll('.module-orbit-row.orbit-expanded')).map(row=>row.dataset.orbitRow));
+    const showOrbitDetails=body.querySelector('[data-orbit-show-details]')?.getAttribute('aria-pressed')==='true';
     const links=orbitLinks();
     const connected=Object.fromEntries(orbitConnected().map(r=>[r.id,r]));
     const igState=window.__biglwaInstagramOrbit?.state;
@@ -1804,6 +1806,8 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
      }).join('')}</div></div></section><section class="module-card wide" id="biglwaMessengerPackages" aria-label="Messenger packages"></section></div>`;
     enforceOrbitCardGeometry();
     renderOrbitAccountManagement();
+    for(const row of body.querySelectorAll('.module-orbit-row[data-orbit-row]'))if(expandedOrbitRows.has(row.dataset.orbitRow)){row.classList.add('orbit-expanded');const toggle=row.querySelector('[data-orbit-disclosure]');if(toggle){toggle.setAttribute('aria-expanded','true');toggle.textContent='Close ▴'}}
+    if(showOrbitDetails){body.querySelector('.orbit-masonry-shell')?.classList.add('orbit-show-details');const toggle=body.querySelector('[data-orbit-show-details]');if(toggle){toggle.setAttribute('aria-pressed','true');toggle.textContent='Show constellation only'}}
     /* Looked up after the markup exists, so the status line is the node that is actually
        on the page rather than one from a previous render. */
     const say=text=>{const status=$('#orbitPageStatus',body);if(status)status.textContent=text;};
@@ -1983,7 +1987,11 @@ say('That connection is still loading. Try again in a moment.');return;}
    /* The viewer is repainted by the connections watcher, not by the markup, so the current
       route is checked at fire time. Registering here also means the guard is genuinely once
       even if the module is opened and closed repeatedly. */
-   document.addEventListener('biglwa:tiktok-status',()=>{
+   let lastOrbitTikTokIdentity='';
+   document.addEventListener('biglwa:tiktok-status',event=>{
+     const state=event.detail||{},p=state.profile||{};
+     const signature=JSON.stringify([state.uid,state.connected,p.open_id,p.display_name,p.username,p.avatar_url,p.profile_deep_link]);
+     if(signature===lastOrbitTikTokIdentity)return;lastOrbitTikTokIdentity=signature;
      if(routeName.textContent==='Orbit'&&!workspace.hidden)renderOrbitPage();
    });
    document.addEventListener('biglwa:pinterest-status',()=>{
