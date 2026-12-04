@@ -1728,6 +1728,9 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
     }
     const links=orbitLinks();
     const connected=Object.fromEntries(orbitConnected().map(r=>[r.id,r]));
+    const igState=window.__biglwaInstagramOrbit?.state;
+    const secondary=igState?.uid===String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'')?igState?.secondary:null;
+    const secondInstagram=()=>`<div class="orbit-main" data-instagram-secondary><div class="orbit-connected-card"><span><b>Second Instagram account</b><small>${secondary?.status==='verified'?'@'+esc(secondary.profile.username)+' · verified':secondary?.status==='reconnect'?'Reconnect required':secondary?.status==='unavailable'?'Authorization not verified':'Add another account without replacing your first.'}</small></span></div><div class="module-actions"><button class="module-action ghost" type="button" data-orbit-instagram-second>${secondary?.status==='verified'||secondary?.status==='reconnect'?'Reconnect second account':'Connect another Instagram account'}</button>${secondary?.status==='verified'?'<button class="module-action ghost" type="button" data-orbit-instagram-second-unlink>Unlink second account</button>':''}</div></div>`;
     const legacyCount=window.BigLWAOrbitAccountLinks?.localPending?.()?.length||0;
     body.innerHTML=heading('orbit')+`<div class="module-grid"><section class="module-card wide"><h2>Your orbit</h2><p>Connect your platforms or save a profile link. Your Orbit destinations follow your Big LWA account; imports require a supported provider authorization.</p><div class="module-status" id="orbitPageStatus" role="status"></div>${legacyCount?'<button type="button" class="module-action ghost" id="orbitImportLocalLinks">Move '+legacyCount+' saved browser link(s) to my account</button>':''}${orbitQuickLinks()}<div class="module-orbit">${[...ORBIT_APPS,...PLANETARY_APPS].map(([k,g,n,t])=>{
      if(ORBIT_CONNECTED.has(k)){
@@ -1741,7 +1744,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
        (row?`<div class="orbit-connected-card">${row.avatarUrl?'<img src="'+esc(row.avatarUrl)+'" alt="" width="46" height="46">':''}<span><b>${esc(row.name||row.username||'Connected')}</b>${row.username?'<small>@'+esc(row.username)+'</small>':''}${stats?'<small>'+stats+'</small>':''}${row.verifiedFromProvider?'<small>Authenticated with '+esc(n)+' · verified just now</small>':''}</span>${row.link?'<a class="orbit-hotlink" href="'+esc(row.link)+'" target="_blank" rel="noopener noreferrer">Open ↗</a>':k==='snapchat'&&!links[k]?'<small>Snapchat connected. Add your public profile URL using Link via URL to share a quick link.</small>':k==='tumblr'&&!links[k]?'<small>Connected, but no public blog URL returned. Add your Tumblr blog link below.</small>':''}${k==='snapchat'?'<small>Spotlight imports require Snapchat Public Profile API access; Login Kit alone only shares account identity and optional Bitmoji.</small>':''}</div>`
         :(k==='instagram'?'<div class="orbit-not-connected">'+(links[k]?'Profile link saved · no automatic sync.':'Personal account? Add your profile link. Live sync requires a creator or business account.')+'</div>':'<div class="orbit-not-connected">'+(links[k]?'Profile link saved.':k==='threads'&&pending?'Save your Threads profile URL below.':'Connect to show your account preview.')+'</div>'))+'</div>'+
        `<div class="module-actions">${row&&ORBIT_OAUTH_PROVIDERS.includes(k)?'<button class="module-action ghost" type="button" data-orbit-verify="'+k+'">Verify status</button>':''}${k==='instagram'?'<button class="module-action" type="button" data-orbit-edit-link="instagram">'+urlLabel+'</button>':''}<button class="module-action${k==='instagram'?' ghost':''}" type="button" data-orbit-connect="${k}" ${(!ORBIT_HANDS(k)&&k!=='instagram')||k==='threads'&&pending?'disabled':''}>${connectLabel}</button>${k==='tiktok'?'<button class="module-action ghost" type="button" data-orbit-tiktok-sync="1" title="Refresh TikTok profile and sync authorized posts without reopening Login Kit">Sync now</button>':''}${k==='x'?'<button class="module-action ghost" type="button" data-orbit-x-basic="1" title="Diagnostic: request only X profile access, without Tweet or offline permissions">Test basic X login</button>':''}${k==='facebook'?'<button class="module-action ghost" type="button" data-facebook-legacy-connect="1">Meta Business</button>':''}${row?`<button class="module-action ghost" type="button" data-orbit-unlink="${k}">Unlink</button>`:''}${k==='instagram'?'':`<button class="module-action ghost orbit-inline-link" type="button" data-orbit-edit-link="${k}">${urlLabel}</button>`}${orbitBadge(g,t)}</div>`+
-       orbitLinkEditor(k,n,links[k]||'')+'</div>';
+       (k==='instagram'?secondInstagram():'')+orbitLinkEditor(k,n,links[k]||'')+'</div>';
      }
      return `<div class="module-orbit-row is-profile-link" data-orbit-row="${k}"><header><b>${n}</b><em class="orbit-state${links[k]?' is-on':''}">${links[k]?'Linked':'Not linked'}</em></header><div class="orbit-main"><div class="orbit-link-summary">${links[k]?'Your profile link is saved.':'Save your profile URL.'}</div></div><div class="module-actions"><button class="module-action" type="button" data-orbit-edit-link="${k}">${links[k]?'Edit URL':'Link via URL'}</button><button class="module-action ghost" type="button" data-orbit-open="${k}" ${links[k]?'':'disabled'}>Open</button>${orbitBadge(g,t)}</div>`+orbitLinkEditor(k,n,links[k]||'')+'</div>';
      }).join('')}</div></section><section class="module-card wide" id="biglwaMessengerPackages" aria-label="Messenger packages"></section></div>`;
@@ -1755,6 +1758,15 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
     const instagramNotice=String(window.__biglwaInstagramOrbit?.notice?.()||'');
     if(instagramNotice)say(instagramNotice);
     body.onclick=async e=>{
+     const second=e.target.closest('[data-orbit-instagram-second],[data-orbit-instagram-second-unlink]');
+     if(second){
+       second.disabled=true;
+       try{const client=window.__biglwaInstagramOrbit;if(!client)throw Error('Instagram is still loading. Please retry.');
+         if(second.hasAttribute('data-orbit-instagram-second-unlink')){await client.disconnectSecondary();say('Second Instagram account disconnected.');}
+         else await client.connect({professional:true,slot:2});
+       }catch(error){say(error?.message||'Instagram authorization could not start.');if(second.isConnected)second.disabled=false;}
+       return;
+     }
      const editLink=e.target.closest('[data-orbit-edit-link]');
      if(editLink){
        const dialog=body.querySelector('[data-orbit-link-dialog="'+editLink.dataset.orbitEditLink+'"]');
