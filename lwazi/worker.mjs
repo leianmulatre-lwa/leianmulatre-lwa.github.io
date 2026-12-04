@@ -89,7 +89,7 @@ export function extractText(provider,data){
 }
 function writeEvent(controller,event){controller.enqueue(encoder.encode('data: '+JSON.stringify(event)+'\n\n'))}
 export function normalizeStream(upstream,provider,mode,model){
-  const decoder=new TextDecoder();let buffer='',outputChars=0,hasError=false;
+  const decoder=new TextDecoder();let buffer='',outputChars=0,hasError=false,incomplete=false;
   const transform=new TransformStream({
     start(controller){writeEvent(controller,{type:'meta',provider,model:model||null,mode})},
     transform(chunk,controller){
@@ -104,16 +104,19 @@ export function normalizeStream(upstream,provider,mode,model){
         if(parsed.type==='error'||parsed.error){
           hasError=true;writeEvent(controller,{type:'error',code:'provider_stream_error'});continue;
         }
+        const reason=parsed.choices?.[0]?.finish_reason||parsed.delta?.stop_reason||parsed.stop_reason;
+        if(['length','max_tokens','max_output_tokens'].includes(reason))incomplete=true;
         const delta=extractText(provider,parsed);
-        if(delta&&!hasError&&outputChars<12000){
-          const safe=delta.slice(0,12000-outputChars);outputChars+=safe.length;
+        if(delta&&!hasError&&outputChars+delta.length>32000)incomplete=true;
+        if(delta&&!hasError&&outputChars<32000){
+          const safe=delta.slice(0,32000-outputChars);outputChars+=safe.length;
           writeEvent(controller,{type:'delta',text:safe});
         }
       }
     },
     flush(controller){
       if(!hasError&&outputChars===0)writeEvent(controller,{type:'error',code:'empty_response'});
-      else if(!hasError)writeEvent(controller,{type:'done',mode});
+      else if(!hasError)writeEvent(controller,{type:'done',mode,incomplete});
     }
   });
   return upstream.pipeThrough(transform);
@@ -128,7 +131,7 @@ export async function queryProvider(mode,question,context,env,fetcher=fetch,requ
     const spec=buildProvider(name,mode,question,context,env);
     try{
       // Per-provider deadline includes streamed output and cannot hang indefinitely.
-      const response=await fetcher(spec.url,{method:'POST',headers:spec.headers,body:JSON.stringify(spec.body),signal:AbortSignal.timeout(30000)});
+      const response=await fetcher(spec.url,{method:'POST',headers:spec.headers,body:JSON.stringify(spec.body),signal:AbortSignal.timeout(85000)});
       if(!response.ok){
         lastUpstreamStatus=response.status;
         lastCode=response.status===402?'provider_billing_required':'provider_http_'+response.status;
