@@ -92,3 +92,20 @@ assert.match(pages,/secondary\?\.status==='verified'\?secondInstagram/);
 assert.match(pages,/'flex-direction':'column'/);
 assert.match(read('tiktok-orbit.js'),/querySelector\(':scope > \.tiktok-secondary-slot'\)/);
 assert.match(read('cloudflare-worker-instagram.js'),/if\(slot===2\)dest\.searchParams\.set\('disable_auto_auth','1'\)/);
+
+assert.match(portrait,/@keyframes biglwa-orbit-living-float/);
+assert.match(portrait,/radial-gradient\(ellipse at 28% 22%/);
+assert.match(pages,/--orbit-float-delay/);
+assert.match(pages,/paths\[i\]\?\.setAttribute\('d',orbitCurve\(a,b,i\)\)/);
+assert.match(pages,/cancelAnimationFrame\(orbitMotionFrame\)/);
+assert.match(pages,/motion\.matches\)return/);
+const curveSource=pages.slice(pages.indexOf('   function orbitCurve('),pages.indexOf('   function paintOrbitConstellation('));
+const curve=Function(curveSource+';return orbitCurve;')();
+assert.equal(curve({x:0,y:0},{x:100,y:0},0),'M0 0 C30 18 70 18 100 0');
+assert.equal(curve({x:0,y:0},{x:100,y:0},1),'M0 0 C30 -18 70 -18 100 0');
+for(const shell of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
+ const source=read(shell);
+ for(const asset of ['module-pages.js','orbit-space-20261114.css']){
+   assert(source.match(new RegExp(asset.replaceAll('.','\\.')+'\\?[^"\\x27<> ]*livingplanets=20261204-1')),shell+' must load current '+asset);
+ }
+}
