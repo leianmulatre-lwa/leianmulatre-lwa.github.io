@@ -107,7 +107,7 @@
       });
     }
     function onKey(e){if(e.key==='Escape')close()}
-    close=function(){document.querySelector('#studioApp .bl-lwazi-history-popover')?.setAttribute('hidden','');if(!panel)return;panel._githubRequest?.abort();if(layoutObserver)layoutObserver.disconnect();if(layoutRailObserver)layoutRailObserver.disconnect();panel.remove();panel=null;document.body.classList.remove('bl-search-is-open');var search=document.getElementById('globalSearch');if(search)search.setAttribute('aria-expanded','false');document.removeEventListener('keydown',onKey,true)};
+    close=function(){document.querySelector('#studioApp .bl-lwazi-history-popover')?.setAttribute('hidden','');if(!panel)return;lwaziVoice.stop();panel._githubRequest?.abort();if(layoutObserver)layoutObserver.disconnect();if(layoutRailObserver)layoutRailObserver.disconnect();panel.remove();panel=null;document.body.classList.remove('bl-search-is-open');var search=document.getElementById('globalSearch');if(search)search.setAttribute('aria-expanded','false');document.removeEventListener('keydown',onKey,true)};
     function mount(q){close();panel=document.createElement('aside');panel.className='bl-search-panel';panel.id='bl-studio-search-results';panel.setAttribute('role','region');panel.setAttribute('aria-label','Lwazi discovery search');var search=document.getElementById('globalSearch');var anchor=(search&&search.closest('header'))||search&&search.closest('[role="banner"]')||document.querySelector('#studioApp>header')||search&&search.parentElement||document.body.firstElementChild;if(anchor&&anchor.parentNode)anchor.insertAdjacentElement('afterend',panel);else document.body.insertBefore(panel,document.body.firstElementChild);document.body.classList.add('bl-search-is-open');observeSearchLayout();if(window.__biglwaLwaziSearchUi)window.__biglwaLwaziSearchUi.bind(panel);if(window.BigLWAMusicDiscovery)window.BigLWAMusicDiscovery.attachSearch(panel);if(window.BigLWADiscoveryExtras)window.BigLWADiscoveryExtras.attach(panel);if(search){search.setAttribute('aria-controls',panel.id);search.setAttribute('aria-expanded','true')}document.addEventListener('keydown',onKey,true)}
     function internalButton(label,route){return '<button type="button" class="bl-search-go bl-search-route'+(label==='Open in Library'?' bl-search-primary-action':'')+'" data-lwazi-route="'+esc(route)+'">'+esc(label)+' &#8599;</button>'}
 
@@ -484,6 +484,59 @@
     window.addEventListener('biglwa:desktop-toolbar-side',()=>requestAnimationFrame(fitSearchPanel));
     new MutationObserver(fitSearchPanel).observe(document.body,{attributes:true,attributeFilter:['class']});
     function section(title,cards,category){if(!cards||!cards.length)return '';var ui=window.__biglwaLwaziSearchUi;var markup=cards.map(function(card,i){return ui&&ui.decorateCard?ui.decorateCard(card,i,title):card});var sid=sectionId(title);var compact=/^(BigLWA users|Games|Stream videos|Veve video vibes|Cinema & video|WLA · Movies & series|Politics & public life|Public figures|Public Figures & Politics|Herstory|Research & culture|Books|Songs)$/.test(title);return '<section class="bl-search-section'+(compact?' bl-compact-reel':'')+'" data-bl-category="'+esc(category||'research')+'" id="'+sid+'"><div class="bl-reel-heading"><h2><span class="bl-search-section-icon" aria-hidden="true">'+(title==='BigLWA users'?'<span class="bl-profile-section-emblem" aria-hidden="true"></span>':sectionSymbol(title))+'</span>'+esc(title)+'</h2><div class="bl-reel-arrows"><button type="button" data-bl-reel-step="-1" aria-label="Previous '+esc(title)+'" aria-controls="'+sid+'-reel" disabled>‹</button><span class="bl-reel-count" aria-hidden="true"></span><button type="button" data-bl-reel-step="1" aria-label="More '+esc(title)+'" aria-controls="'+sid+'-reel">›</button></div></div><div class="bl-search-grid bl-search-reel" id="'+sid+'-reel" role="region" aria-label="'+esc(title)+' results" tabindex="0"'+(cards.length===1?' data-bl-single="true"':'')+'>'+markup.join('')+'</div></section>'}
+    // Replaceable speech output. A future trusted voice adapter implements
+    // start(text,{onEnd,onError}) and returns {pause,resume,stop}. No uploaded
+    // code, model weights, or voice credentials are executed in the browser.
+    function createLwaziVoice(){
+      let provider=null,active=null,serial=0;
+      function chunks(text){
+        const out=[];let rest=String(text||'').trim();
+        while(rest.length){let cut=Math.min(220,rest.length);if(cut<rest.length){const part=rest.slice(0,cut);const sentence=Math.max(part.lastIndexOf('. '),part.lastIndexOf('! '),part.lastIndexOf('? '),part.lastIndexOf('\n'));const space=part.lastIndexOf(' ');cut=sentence>70?sentence+1:space>0?space:cut}out.push(rest.slice(0,cut).trim());rest=rest.slice(cut).trimStart()}
+        return out.filter(Boolean);
+      }
+      const native={
+        start(text,{onEnd,onError}){
+          const synth=window.speechSynthesis,Utterance=window.SpeechSynthesisUtterance;
+          if(!synth||!Utterance)throw Error('Speech playback is unavailable on this browser.');
+          const lang=document.documentElement.lang||navigator.language||'en-US',voices=synth.getVoices().filter(v=>v.localService===true);
+          const voice=voices.find(v=>v.lang===lang)||voices.find(v=>v.lang.split('-')[0]===lang.split('-')[0])||voices.find(v=>v.default)||voices[0];
+          if(!voice)throw Error('No local speech voice is available yet. Enable a device voice and try again.');
+          const queue=chunks(text);let stopped=false,utter=null;
+          function next(){if(stopped)return;if(!queue.length){onEnd();return}utter=new Utterance(queue.shift());utter.voice=voice;utter.lang=voice.lang;utter.rate=.95;utter.onend=next;utter.onerror=e=>{if(!stopped){stopped=true;onError(Error('Speech playback interrupted: '+(e.error||'unknown error')))}};synth.speak(utter)}
+          next();
+          return {pause:()=>synth.pause(),resume:()=>synth.resume(),stop(){stopped=true;if(utter){utter.onend=null;utter.onerror=null}synth.cancel()}};
+        }
+      };
+      function stop(){serial++;const prior=active;active=null;if(prior){try{prior.session?.stop()}catch{}prior.notify('idle','')}}
+      function play(text,notify){
+        stop();const id=serial;const job={session:null,notify,state:'playing'};active=job;notify('playing','Reading aloud');
+        const finish=(error)=>{if(serial!==id||active!==job)return;active=null;notify('idle',error?String(error.message||error):'')};
+        try{job.session=(provider||native).start(text,{onEnd:()=>finish(),onError:finish});if(!job.session||typeof job.session.stop!=='function')throw Error('Invalid voice adapter.');}catch(e){finish(e)}
+      }
+      function toggle(text,notify){
+        if(active?.notify!==notify){play(text,notify);return}
+        const job=active;
+        try{if(job.state==='playing'){if(typeof job.session?.pause!=='function'){stop();return}job.session.pause();job.state='paused';notify('paused','Paused')}
+        else{if(typeof job.session?.resume!=='function'){stop();return}job.session.resume();job.state='playing';notify('playing','Reading aloud')}}catch(e){stop();notify('idle',String(e.message||e))}
+      }
+      window.addEventListener('pagehide',stop);
+      return Object.freeze({play,toggle,stop,chunks,registerProvider(adapter){if(adapter!==null&&typeof adapter?.start!=='function')throw Error('Voice adapter needs start(text, callbacks).');stop();provider=adapter}});
+    }
+    const lwaziVoice=window.BigLWALwaziVoice||(window.BigLWALwaziVoice=createLwaziVoice());
+    let lwaziAutoRead=false;
+    function attachLwaziVoice(host,body,autoplay=false){
+      if(!host||!body)return;
+      host.querySelector(':scope > .bl-lwazi-voice-controls')?.remove();
+      const spoken=String(body.innerText||body.textContent||'').replace(/^\s*L’wazi\s*·\s*/,'').trim();
+      if(!spoken||/^(?:Thinking…|L’wazi is thinking…)$/i.test(spoken))return;
+      const controls=document.createElement('div');controls.className='bl-lwazi-voice-controls';
+      const play=document.createElement('button'),stop=document.createElement('button'),status=document.createElement('span');
+      play.type=stop.type='button';play.textContent='🔊 Listen';play.setAttribute('aria-label','Read L’wazi response aloud');
+      stop.textContent='■ Stop';stop.hidden=true;status.setAttribute('role','status');
+      const notify=(state,message)=>{play.textContent=state==='playing'?'Ⅱ Pause':state==='paused'?'▶ Resume':'🔊 Listen';play.setAttribute('aria-label',state==='playing'?'Pause reading':state==='paused'?'Resume reading':'Read L’wazi response aloud');stop.hidden=state==='idle';status.textContent=message||''};
+      play.onclick=()=>lwaziVoice.toggle(spoken,notify);stop.onclick=()=>lwaziVoice.stop();controls.append(play,stop,status);host.append(controls);
+      if(autoplay&&lwaziAutoRead)lwaziVoice.play(spoken,notify);
+    }
     function lwaziInline(raw){
       var source=String(raw||''),out='',from=0;
       var tokens=/\*\*([^*\n]+)\*\*|__([^_\n]+)__|(?<!\*)\*([^*\n]+)\*(?!\*)|(?<!_)_([^_\n]+)_(?!_)|`([^`\n]+)`|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g;
@@ -742,27 +795,29 @@
         });
         answerArea.append(sources);
       }
+      const voicePref=document.createElement('label');voicePref.className='bl-lwazi-auto-voice';const voiceToggle=document.createElement('input');voiceToggle.type='checkbox';voiceToggle.checked=lwaziAutoRead;voiceToggle.addEventListener('change',()=>{lwaziAutoRead=voiceToggle.checked;if(!lwaziAutoRead)lwaziVoice.stop()});voicePref.append(voiceToggle,document.createTextNode(' Read new replies aloud'));threadArea.querySelector('.bl-lwazi-conversation-label')?.after(voicePref);
       var turns=storedTurns;
       if(aiActive&&!turns.length)turns=[{role:'user',text:clean}];
       function persistTurns(){
         if(historyId)history?.update(historyId,{mode:lwaziMode,turns:turns});
       }
       var threaded=turns.length>2;
-      function showTurns(){
+      function showTurns(autoplay=false){
+        lwaziVoice.stop();
         if(!turnArea)return;
         turnArea.replaceChildren();
         if(threaded)threadArea.after(photoPreview);else answerArea.after(photoPreview);
         answerArea.hidden=!aiActive||threaded;
         if(!threaded){
-          if(turns.at(-1)?.role==='assistant')renderAnswer(answerBody,turns.at(-1).text);
+          if(turns.at(-1)?.role==='assistant'){renderAnswer(answerBody,turns.at(-1).text);attachLwaziVoice(answerArea,answerBody,autoplay);}
           return;
         }
         turns.forEach(function(turn,index){
-          var card=document.createElement('p');
+          var card=document.createElement('div');
           card.className='bl-lwazi-turn';
           card.dataset.role=turn.role;
           card.dataset.latest=String(index===turns.length-1&&turn.role==='assistant');
-          if(turn.role==='assistant')renderThreadReply(card,turn.text);
+          if(turn.role==='assistant'){renderThreadReply(card,turn.text);attachLwaziVoice(card,card,autoplay&&index===turns.length-1);}
            else card.textContent='You · '+turn.text;
           turnArea.appendChild(card);
         });
@@ -802,7 +857,7 @@
           if(panel!==current||turns.at(-1)!==liveTurn)return;
           liveTurn.text=explainModelFailure(e)||'That reply did not come through. Ask me again.';
         }finally{
-          if(panel===current){persistTurns();showTurns();send.disabled=false;input.focus();
+          if(panel===current){persistTurns();showTurns(true);send.disabled=false;input.focus();
              if(/\b(?:where|places?|nearby|visit|travel|museum|gallery|restaurant|cafe|park|hotel|beach|show.*(?:photo|picture|image)|tell me about)\b/i.test(follow)){
                searchWikipedia(follow).then(function(items){return wikipediaImages(items).catch(function(){return {}}).then(function(images){return {items:items,images:images}})}).then(function(data){
                  if(panel===current&&current.isConnected)renderLwaziPhotoPreview(photoPreview,follow,data.items,data.images);
@@ -1000,8 +1055,7 @@
         if(panel!==current||!current.isConnected)return;
         var text=String(answer==null?'No answer available.':answer);
         turns.push({role:'assistant',text:text});
-        turns=turns.slice(-12);persistTurns();showTurns();
-        if(answerBody)renderAnswer(answerBody,text);
+        turns=turns.slice(-12);persistTurns();showTurns(true);
       }).catch(function(error){
         if(panel!==current||!current.isConnected)return;
         if(answerBody)renderAnswer(answerBody,explainModelFailure(error)||'L’wazi could not finish that answer. Try again.');
@@ -1128,7 +1182,7 @@
               if(panel===host){
                 var answer=host.querySelector('.bl-lwazi-answer');
                 if(answer)answer.hidden=false;
-                renderAnswer(host.querySelector('.bl-lwazi-answer-body'),result?.answer||result);
+                renderAnswer(host.querySelector('.bl-lwazi-answer-body'),result?.answer||result);attachLwaziVoice(answer,host.querySelector('.bl-lwazi-answer-body'),true);
               }
               msg.textContent='Image analyzed using L’wazi’s free-allowance vision model.';
             }catch(e){
