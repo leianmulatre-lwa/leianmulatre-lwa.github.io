@@ -727,3 +727,31 @@ body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-livin
  animation:none!important;translate:none!important;transition:none!important;scale:1;
  }
 }
+
+/* Constellation composition: verified planets act as large anchors; smaller
+   satellites and staggered card widths break the uniform dashboard rhythm. */
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-masonry-shell .module-orbit>.module-orbit-row[data-orbit-row]{
+ width:var(--orbit-card-width,100%)!important;
+ margin:var(--orbit-card-offset,2px) auto 12px!important;
+}
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-masonry-shell .module-orbit>.module-orbit-row.orbit-expanded{
+ width:100%!important;
+}
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-quick:has(.orbit-quick-toggle[aria-expanded="false"]){
+ padding:7px 12px!important;background:transparent!important;border-color:transparent!important;
+}
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-quick h3{margin:0!important}
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-quick-toggle{
+ display:flex!important;align-items:center;gap:7px;width:100%;text-align:left;color:inherit!important;
+ border:0!important;background:transparent!important;padding:5px 0!important;cursor:pointer;font:inherit;
+}
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-quick-toggle span{font:700 13px/1 system-ui}
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-quick-toggle small{margin-left:auto;font:600 10px/1 system-ui;opacity:.65}
+body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-quick-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#studioApp #moduleWorkspace[data-module-key="orbit"] #orbitQuickContent[hidden]{display:none!important}
+#studioApp #moduleWorkspace[data-module-key="orbit"] #orbitQuickContent:not([hidden]){padding-top:5px}
+@media(max-width:540px){
+ body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-masonry-shell .module-orbit>.module-orbit-row[data-orbit-row]{
+ width:100%!important;margin:var(--orbit-card-offset,2px) auto 8px!important;
+ }
+}
