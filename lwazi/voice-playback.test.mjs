@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const source=readFileSync(new URL('../user-search-results.js',import.meta.url),'utf8');
+const factory=source.slice(source.indexOf('    function createLwaziVoice(){'),source.indexOf('    const lwaziVoice='));
+test('local Lwazi speech reads complete responses, pauses, resumes and stops',()=>{
+ const utterances=[],states=[];let pauses=0,resumes=0,cancels=0;
+ const synth={getVoices:()=>[{lang:'en-US',localService:true},{lang:'en-US',localService:false}],speak(u){utterances.push(u)},pause(){pauses++},resume(){resumes++},cancel(){cancels++}};
+ const win={addEventListener(){},speechSynthesis:synth,SpeechSynthesisUtterance:class{constructor(text){this.text=text}}};
+ const voice=new Function('window','document','navigator',factory+';return createLwaziVoice();')(win,{documentElement:{lang:'en-US'}},{language:'en-US'});
+ const answer=Array.from({length:80},(_,i)=>'Sentence '+i+' is a test.').join(' ');
+ const notify=(state,message)=>states.push({state,message});
+ voice.play(answer,notify);assert.equal(utterances.length,1);assert.equal(utterances[0].voice.localService,true);
+ voice.toggle(answer,notify);voice.toggle(answer,notify);assert.equal(pauses,1);assert.equal(resumes,1);
+ for(let i=0;i<utterances.length;i++)utterances[i].onend();
+ assert.equal(utterances.map(u=>u.text).join(' '),answer);assert.equal(states.at(-1).state,'idle');
+ let callbacks,stops=0;voice.registerProvider({start(text,cb){callbacks=cb;return {stop(){stops++}}}});
+ voice.play('custom',notify);voice.stop();callbacks.onEnd();assert.equal(stops,1);assert.equal(states.at(-1).state,'idle');
+ voice.registerProvider(null);synth.getVoices=()=>[{lang:'en-US',localService:false}];
+ voice.play('private',notify);assert.match(states.at(-1).message,/No local speech voice/);
+});
