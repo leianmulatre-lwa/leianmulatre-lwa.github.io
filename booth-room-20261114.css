@@ -297,3 +297,13 @@ body.night-mode #studioApp #moduleWorkspace[data-module-key="rooms"] .room-role-
 #studioApp .room-lounge-searches #roomTrendStatus{flex:none;margin:0!important;padding:3px 6px;font:10px/1.3 Tahoma,Arial,sans-serif!important;color:#333!important}
 #studioApp .lounge-ad-space{flex:none;display:grid;gap:3px;padding:6px;background:#fff;color:#555;border:1px solid #b0afa4;text-align:center;font:11px Tahoma,Arial,sans-serif}
 #studioApp .lounge-ad-space small{font-size:9px;color:#555}
+
+/* Lounge news desks: maintain the retro window shell, improve scanning. */
+#studioApp#studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .lounge-topic-menu{display:flex!important;flex-wrap:wrap!important;gap:4px!important;padding:5px 0!important;justify-content:flex-start!important}
+#studioApp#studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .lounge-topic-menu button{background:#f9f6e9!important;color:#302524!important;border:1px solid #aaa28c!important;border-radius:2px!important;padding:5px 8px!important;font:700 12px Tahoma,Arial,sans-serif!important;cursor:pointer}
+#studioApp#studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .lounge-topic-menu button[aria-pressed="true"]{background:#542030!important;color:#fff7eb!important}
+#studioApp#studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .room-lounge-searches .room-trend-item{padding:10px!important;overflow-wrap:anywhere;min-width:0}
+#studioApp #moduleWorkspace .lounge-desk-label{font:700 10px Tahoma,Arial,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#702940;display:block;margin-bottom:4px}
+#studioApp #moduleWorkspace .room-trend-item button{font-size:11px!important;padding:6px 9px!important;min-height:30px!important;border-radius:4px!important;align-self:start}
+#studioApp #moduleWorkspace .room-trend-item .lounge-sports-watch{color:#fff7eb;background:#542030}
+body.night-mode #studioApp #moduleWorkspace .lounge-desk-label{color:#ffb7c7}
