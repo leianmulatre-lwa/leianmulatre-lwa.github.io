@@ -122,7 +122,7 @@
   const tikHandle=cleanHandle(tikProfile?.username)||linkHandle(tikProfile?.profile_deep_link,'tiktok.com')||
     linkHandle(tikProfile?.link,'tiktok.com')||cleanHandle(merged.tiktok?.username)||linkHandle(tikLink,'tiktok.com')||
     linkHandle(merged.tiktok?.link,'tiktok.com')||(!publicTiktok?.trackerOnly?publicHandle:'');
-  if(tikProfile||merged.tiktok){
+  if(tikProfile||merged.tiktok||tikHandle&&tikLink){
     const prior=merged.tiktok||{};
     const switched=!!tikProfile?.open_id&&!!prior.sourceUserId&&String(tikProfile.open_id)!==String(prior.sourceUserId);
     const existing=switched?{}:prior;
@@ -165,14 +165,14 @@
   }
   // Slot two is independently verified by the OAuth client. Never inherit the
   // primary profile shortcut, tracker, or cached metrics. Same open_id is one account.
-  const second=tiktok?.uid===accountUid&&tiktok.secondary?.connected?tiktok.secondary:null;
+  const second=tiktok?.uid===accountUid&&(tiktok.secondary?.connected||tiktok.secondary?.publicHandle)?tiktok.secondary:null;
   const p2=second?.profile,secondId=String(p2?.open_id||'');
-  if(secondId&&!rows.some(row=>row.id==='tiktok'&&row.sourceUserId===secondId)){
+  if(second&&(secondId||second.publicHandle)&&(!secondId||!rows.some(row=>row.id==='tiktok'&&row.sourceUserId===secondId))){
     const handle=cleanHandle(p2.username)||linkHandle(p2.profile_deep_link,'tiktok.com')||cleanHandle(second.publicHandle);
     const pub=second.publicStats;
     const duplicate=!!handle&&rows.some(row=>row.id==='tiktok'&&String(row.username||row.handle||'').toLowerCase().replace(/^@/,'')===handle.toLowerCase());
     const matched=!duplicate&&pub?.uid===accountUid&&pub.sourceUserId===secondId&&!!handle&&String(pub.handle||'').toLowerCase()===handle.toLowerCase()?pub:null;
-    ingest('tiktok',{username:handle,sourceUserId:secondId,link:p2.profile_deep_link||'',stats:{followers:number(p2.follower_count),following:number(p2.following_count),likes:number(p2.likes_count)},verifiedFromProvider:true},p2.follower_count,second.profileCheckedAt||'','followers',2,matched);
+    if(!duplicate)ingest('tiktok',{username:handle,sourceUserId:secondId,link:p2.profile_deep_link||(handle?'https://www.tiktok.com/@'+handle:''),stats:{followers:number(p2.follower_count),following:number(p2.following_count),likes:number(p2.likes_count)},verifiedFromProvider:true},p2.follower_count,second.profileCheckedAt||'','followers',2,matched);
   }
   const google=window.__biglwaGoogleOrbit?.state;
   const channel=google?.connected?google.youtube:null;
@@ -244,11 +244,11 @@
    if(uid()!==expected)return;
    if(result?.uid===expected){
     const primary={...result.primary},snap=external?.snapshot;
-    if(primary.followers==null&&snap?.uid===expected&&snap.sourceUserId===orbit.state.profile?.open_id){primary.followers=number(snap.followers);primary.publicObservation=!snap.verifiedFromProvider;}
+    if(primary.followers==null&&snap?.uid===expected&&snap.sourceUserId===String(orbit.state.profile?.open_id||'')){primary.followers=number(snap.followers);primary.publicObservation=!snap.verifiedFromProvider;}
     manualRows=[primary,result.secondary].filter(Boolean);
    }
    await refresh();if(uid()!==expected)return;
-   const partial=results.some(x=>x.status==='rejected')||manualRows.some(x=>x.connected&&(x.followers===null||x.error))||manualRows.some(x=>x.error);
+   const partial=results.some(x=>x.status==='rejected')||manualRows.some(x=>(x.connected||x.linked)&&(x.followers===null||x.error))||manualRows.some(x=>x.error);
    manualReport=(partial?'Sync finished with missing or unavailable data.':'Refresh finished; latest available metrics are shown.')+' '+new Date().toLocaleTimeString()+'.';
   })().catch(e=>{if(uid()===expected)manualReport='Sync unavailable: '+String(e.message||e)}).finally(()=>{manualTask=null;if(uid()!==manualOwner){manualRows=[];manualReport=''}paintSyncControls()});
   paintSyncControls();return manualTask;
