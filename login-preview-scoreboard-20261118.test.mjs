@@ -26,10 +26,10 @@ test('Login scoreboard styling loads Alarm Clock without inventing member data',
  assert.doesNotMatch(polish,/login-mini-metrics/);
 });
 
-test('all shells bust the corrected login preview assets',()=>{
+test('all shells load the new login menu instead of the retired laptop player',()=>{
  for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
   const html=read(path);
-  assert.match(html,/login-archive-player\.js\?v=[^"']*scoreboard=20261118-1/,path);
+  assert.match(html,/login-entry-menu-20261205\.js\?v=2/,path);assert.doesNotMatch(html,/login-archive-player\.js\?/,path);
  }
  assert.match(read('index.html'),/studio-preview-discord-20261115\.js\?v=[^"']*scoreboard=20261118-1/);
 });

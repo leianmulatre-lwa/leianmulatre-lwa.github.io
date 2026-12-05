@@ -92,7 +92,8 @@ test('Stream joins catalogs, opens News, searches a creator and keeps radio manu
  assert.equal(w.document.querySelector('#streamCategoryCopy h2').textContent,'lwa news');
  const wla=w.document.querySelector('[data-tv-section="wla"]');
  assert(wla?.querySelector('.wla-skull-mask'),'WLA tab and its skull are rendered next to News');
- assert.equal(wla.previousElementSibling.dataset.tvSection,'news');
+ assert.equal(wla.previousElementSibling.dataset.tvSection,'sports');
+ assert.equal(wla.previousElementSibling.previousElementSibling.dataset.tvSection,'news');
  wla.click();
  assert.equal(w.document.querySelector('#streamCategoryCopy h2').textContent,'wla');
  assert(w.document.querySelector('.wla-cinema-standby .wla-skull-mask'));
