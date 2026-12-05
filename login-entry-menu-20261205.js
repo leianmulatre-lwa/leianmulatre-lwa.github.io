@@ -16,7 +16,7 @@ style.textContent=`
 #loginPage.lwa-entry .login-public-tail::before,#loginPage.lwa-entry .login-supporters{display:none!important}
 #loginPage.lwa-entry .login-public-footer{padding-top:8px!important;padding-bottom:8px!important}
 #biglwaEntryMenu{position:relative;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(32px,8vh,90px);width:min(90vw,560px);padding:32px 16px 60px;box-sizing:border-box}
-#biglwaEntryMenu .lwa-entry-brand{width:min(100%,520px);color:#f7eee2;text-align:center;font:400 clamp(48px,9vw,108px)/1 "CS Bergamot Stitched",Georgia,serif;margin:0}
+#biglwaEntryMenu .lwa-entry-brand{width:min(100%,177px);color:#f7eee2;text-align:center;font:400 clamp(16px,3vw,37px)/1 "CS Bergamot Stitched",Georgia,serif;margin:0}
 #biglwaEntryMenu .lwa-entry-brand img{display:block;width:100%;height:auto;image-rendering:pixelated}
 #biglwaEntryMenu .lwa-entry-brand img[hidden]{display:none}
 #biglwaEntryMenu [data-entry=studio]:is(:hover,:focus-visible){background:#ffe2a0;color:#26191c;box-shadow:inset 2px 2px #fff7e3,inset -3px -3px #ad8243,0 0 18px #e9b75175,0 3px 0 #17050a}

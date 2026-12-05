@@ -96,3 +96,10 @@ test('startup requires the actual menu, without blocking preview or Studio routi
   }finally{dom.window.close()}
  }
 });
+
+test('login wordmark is approximately one third of its previous 520px width',()=>{
+ const js=read('login-entry-menu-20261205.js');
+ assert.match(js,/\.lwa-entry-brand\{width:min\(100%,177px\)/);
+ assert.match(js,/\.lwa-entry-brand img\{display:block;width:100%;height:auto/);
+ for(const file of ['index.html','studio/index.html','404.html','live-studio-shell.html'])assert.match(read(file),/login-entry-menu-20261205\.js\?[^"']*logosize=20261205-1/);
+});
