@@ -298,7 +298,13 @@
   target.addEventListener('pointerenter',()=>{
    layer.hover=true;wake();
   },{passive:true});
+  function resetPointer(){
+   layer.portalPointer=null;layer.hover=false;layer.cursorTargetX=0;layer.cursorTargetY=0;layer.cursorMotion=0;
+  }
   target.addEventListener('pointermove',event=>{
+   // A scrolling finger is not a cursor. Keep the ambient animation, but
+   // never drive parallax or portal masks from touch or a cancelled gesture.
+   if(event.pointerType==='touch'){resetPointer();return}
    if(reduced?.matches&&kind!=='widget')return;
    const bounds=target.getBoundingClientRect();
    if(bounds.width<1||bounds.height<1)return;
@@ -310,10 +316,11 @@
    layer.cursorTargetX=nextX;layer.cursorTargetY=nextY;
    layer.hover=true;
   },{passive:true});
+  target.addEventListener('pointercancel',resetPointer,{passive:true});
   target.addEventListener('pointerleave',()=>{
    layer.portalPointer=null;
    if(reduced?.matches&&layer.portal){layer.portal.style.removeProperty('mask-image');layer.portal.style.removeProperty('-webkit-mask-image')}
-   layer.hover=false;layer.cursorTargetX=0;layer.cursorTargetY=0;layer.cursorMotion=0;
+   resetPointer();
   },{passive:true});
   size(layer);
   // Reduced motion leaves a real, static starfield—not a blank black screen.
@@ -381,7 +388,7 @@
  // Wake on scrolling back to the card after a long idle; don't permanently
  // stop the renderer after an inaccurate offscreen/hidden observer callback.
  window.addEventListener('scroll',wake,{passive:true,capture:true});
- window.BigLWAOrbitSpace=Object.freeze({version:'20261204-portrait-constellation-1',refresh:schedule,detachPage});
+ window.BigLWAOrbitSpace=Object.freeze({version:'20261205-touch-safe-orbit-1',refresh:schedule,detachPage});
  // Aura: DVD-style motion within the actual card, not the viewport. Use the
  // existing orb and its live theme color; no replacement widget or data writes.
  let aura=null,auraCard=null,auraFrame=0,auraLast=0,ax=0,ay=0,vx=66,vy=48,cursor=null,cursorMode=false;
