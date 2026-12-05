@@ -118,6 +118,8 @@
   document.addEventListener('biglwa:profile-updated',schedule);
   window.addEventListener('biglwa:profile-updated',schedule);
   window.addEventListener('resize',schedule);
+  window.addEventListener('biglwa:identity-updated',schedule);
+  window.addEventListener('biglwa:profile-metrics',schedule);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
