@@ -39,6 +39,12 @@
   {title:'Fashion, design & visual culture',kind:'Culture spotlight',detail:'Collections, exhibitions and creative history.',url:'https://www.metmuseum.org/about-the-met/collection-areas/the-costume-institute',links:queryLinks('fashion design')},
   {title:'Sounds from the diaspora',kind:'Culture spotlight',detail:'Music and cultural traditions from around the world.',url:'https://folkways.si.edu/',links:queryLinks('diaspora music')}
  ];
+ const desks={
+ science:['Science','https://www.nasa.gov/news/'],sports:['Sports','https://www.bbc.com/sport'],art:['Art & design','https://hyperallergic.com/'],music:['Music','https://www.npr.org/music/'],world:['International','https://www.aljazeera.com/'],culture:['Culture','https://nmaahc.si.edu/explore'],screen:['Screen','https://www.sundance.org/']
+ };
+ const sourceDesk={'awis':'science','aises':'science','ncwit':'science','nasa':'science','bbc-science':'science','bbc-sports':'sports','bbc-world':'world','bbc-africa':'world','bbc-caribbean':'world','bbc-asia':'world','bbc-art':'art','npr-music':'music','hyperallergic':'art','aljazeera-world':'world'};
+ function decodeTitle(value){return String(value||'').replace(/&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|(amp|quot|apos|lt|gt|nbsp|lsquo|rsquo|ldquo|rdquo));/gi,(m,d,h,n)=>{if(n)return {amp:'&',quot:'"',apos:"'",lt:'<',gt:'>',nbsp:' ',lsquo:'‘',rsquo:'’',ldquo:'“',rdquo:'”'}[n.toLowerCase()]||m;const code=d?Number(d):parseInt(h,16);return code>0&&code<=0x10ffff&&!(code>=0xd800&&code<=0xdfff)?String.fromCodePoint(code):m}).replace(/<[^>]*>/g,'').trim()}
+ function deskFor(item){return item.desk||(/film|screen|cinema/i.test(item.title)?'screen':/music|sounds/i.test(item.title)?'music':/fashion|art &|design/i.test(item.title)?'art':'culture')}
  async function load(){
   const now=new Date(),today=iso(now),tomorrow=new Date(now);tomorrow.setDate(now.getDate()+1);
   const items=[];
@@ -53,13 +59,20 @@
     const res=await fetch(u,{credentials:'omit',signal:AbortSignal.timeout(4500)});
     if(res.ok){const data=await res.json();for(const p of (data.posts||[]).slice(0,4)){
       const link=new URL(p.URL);if(link.protocol!=='https:'||!['writerofpop.com','www.writerofpop.com'].includes(link.hostname))continue;
-      const title=String(p.title||'').replace(/<[^>]*>/g,'').trim().slice(0,140);
+      const title=decodeTitle(p.title).slice(0,140);
       if(!title)continue;const date=new Date(p.date);if(!Number.isFinite(date.valueOf())||date>Date.now()+86400000||Date.now()-date.valueOf()>30*86400000)continue;
       items.push({title,kind:'Culture editorial',detail:date.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' · Writer of Pop Culture',url:link.href,links:queryLinks(title)});
     }}
   }catch{/* A missing news feed must not invent recent stories. */}
-  items.push(...fromInstagram().slice(0,3),...curated);
-  return items.slice(0,10);
+  try{
+   const catalog=await window.BigLWADiscoveryCatalog?.load?.();
+   const seen=new Set();const stories=(catalog?.stories||[]).filter(row=>sourceDesk[row.sourceId]&&Number.isFinite(Date.parse(row.publishedAt))&&Date.parse(row.publishedAt)<=Date.now()+3600000&&Date.now()-Date.parse(row.publishedAt)<14*86400000);
+   const counts={};
+   for(const row of stories){const desk=sourceDesk[row.sourceId];if((counts[desk]||0)>=8||seen.has(row.url))continue;const title=decodeTitle(row.title).slice(0,180);if(!title||!/^https:\/\//i.test(row.url||''))continue;seen.add(row.url);counts[desk]=(counts[desk]||0)+1;items.push({title,desk,kind:'Recent story',detail:new Date(row.publishedAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})+' · '+row.source,url:row.url,links:queryLinks(title)});}
+  }catch{}
+  items.push(...fromInstagram().slice(0,3).map(x=>({...x,desk:'culture'})),...curated);
+  for(const [desk,[label,url]] of Object.entries(desks)){if(!items.some(x=>deskFor(x)===desk))items.push({desk,title:label+' · explore sources',kind:'Source directory',detail:'No recent headlines verified in this desk yet.',url,links:queryLinks(label)});}
+  return items.map(x=>({...x,title:decodeTitle(x.title),desk:deskFor(x)}));
  }
  window.BigLWARoomSignals=Object.freeze({load,queryLinks,fromInstagram,version:'1.0.0'});
 })();
