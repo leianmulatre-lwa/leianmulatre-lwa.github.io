@@ -85,6 +85,16 @@
    rankTitle.setAttribute('aria-label','View '+(rankTitle.textContent.trim()||'Real Rank')+' in Trophies');
    rankTitle.setAttribute('title','Open Trophies');
   }
+  // Mobile title mirrors the live rank without relocating its state or progress.
+  const identity=profile.closest('.profile-card')?.querySelector('.profile-identity-rail');
+  if(identity&&rankTitle){
+   let mobile=identity.querySelector(':scope > .biglwa-mobile-rank-title');
+   if(!mobile){mobile=document.createElement('button');mobile.type='button';mobile.className='biglwa-mobile-rank-title';identity.append(mobile);}
+   const value=rankTitle.textContent.trim();
+   if(mobile.textContent!==value)mobile.textContent=value;
+   mobile.setAttribute('aria-label','View '+(value||'Real Rank')+' in Trophies');
+   mobile.onclick=()=>rankTitle.click();
+  }
   if(highlights&&rank&&(highlights.compareDocumentPosition(rank)&Node.DOCUMENT_POSITION_PRECEDING))rank.before(highlights);
  }
  function schedule(){
