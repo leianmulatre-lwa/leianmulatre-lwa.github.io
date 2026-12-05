@@ -120,6 +120,7 @@ function paint(){
    help.textContent+=' · external observation, not ownership verification';
    if(member.trackerOnly)help.textContent+=' · saved account history; current TikTok username not verified';
    if(stats.sourceObservedAt)help.textContent+=' · source date '+stats.sourceObservedAt;
+   if(stats.isLastKnown)help.textContent+=' · last known';
   }
   if(member.mismatch)help.append(document.createTextNode(' · Using authorized @'+member.handle+' instead of saved @'+member.linked));
   return;
@@ -136,7 +137,7 @@ function paint(){
   a.style.cssText='color:#754054;font-weight:700';help.append(a);
  }
 }
-async function lookupPublic(account){
+async function fetchPublic(account){
  if(!account.handle||account.trackerOnly)throw Error('Link your TikTok @username in Orbit to refresh its public metrics. Showing the saved owner observation when available.');
  const url=PUBLIC+'/tiktok/'+encodeURIComponent(account.handle);
  const response=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store'});
@@ -152,6 +153,19 @@ async function lookupPublic(account){
   sourceObservedAt:String(data.sourceObservedAt||''),source:String(data.source||'Public TikTok snapshot'),
   sourceUrl:String(data.sourceUrl||''),checkedAt:String(data.checkedAt||new Date().toISOString())
  };
+}
+async function lookupPublic(account){
+ try{return await fetchPublic(account)}
+ catch(error){
+  const saved=window.BigLWAAccountInsights?.lastTikTokObservation?.(account);
+  if(!saved||numeric(saved.followers)===null)throw error;
+  return {uid:account.uid,handle:account.handle,sourceUserId:account.sourceUserId,
+   followers:numeric(saved.followers),following:numeric(saved.following),likes:numeric(saved.likes),
+   monthlyStat:numeric(saved.monthlyStat),monthlyStatLabel:saved.monthlyStatLabel||'',
+   sourceObservedAt:saved.audienceObservedAt||'',followingObservedAt:saved.followingObservedAt||'',
+   likesObservedAt:saved.likesObservedAt||'',trackerObservedAt:saved.monthlyStatObservedAt||'',
+   checkedAt:saved.lastCheckedAt||'',source:'Last saved TikTok observation',isLastKnown:true,verifiedFromProvider:false,publicSnapshot:true};
+ }
 }
 async function checkPublic(account){
  const observation=await lookupPublic(account);
@@ -176,8 +190,8 @@ async function refreshInner(manual=false,{profileReady=false}={}){
   const approved=numeric(account.profile.follower_count)!==null;
   if(!approved&&!account.trackerOnly){
    lastMessage='Looking up @'+(account.handle||'username')+' from the public source…';paint();
-   await checkPublic(account);
-   lastMessage='Public TikTok snapshot matched @'+account.handle+'.';
+   const observation=await checkPublic(account);
+   lastMessage=observation.isLastKnown?'Live source unavailable; showing last saved @'+account.handle+' observation.':'Public TikTok snapshot matched @'+account.handle+'.';
   }else if(approved){
    publicSnapshot=null;
    lastMessage='TikTok-authorized statistics retrieved.';
