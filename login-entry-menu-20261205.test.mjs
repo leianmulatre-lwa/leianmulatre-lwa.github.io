@@ -165,3 +165,12 @@ test('public rearrangement overlays placement without restoring removed widgets 
  assert.match(drag,/if\(isPreview\(\)\)\{if\(!mayEdit\(\)\)return false;return window\.BigLWAPreviewArrangement/);
  assert.match(p,/function bindPreviewNeckDrag/);
 });
+
+test('landing menu uses Gothic stitched typography and the magazine subtitle uses Times New Roman',()=>{
+ const js=read('login-entry-menu-20261205.js');
+ assert.match(js,/\.lwa-entry-choice\{[^}]*font:400 22px\/1\.2 "CS Bergamot Stitched"/);
+ assert.match(js,/\.lwa-entry-mag span\{[^}]*"Times New Roman",Times,serif/);
+ for(const file of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
+  assert.match(read(file),/login-entry-menu-20261205\.js\?[^"']*entrytype=20261205-1/);
+ }
+});

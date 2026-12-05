@@ -23,7 +23,7 @@ style.textContent=`
 #biglwaEntryScene .lwa-entry-pending{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);display:none;color:#fff4df;background:#230811d9;border:1px solid #c6a372;padding:7px 12px;font:600 12px system-ui,sans-serif}
 #loginPage.lwa-entry[data-entry-scene=studio] .lwa-entry-studio[data-ready="0"]~.lwa-entry-pending{display:block}
 #biglwaEntryMenu .lwa-entry-choices{display:grid;gap:9px;width:min(100%,340px)}
-#biglwaEntryMenu .lwa-entry-choice{box-sizing:border-box;display:grid;place-items:center;min-height:48px;width:100%;padding:10px 18px;border:2px solid #291c1e;border-radius:0;background:#ded6c9;color:#26191c;box-shadow:inset 2px 2px #fff9ee,inset -3px -3px #9e8e86,0 3px 0 #17050a;font:700 16px/1.2 system-ui,sans-serif;text-align:center;text-decoration:none;cursor:pointer;transition:background .12s,color .12s}
+#biglwaEntryMenu .lwa-entry-choice{box-sizing:border-box;display:grid;place-items:center;min-height:48px;width:100%;padding:10px 18px;border:2px solid #291c1e;border-radius:0;background:#ded6c9;color:#26191c;box-shadow:inset 2px 2px #fff9ee,inset -3px -3px #9e8e86,0 3px 0 #17050a;font:400 22px/1.2 "CS Bergamot Stitched",Georgia,serif!important;text-align:center;text-decoration:none;cursor:pointer;transition:background .12s,color .12s}
 #biglwaEntryMenu .lwa-entry-choice:is(:hover,:focus-visible,[aria-pressed=true]){background:#7f263b;color:#fff4e9;box-shadow:inset 2px 2px #b45e6b,inset -3px -3px #41121c,0 3px 0 #17050a;outline:2px solid #fff3e6;outline-offset:2px}
 #biglwaEntryScene{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
 #biglwaEntryScene .lwa-entry-studio,#biglwaEntryScene .lwa-entry-mag{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s}
@@ -32,7 +32,7 @@ style.textContent=`
 #biglwaEntryScene .lwa-entry-studio::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,#14080a42 0%,#16050c55 45%,#14060c32 100%)}
 #biglwaEntryScene .lwa-entry-mag{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 35%,#9c3853,#471326 60%,#230811);text-align:center;color:#f8e9de}
 #biglwaEntryScene .lwa-entry-mag strong{position:absolute;top:12%;left:0;right:0;font:400 clamp(52px,13vw,190px)/1 "CS Bergamot Stitched",Georgia,serif;letter-spacing:-.04em;opacity:.38}
-#biglwaEntryScene .lwa-entry-mag span{position:absolute;bottom:13%;left:0;right:0;font:italic 400 clamp(25px,5vw,72px)/1.1 Georgia,serif;letter-spacing:.025em}
+#biglwaEntryScene .lwa-entry-mag span{position:absolute;bottom:13%;left:0;right:0;font:italic 400 clamp(25px,5vw,72px)/1.1 "Times New Roman",Times,serif!important;letter-spacing:.025em}
 #loginPage.lwa-entry[data-entry-scene=studio] .lwa-entry-studio[data-ready="1"],#loginPage.lwa-entry[data-entry-scene=femsculin] .lwa-entry-mag{opacity:1;visibility:visible}
 #loginPage.lwa-entry-auth #biglwaEntryMenu,#loginPage.lwa-entry-auth #biglwaEntryScene{display:none!important}
 #loginPage.lwa-entry-auth .login-panel-wrap{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;min-height:0!important;width:min(100%,480px)!important;padding:24px 15px!important;box-sizing:border-box!important}
