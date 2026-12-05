@@ -141,6 +141,61 @@
       "id": "ncwit",
       "name": "National Center for Women & Information Technology",
       "url": "https://ncwit.org/feed/"
+    },
+    {
+      "id": "nasa",
+      "name": "NASA",
+      "url": "https://www.nasa.gov/news-release/feed/"
+    },
+    {
+      "id": "bbc-science",
+      "name": "BBC Science",
+      "url": "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml"
+    },
+    {
+      "id": "bbc-sports",
+      "name": "BBC Sport",
+      "url": "https://feeds.bbci.co.uk/sport/rss.xml"
+    },
+    {
+      "id": "bbc-world",
+      "name": "BBC World",
+      "url": "https://feeds.bbci.co.uk/news/world/rss.xml"
+    },
+    {
+      "id": "bbc-africa",
+      "name": "BBC Africa",
+      "url": "https://feeds.bbci.co.uk/news/world/africa/rss.xml"
+    },
+    {
+      "id": "bbc-caribbean",
+      "name": "BBC Latin America & Caribbean",
+      "url": "https://feeds.bbci.co.uk/news/world/latin_america/rss.xml"
+    },
+    {
+      "id": "bbc-asia",
+      "name": "BBC Asia",
+      "url": "https://feeds.bbci.co.uk/news/world/asia/rss.xml"
+    },
+    {
+      "id": "bbc-art",
+      "name": "BBC Arts & Entertainment",
+      "url": "https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml"
+    },
+    {
+      "id": "npr-music",
+      "name": "NPR Music",
+      "url": "https://feeds.npr.org/1039/rss.xml"
+    },
+    {
+      "id": "hyperallergic",
+      "name": "Hyperallergic",
+      "url": "https://hyperallergic.com/feed/"
+    },
+    {
+      "id": "aljazeera-world",
+      "name": "Al Jazeera",
+      "url": "https://www.aljazeera.com/xml/rss/all.xml"
     }
   ]
 }
