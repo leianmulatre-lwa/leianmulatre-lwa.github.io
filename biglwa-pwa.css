@@ -508,3 +508,14 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp
  #studioApp#studioApp#studioApp #biglwaVeve .veve-masonry :is(.veve-resource,.veve-book) h3{font-size:clamp(10px,1.6vw,16px)!important;overflow-wrap:anywhere;}
  #studioApp#studioApp#studioApp #biglwaVeve .veve-masonry .veve-film-case{min-width:0!important;}
 }
+
+/* Real Rankings restore belongs to Head, never to the Body shortcut list. */
+#studioApp#studioApp #minimizedWidgetDock #biglwaScoreboardSidebarRestore{
+ position:relative;display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px;min-width:0;max-width:100%;box-sizing:border-box;
+}
+#studioApp#studioApp #biglwaScoreboardSidebarRestore>span:first-child{display:none!important}
+#studioApp#studioApp #biglwaScoreboardSidebarRestore .sidebar-shortcut-open{min-width:0;max-width:100%;display:grid!important;place-items:center}
+#studioApp#studioApp #biglwaScoreboardSidebarRestore .sidebar-route-icon{font-size:21px!important;line-height:1;display:grid!important;place-items:center;color:inherit}
+#studioApp#studioApp #biglwaScoreboardSidebarRestore .sidebar-widget-plus{display:grid!important;place-items:center;min-width:14px;padding:0!important}
+body.sidebar-collapsed #studioApp#studioApp #biglwaScoreboardSidebarRestore{grid-template-columns:minmax(0,1fr)}
+body.sidebar-collapsed #studioApp#studioApp #biglwaScoreboardSidebarRestore .sidebar-widget-plus{display:none!important}
