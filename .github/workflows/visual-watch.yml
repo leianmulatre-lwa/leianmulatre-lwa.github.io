@@ -8,6 +8,10 @@ on:
     paths:
       - '.github/workflows/visual-watch.yml'
       - 'scripts/performance/visual-watch.cjs'
+      - 'scripts/performance/lounge-unified-browser.cjs'
+      - 'community-live.js'
+      - 'module-pages.js'
+      - 'booth-room-20261114.css'
 permissions:
   contents: read
 concurrency:
@@ -31,6 +35,19 @@ jobs:
           NODE_PATH: ${{ runner.temp }}/visual-watch/node_modules
           VISUAL_OUT: ${{ runner.temp }}/visual-watch-output
         run: node scripts/performance/visual-watch.cjs
+      - name: Synthetic Lounge visual and interaction regression
+        if: always()
+        env:
+          NODE_PATH: ${{ runner.temp }}/visual-watch/node_modules
+          VISUAL_OUT: ${{ runner.temp }}/visual-watch-output
+        run: |
+          mkdir -p "$VISUAL_OUT"
+          if node scripts/performance/lounge-unified-browser.cjs; then
+            echo "Synthetic Lounge desktop/mobile: PASS (mock data; no account access)." > "$VISUAL_OUT/lounge-report.md"
+          else
+            echo "Synthetic Lounge regression: FAIL (see browser job logs)." > "$VISUAL_OUT/lounge-report.md"
+            exit 1
+          fi
       - name: Lighthouse public landing performance
         if: always()
         env:
@@ -77,4 +94,5 @@ jobs:
         run: |
           printf 'Run: %s\n\nBrowser job: %s\n\n' "$RUN_LINK" "$RESULT" > summary.md
           if test -f report/report.md; then cat report/report.md >> summary.md; else echo "No browser report generated. See run logs." >> summary.md; fi
+          if test -f report/lounge-report.md; then printf '\n\n' >> summary.md; cat report/lounge-report.md >> summary.md; fi
           gh issue comment 267 --body-file summary.md
