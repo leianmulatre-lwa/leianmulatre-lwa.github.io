@@ -477,6 +477,26 @@ async function refreshFederal(){
  }catch{/* Retain the last dated snapshot and provide official directories. */}
  finally{federalLoading=false;if(own())render()}
 }
+const officialPortraits=new Map();
+function officialPortrait(row,host){
+ const id=String(row.wikidata||'');
+ const fallback=String(row.id||'');
+ const known= /^Q[1-9]\d*$/.test(id)?id:row.office==='prez'&&row.name==='Donald J. Trump'?'Q22686':row.office==='viceprez'&&row.name==='J.D. Vance'?'Q28935729':'';
+ const img=el('img','politique-official-photo');img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.width=48;img.height=58;img.hidden=true;host.prepend(img);
+ function display(url,credit){if(!host.isConnected)return;img.src=url;img.hidden=false;img.onerror=()=>{img.hidden=true};const a=link('Photo source',credit);a.className='politique-portrait-credit';host.append(a)}
+ const official=()=>{if(/^[A-Z][0-9]{6}$/.test(fallback))display('https://theunitedstates.io/images/congress/225x275/'+fallback+'.jpg','https://bioguide.congress.gov/search/bio/'+fallback)};
+ if(!known){queueMicrotask(official);return}
+ if(!officialPortraits.has(known)){
+  const url='https://www.wikidata.org/w/api.php?action=wbgetclaims&entity='+known+'&property=P18&format=json&origin=*';
+  const task=fetch(url,{signal:AbortSignal.timeout(8000),credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>{if(!r.ok)throw Error('Photo unavailable');return r.json()}).then(data=>{const claims=(data.claims?.P18||[]).filter(x=>x.rank!=='deprecated');const file=(claims.find(x=>x.rank==='preferred')||claims[0])?.mainsnak?.datavalue?.value;return typeof file==='string'&&file.length<300?file:''}).catch(()=>{officialPortraits.delete(known);return ''});officialPortraits.set(known,task);
+ }
+ officialPortraits.get(known).then(file=>{if(file)display('https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(file)+'?width=144','https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file));else official()});
+}
+function civicMapPanel(){
+ const box=el('details','politique-civic-map');box.append(el('summary','','Civic map · Senate delegations'));
+ box.addEventListener('toggle',()=>{if(!box.open||box.querySelector('iframe'))return;const frame=el('iframe','politique-civic-frame');frame.title='Interactive civic map';frame.src='/civic-map.html';frame.loading='lazy';box.append(frame);const open=el('button','politique-brief-open','Open full Map →');open.type='button';open.onclick=()=>{const route=window.openBIGLWAModule||window.BigLWAOpenModule;if(typeof route==='function')route('map');else window.location.href='/map-app.html?civic=1'};box.append(open)});
+ return box;
+}
 function federalOfficials(place){
  const panel=el('section','politique-officials'),state=federalState(place);
  const title=el('strong','','Federal officeholders'+(state?' · '+state:''));
@@ -492,7 +512,7 @@ function federalOfficials(place){
  function person(label,r){
   const row=el('div','politique-office');
   const url=r.state?'https://bioguide.congress.gov/search/bio/'+encodeURIComponent(r.id):whiteHouse;
-  row.append(el('span','',label),link(r.name,url));return row;
+  const copy=el('div','politique-office-copy');copy.append(el('small','',label),link(r.name,url));row.append(copy);officialPortrait(r,row);return row;
  }
  for(const [office,label] of [['prez','President'],['viceprez','Vice president'],['sen','U.S. Senator']]){
   for(const row of rows.filter(r=>r.office===office))panel.append(person(label,row));
@@ -561,7 +581,7 @@ function renderBriefing(host,place,city,enabled,active){
  const mayor=mayorCard(place,true);if(mayor)localPanel.append(mayor);else localPanel.append(el('p','','Set a profile city to see local officials.'));
  if(city)localPanel.append(link('City & council records','https://www.google.com/search?q='+encodeURIComponent(place+' city council official government')));
  localPanel.append(link('Voter information','https://www.eac.gov/voters'));
- federalPanel.append(federalOfficials(place));upper.append(localPanel,federalPanel);
+ federalPanel.append(federalOfficials(place),civicMapPanel());upper.append(localPanel,federalPanel);
  const lower=el('div','politique-brief-lower'),news=briefingPanel('Top headlines'),bills=briefingPanel('Bills to watch'),records=briefingPanel('Public records'),civic=briefingPanel('Election & civic data');
  const headlines=active&&local.rows.length?local.rows.map(row=>({title:row.title,url:row.url,source:row.domain,date:row.seen?.replace(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/,'$1-$2-$3T$4:$5:$6Z')})):briefing?.headlines;
  appendBriefRows(news,headlines,'No verified headlines available.');
@@ -634,7 +654,7 @@ function render(){
   desk.dataset.roster=rosterKey;
   desk.querySelector('.politique-mayor')?.remove();
   const mayor=mayorCard(place);if(mayor)desk.querySelector('.politique-local-controls h3').after(mayor);
-  desk.querySelector('.politique-officials')?.remove();desk.append(federalOfficials(place));
+  desk.querySelector('.politique-officials')?.remove();desk.append(federalOfficials(place));if(!desk.querySelector('.politique-civic-map'))desk.append(civicMapPanel());
  }
  const input=$('input[name=location]',desk),check=$('input[type=checkbox]',desk),list=$('.politique-local-results',desk);
  if(input!==document.activeElement&&input.dataset.savedPlace!==place){input.value=place;input.dataset.savedPlace=place;}
