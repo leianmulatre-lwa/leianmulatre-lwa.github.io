@@ -286,6 +286,25 @@ function sanitizeHighlightEdits(raw){
   })):[];
   return {version:1,imported,custom};
 }
+function sanitizePreviewArrangement(raw){
+ const value=raw&&typeof raw==='object'?raw:{},clean=sanitizeLayout(value);
+ return {...(value.positions&&typeof value.positions==='object'?{positions:clean.positions}:{}),...(Array.isArray(value.navigation)?{navigation:clean.navigation||[]}:{})};
+}
+async function savePreviewArrangement(expectedUid,patch){
+ try{
+  const {db,auth}=await getFirebase();await auth.authStateReady();const user=auth.currentUser;
+  if(!expectedUid||user?.uid!==expectedUid)return false;
+  const sdk=await import("https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js");
+  const account=(await sdk.getDoc(sdk.doc(db,'users',user.uid))).data()||{};
+  const username=normalize(account.usernameLower||account.username);if(!username)return false;
+  return await sdk.runTransaction(db,async tx=>{
+   const ref=sdk.doc(db,'usernames',username),snap=await tx.get(ref),existing=snap.data();
+   if(auth.currentUser?.uid!==expectedUid||existing?.uid!==expectedUid)return false;
+   const next={...sanitizePreviewArrangement(existing.previewArrangement),...sanitizePreviewArrangement(patch)};
+   tx.update(ref,{previewArrangement:next,updatedAt:sdk.serverTimestamp()});return true;
+  });
+ }catch(error){console.warn('[BIGLWA] Preview arrangement save failed:',error.message);return false;}
+}
 async function repairPublicLayout(user,layout){
  try{
   const {db,auth}=await getFirebase();if(auth.currentUser?.uid!==user.uid)return false;
@@ -455,6 +474,7 @@ async function loadPublicProfile(rawUsername){
   return {
   uid:clean(data.uid),
   widgetAudience:data.widgetAudience||{},
+  previewArrangement:data.accountVisibility==='private'?{}:sanitizePreviewArrangement(data.previewArrangement),
   accountVisibility:data.accountVisibility==='private'?'private':'public',
   username:clean(data.username)||username,
   name:clean(data.name),
@@ -758,7 +778,7 @@ async function profileLocker(slot, value, expectedRevision, owner){
   return {revision:0,preset:null,legacyUnavailable:true};
   }
 }
-window.BigLWAUserDirectory={saveProfileLocation,profileLocker,getAccountOverview,addPerson,recordAnalyticsMonth,saveProfile,searchUsers,syncAccountProfile,saveCustomizations,loadProfile,loadPublicProfile,loadArchiveForUsername,publishJournal,refreshPublicLayout};
+window.BigLWAUserDirectory={saveProfileLocation,profileLocker,getAccountOverview,addPerson,recordAnalyticsMonth,saveProfile,searchUsers,syncAccountProfile,saveCustomizations,loadProfile,loadPublicProfile,loadArchiveForUsername,publishJournal,refreshPublicLayout,savePreviewArrangement};
 
 (async()=>{
   try{

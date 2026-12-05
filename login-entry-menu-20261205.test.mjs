@@ -42,7 +42,7 @@ test('public layout retains owner shortcuts, collapsed cards, sizing and bounded
  const s=read('firebase-directory.js');const sanitize=new Function(s.slice(s.indexOf('function sanitizeLayout('),s.indexOf('function sanitizeHighlightEdits('))+';return sanitizeLayout;')();
  const result=sanitize({navigation:['tools','politc','tools','rights','bad!'],positions:{notes:'2:3',bad:'99:1'},collapsed:['diary'],upperVariants:{music:'wide'},docked:['map'],privateText:'secret'});
  assert.deepEqual(result.navigation,['tools','politc']);assert.deepEqual(result.positions,{notes:'2:3'});assert.deepEqual(result.collapsed,['diary']);assert.equal(result.upperVariants.music,'wide');assert.deepEqual(result.docked,['map']);assert(!Object.hasOwn(result,'privateText'));
- const preview=read('studio-preview.js');assert.match(preview,/const layout=preview\.profile\?\.look\?\.layout\|\|\{\}/);assert.match(preview,/Array\.isArray\(layout\.navigation\)\?layout\.navigation/);
+ const preview=read('studio-preview.js');assert.match(preview,/const layout=effectivePublicLayout\(\)/);assert.match(preview,/mergePreviewArrangement\(preview\.profile\?\.look\?\.layout\|\|\{\}/);assert.match(preview,/Array\.isArray\(layout\.navigation\)\?layout\.navigation/);
  assert.match(read('profile-preview-repair.js'),/PUBLIC_FACE_ART/);assert.match(read('profile-preview-repair.js'),/child\.dataset\.privatePreviewHidden='1'/);
 });
 
@@ -152,4 +152,16 @@ test('private preview covers preserve Journal initial, MyFeed globe and Boards a
   assert([...d.querySelectorAll('textarea,img[src="/private-photo.jpg"]')].every(el=>el.hidden));
   assert([...d.querySelectorAll('.public-widget-safe-face')].every(el=>!el.hidden&&!el.dataset.privatePreviewHidden));
  }finally{dom.window.close()}
+});
+
+test('public rearrangement overlays placement without restoring removed widgets or mutating Studio',()=>{
+ const p=read('studio-preview.js'),f=read('firebase-directory.js'),drag=read('studio-spatial-drag-20261029.js');
+ const merge=new Function(p.slice(p.indexOf('function mergePreviewArrangement('),p.indexOf('const effectivePublicLayout='))+';return mergePreviewArrangement;')();
+ const base={positions:{diary:'1:1',map:'2:1',feed:'3:1'},order:{biglwaStudioMasonry:['diary','map','feed']},docked:['map'],redDocked:['feed'],navigation:['diary','map','tools'],widgetFolders:[{name:'folder',members:['diary']}]};
+ const custom={positions:{diary:'1:3',map:'4:2',feed:'2:2',unknown:'1:2'},navigation:['tools','diary','unknown']};
+ const original=JSON.stringify(base),out=merge(base,custom);
+ assert.deepEqual(out.positions,{diary:'1:3'});assert.deepEqual(out.docked,['map','feed']);assert.deepEqual(out.navigation,['tools','diary','map']);assert.equal(JSON.stringify(base),original);assert.deepEqual(out.widgetFolders,base.widgetFolders);
+ assert.match(f,/tx\.update\(ref,\{previewArrangement:next/);assert.match(f,/expectedUid\|\|user\?\.uid!==expectedUid/);
+ assert.match(drag,/if\(isPreview\(\)\)\{if\(!mayEdit\(\)\)return false;return window\.BigLWAPreviewArrangement/);
+ assert.match(p,/function bindPreviewNeckDrag/);
 });

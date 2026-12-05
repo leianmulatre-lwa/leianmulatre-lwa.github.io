@@ -8,8 +8,10 @@
  window.__biglwaSpatialDragV3=true;
  const APP='#studioApp',GAP=14,MIN_HEIGHT=46;
  const own=()=>String(window.__biglwaIdentity?.uid||'').trim();
- const mayEdit=()=>!!own()&&window.__biglwaPublicStorageView!==true
-  &&!document.documentElement.classList.contains('biglwa-preview-mode');
+ const isPreview=()=>document.documentElement.classList.contains('biglwa-preview-mode');
+ const mayEdit=()=>isPreview()?!!window.BigLWAPreviewArrangement?.mayArrange?.():!!own()&&window.__biglwaPublicStorageView!==true;
+ const mayLayout=()=>mayEdit()||(isPreview()&&!!window.BigLWAPreviewArrangement?.active?.());
+ const savePlacement=parent=>{if(isPreview()){if(!mayEdit())return false;return window.BigLWAPreviewArrangement?.save?.({positions:Object.fromEntries(cards(parent).map(el=>[el.dataset.widgetId,el.dataset.biglwaGridPosition]).filter(([,p])=>p))});}return window.BigLWAStudioLayout?.save?.();};
  const findParent=()=>document.querySelector(APP+' .masonry');
  const raf=callback=>typeof requestAnimationFrame==='function'?requestAnimationFrame(callback):setTimeout(callback,0);
  const columns=()=>{
@@ -124,7 +126,7 @@
   const parent=findParent();
   if(!parent)return;
   watch(parent);
-  if(!mayEdit()){if(parent.classList.contains('biglwa-free-layout'))resetLayout(parent);return;}
+  if(!mayLayout()){if(parent.classList.contains('biglwa-free-layout'))resetLayout(parent);return;}
   // The module router hides Studio's masonry while other pages are open.
   // Never measure its 0px hidden box or write stale widths back into widgets.
   // A route-close event below schedules fresh measurements after Studio returns.
@@ -254,7 +256,7 @@
   a.framePending=false;
   a.ghost.style.setProperty('translate',(a.x+window.scrollX-a.startX)+'px '+(a.y+window.scrollY-a.startY)+'px','important');
   a.selection=selection(a.parent,a.x,a.y,a.widget);
-  window.BigLWAViews?.hover(a);
+  if(!isPreview())window.BigLWAViews?.hover(a);
   setDropPreview(a);
  };
  const move=e=>{
@@ -305,7 +307,7 @@
    const order=rowOrder(a.parent).filter(item=>item.el!==a.widget);
    order.splice(a.selection.index,0,{el:a.widget});
    order.forEach(({el},i)=>{const pos=(Math.floor(i/count)+1)+':'+(i%count+1);if(el.dataset.biglwaGridPosition!==pos)el.dataset.biglwaGridPosition=pos});
-   layout();window.BigLWAStudioLayout?.save?.();
+   layout();savePlacement(a.parent);
    note((a.widget.dataset.widgetLabel||a.widget.dataset.widgetId)+' moved to position '+(a.selection.index+1)+'.');
    return;
   }
@@ -320,18 +322,18 @@
    if(el.dataset.biglwaGridPosition!==pos)el.dataset.biglwaGridPosition=pos;
   }));
   layout();
-  window.BigLWAStudioLayout?.save?.();
+  savePlacement(a.parent);
   note((a.widget.dataset.widgetLabel||a.widget.dataset.widgetId)+' moved to column '+(a.selection.col+1)+', position '+(a.selection.index+1)+'.');
  };
  const up=(e,cancel=false)=>{
   if(!drag||drag.pointerId!==e.pointerId)return;
   e.preventDefault();e.stopImmediatePropagation();
   if(!cancel){drag.x=e.clientX;drag.y=e.clientY;paintDrag(drag)}
-  const grouped=window.BigLWAViews?.drop(drag,cancel);
+  const grouped=!isPreview()&&window.BigLWAViews?.drop(drag,cancel);
   const a=cleanup();
   if(grouped){schedule();return}
   const box=a.parent.getBoundingClientRect();
-  if(!cancel&&e.clientX>=box.left-28&&e.clientX<=box.right+28&&e.clientY>=box.top-25&&e.clientY<=box.bottom+200)
+  if(!cancel&&mayEdit()&&e.clientX>=box.left-28&&e.clientX<=box.right+28&&e.clientY>=box.top-25&&e.clientY<=box.bottom+200)
    commit(a);
   schedule();
  };
@@ -342,6 +344,9 @@
  window.addEventListener('blur',()=>{if(drag){cleanup();schedule()}});
  window.addEventListener('resize',schedule,{passive:true});
  window.addEventListener('biglwa:studio-collapse-applied',schedule);
+ window.addEventListener('biglwa:preview-arrangement-mode',()=>{if(drag&&!mayEdit())cleanup();schedule()});
+ window.addEventListener('biglwa:public-mirror-ready',schedule);
+ window.addEventListener('biglwa:public-profile-ended',schedule);
  window.addEventListener('biglwa:skeleton-layout-changed',schedule);
  window.addEventListener('biglwa:customization-remote',schedule);
  window.addEventListener('biglwa:account-storage-status',schedule);
