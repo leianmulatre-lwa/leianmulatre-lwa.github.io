@@ -714,7 +714,7 @@
   const statNumber=v=>v!==null&&v!==undefined&&v!==''&&Number.isSafeInteger(Number(v))&&Number(v)>=0?Number(v):null;
   function secondarySummary(){
     const mine=!!authUid&&secondaryUid===authUid,p=mine?(secondaryProfile||{}):{},pub=mine?secondaryPublicStats:null;
-    return {slot:2,connected:secondaryUid===authUid&&!!p.open_id,linked:!!secondaryHandle(authUid,p),handle:String(secondaryHandle(authUid,p)||p.display_name||'Second TikTok'),followers:statNumber(p.follower_count)??statNumber(pub?.followers),following:statNumber(p.following_count)??statNumber(pub?.following),likes:statNumber(p.likes_count)??statNumber(pub?.likes),statsStatus:p.syncStatus?.stats||'unavailable',publicObservation:statNumber(p.follower_count)===null&&statNumber(pub?.followers)!==null,error:secondaryError,checkedAt:secondaryCheckedAt};
+    return {slot:2,connected:secondaryUid===authUid&&!!p.open_id,linked:!!secondaryHandle(authUid,p),handle:String(secondaryHandle(authUid,p)||p.display_name||'Second TikTok'),followers:statNumber(p.follower_count)??statNumber(pub?.followers),following:statNumber(p.following_count)??statNumber(pub?.following),likes:statNumber(p.likes_count)??statNumber(pub?.likes),statsStatus:p.syncStatus?.stats||'unavailable',publicObservation:statNumber(p.follower_count)===null&&statNumber(pub?.followers)!==null,isLastKnown:!!pub?.isLastKnown,error:secondaryError,checkedAt:secondaryCheckedAt};
   }
   async function refreshSecondaryInner(disconnect){
     if(window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return {slot:2,connected:false,error:'Open your own Studio.'};
@@ -727,7 +727,7 @@
       const result=await response.json().catch(()=>({}));if(authUid!==expected)throw Error('Account changed.');
       if(!response.ok)throw Error(result.error||'Second account lookup failed ('+response.status+').');
       if(result.slot!==2)throw Error('Second account binding could not be verified.');
-      if(!result.connected){secondaryProfile=null;secondaryCheckedAt='';if(disconnect){secondaryPublicStats=null;return secondarySummary()}await lookupSecondaryStats(expected,{});secondaryFlowMessage=secondaryPublicStats?'Public username statistics synced (not OAuth verified).':secondaryLookupMessage||'Link a second public TikTok username to sync.';return secondarySummary()}
+      if(!result.connected){secondaryProfile=null;secondaryCheckedAt='';if(disconnect){secondaryPublicStats=null;return secondarySummary()}await lookupSecondaryStats(expected,{});secondaryFlowMessage=secondaryPublicStats?(secondaryPublicStats.isLastKnown?'Showing last saved public statistics.':'Public username statistics synced (not OAuth verified).'):secondaryLookupMessage||'Link a second public TikTok username to sync.';return secondarySummary()}
       if(!/^[A-Za-z0-9_-]{43}$/.test(result.session||''))throw Error('Second TikTok session is unavailable. Reconnect the second account.');
       const r=await fetch(API+'/tiktok/'+(disconnect?'disconnect':'profile'),{method:disconnect?'POST':'GET',headers:{Authorization:'Bearer '+result.session},cache:'no-store',signal:AbortSignal.timeout(20000)});
       const p=await r.json().catch(()=>({}));if(authUid!==expected)throw Error('Account changed.');
@@ -742,7 +742,7 @@
       await lookupSecondaryStats(expected,p);
       if(authUid!==expected)throw Error('Account changed.');
       const summary=secondarySummary();
-      secondaryFlowMessage=summary.followers!==null?(summary.publicObservation?'BIG LWA public statistics matched @'+summary.handle+' (public observation, not OAuth statistics).':'TikTok follower statistics retrieved.')+(summary.likes===null?' Likes not available from this source.':''):(secondaryLookupMessage||'Connected. BIG LWA could not find a current public observation. Retry Sync stats.');
+      secondaryFlowMessage=summary.followers!==null?(summary.isLastKnown?'Live source unavailable; showing last saved @'+summary.handle+' observation.':summary.publicObservation?'BIG LWA public statistics matched @'+summary.handle+' (public observation, not OAuth statistics).':'TikTok follower statistics retrieved.')+(summary.likes===null?' Likes not available from this source.':''):(secondaryLookupMessage||'Connected. BIG LWA could not find a current public observation. Retry Sync stats.');
       return summary;
     }catch(e){if(!expected||authUid===expected){secondaryError=e.message||'Second account could not be verified.';secondaryFlowMessage='Sync incomplete. Retry or reconnect if authorization has expired.';if(!disconnect&&expected&&secondaryHandle(expected,secondaryProfile)){await lookupSecondaryStats(expected,secondaryProfile||{});if(secondaryPublicStats?.uid===expected){secondaryError='';secondaryFlowMessage='Public statistics synced; TikTok login could not be refreshed.'}}}return secondarySummary()}
     finally{secondaryBusy=false;secondaryChecked=true;secondaryPanel();window.dispatchEvent(new CustomEvent('biglwa:external-stats-updated'))}
