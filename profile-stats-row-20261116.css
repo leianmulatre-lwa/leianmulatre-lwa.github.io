@@ -190,3 +190,22 @@ body.night-mode #studioApp .profile-card .biglwa-profile-role-statline>.biglwa-p
   transition:none!important;animation:none!important;
  }
 }
+
+/* Direct account sync is an independent control, never a sixth metric tile. */
+#studioApp#studioApp#studioApp .biglwa-profile-scoreboard .biglwa-score-sync{position:absolute!important;left:27px!important;top:0!important;z-index:6!important;border:1px solid currentColor!important;border-radius:3px!important;padding:2px 5px!important;background:#29060e!important;color:#fff0d9!important;font:700 9px/1.25 system-ui!important;cursor:pointer!important;white-space:nowrap!important;min-width:0!important;min-height:20px!important;box-shadow:none!important}
+#studioApp .biglwa-score-sync::before{content:"↻ Sync"}
+#studioApp .biglwa-score-sync[aria-busy="true"]::before{content:"↻ …"}
+#studioApp .biglwa-score-sync[hidden]{display:none!important}
+#studioApp .biglwa-score-sync:focus-visible{outline:2px solid #f9cd8e!important;outline-offset:2px}
+#studioApp[data-scoreboard-view="compact"] .biglwa-score-sync::before{content:"↻"}
+@media(max-width:640px){#studioApp .biglwa-score-sync::before{content:"↻"}#studioApp#studioApp#studioApp .biglwa-profile-scoreboard .biglwa-score-sync{left:22px!important}}
+#biglwaScoreSyncDialog{width:min(490px,calc(100vw - 28px));max-height:80dvh;overflow:auto;background:#fff7eb;color:#302524;padding:18px;border:1px solid #976575;border-radius:10px}
+body.night-mode #biglwaScoreSyncDialog{background:#32080f;color:#fff7eb}
+#biglwaScoreSyncDialog::backdrop{background:#16060c99}
+#biglwaScoreSyncDialog .score-sync-head,#biglwaScoreSyncDialog .score-sync-actions{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+#biglwaScoreSyncDialog h2{font:700 21px Georgia,serif;margin:0}
+#biglwaScoreSyncDialog button,.skeleton-stats-sync{font:700 12px system-ui;padding:7px 10px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:4px;cursor:pointer}
+#biglwaScoreSyncDialog [data-sync-rows]{display:grid;gap:8px;margin:12px 0}
+#biglwaScoreSyncDialog .score-sync-row{display:grid;gap:3px;padding:8px;border-bottom:1px solid #bda1a366;font:12px/1.5 system-ui}
+#biglwaScoreSyncDialog .score-sync-result,#biglwaScoreSyncDialog [data-sync-status]{font:12px/1.5 system-ui;margin:4px 0;overflow-wrap:anywhere}
+#biglwaScoreSyncDialog>small{display:block;margin-top:10px;font:11px/1.5 system-ui}
