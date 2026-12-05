@@ -2984,6 +2984,23 @@ say('That connection is still loading. Try again in a moment.');return;}
     const board=body.querySelector('.politc-board');
     const grid=board?.querySelector('.politc-grid');
     if(board&&grid){
+      const seasonNav=document.createElement('nav');
+      seasonNav.className='politc-season-jump';
+      seasonNav.setAttribute('aria-label','Jump to Politique seasons');
+      for(const cat of categories.filter(cat=>cat.id==='hunting'||cat.id==='cunting')){
+        const target=grid.querySelector('[data-politc-season="'+cat.id+'"]');
+        if(!target)continue;
+        target.id='politc-season-'+cat.id;
+        target.tabIndex=-1;
+        const button=document.createElement('button');
+        button.type='button';button.textContent=cat.name;button.setAttribute('aria-controls',target.id);
+        button.addEventListener('click',()=>{
+          target.scrollIntoView({block:'start',behavior:'instant'});
+          target.focus({preventScroll:true});
+        });
+        seasonNav.append(button);
+      }
+      board.prepend(seasonNav);
       const standalone=[...board.children].filter(node=>node.matches('section.politc-panel'));
       const trackers=standalone.slice(0,3);
       const election=grid.querySelector('.politc-election-zone');
