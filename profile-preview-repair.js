@@ -46,26 +46,42 @@ function paintPublicBooth(card,restricted,access){
  for(const child of [...card.children]){if(child===head||child===face||child.matches('.widget-window-controls,[data-studio-drag-handle]'))continue;hideBoothChild(child)}
  if(!face){face=document.createElement('div');face.className='public-widget-safe-face';card.append(face)}
  face.hidden=false;face.classList.toggle('public-booth-face',!restricted);
- if(restricted){const label='🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget');if(face.textContent!==label)face.textContent=label;}
+ if(restricted){const label='🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget');paintSafeArtwork(face,'camera',label);}
  else if(!face.querySelector('.public-booth-image')){
   face.replaceChildren();const image=document.createElement('img');image.className='public-booth-image';image.src='/assets/biglwa-booth-light-20261110.webp';image.alt='Booth filmstrip and curtains';image.decoding='async';face.append(image);
  }
  card.dataset.publicFaceSanitized='1';
+}
+const PUBLIC_FACE_ART=Object.freeze({
+ politc:'/assets/politc-lwa-order-thumbnail-20261112.png',politic:'/assets/politc-lwa-order-thumbnail-20261112.png',
+ diary:'/assets/diary-notebook-closeup.svg',camera:'/assets/biglwa-booth-light-20261110.webp',
+ games:'/assets/arcade/studio-games-cabinet-open-20261026.png',tools:'/assets/arcade/studio-lwazi-cabinet-open-20261026.png',
+ projects:'/assets/studio-defaults/visualizr-stick-animation.webp',archive:'/assets/studio-defaults/archive-windows-hill.webp',
+ map:'/assets/studio-defaults/map-bikini-bottom-fallback.webp',trophies:'/assets/studio-defaults/trophy-achievement-made.webp',
+ stream:'/assets/stream/stream-day.avif',room:'/assets/room-light-20261110.webp'
+});
+function paintSafeArtwork(face,key,label){
+ const src=PUBLIC_FACE_ART[key];
+ if(face.dataset.faceKey===key&&face.dataset.faceLabel===label)return;
+ face.dataset.faceKey=key;face.dataset.faceLabel=label;face.replaceChildren();
+ if(src){const img=document.createElement('img');img.className='public-widget-stock-art';img.src=src;img.alt='';img.decoding='async';face.append(img)}
+ else{const icon=document.createElement('span');icon.className='public-widget-stock-symbol';icon.setAttribute('aria-hidden','true');icon.textContent=({notes:'✎',calendar:'▦',library:'▥',boards:'▧',orbit:'◉',closet:'◇',feed:'▤'})[key]||'◇';face.append(icon)}
+ const caption=document.createElement('span');caption.className='public-widget-stock-caption';caption.textContent=label;face.append(caption);
 }
 function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=profile;const viewedUid=String(profile.uid||'');if(viewedUid&&viewerGrant.owner!==viewedUid&&loadingGrant!==viewedUid)resolveGrant(viewedUid,profile);const grid=$('#studioApp .masonry');if(!grid)return;const personalized=new Set(['boards','orbit','diary','archive','projects','library','closet','trophies','notes','calendar','map','camera','stream']);
  for(const card of grid.querySelectorAll(':scope > .card,:scope > article,:scope > [data-widget-id]')){
   const key=String(card.dataset.widgetId||card.id||'');if(!key)continue;
   card.dataset.biglwaPublicVisible='1';card.classList.add('public-widget-face');
   const access=audienceLevel(profile.widgetAudience,key);card.dataset.widgetAudience=access;
-  const restricted=access==='private'||(access==='members'&&!document.documentElement.classList.contains('biglwa-profile-viewer-member'))||(access==='boos'&&!(viewerGrant.owner===viewedUid&&viewerGrant.boo))||(access==='bookiniz'&&!(viewerGrant.owner===viewedUid&&viewerGrant.bookini));
+  const restricted=profile.accountVisibility==='private'||access==='private'||(access==='members'&&!document.documentElement.classList.contains('biglwa-profile-viewer-member'))||(access==='boos'&&!(viewerGrant.owner===viewedUid&&viewerGrant.boo))||(access==='bookiniz'&&!(viewerGrant.owner===viewedUid&&viewerGrant.bookini));
   card.classList.toggle('public-widget-locked',restricted);
   if(key==='camera'){paintPublicBooth(card,restricted,access);continue}
-  if((personalized.has(key)&&card.dataset.publicFaceSanitized!=='1')||restricted||$('.public-widget-safe-face',card)?.textContent.startsWith('🔒')){
+  if((personalized.has(key)&&!['boards','orbit','diary'].includes(key))||restricted||$('.public-widget-safe-face',card)?.textContent.startsWith('🔒')){
   const head=$('.card-head',card);if(!head)continue;
   if(!['boards','orbit','diary'].includes(key)||restricted){
   for(const child of [...card.children]){if(child===head||child.matches('.widget-window-controls,[data-studio-drag-handle]'))continue;child.hidden=true;child.dataset.privatePreviewHidden='1'}
   let face=$('.public-widget-safe-face',card);if(!face){face=document.createElement('div');face.className='public-widget-safe-face';card.append(face)}face.hidden=false;
-  face.textContent=restricted?'🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget'):({notes:'Sqwidz · thoughts, stories & conversations',calendar:'Calendar',projects:'Visualeyez · Visualslidez',archive:'Archive',library:'Library',closet:'Shop',trophies:'Achievements',map:'Shared places'}[key]||'Read-only preview');
+  paintSafeArtwork(face,key,restricted?'🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget'):({notes:'Sqwidz',calendar:'Calendar',projects:'Visualeyez · Visualslidez',archive:'Archive',library:'Library',closet:'Shop',trophies:'Achievements',map:'Shared places'}[key]||'Read-only preview'));
   }
   card.dataset.publicFaceSanitized='1';
   }

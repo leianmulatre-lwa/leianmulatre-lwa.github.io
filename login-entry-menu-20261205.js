@@ -27,7 +27,7 @@ style.textContent=`
 #biglwaEntryMenu .lwa-entry-choice:is(:hover,:focus-visible,[aria-pressed=true]){background:#7f263b;color:#fff4e9;box-shadow:inset 2px 2px #b45e6b,inset -3px -3px #41121c,0 3px 0 #17050a;outline:2px solid #fff3e6;outline-offset:2px}
 #biglwaEntryScene{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
 #biglwaEntryScene .lwa-entry-studio,#biglwaEntryScene .lwa-entry-mag{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s}
-#biglwaEntryScene .lwa-entry-studio iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;visibility:hidden}
+#biglwaEntryScene .lwa-entry-studio iframe{position:absolute;left:0;top:calc(-1 * var(--entry-header-crop,0px));width:100%;height:calc(100% + var(--entry-header-crop,0px));border:0;pointer-events:none;visibility:hidden}
 #biglwaEntryScene .lwa-entry-studio[data-ready="1"] iframe{visibility:visible}
 #biglwaEntryScene .lwa-entry-studio::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,#14080a42 0%,#16050c55 45%,#14060c32 100%)}
 #biglwaEntryScene .lwa-entry-mag{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 35%,#9c3853,#471326 60%,#230811);text-align:center;color:#f8e9de}
@@ -63,6 +63,12 @@ function inspect(){
   const w=frame.contentWindow,d=w.document,profile=w.__biglwaViewedProfile;
   const ready=d.documentElement.classList.contains('biglwa-preview-mode')&&!d.documentElement.classList.contains('biglwa-startup-protected')&&d.querySelector('#studioApp.is-active')&&!d.documentElement.classList.contains('biglwa-preview-private')&&String(profile?.username||'').toLowerCase()==='leian'&&/^\/leian\/?$/.test(w.location.pathname);
   bg.dataset.ready=ready?'1':'0';
+  if(ready){
+   const bar=d.querySelector('#studioApp .topbar'),banner=d.getElementById('biglwaPreviewBanner');
+   const crop=Math.max(0,Math.ceil(bar?.getBoundingClientRect().bottom||banner?.getBoundingClientRect().bottom||0));
+   // Crop both navigation bars only in the inert login background, not the real public Studio.
+   const offset=crop+'px';if(frame.style.getPropertyValue('--entry-header-crop')!==offset)frame.style.setProperty('--entry-header-crop',offset);
+  }
   if(ready)for(const media of d.querySelectorAll('video,audio')){media.muted=true;media.pause()}
  }catch(_){bg.dataset.ready='0'}
 }

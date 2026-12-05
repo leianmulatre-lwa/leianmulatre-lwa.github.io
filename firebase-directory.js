@@ -195,7 +195,7 @@ async function privatePreset(user,key,changes){
   if((await getFirebase()).auth.currentUser?.uid!==user.uid)throw Error('Account changed. Reopen Studio.');
   return response.json();
 }
-let lookWriteQueue=Promise.resolve(),lookEpoch=0;const confirmedLooks=new Map();
+let lookWriteQueue=Promise.resolve(),lookEpoch=0;const confirmedLooks=new Map(),repairedPublicLayouts=new Set();
 async function saveCustomizations(custom={}){
   if(document.documentElement.classList.contains('biglwa-preview-mode')||window.__biglwaPublicStorageView)return false;
   try{
@@ -234,7 +234,13 @@ function sanitizeLayout(raw){
  const value=raw&&typeof raw==='object'?raw:{},order={};
  const cleanIds=items=>Array.isArray(items)?[...new Set(items.filter(x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(x)))].slice(0,80):[];
  for(const key of ['heroWidgetRail','biglwaStudioMasonry'])if(value.order?.[key])order[key]=cleanIds(value.order[key]);
- return {order,docked:cleanIds(value.docked)};
+ const positions={},upperVariants={};
+ for(const [id,pos] of Object.entries(value.positions||{})){
+  if(!/^[A-Za-z0-9_-]{1,80}$/.test(id)||!/^\d+:\d+$/.test(String(pos)))continue;
+  const [row,col]=String(pos).split(':').map(Number);if(row>=1&&row<=60&&col>=1&&col<=6)positions[id]=row+':'+col;
+ }
+ for(const id of ['music','aura','avatar','guest-check'])if(['square','long','wide'].includes(value.upperVariants?.[id]))upperVariants[id]=value.upperVariants[id];
+ return {order,positions,docked:cleanIds(value.docked),redDocked:cleanIds(value.redDocked),collapsed:cleanIds(value.collapsed),upperVariants,...(Array.isArray(value.navigation)?{navigation:cleanIds(value.navigation).filter(id=>id!=='create'&&id!=='rights').slice(0,8)}:{})};
 }
 function sanitizeHighlightEdits(raw){
   if(!raw||typeof raw!=="object")return {version:1,imported:{},custom:[]};
@@ -267,6 +273,23 @@ function sanitizeHighlightEdits(raw){
   ...keep(value),id:safeText(value?.id,70).replace(/[^\w-]/g,"")
   })):[];
   return {version:1,imported,custom};
+}
+async function repairPublicLayout(user,layout){
+ try{
+  const {db,auth}=await getFirebase();if(auth.currentUser?.uid!==user.uid)return false;
+  const sdk=await import("https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js");
+  const account=(await sdk.getDoc(sdk.doc(db,'users',user.uid))).data()||{};
+  const username=normalize(account.usernameLower||account.username);if(!username||account.accountVisibility==='private')return false;
+  const ref=sdk.doc(db,'usernames',username);
+  return await sdk.runTransaction(db,async tx=>{
+   const snap=await tx.get(ref);const existing=snap.data();if(auth.currentUser?.uid!==user.uid||existing?.uid!==user.uid||existing.accountVisibility==='private')return false;
+   const next=sanitizeLayout(layout),published=existing.look?.layout;
+   if(JSON.stringify(sanitizeLayout(published))===JSON.stringify(next))return true;
+   // Backfill only legacy layouts missing the navigation field; never override a newly published layout.
+   if(Array.isArray(published?.navigation))return true;
+   tx.update(ref,{'look.layout':next,updatedAt:sdk.serverTimestamp()});return true;
+  });
+ }catch(error){console.warn('[BIGLWA] Public layout backfill:',error.message);return false;}
 }
 async function savePublicLook(custom={}){
   try{
@@ -535,7 +558,12 @@ async function downloadAccountToDevice(){
   window.dispatchEvent(new CustomEvent("biglwa:customization-remote",{detail:remote}));
   }
   window.__biglwaAccountHydrated=true;
-  // Restoration is read-only. Public mirroring is triggered by explicit edits.
+  // Repair the old truncated public layout from the confirmed owner-only preset.
+  // Never publish during another member's preview or from an anonymous session.
+  if(backup.status==='fulfilled'&&backup.value?.value?.layout&&remote?.customization?.layout&&auth.currentUser?.uid===owner&&!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')){
+   const repairKey=owner+':'+JSON.stringify(sanitizeLayout(remote.customization.layout));
+   if(!repairedPublicLayouts.has(repairKey)){repairedPublicLayouts.add(repairKey);void repairPublicLayout(user,remote.customization.layout).then(ok=>{if(!ok)repairedPublicLayouts.delete(repairKey)}).catch(()=>repairedPublicLayouts.delete(repairKey));}
+  }
   return !!remote;
   }catch(err){
   console.warn("[BIGLWA] Account download skipped:",err);

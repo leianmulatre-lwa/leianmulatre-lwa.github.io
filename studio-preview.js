@@ -393,8 +393,8 @@ html.biglwa-preview-mode:not(.biglwa-preview-private) #studioApp .hero .mobile-d
 }
 html.biglwa-preview-mode #studioApp .hero .mobile-dock.hero-action-bar > :not(.biglwa-visitor-shortcuts){display:none!important}
 html.biglwa-preview-mode #studioApp .biglwa-visitor-shortcuts{
- display:flex!important;gap:0!important;align-items:center;justify-content:center!important;
- width:100%;min-width:0
+ display:flex!important;gap:5px!important;align-items:center;justify-content:space-evenly!important;
+ width:100%;min-width:0;overflow-x:auto;scrollbar-width:none
 }
 html.biglwa-preview-mode #studioApp .hero .mobile-dock.hero-action-bar{
  display:flex!important;justify-content:center!important;align-items:center!important;
@@ -402,11 +402,13 @@ html.biglwa-preview-mode #studioApp .hero .mobile-dock.hero-action-bar{
  padding:5px 9px!important
 }
 html.biglwa-preview-mode #studioApp .biglwa-visitor-shortcuts button{
- flex:0 0 auto!important;min-width:125px;min-height:43px;cursor:pointer;
+ flex:1 0 auto!important;min-width:50px;min-height:43px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 7px;
  border:1px solid #aa8b8d;border-radius:9px;
  background:#fff8f0;color:#553b46;
  font:700 11px/1.2 system-ui;white-space:nowrap
 }
+html.biglwa-preview-mode #studioApp .biglwa-visitor-shortcuts .hero-shortcut-icon{width:20px;height:20px;display:grid;place-items:center;flex:none}
+html.biglwa-preview-mode #studioApp .biglwa-visitor-shortcuts .hero-shortcut-icon :is(img,svg){max-width:20px;max-height:20px}
 html.biglwa-preview-mode #studioApp .biglwa-visitor-shortcuts button:is(:hover,:focus-visible){
  background:#f4d7cc;outline:2px solid #ce6b80;outline-offset:1px
 }
@@ -745,19 +747,21 @@ function decorateVisitorShortcuts(){
 const rail=$('#studioApp .hero .mobile-dock.hero-action-bar');
 if(!rail||preview.profile?.accountVisibility==='private')return;
 let nav=$('.biglwa-visitor-shortcuts',rail);
-if(nav)return;
-nav=document.createElement('nav');
-nav.className='biglwa-visitor-shortcuts';
-nav.setAttribute('aria-label','Explore this member’s public BIG LWA Studio');
-const button=document.createElement('button');
-button.type='button';button.textContent='Veve';
-button.setAttribute('aria-label','Explore this member’s public Veve');
-button.addEventListener('click',event=>{
-event.preventDefault();event.stopPropagation();
-window.openBIGLWAModule?.('veve');
-});
-nav.append(button);
-rail.append(nav);
+if(!nav){nav=document.createElement('nav');nav.className='biglwa-visitor-shortcuts';nav.setAttribute('aria-label','Explore this member’s public BIG LWA Studio');rail.append(nav);}
+const labels={politc:'Politique',politic:'Politique',tools:"L’wazi",calendar:'Calendar',map:'Map',projects:'Projects',diary:'Journal',notes:'Sqwidz',feed:'MyFeed',archive:'Archive',boards:'Boards',library:'Library',games:'Games',music:'Tunes',aura:'Aura',avatar:'Avatar',camera:'Booth',stream:'Stream',orbit:'Orbit',closet:'Shop',trophies:'Trophies',room:'Lounge',veve:'Veve'};
+const saved=preview.profile?.look?.layout?.navigation;
+const keys=(Array.isArray(saved)?saved:['politc','tools','calendar','map','projects','diary','notes','feed']).filter(key=>Object.hasOwn(labels,key)&&key!=='veve').slice(0,8);
+keys.splice(Math.ceil(keys.length/2),0,'veve');
+const signature=keys.join('|');if(nav.dataset.routes===signature)return;
+nav.dataset.routes=signature;nav.replaceChildren();
+for(const key of keys){
+ const button=document.createElement('button');button.type='button';button.dataset.visitorRoute=key;
+ const symbol=window.BigLWAWidgetSymbols?.markup?.(key);if(symbol){const mark=document.createElement('span');mark.className='hero-shortcut-icon';mark.setAttribute('aria-hidden','true');mark.innerHTML=symbol;button.append(mark);}
+ const label=document.createElement('span');label.textContent=labels[key];button.append(label);
+ button.setAttribute('aria-label','Explore '+labels[key]);
+ button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(key==='veve'){window.openBIGLWAModule?.('veve');return;}const card=$('#studioApp [data-widget-route="'+key+'"]')||$('#studioApp #'+key);if(card){card.scrollIntoView({block:'center',behavior:'smooth'});return;}openPrompt('open this read-only widget');});
+ nav.append(button);
+}
 }
 function decorateArchiveAccess(){
 const app=studioApp();

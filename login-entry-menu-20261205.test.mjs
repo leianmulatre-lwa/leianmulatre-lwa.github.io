@@ -34,3 +34,14 @@ test('all deployed shells load one shared entry implementation and live backgrou
  assert.match(s,/__biglwaViewedProfile/);assert.match(s,/biglwa-preview-private/);
  assert.match(s,/biglwa-startup-protected/);assert.match(s,/window\.top!==window\.self/);
 });
+
+test('entry crop uses the rendered topbar bottom without removing normal preview controls',()=>{
+ const s=read('login-entry-menu-20261205.js');assert.match(s,/bar\?\.getBoundingClientRect\(\)\.bottom/);assert.match(s,/--entry-header-crop/);assert.match(s,/height:calc\(100% \+ var\(--entry-header-crop,0px\)\)/);
+});
+test('public layout retains owner shortcuts, collapsed cards, sizing and bounded placement',()=>{
+ const s=read('firebase-directory.js');const sanitize=new Function(s.slice(s.indexOf('function sanitizeLayout('),s.indexOf('function sanitizeHighlightEdits('))+';return sanitizeLayout;')();
+ const result=sanitize({navigation:['tools','politc','tools','rights','bad!'],positions:{notes:'2:3',bad:'99:1'},collapsed:['diary'],upperVariants:{music:'wide'},docked:['map'],privateText:'secret'});
+ assert.deepEqual(result.navigation,['tools','politc']);assert.deepEqual(result.positions,{notes:'2:3'});assert.deepEqual(result.collapsed,['diary']);assert.equal(result.upperVariants.music,'wide');assert.deepEqual(result.docked,['map']);assert(!Object.hasOwn(result,'privateText'));
+ assert.match(read('studio-preview.js'),/preview\.profile\?\.look\?\.layout\?\.navigation/);
+ assert.match(read('profile-preview-repair.js'),/PUBLIC_FACE_ART/);assert.match(read('profile-preview-repair.js'),/child\.dataset\.privatePreviewHidden='1'/);
+});

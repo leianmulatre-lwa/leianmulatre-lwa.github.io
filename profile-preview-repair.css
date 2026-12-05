@@ -196,3 +196,11 @@ body.night-mode #studioAudioMixer .studio-fader-cap{box-shadow:0 1px 2px #0006}
 #studioAudioPanel .studio-meter small{display:block;white-space:normal;font:11px/1.45 system-ui}
 @media(max-width:620px){#studioApp .topbar #studioAudioMixer>.studio-audio-toggle{transform:translateX(3px)}}
 @media(prefers-reduced-motion:reduce){#studioAudioMixer .studio-fader-icon::after{transition:none}}
+
+/* Static widget cover art is safe even when actual content stays locked. */
+html.biglwa-preview-mode #studioApp .masonry>.public-widget-face.widget-is-minimized{display:none!important}
+html.biglwa-preview-mode #studioApp .studio-header-only>.public-widget-safe-face{display:none!important}
+html.biglwa-preview-mode #studioApp .public-widget-safe-face:has(.public-widget-stock-art){position:relative;padding:0;overflow:hidden;min-height:0;gap:0;border:0;background:transparent;margin-top:4px}
+html.biglwa-preview-mode #studioApp .public-widget-stock-art{display:block!important;visibility:visible!important;opacity:1!important;width:100%;height:auto;aspect-ratio:16/10;object-fit:contain;max-height:240px}
+html.biglwa-preview-mode #studioApp .public-widget-stock-caption{display:block;padding:5px 8px;font:600 11px system-ui;text-align:center}
+html.biglwa-preview-mode #studioApp .public-widget-stock-symbol{display:block;font-size:40px;line-height:1.3;opacity:.68}
