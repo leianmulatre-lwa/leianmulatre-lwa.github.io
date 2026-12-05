@@ -1843,17 +1843,24 @@
   function ensureProfileInitial(){
     const app=$('#studioApp'),avatar=$('.profile-card .profile-avatar',app),mini=$('.profile-mini .mini-avatar',app);
     if(!avatar)return;
-    const who=window.__biglwaIdentity||{};
-    const stored=readOwnProfile()||{};
+    const previewing=document.documentElement.classList.contains('biglwa-preview-mode')||!!window.__biglwaPublicStorageView;
+    // Never hydrate the signed-in viewer's cached identity into another member's preview.
+    const who=previewing?(window.__biglwaViewedProfile||{}):(window.__biglwaIdentity||{});
+    const stored=previewing?{}:(readOwnProfile()||{});
     const username=String(who.username||stored.username||'').trim().replace(/^@/,'').toLowerCase();
     const candidate=[who.name,stored.name].map(v=>String(v||'').trim()).find(v=>v&&v.toLowerCase()!==username)||'';
     const initial=candidate?Array.from(candidate.trim())[0].toLocaleUpperCase():'';
-    const photo=String(who.avatarUrl||stored.profilePhoto?.url||stored.avatarUrl||'').trim();
+    const rawPhoto=previewing?(Object.hasOwn(who,'profilePhotoUrl')?who.profilePhotoUrl:who.avatarUrl||who.profilePhoto?.url):(who.avatarUrl||stored.profilePhoto?.url||stored.avatarUrl);
+    let photo=String(rawPhoto||'').trim();
+    if(previewing){try{const u=new URL(photo);if(u.protocol!=='https:'||u.username||u.password||!who.uid)photo='';}catch{photo='';}}
+    const placement=who.profilePhotoPosition||stored.profilePhotoPosition||{};
+    const axis=v=>Number.isFinite(Number(v))&&v!=null?Math.min(100,Math.max(0,Number(v))):50;
+    const position=axis(placement.x)+'% '+axis(placement.y)+'%';
     for(const el of [avatar,mini].filter(Boolean)){
     if(photo){
     const bg='url("'+photo.replace(/"/g,'')+'")';
     if(el.style.backgroundImage!==bg)el.style.backgroundImage=bg;
-    el.style.backgroundSize='cover';el.style.backgroundPosition='center';
+    el.style.backgroundSize='cover';if(previewing||who.profilePhotoPosition||stored.profilePhotoPosition)el.style.backgroundPosition=position;else if(!el.style.backgroundPosition)el.style.backgroundPosition='center';
     el.classList.add('has-photo');el.classList.remove('lwa-default-tv-avatar');
     if(el.textContent.trim())el.textContent='';
     }else{
