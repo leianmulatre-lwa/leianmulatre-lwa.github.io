@@ -411,6 +411,18 @@ const STYLE = `
   text-decoration:underline;text-underline-offset:3px;color:#fff8f2;background:#241e1be0;flex:none}
 .biglwa-lightbox-view:hover,.biglwa-lightbox-view:focus-visible{background:#443c38;color:white}
 @media (max-width:640px){.biglwa-lightbox-stage img{max-height:62vh}}
+.biglwa-photo-map{max-width:100%;font:600 12px/1.4 system-ui;color:#fff8f2}
+.biglwa-photo-map summary{cursor:pointer;border:1px solid #e3c6b7;border-radius:6px;padding:7px 10px;background:#3a1019;color:inherit}
+.biglwa-photo-map[open]{flex:1 1 100%;padding:8px;border:1px solid #bd8c96;border-radius:8px;background:#27060e}
+.biglwa-photo-map form{display:flex;flex-wrap:wrap;align-items:end;gap:7px;margin:8px 0 0}
+.biglwa-photo-map label{display:grid;gap:3px;flex:1 1 190px}
+.biglwa-photo-map input{width:100%;min-width:0;padding:8px;border-radius:5px;background:#fff7eb;color:#302524;border:1px solid #bd8c96}
+.biglwa-photo-map button{padding:8px;border:1px solid #bd8c96;border-radius:5px;background:#6d1428;color:#fff7eb;cursor:pointer}
+.biglwa-photo-map button[hidden]{display:none!important}
+.biglwa-photo-map small{flex:1 1 100%;font-weight:400}
+.biglwa-lightbox:has(.biglwa-photo-map[open]){overflow:auto;justify-content:flex-start}
+.biglwa-lightbox:has(.biglwa-photo-map[open]) .biglwa-lightbox-stage img{max-height:48vh}
+
 /* Hybrid of Pinterest's airy masonry and Instagram's compact post chrome.
    All sources share shape, placement, accessibility and action positions. */
 #feedPageList .biglwa-pin-post,
