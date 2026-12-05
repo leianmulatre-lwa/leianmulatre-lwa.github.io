@@ -240,7 +240,7 @@
  html.biglwa-preview-mode #studioApp #orbit .orbit-grid button.orbit-public-unlinked{cursor:default!important;opacity:.78!important}
  html.biglwa-preview-mode #studioApp #orbit .orbit-grid button.orbit-public-unlinked small{color:#6e6162!important}
  html.biglwa-preview-mode #studioApp .biglwa-public-boards-card>.biglwa-public-boards-home{display:grid!important;gap:8px;padding:3px 0 4px}
- html.biglwa-preview-mode #studioApp .biglwa-public-boards-card>:not(.card-head):not(.biglwa-public-boards-home){display:none!important}
+ html.biglwa-preview-mode #studioApp .biglwa-public-boards-card>:not(.card-head):not(.biglwa-public-boards-home):not(.public-widget-safe-face):not(.preview-owner-audience):not(.sv-shell){display:none!important}
  .biglwa-public-boards-tagline{margin:0;color:#8c817a;font:500 12px/1.4 system-ui}
  .biglwa-public-boards-grid{display:grid;grid-template-columns:1.24fr 1fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr));gap:8px}
  .biglwa-public-board-slot:first-child{grid-row:span 2;aspect-ratio:auto;box-shadow:3px 3px 0 #cf2843}

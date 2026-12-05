@@ -216,3 +216,29 @@ html.biglwa-preview-mode body #studioApp#studioApp .masonry>.public-widget-face.
 html.biglwa-preview-mode body #studioApp#studioApp .masonry>.preview-artwork-expanded:not([data-sv-anchor]):not([data-sv-away])>.public-widget-safe-face{display:grid!important;visibility:visible!important;opacity:1!important}
 html.biglwa-preview-mode body #studioApp#studioApp .masonry>.preview-artwork-expanded:not([data-sv-anchor]):not([data-sv-away]) .public-widget-stock-art{border-radius:10px!important;max-height:200px}
 html.biglwa-preview-mode body #studioApp#studioApp .masonry>.preview-artwork-expanded:not([data-sv-anchor]):not([data-sv-away]){height:auto!important;max-height:none!important;min-height:130px!important}
+
+/* Reuse the landscape notebook treatment, keeping the public initial above the label. */
+html.biglwa-preview-mode body #studioApp#studioApp .masonry #diary .public-widget-safe-face,
+html.biglwa-preview-mode body #studioApp#studioApp .masonry :is(#feed,#boards) .public-widget-safe-face{display:grid!important;grid-template-columns:minmax(0,1fr);gap:4px;padding:0;min-height:0;border:0;background:transparent;margin-top:8px}
+html.biglwa-preview-mode body #studioApp#studioApp #diary .public-journal-cover{position:relative;width:100%;aspect-ratio:3/2;overflow:hidden;border-radius:10px;background:#eee3cc;box-shadow:0 4px 10px #49342120}
+html.biglwa-preview-mode body #studioApp#studioApp #diary .public-journal-art{display:block!important;width:100%!important;height:100%!important;max-height:none!important;object-fit:cover!important;object-position:center;transform:scale(1.12);opacity:1!important;visibility:visible!important}
+html.biglwa-preview-mode body #studioApp#studioApp #diary .public-journal-letter{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) rotate(-2deg);font:400 clamp(30px,5vw,56px)/1 "CS Bergamot Stitched",Georgia,serif;color:#341925;z-index:2;pointer-events:none}
+html.biglwa-preview-mode body.night-mode #studioApp#studioApp #diary .public-journal-cover,
+html.biglwa-preview-mode.night-mode body #studioApp#studioApp #diary .public-journal-cover{background:#d12a77 url('/assets/journal-burn-book-night-20261118.avif') center/cover no-repeat}
+html.biglwa-preview-mode body.night-mode #studioApp#studioApp #diary .public-journal-art,
+html.biglwa-preview-mode.night-mode body #studioApp#studioApp #diary .public-journal-art{opacity:0!important}
+html.biglwa-preview-mode body.night-mode #studioApp#studioApp #diary .public-journal-letter,
+html.biglwa-preview-mode.night-mode body #studioApp#studioApp #diary .public-journal-letter{top:48%;color:#a30516}
+html.biglwa-preview-mode #studioApp .public-myfeed-cover{width:100%;min-height:108px;display:grid;grid-template-columns:1fr .36fr 1.1fr;align-items:center;gap:6px;padding:5px;box-sizing:border-box}
+html.biglwa-preview-mode #studioApp .public-myfeed-cover>img{width:min(100%,111px);height:auto;justify-self:center;image-rendering:pixelated}
+html.biglwa-preview-mode #studioApp .public-myfeed-lights{display:flex;justify-content:center;gap:5px}
+html.biglwa-preview-mode #studioApp .public-myfeed-lights i{width:8px;height:8px;background:#f4c85a}
+html.biglwa-preview-mode #studioApp .public-myfeed-lights i:nth-child(2){background:#d85f6d}
+html.biglwa-preview-mode #studioApp .public-myfeed-lights i:nth-child(3){background:#69a17d}
+html.biglwa-preview-mode #studioApp .public-myfeed-aperture{display:grid;place-items:center;justify-self:center;width:min(100%,100px);aspect-ratio:4/5;border:1px solid #d8b9a0;border-radius:9px;background:#17090b50;color:inherit;text-align:center;font:500 10px system-ui}
+html.biglwa-preview-mode #studioApp .public-boards-cover{display:grid;width:100%;aspect-ratio:3/2;grid-template-columns:1.3fr 1fr;grid-template-rows:1fr 1fr;gap:6px;overflow:hidden;border-radius:10px}
+html.biglwa-preview-mode #studioApp .public-boards-cover img{width:100%;height:100%;min-height:0;min-width:0;object-fit:cover;border-radius:6px}
+html.biglwa-preview-mode #studioApp .public-boards-cover img:first-child{grid-row:span 2}
+html.biglwa-preview-mode body #studioApp#studioApp .masonry>[data-sv-anchor]>.public-widget-safe-face,
+html.biglwa-preview-mode body #studioApp#studioApp .masonry>[data-sv-away]>.public-widget-safe-face{display:none!important}
+html.biglwa-preview-mode body #studioApp#studioApp #boards>.biglwa-public-boards-home[data-private-preview-hidden="1"]{display:none!important}

@@ -137,3 +137,19 @@ test('preview uses the Studio shortcut styling and repairs blank collapsed widge
  assert.match(r,/function ensurePreviewHeading/);assert.match(r,/head\.classList\.add\('studio-collapse-keep'\)/);assert.match(r,/\['diary','trophies'\]\.includes\(key\)/);
  assert.match(css,/#map \.public-widget-stock-art\{border-radius:12px!important/);
 });
+
+test('private preview covers preserve Journal initial, MyFeed globe and Boards artwork without personal data',()=>{
+ const dom=new JSDOM('<body><main id="studioApp"><div class="masonry">'+['diary','feed','boards'].map(id=>'<article id="'+id+'" data-widget-id="'+id+'" class="card"><header class="card-head">'+id+'</header><img src="/private-photo.jpg"><textarea>PRIVATE DRAFT</textarea></article>').join('')+'</div></main></body>',{url:'https://biglwa.com/leian',runScripts:'outside-only'});
+ try{
+  const w=dom.window,d=w.document;d.documentElement.classList.add('biglwa-preview-mode');
+  const s=read('profile-preview-repair.js'),slice=s.slice(s.indexOf('const PUBLIC_FACE_ART='),s.indexOf('function paintLocks('));
+  const run=new w.Function('profile','const $=(s,r=document)=>r.querySelector(s);const visitor=()=>true;let publicProfile,viewerGrant={owner:"owner"},loadingGrant="owner";const audienceLevel=()=>"private";'+slice+';previewFaces(profile);');
+  const p={uid:'owner',name:'Leian',username:'leian'};run(p);run(p);
+  assert.equal(d.querySelector('.public-journal-letter').textContent,'L');
+  assert.equal(d.querySelector('.public-journal-art').getAttribute('src'),'/assets/diary-notebook-closeup.svg');
+  assert(d.querySelector('.public-myfeed-cover img').getAttribute('src').includes('loading-globe'));
+  assert.equal(d.querySelectorAll('.public-boards-cover img').length,3);
+  assert([...d.querySelectorAll('textarea,img[src="/private-photo.jpg"]')].every(el=>el.hidden));
+  assert([...d.querySelectorAll('.public-widget-safe-face')].every(el=>!el.hidden&&!el.dataset.privatePreviewHidden));
+ }finally{dom.window.close()}
+});

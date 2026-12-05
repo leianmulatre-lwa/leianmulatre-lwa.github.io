@@ -60,11 +60,28 @@ const PUBLIC_FACE_ART=Object.freeze({
  map:'/assets/studio-defaults/map-bikini-bottom-fallback.webp',trophies:'/assets/studio-defaults/trophy-achievement-made.webp',
  stream:'/assets/stream/stream-day.avif',room:'/assets/room-light-20261110.webp'
 });
-function paintSafeArtwork(face,key,label){
+function paintSafeArtwork(face,key,label,profile){
  const src=PUBLIC_FACE_ART[key];
- if(face.dataset.faceKey===key&&face.dataset.faceLabel===label)return;
- face.dataset.faceKey=key;face.dataset.faceLabel=label;face.replaceChildren();
- if(src){const img=document.createElement('img');img.className='public-widget-stock-art';img.src=src;img.alt='';img.decoding='async';face.append(img)}
+ const initial=key==='diary'?(Array.from(String(profile?.name||profile?.username||'').trim())[0]?.toLocaleUpperCase()||''):'';
+ if(face.dataset.faceKey===key&&face.dataset.faceLabel===label&&(face.dataset.coverInitial||'')===initial)return;
+ face.dataset.faceKey=key;face.dataset.faceLabel=label;face.dataset.coverInitial=initial;face.replaceChildren();
+ if(key==='diary'){
+  const cover=document.createElement('div');cover.className='public-journal-cover';
+  const img=document.createElement('img');img.src=src;img.alt='Journal composition notebook cover';img.className='public-journal-art';cover.append(img);
+  const letter=document.createElement('span');letter.className='public-journal-letter';letter.textContent=initial;letter.setAttribute('aria-hidden','true');cover.append(letter);face.append(cover);
+ }else if(key==='feed'){
+  const stage=document.createElement('div');stage.className='public-myfeed-cover';
+  const globe=document.createElement('img');globe.src='/assets/loading-globe-matched-still-20261129.gif';globe.alt='Pixel Earth';stage.append(globe);
+  const lights=document.createElement('span');lights.className='public-myfeed-lights';lights.setAttribute('aria-hidden','true');for(let i=0;i<3;i++)lights.append(document.createElement('i'));stage.append(lights);
+  const aperture=document.createElement('span');aperture.className='public-myfeed-aperture';aperture.textContent='Shared photos';stage.append(aperture);face.append(stage);
+ }else if(key==='boards'){
+  const collage=document.createElement('div');collage.className='public-boards-cover';
+  // Bundled, generic decorative artwork; never use browser-local or imported photos.
+  for(const path of ['0b6e427c1b03b0a862e18119fc5a946d.jpg','15b2005e7f894079f5461a5612b8b2ec.jpg','1e11bab1fe6c29fc6c0eef146f0064d7.jpg']){
+   const img=document.createElement('img');img.src='/boards%20temp%20thumbnail/'+path;img.alt='';img.decoding='async';collage.append(img);
+  }
+  face.append(collage);
+ }else if(src){const img=document.createElement('img');img.className='public-widget-stock-art';img.src=src;img.alt='';img.decoding='async';face.append(img)}
  else{const icon=document.createElement('span');icon.className='public-widget-stock-symbol';icon.setAttribute('aria-hidden','true');icon.textContent=({notes:'✎',calendar:'▦',library:'▥',boards:'▧',orbit:'◉',closet:'◇',feed:'▤'})[key]||'◇';face.append(icon)}
  const caption=document.createElement('span');caption.className='public-widget-stock-caption';caption.textContent=label;face.append(caption);
 }
@@ -90,13 +107,13 @@ function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=prof
   card.classList.toggle('public-widget-locked',restricted);
   const head=ensurePreviewHeading(card,key);
   // Journal and trophy artwork are decorative and should never collapse into anonymous strips.
-  card.classList.toggle('preview-artwork-expanded',card.classList.contains('studio-header-only')&&['diary','trophies'].includes(key));
+  card.classList.toggle('preview-artwork-expanded',card.classList.contains('studio-header-only')&&(['diary','trophies'].includes(key)||['feed','boards'].includes(key)));
   if(key==='camera'){paintPublicBooth(card,restricted,access);continue}
-  if(card.classList.contains('preview-artwork-expanded')||(personalized.has(key)&&!['boards','orbit','diary'].includes(key))||restricted||$('.public-widget-safe-face',card)?.textContent.startsWith('🔒')){
-  if(card.classList.contains('preview-artwork-expanded')||!['boards','orbit','diary'].includes(key)||restricted){
+  if(['diary','feed','boards'].includes(key)||card.classList.contains('preview-artwork-expanded')||(personalized.has(key)&&!['boards','orbit','diary'].includes(key))||restricted||$('.public-widget-safe-face',card)?.textContent.startsWith('🔒')){
+  if(['diary','feed','boards'].includes(key)||card.classList.contains('preview-artwork-expanded')||!['boards','orbit','diary'].includes(key)||restricted){
   for(const child of [...card.children]){if(child===head||child.matches('.widget-window-controls,[data-studio-drag-handle],.sv-shell,.public-widget-safe-face,.preview-owner-audience'))continue;child.hidden=true;child.dataset.privatePreviewHidden='1'}
   let face=$('.public-widget-safe-face',card);if(!face){face=document.createElement('div');face.className='public-widget-safe-face';card.append(face)}face.hidden=false;delete face.dataset.privatePreviewHidden;
-  paintSafeArtwork(face,key,restricted?'🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget'):({diary:'Journal',notes:'Sqwidz',calendar:'Calendar',projects:'Visualeyez · Visualslidez',archive:'Archive',library:'Library',closet:'Shop',trophies:'Achievements',map:'Shared places'}[key]||'Read-only preview'));
+  paintSafeArtwork(face,key,restricted?'🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget'):({diary:'Journal',feed:'MyFeed',boards:'Boards',notes:'Sqwidz',calendar:'Calendar',projects:'Visualeyez · Visualslidez',archive:'Archive',library:'Library',closet:'Shop',trophies:'Achievements',map:'Shared places'}[key]||'Read-only preview'),profile);
   }
   card.dataset.publicFaceSanitized='1';
   }
