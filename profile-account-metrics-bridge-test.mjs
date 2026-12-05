@@ -39,7 +39,7 @@ assert.equal(persisted.at(-1).snapshot.sources[0].handle,'maker','Saved metric s
 assert.equal(persisted.at(-1).snapshot.sources[0].accountKey,'tiktok-openid-1','Saved metric keeps a stable account key for matching');
 data={
  uid,peopleConnections:{},orbitConnectedProfiles:{},
- analyticsMonths:{[month]:{sources:[{id:'tiktok',handle:'tiktok-openid-1',likes:333,
+ analyticsMonths:{[month]:{sources:[{id:'tiktok',handle:'tiktok-openid-1',likes:333,likesObservedAt:stamp,
   reach:{month,metric:'reach',value:2222}}]}},
  connections:{tiktok:{username:'maker',sourceUserId:'tiktok-openid-1',stats:{followers:101}}}
 };
@@ -111,3 +111,15 @@ await w.BigLWAAccountInsights.refresh();
 assert.equal(w.__biglwaProfileMetrics.followers,null,'Another member’s live TikTok profile is ignored');
 await new Promise(r=>setTimeout(r,40));
 console.log('PASS banner Likes and monthly reach without Skeleton Key, snapshot persistence, account isolation.');
+
+ // Exercise the production history resolver with two usernames and multiple dates.
+ const insights=readFileSync(new URL('./studio-account-insights.js',import.meta.url),'utf8');
+ const helper=insights.slice(insights.indexOf(' function sameTikTokHistory('),insights.indexOf(' function previousCounts('));
+ const historyResolver=new Function("const number=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=0?Number(v):null;const dated=v=>v&&Number.isFinite(Date.parse(v))?new Date(v).toISOString():'';const monthOf=v=>new Date(v).toISOString().slice(0,7);"+helper+";return recoverTikTokHistory")();
+ const row={id:'tiktok',handle:'second',sourceUserId:'id2',accountKey:'id2',followers:null,likes:null,following:null};
+ const history={"2026-10":{"sources":[{"id":"tiktok","handle":"first","accountKey":"id1","followers":999,"likes":999,"audienceObservedAt":"2026-10-05T00:00:00Z","likesObservedAt":"2026-10-05T00:00:00Z"},{"id":"tiktok","handle":"second","accountKey":"second","followers":12,"following":3,"likes":95,"audienceObservedAt":"2026-10-04T00:00:00Z","likesObservedAt":"2026-10-04T00:00:00Z"}]},"2026-11":{"sources":[{"id":"tiktok","handle":"second","accountKey":"id2","followers":21,"audienceObservedAt":"2026-11-04T00:00:00Z"},{"id":"tiktok","handle":"second","accountKey":"wrongid","followers":800,"audienceObservedAt":"2026-11-05T00:00:00Z"}]}};
+ const recovered=historyResolver(row,history);
+ assert.equal(recovered.followers,21);assert.equal(recovered.likes,95);assert.equal(recovered.following,3);
+ assert.equal(recovered.likesObservedAt,'2026-10-04T00:00:00.000Z');assert.equal(recovered.audienceObservedAt,'2026-11-04T00:00:00.000Z');assert.equal(recovered.isLastKnown,true);
+ assert.equal(historyResolver({...row,handle:'different'},history).followers,null);
+ console.log('PASS separate TikTok account history, original metric dates, verified identity migration.');
