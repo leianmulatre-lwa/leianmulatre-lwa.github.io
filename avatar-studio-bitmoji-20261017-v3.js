@@ -169,6 +169,12 @@
   function showAvatar(){
     syncEditorPreview();
     const view=mediaNode();if(!view)return;
+    // Public Preview owns its separate, published renderer. Stop the private
+    // iframe/model, including late account restores, rather than overlaying it.
+    if(document.documentElement.classList.contains('biglwa-preview-mode')){
+      disposeViewer(view);view.dataset.minecraftSkin='';view.dataset.sonaFrameUrl='';
+      if(view.childNodes.length)view.replaceChildren();return;
+    }
     const a=state.avatar;
     if(a?.type==='minecraft'&&a.url){
       state.minecraftSlim=a.slim===true;
@@ -867,6 +873,9 @@
     let count=0;const timer=setInterval(()=>{if(mount()||++count>120)clearInterval(timer)},600);
     window.addEventListener('resize',()=>requestAnimationFrame(position));
     window.addEventListener('pageshow',mount);
+    window.addEventListener('biglwa:public-profile-ready',showAvatar);
+    window.addEventListener('biglwa:public-mirror-ready',showAvatar);
+    window.addEventListener('biglwa:public-profile-ended',()=>requestAnimationFrame(showAvatar));
     window.addEventListener('biglwa:session-verified',()=>requestAnimationFrame(()=>{mount();restore()}));
     document.addEventListener('biglwa:module-close',()=>requestAnimationFrame(mount));
     window.addEventListener('biglwa:identity-updated',()=>{if(state.loadedUid&&state.loadedUid===current())return;one('#biglwaAvatarLarge')?.close();clearMinecraftDraft();appearanceUid=null;state.loadedUid='';state.avatar=null;showAvatar();restore();mount()});
