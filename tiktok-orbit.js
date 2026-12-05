@@ -63,7 +63,7 @@
     try{
       const u=new URL(String(raw||'').trim());
       if(u.protocol!=='https:'||u.port||!['tiktok.com','www.tiktok.com','m.tiktok.com'].includes(u.hostname))return '';
-      const m=u.pathname.match(/^\/@([A-Za-z0-9._-]{1,80})\/?$/);
+      const m=u.pathname.match(/^\/@?([A-Za-z0-9._]{2,40})\/?$/);
       return m?m[1]:'';
     }catch{return ''}
   }
@@ -703,6 +703,7 @@
       label.append(input);box.append(label,saveHandle);
     }
     if(secondaryProfile?.username&&/^[A-Za-z0-9._-]{1,80}$/.test(String(secondaryProfile.username).replace(/^@/,''))){const link=document.createElement('a');link.href='https://www.tiktok.com/@'+encodeURIComponent(String(secondaryProfile.username).replace(/^@/,''));link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open second profile ↗';box.append(link)}
+    if(window.BigLWAOrbitAccountLinks?.get?.()?.tiktok2){const unlink=document.createElement('button');unlink.type='button';unlink.className='module-action ghost';unlink.textContent='Remove second public profile link';unlink.onclick=async()=>{try{await window.BigLWAOrbitAccountLinks.save('tiktok2','');secondaryPublicStats=null;void refreshSecondary()}catch(e){feedback.textContent=e.message}};box.append(unlink)}
     if(secondaryProfile){const remove=document.createElement('button');remove.type='button';remove.className='module-action ghost';remove.textContent='Disconnect second account';remove.disabled=secondaryBusy;remove.onclick=()=>refreshSecondary(true);box.append(remove)}
     for(const btn of box.querySelectorAll('button'))for(const [k,v] of Object.entries({width:'100%','min-width':'0','max-width':'100%',height:'auto','min-height':'34px','max-height':'none','white-space':'normal','overflow-wrap':'anywhere',overflow:'visible'}))btn.style.setProperty(k,v,'important');
   }
@@ -743,7 +744,7 @@
       const summary=secondarySummary();
       secondaryFlowMessage=summary.followers!==null?(summary.publicObservation?'BIG LWA public statistics matched @'+summary.handle+' (public observation, not OAuth statistics).':'TikTok follower statistics retrieved.')+(summary.likes===null?' Likes not available from this source.':''):(secondaryLookupMessage||'Connected. BIG LWA could not find a current public observation. Retry Sync stats.');
       return summary;
-    }catch(e){if(!expected||authUid===expected){secondaryError=e.message||'Second account could not be verified.';secondaryFlowMessage='Sync incomplete. Retry or reconnect if authorization has expired.'}return secondarySummary()}
+    }catch(e){if(!expected||authUid===expected){secondaryError=e.message||'Second account could not be verified.';secondaryFlowMessage='Sync incomplete. Retry or reconnect if authorization has expired.';if(!disconnect&&expected&&secondaryHandle(expected,secondaryProfile)){await lookupSecondaryStats(expected,secondaryProfile||{});if(secondaryPublicStats?.uid===expected){secondaryError='';secondaryFlowMessage='Public statistics synced; TikTok login could not be refreshed.'}}}return secondarySummary()}
     finally{secondaryBusy=false;secondaryChecked=true;secondaryPanel();window.dispatchEvent(new CustomEvent('biglwa:external-stats-updated'))}
   }
   let secondaryLookupMessage='';
