@@ -154,14 +154,18 @@ async function checkPublic(account){
  };
  return publicSnapshot;
 }
-async function refresh(manual=false){
- if(busy)return;
- if(manual)void window.__biglwaTikTokOrbit?.refreshSecondary?.();
+let refreshTask=null;
+function refresh(manual=false,options={}){
+ if(refreshTask)return refreshTask;
+ refreshTask=refreshInner(manual,options).finally(()=>{refreshTask=null});return refreshTask;
+}
+async function refreshInner(manual=false,{profileReady=false}={}){
+ if(manual&&!profileReady)await window.__biglwaTikTokOrbit?.refreshSecondary?.();
  const before=current();
  if(!before){lastMessage='Connect TikTok first.';paint();return}
  busy=true;lastMessage='Checking connected profile…';paint();
  try{
-  if(manual)await window.__biglwaTikTokOrbit?.restore?.();
+  if(manual&&!profileReady)await window.__biglwaTikTokOrbit?.restore?.({statsOnly:true});
   await loadTracker(manual);
   const account=current();
   if(!account||account.uid!==before.uid)throw Error('Your TikTok connection is no longer active.');
@@ -178,6 +182,7 @@ async function refresh(manual=false){
   window.dispatchEvent(new CustomEvent('biglwa:external-stats-updated'));
  }catch(e){lastMessage=String(e?.message||'Refresh unavailable.').slice(0,190)}
  finally{busy=false;paint()}
+ return {snapshot:source(),message:lastMessage};
 }
 let timer;
 function queue(){
@@ -205,7 +210,7 @@ function historicalObservation(){
  if(!uid||!data||String(data.ownerUid||'')!==uid||!VALID.test(String(data.handle||''))||!Number.isFinite(Date.parse(data.observedAt)))return null;
  return {id:'tiktok',handle:data.handle,username:data.handle,accountKey:'tracker:'+data.handle.toLowerCase(),followers:numeric(data.followers),following:numeric(data.following),likes:numeric(data.totalLikes),monthlyStat:numeric(data.monthlyStat),monthlyStatLabel:String(data.monthlyStatLabel||''),lastCheckedAt:data.observedAt,audienceObservedAt:data.observedAt,likesObservedAt:data.observedAt,monthlyStatObservedAt:data.observedAt,source:String(data.sourceLabel||'Historical public tracker'),externalVerified:true};
 }
-window.BigLWAExternalTiktok=Object.freeze({snapshot:source,historicalObservation,refresh:()=>refresh(true)});
+window.BigLWAExternalTiktok=Object.freeze({snapshot:source,historicalObservation,refresh:()=>refresh(true),refreshStats:()=>refresh(true,{profileReady:true})});
 void loadTracker();
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',queue,{once:true});else queue();
 })();

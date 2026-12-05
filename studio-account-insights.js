@@ -206,6 +206,52 @@
   const reachRows=rows.filter(source=>reachValue(source)!=null);
   return {following:followingRows.length?followingRows.reduce((n,s)=>n+s.following,0):null,likes:likeRows.length?likeRows.reduce((n,s)=>n+s.likes,0):null,followers:followerRows.length?followerRows.reduce((n,s)=>n+s.followers,0):null,reach:reachRows.length?reachRows.reduce((n,s)=>n+reachValue(s),0):null,coverage:followerRows.length,reachCoverage:reachRows.length};
  }
+ let manualTask=null,manualOwner='',manualReport='',manualRows=[];
+ function paintSyncControls(){
+  const own=!!uid()&&!document.documentElement.classList.contains('biglwa-preview-mode')&&!window.__biglwaPublicStorageView;
+  for(const button of document.querySelectorAll('[data-scoreboard-sync]')){button.hidden=!own;button.disabled=!own||!!manualTask;button.setAttribute('aria-busy',String(!!manualTask));}
+  const dialog=q('#biglwaScoreSyncDialog');if(!dialog?.open)return;
+  if(dialog.dataset.owner!==uid()||!own){dialog.close();dialog.remove();return;}
+  q('[data-sync-status]',dialog).textContent=manualTask?'Refreshing connected accounts…':(manualOwner===uid()?manualReport:'')||'Latest available counts. Use Sync now to request new observations.';
+  const list=q('[data-sync-rows]',dialog);list.replaceChildren();
+  const rows=window.__biglwaProfileMetrics?.uid===uid()?window.__biglwaProfileMetrics.sources||[]:[];
+  for(const row of rows){const entry=document.createElement('div');entry.className='score-sync-row';const title=document.createElement('strong'),counts=document.createElement('span');title.textContent=row.id.charAt(0).toUpperCase()+row.id.slice(1)+(row.slot===2?' · second account':'')+(row.handle?' · @'+row.handle:'');counts.textContent='Followers: '+format(row.followers)+' · Following: '+format(row.following)+' · Likes: '+format(row.likes)+(row.isLastKnown?' · last known':row.externalVerified?' · public observation':'');entry.append(title,counts);list.append(entry);}
+  for(const result of manualOwner===uid()?manualRows:[]){const entry=document.createElement('p');entry.className='score-sync-result';entry.textContent='TikTok '+(result.slot===2?'second':'primary')+' · '+result.handle+': '+(result.error?result.error:!result.connected?'Not connected':result.followers===null?(result.statsStatus==='not_granted'?'Statistics permission not granted; no matched follower observation.':'No current follower observation returned.'):(result.publicObservation?'Matched public follower observation: ':'Provider followers: ')+format(result.followers)+(result.likes===null?' · likes not supplied.':''));list.append(entry);}
+  if(!list.children.length)list.textContent='No connected source observations yet.';
+  q('[data-sync-retry]',dialog).disabled=!!manualTask;
+ }
+ function openSyncDialog(){
+  if(!uid()||document.documentElement.classList.contains('biglwa-preview-mode')||window.__biglwaPublicStorageView)return;
+  let dialog=q('#biglwaScoreSyncDialog');
+  if(dialog&&dialog.dataset.owner!==uid()){dialog.remove();dialog=null}
+  if(!dialog){dialog=document.createElement('dialog');dialog.id='biglwaScoreSyncDialog';dialog.className='biglwa-dialog';dialog.dataset.owner=uid();dialog.setAttribute('aria-labelledby','biglwaScoreSyncTitle');dialog.innerHTML='<div class="score-sync-head"><h2 id="biglwaScoreSyncTitle">Real Rankings · Sync</h2><button type="button" data-sync-close aria-label="Close sync">×</button></div><p data-sync-status role="status" aria-live="polite"></p><div data-sync-rows></div><div class="score-sync-actions"><button type="button" data-sync-retry>Sync now</button><button type="button" data-sync-orbit>Manage accounts in Orbit</button></div><small>Unavailable data is not zero. Provider permissions and public observations determine what can be counted.</small>';document.body.append(dialog);q('[data-sync-close]',dialog).onclick=()=>dialog.close();q('[data-sync-retry]',dialog).onclick=manualSync;q('[data-sync-orbit]',dialog).onclick=()=>{dialog.close();window.openBIGLWAModule?.('orbit')}}
+  if(!dialog.open)dialog.showModal();paintSyncControls();void manualSync();
+ }
+ function manualSync(){
+  if(manualTask)return manualTask;
+  const expected=uid();if(!expected||document.documentElement.classList.contains('biglwa-preview-mode')||window.__biglwaPublicStorageView)return Promise.resolve();
+  manualOwner=expected;manualReport='';manualRows=[];
+  manualTask=(async()=>{
+   const orbit=window.__biglwaTikTokOrbit;
+   const connections=window.__biglwaConnections;
+   const jobs=[orbit?.syncStats?orbit.syncStats():Promise.reject(Error('TikTok client not loaded.')),connections?.refresh?connections.refresh(expected):Promise.resolve()];
+   const results=await Promise.allSettled(jobs);
+   if(uid()!==expected)return;
+   const result=results[0].status==='fulfilled'?results[0].value:null;
+   let external=null;
+   try{external=await window.BigLWAExternalTiktok?.refreshStats?.()}catch{}
+   if(uid()!==expected)return;
+   if(result?.uid===expected){
+    const primary={...result.primary},snap=external?.snapshot;
+    if(primary.followers==null&&snap?.uid===expected&&snap.sourceUserId===orbit.state.profile?.open_id){primary.followers=number(snap.followers);primary.publicObservation=!snap.verifiedFromProvider;}
+    manualRows=[primary,result.secondary].filter(Boolean);
+   }
+   await refresh();if(uid()!==expected)return;
+   const partial=results.some(x=>x.status==='rejected')||manualRows.some(x=>x.connected&&(x.followers===null||x.error))||manualRows.some(x=>x.error);
+   manualReport=(partial?'Sync finished with missing or unavailable data.':'Refresh finished; latest available metrics are shown.')+' '+new Date().toLocaleTimeString()+'.';
+  })().catch(e=>{if(uid()===expected)manualReport='Sync unavailable: '+String(e.message||e)}).finally(()=>{manualTask=null;if(uid()!==manualOwner){manualRows=[];manualReport=''}paintSyncControls()});
+  paintSyncControls();return manualTask;
+ }
  function publishProfileMetrics(){
   if(document.documentElement.classList.contains('biglwa-preview-mode')||window.__biglwaPublicStorageView)return;
   const accountUid=uid(),known=!!accountUid;
@@ -277,9 +323,11 @@
   publishProfileMetrics();
   if(!document.documentElement.classList.contains('biglwa-preview-mode'))void sharePublicMetrics();
   const rank=q('#studioApp .profile-card .real-rank')||q('#skeletonRankMount .real-rank');if(rank){const label=typeof overview?.realRank==='string'?overview.realRank:'Chopped';const strong=q('strong',rank);if(strong&&strong.textContent!==label)strong.textContent=label;rank.setAttribute('aria-label','Real Rank: '+label);}
+  paintSyncControls();
   const host=q('#skeletonAnalytics');if(!host)return;
   if(!q('.skeleton-analytics-grid',host)){
-   host.innerHTML='<label>Account analytics <select aria-label="Analytics month"></select></label><div class="skeleton-analytics-grid"><div><strong data-metric="accounts">—</strong>Synced accounts</div><div><strong data-metric="followers">—</strong>Followers · snapshot</div><div><strong data-metric="likes">—</strong>Likes received · snapshot</div><div><strong data-metric="reach">—</strong>Monthly reach</div><div><strong data-metric="people">—</strong>Accepted connections</div></div><p class="analytics-coverage"></p><section class="skeleton-provider-breakdown" aria-label="Audience by connected platform"><h3>By connected app</h3><div class="analytics-sources"></div></section><p class="analytics-status" role="status"></p>';
+   host.innerHTML='<label>Account analytics <select aria-label="Analytics month"></select></label><button type="button" data-scoreboard-sync class="skeleton-stats-sync">↻ Sync now</button><div class="skeleton-analytics-grid"><div><strong data-metric="accounts">—</strong>Synced accounts</div><div><strong data-metric="followers">—</strong>Followers · snapshot</div><div><strong data-metric="likes">—</strong>Likes received · snapshot</div><div><strong data-metric="reach">—</strong>Monthly reach</div><div><strong data-metric="people">—</strong>Accepted connections</div></div><p class="analytics-coverage"></p><section class="skeleton-provider-breakdown" aria-label="Audience by connected platform"><h3>By connected app</h3><div class="analytics-sources"></div></section><p class="analytics-status" role="status"></p>';
+   q('[data-scoreboard-sync]',host).onclick=openSyncDialog;
    const select=q('select',host);for(let i=0;i<12;i++){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);const o=document.createElement('option');o.value=monthOf(d);o.textContent=d.toLocaleDateString(undefined,{month:'short',year:'numeric'});select.append(o)}select.value=selected;select.onchange=()=>{selected=select.value;render()};
   }
   const current=selected===monthOf(Date.now()),saved=overview?.analyticsMonths?.[selected];
@@ -291,14 +339,14 @@
   });
   const archived=observedMonthRows(legacyRows,selected);
   if(historical&&monthOf(historical.audienceObservedAt)===selected&&!archived.some(row=>row.id==='tiktok'&&String(row.handle||'').toLowerCase()===historical.handle.toLowerCase()))archived.push(historical);
-  const rows=current?sources():archived,stats=summarize(rows,selected);
+  const rows=current?(window.__biglwaProfileMetrics?.uid===uid()?window.__biglwaProfileMetrics.sources:sources()):archived,stats=summarize(rows,selected);
   const known=!!overview&&owner===uid();
   const values={accounts:known&&(current||saved)?rows.length:null,followers:stats.followers,likes:stats.likes,reach:stats.reach,people:known?(current?(overview.peopleConnections?Object.keys(overview.peopleConnections).length:null):saved?.connections??null):null};
   const metricKinds={accounts:'count',followers:'followers',likes:'likes',reach:'reach',people:'count'};
   for(const [key,value]of Object.entries(values)){const node=q('[data-metric="'+key+'"]',host);const text=value==null?'Not supplied':metricFormat(metricKinds[key],value);if(node.textContent!==text)node.textContent=text}
   const coverage=q('.analytics-coverage',host);coverage.textContent=stats.coverage+' of '+rows.length+' connected sources have reported audience counts (provider or externally sourced). Likes are cumulative provider counts. Reach uses reported monthly reach or available monthly views. Tracker likes are shown separately. Other sources are unavailable, not zero.';
   const list=q('.analytics-sources',host);
-  const signature=JSON.stringify(rows.map(r=>[r.id,r.handle,r.displayName,r.followers,r.likes,r.monthlyViews,r.monthlyInteractions,r.monthlyStat,r.monthlyStatLabel,r.reach,r.lastCheckedAt]));
+  const signature=JSON.stringify(rows.map(r=>[r.id,r.slot,r.handle,r.displayName,r.followers,r.following,r.likes,r.monthlyViews,r.monthlyInteractions,r.monthlyStat,r.monthlyStatLabel,r.reach,r.lastCheckedAt]));
   if(list.dataset.snapshot!==signature){
     list.dataset.snapshot=signature;list.replaceChildren();
     for(const row of rows){
@@ -374,7 +422,7 @@
    input.addEventListener('input',()=>{clearTimeout(timer);sequence++;timer=setTimeout(search,250)});box.onsubmit=event=>{event.preventDefault();clearTimeout(timer);search()};
   }
  }
- window.BigLWAAccountInsights={refresh,summarize};
+ window.BigLWAAccountInsights={refresh,summarize,openSyncDialog,manualSync};
  window.addEventListener('biglwa:external-stats-updated',()=>{publicPublishAt=0});
  window.addEventListener('biglwa:instagram-restored',refresh);
  for(const event of ['biglwa:identity-updated','biglwa:user-directory-ready','biglwa:session-verified','biglwa:external-stats-updated'])window.addEventListener(event,refresh);

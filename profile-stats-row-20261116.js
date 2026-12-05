@@ -56,6 +56,10 @@
    }
    header.append(lights);
   }
+  let sync=header.querySelector('[data-scoreboard-sync]');
+  const own=!!(window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid)&&!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode');
+  if(own&&!sync){sync=document.createElement('button');sync.type='button';sync.className='biglwa-score-sync';sync.setAttribute('data-scoreboard-sync','');sync.setAttribute('aria-label','Sync scoreboard statistics');sync.title='Sync all connected account statistics';sync.onclick=event=>{event.preventDefault();event.stopPropagation();window.BigLWAAccountInsights?.openSyncDialog?.()};header.append(sync)}
+  if(sync)sync.hidden=!own;
   board.setAttribute('aria-label','Real rankings scoreboard');
   if(stats.parentElement!==board)board.append(stats);
   // The profile grid was sometimes left at full width, sending an absolutely
@@ -114,6 +118,8 @@
   document.addEventListener('biglwa:profile-updated',schedule);
   window.addEventListener('biglwa:profile-updated',schedule);
   window.addEventListener('resize',schedule);
+  window.addEventListener('biglwa:identity-updated',schedule);
+  window.addEventListener('biglwa:profile-metrics',schedule);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
