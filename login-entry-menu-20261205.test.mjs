@@ -13,15 +13,20 @@ test('existing login shell has exactly three entries and preserves the credentia
   assert.deepEqual(entries.map(n=>n.textContent),['Studio','femsculin','About']);
   assert.equal(d.getElementById('loginCard'),form);
   assert(!page.classList.contains('lwa-entry-auth'));
+  const logo=d.querySelector('.lwa-entry-brand img');assert.equal(logo.alt,'BIG LWA');assert.equal(logo.getAttribute('src'),'/assets/brand/entry-logo-20261205.webp');
+  const warm=d.querySelector('#biglwaEntryScene iframe');assert(warm,'public preview starts before hover');assert.equal(warm.loading,'eager');
+  entries[0].dispatchEvent(new w.Event('pointerenter'));assert.equal(page.dataset.entryScene,'studio');assert.equal(d.querySelector('#biglwaEntryScene iframe'),warm);
+  assert.equal(d.querySelector('.lwa-entry-studio').dataset.ready,'0','unverified iframe remains hidden');
+  entries[0].dispatchEvent(new w.Event('pointerleave'));assert.equal(page.dataset.entryScene,'curtain');assert.equal(d.querySelector('#biglwaEntryScene iframe'),warm);
   entries[1].click();assert.equal(page.dataset.entryScene,'femsculin');assert.match(d.getElementById('biglwaEntryScene').textContent,/magazine coming soon/);
-  entries[0].click();assert(page.classList.contains('lwa-entry-auth'));
-  d.getElementById('biglwaEntryBack').click();assert(!page.classList.contains('lwa-entry-auth'));assert.equal(page.dataset.entryScene,'curtain');
+  entries[0].click();assert(page.classList.contains('lwa-entry-auth'));assert.equal(d.querySelector('#biglwaEntryScene iframe'),null);
+  d.getElementById('biglwaEntryBack').click();assert(!page.classList.contains('lwa-entry-auth'));assert.equal(page.dataset.entryScene,'curtain');assert(d.querySelector('#biglwaEntryScene iframe'),'returning from auth warms preview');
   assert.equal(d.getElementById('loginCard'),form);
  }finally{dom.window.close()}
 });
 test('all deployed shells load one shared entry implementation and live background is gated to public profile',()=>{
  for(const file of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
-  const s=read(file);assert.equal(s.split('/login-entry-menu-20261205.js?v=2').length-1,1,file);
+  const s=read(file);assert.equal(s.split('/login-entry-menu-20261205.js?v=3').length-1,1,file);
   assert(!s.includes('/login-archive-player.js?'),file);
  }
  const s=read('login-entry-menu-20261205.js');

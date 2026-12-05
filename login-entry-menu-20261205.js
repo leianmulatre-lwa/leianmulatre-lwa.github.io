@@ -16,7 +16,12 @@ style.textContent=`
 #loginPage.lwa-entry .login-public-tail::before,#loginPage.lwa-entry .login-supporters{display:none!important}
 #loginPage.lwa-entry .login-public-footer{padding-top:8px!important;padding-bottom:8px!important}
 #biglwaEntryMenu{position:relative;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(32px,8vh,90px);width:min(90vw,560px);padding:32px 16px 60px;box-sizing:border-box}
-#biglwaEntryMenu .lwa-entry-brand{color:#f7eee2;text-align:center;text-shadow:3px 4px #25060f,0 3px 16px #150007;font:400 clamp(48px,9vw,108px)/1 "CS Bergamot Stitched",Georgia,serif;letter-spacing:-.04em;margin:0}
+#biglwaEntryMenu .lwa-entry-brand{width:min(100%,520px);color:#f7eee2;text-align:center;font:400 clamp(48px,9vw,108px)/1 "CS Bergamot Stitched",Georgia,serif;margin:0}
+#biglwaEntryMenu .lwa-entry-brand img{display:block;width:100%;height:auto;image-rendering:pixelated}
+#biglwaEntryMenu .lwa-entry-brand img[hidden]{display:none}
+#biglwaEntryMenu [data-entry=studio]:is(:hover,:focus-visible){background:#ffe2a0;color:#26191c;box-shadow:inset 2px 2px #fff7e3,inset -3px -3px #ad8243,0 0 18px #e9b75175,0 3px 0 #17050a}
+#biglwaEntryScene .lwa-entry-pending{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);display:none;color:#fff4df;background:#230811d9;border:1px solid #c6a372;padding:7px 12px;font:600 12px system-ui,sans-serif}
+#loginPage.lwa-entry[data-entry-scene=studio] .lwa-entry-studio[data-ready="0"]~.lwa-entry-pending{display:block}
 #biglwaEntryMenu .lwa-entry-choices{display:grid;gap:9px;width:min(100%,340px)}
 #biglwaEntryMenu .lwa-entry-choice{box-sizing:border-box;display:grid;place-items:center;min-height:48px;width:100%;padding:10px 18px;border:2px solid #291c1e;border-radius:0;background:#ded6c9;color:#26191c;box-shadow:inset 2px 2px #fff9ee,inset -3px -3px #9e8e86,0 3px 0 #17050a;font:700 16px/1.2 system-ui,sans-serif;text-align:center;text-decoration:none;cursor:pointer;transition:background .12s,color .12s}
 #biglwaEntryMenu .lwa-entry-choice:is(:hover,:focus-visible,[aria-pressed=true]){background:#7f263b;color:#fff4e9;box-shadow:inset 2px 2px #b45e6b,inset -3px -3px #41121c,0 3px 0 #17050a;outline:2px solid #fff3e6;outline-offset:2px}
@@ -38,19 +43,20 @@ style.textContent=`
 `;
 document.head.append(style);
 const scene=document.createElement('div');scene.id='biglwaEntryScene';scene.setAttribute('aria-hidden','true');
-scene.innerHTML='<div class="lwa-entry-studio" data-ready="0"></div><div class="lwa-entry-mag"><strong>femsculin</strong><span>magazine coming soon</span></div>';
+scene.innerHTML='<div class="lwa-entry-studio" data-ready="0"></div><div class="lwa-entry-mag"><strong>femsculin</strong><span>magazine coming soon</span></div><span class="lwa-entry-pending">Connecting to public Studio…</span>';
 const menu=document.createElement('section');menu.id='biglwaEntryMenu';menu.setAttribute('aria-label','BIG LWA main menu');
-menu.innerHTML='<h1 class="lwa-entry-brand">BIG LWA</h1><nav class="lwa-entry-choices" aria-label="Main menu"><button type="button" class="lwa-entry-choice" data-entry="studio">Studio</button><button type="button" class="lwa-entry-choice" data-entry="femsculin" aria-pressed="false">femsculin</button><a class="lwa-entry-choice" data-entry="about" href="/about/">About</a></nav>';
+menu.innerHTML='<h1 class="lwa-entry-brand"><img src="/assets/brand/entry-logo-20261205.webp" alt="BIG LWA" width="256" height="84" fetchpriority="high" decoding="async"></h1><nav class="lwa-entry-choices" aria-label="Main menu"><button type="button" class="lwa-entry-choice" data-entry="studio">Studio</button><button type="button" class="lwa-entry-choice" data-entry="femsculin" aria-pressed="false">femsculin</button><a class="lwa-entry-choice" data-entry="about" href="/about/">About</a></nav>';
 const studio=menu.querySelector('[data-entry=studio]'),mag=menu.querySelector('[data-entry=femsculin]');
+const logo=menu.querySelector('.lwa-entry-brand img');logo.addEventListener('error',()=>{logo.hidden=true;logo.parentElement.append(document.createTextNode('BIG LWA'))},{once:true});
 const bg=scene.querySelector('.lwa-entry-studio');
 const back=document.createElement('button');back.type='button';back.id='biglwaEntryBack';back.textContent='← Main menu';
 const wrap=form.closest('.login-panel-wrap')||form.parentElement;
 wrap.insertBefore(back,wrap.firstChild);
 shell.append(scene,menu);
 page.classList.add('lwa-entry');
-let frame=null,check=0,expiry=0,pinned=false;
+let frame=null,check=0,pinned=false;
 const isLogin=()=>page.classList.contains('is-active')&&!document.querySelector('#studioApp.is-active')&&!page.classList.contains('lwa-entry-auth');
-function dispose(){clearInterval(check);clearTimeout(expiry);check=expiry=0;bg.dataset.ready='0';frame?.remove();frame=null}
+function dispose(){clearInterval(check);check=0;bg.dataset.ready='0';frame?.remove();frame=null}
 function inspect(){
  if(!frame||!isLogin()){dispose();return}
  try{
@@ -63,14 +69,15 @@ function inspect(){
 function preload(){
  if(frame||!isLogin())return;
  frame=document.createElement('iframe');frame.title='Live public Studio preview';frame.tabIndex=-1;frame.setAttribute('aria-hidden','true');frame.setAttribute('inert','');frame.referrerPolicy='same-origin';frame.setAttribute('allow',"autoplay 'none'; camera 'none'; microphone 'none'; geolocation 'none'");
+ frame.loading='eager';frame.addEventListener('load',inspect);
  frame.src='/leian?preview=1&entryBackdrop=1';
- bg.append(frame);frame.addEventListener('load',inspect);check=setInterval(inspect,300);
+ bg.append(frame);check=setInterval(inspect,150);
 }
 function show(kind){
  if(!isLogin())return;
  page.dataset.entryScene=kind||'curtain';mag.setAttribute('aria-pressed',String(kind==='femsculin'&&pinned));
- if(kind==='studio'){clearTimeout(expiry);preload()}
- else if(frame){clearTimeout(expiry);expiry=setTimeout(dispose,15000)}
+ // Keep one public preview warm until leaving the login menu, not until pointerleave.
+ preload();if(kind==='studio')inspect();
 }
 for(const control of menu.querySelectorAll('[data-entry]')){
  const kind=control.dataset.entry;
@@ -83,6 +90,9 @@ studio.addEventListener('click',()=>{pinned=false;dispose();page.dataset.entrySc
 mag.addEventListener('click',()=>{pinned=!pinned;show(pinned?'femsculin':'curtain')});
 back.addEventListener('click',()=>{page.classList.remove('lwa-entry-auth');pinned=false;show('curtain');studio.focus({preventScroll:true});show('curtain')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&isLogin()){pinned=false;show('curtain');mag.blur()}});
-new MutationObserver(()=>{if(!page.classList.contains('is-active')){dispose();pinned=false;page.dataset.entryScene='curtain';if(page.classList.contains('lwa-entry-auth'))page.classList.remove('lwa-entry-auth')}}).observe(page,{attributes:true,attributeFilter:['class']});
+new MutationObserver(()=>{if(!page.classList.contains('is-active')){dispose();pinned=false;page.dataset.entryScene='curtain';if(page.classList.contains('lwa-entry-auth'))page.classList.remove('lwa-entry-auth')}else if(isLogin()){preload()}else{dispose()}}).observe(page,{attributes:true,attributeFilter:['class']});
 window.addEventListener('pagehide',dispose);
+window.addEventListener('pageshow',preload);
+// Begin loading before the first pointer movement, including an already-active login shell.
+preload();
 })();

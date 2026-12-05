@@ -361,7 +361,8 @@ jobs:
           test -f dist/public/index.html
           test -f dist/public/studio/index.html
           test -f dist/public/login-entry-menu-20261205.js
-          grep -Fq 'login-entry-menu-20261205.js?v=2' dist/public/studio/index.html
+          test -f dist/public/assets/brand/entry-logo-20261205.webp
+          grep -Fq 'login-entry-menu-20261205.js?v=3' dist/public/studio/index.html
           test -f dist/public/legal/index.html
           test -f dist/public/map-app.html
           test -f dist/public/bigapps/manifest.json
