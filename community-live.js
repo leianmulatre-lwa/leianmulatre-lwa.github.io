@@ -59,11 +59,32 @@ const titles={'MVPTGNGiI-4':'Lofi Girl · synthwave','kBNaBktShA4':'Rain & thund
 function lounge(root){
  const uid=owner();
  if(!uid||!window.BigLWACommunityProfile?.canUseLounge())return;
- const box=el('section',null,'module-card wide cl-chat'),nav=el('nav'),events=el('div',null,'cl-events'),stage=el('div'),title=el('h2'),log=el('div',null,'cl-log'),form=el('form'),input=el('input'),send=el('button','Send'),status=el('small'),notice=el('small');
- box.dataset.communityOwner=uid;nav.setAttribute('aria-label','Lounge channels');log.setAttribute('role','log');status.setAttribute('role','status');
- input.required=true;input.maxLength=400;input.autocomplete='off';input.setAttribute('aria-label','Public message');send.type='submit';
- form.append(input,send);notice.textContent='Public to adult Lounge members · Last 24 hours shown. Posts are stored until removed.';
- box.append(el('small','LOUNGE   /   PUBLIC CHAT'),nav,events,stage,title,log,form,status,notice);root.prepend(box);
+ const box=$('.lounge-im',root);if(!box)return;
+ const log=$('#roomChat',box),form=$('#roomForm',box),input=$('textarea[name="text"]',form),send=$('button[type="submit"]',form),title=$('.lounge-im-title h2',box),bar=$('.lounge-im-menubar',box),notice=$('.lounge-im-actions small',form);
+ if(!log||!form||!input||!send||!title||!bar||!notice)return;
+ const privateSubmit=form.onsubmit,privateTitle=title.textContent,privatePlaceholder=input.placeholder,privateMessages=Array.from(log.childNodes).map(n=>n.cloneNode(true));
+ const nav=el('nav',null,'lounge-public-nav'),events=el('details',null,'lounge-live-events'),eventList=el('div'),stage=el('div',null,'lounge-live-stage'),status=el('small',null,'lounge-chat-status'),switcher=el('div',null,'lounge-chat-switch');
+ events.append(el('summary','Live rooms & screenings'),eventList);
+ const publicButton=btn('Public chat',()=>select(channel||'lounge',channelName||'#Lounge',channelVideo)),privateButton=btn('Private drafts',enterPrivate);
+ switcher.append(publicButton,privateButton);bar.replaceChildren(switcher);
+ nav.setAttribute('aria-label','Public Lounge channels');status.setAttribute('role','status');
+ bar.after(nav,events,stage);form.after(status);
+ box.dataset.communityOwner=uid;box.dataset.loungeUnified='true';box.classList.add('lounge-unified');
+ let privateMode=true,privateText=input.value,channelName='',channelVideo=null;
+ function modeUI(isPrivate){
+  privateMode=isPrivate;box.dataset.chatMode=isPrivate?'private':'public';
+  publicButton.setAttribute('aria-pressed',String(!isPrivate));privateButton.setAttribute('aria-pressed',String(isPrivate));
+  nav.hidden=events.hidden=stage.hidden=isPrivate;
+  log.setAttribute('aria-label',isPrivate?'Private draft messages':'Public Lounge messages');
+  if(isPrivate)log.removeAttribute('role');else log.setAttribute('role','log');
+  input.maxLength=isPrivate?1200:400;input.setAttribute('aria-label',isPrivate?'Message draft':'Public message');
+  send.textContent=isPrivate?'Save draft':'Send';notice.textContent=isPrivate?'Private · saved in this browser':'Public to adult Lounge members · Last 24 hours shown. Posts are stored until removed.';
+ }
+ function enterPrivate(){
+  if(busy||privateMode)return;
+  drafts.set(channel,input.value);revision++;last='';modeUI(true);
+  title.textContent=privateTitle;input.value=privateText;input.placeholder=privatePlaceholder;status.textContent='';log.replaceChildren(...privateMessages.map(n=>n.cloneNode(true)));
+ }
  let channel='',revision=0,last='',busy=false,loading=false;
  const muted=new Set(),drafts=new Map(),active=()=>box.isConnected&&owner()===uid&&window.BigLWACommunityProfile?.canUseLounge();
  function show(items){
@@ -89,10 +110,10 @@ function lounge(root){
   if(end)log.scrollTop=log.scrollHeight;
  }
  async function refresh(){
-  if(!active()||busy||document.hidden)return;
+  if(!active()||privateMode||busy||document.hidden)return;
   const seq=++revision;
-  try{const data=await request('read',{channel},uid);if(active()&&revision===seq){show(data.items);status.textContent=''}}
-  catch(e){if(revision===seq)status.textContent=e.message}
+  try{const data=await request('read',{channel},uid);if(active()&&!privateMode&&revision===seq){show(data.items||[]);status.textContent=''}}
+  catch(e){if(active()&&!privateMode&&revision===seq){last='';status.textContent=e.message;log.replaceChildren(el('p','Could not load this conversation.'),btn('Retry',refresh))}}
  }
  function contrast(){
   const hex=window.BigLWAViews?.aura?.()||'#d85f6d';
@@ -103,8 +124,9 @@ function lounge(root){
  input.onfocus=input.oninput=contrast;contrast();
  function select(id,name,video){
   if(busy)return;
-  drafts.set(channel,input.value);input.value=drafts.get(id)||'';channel=id;last='';revision++;
-  title.textContent=name;input.placeholder='Message '+name;status.textContent='';stage.replaceChildren();log.replaceChildren(el('p','Loading messages…'));
+  if(privateMode)privateText=input.value;else drafts.set(channel,input.value);
+  modeUI(false);input.value=drafts.get(id)||'';channel=id;channelName=name;channelVideo=video||null;last='';revision++;
+  title.textContent=name+' · Instant Message';input.placeholder='Message '+name;status.textContent='';stage.replaceChildren();log.replaceChildren(el('p','Loading messages…'));
   for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.channel===id));
   if(video){
    const frame=el('iframe');frame.title=name;frame.allowFullscreen=true;
@@ -138,26 +160,27 @@ function lounge(root){
   }
   for(const v of upcoming.value?.events||[])if(/^[-\w]{11}$/.test(v.id))choices.set(v.id,v);
   for(const v of member.value||[])choices.set(v.id,{...v,title:(v.creator?v.creator+' · ':'')+v.title});
-  events.replaceChildren();
-  for(const v of choices.values())events.append(btn((v.live?'● Live · ':new Date(v.start).toLocaleString()+' · ')+v.title,()=>select('live-'+v.id,v.title,v)));
-  if(!choices.size)events.textContent=live.value?.live?'No confirmed live rooms right now.':'Live schedule unavailable.';
-  if(upcoming.status==='rejected')events.append(el('small',' Crunchyroll schedule unavailable.'));
+  eventList.replaceChildren();
+  for(const v of choices.values())eventList.append(btn((v.live?'● Live · ':new Date(v.start).toLocaleString()+' · ')+v.title,()=>select('live-'+v.id,v.title,v)));
+  if(!choices.size)eventList.textContent=live.value?.live?'No confirmed live rooms right now.':'Live schedule unavailable.';
+  if(upcoming.status==='rejected')eventList.append(el('small',' Crunchyroll schedule unavailable.'));
  }
  form.onsubmit=async e=>{
   e.preventDefault();if(!active()||busy||!input.value.trim())return;
+  if(privateMode){privateSubmit?.call(form,e);return;}
   busy=true;revision++;send.disabled=input.disabled=true;
   try{
-   const data=await request('send',{channel,body:input.value,aura:window.BigLWAViews.aura()},uid);
+   const data=await request('send',{channel,body:input.value,aura:window.BigLWAViews?.aura?.()||'#d85f6d'},uid);
    if(active()){input.value='';status.textContent='';show(data.items);log.scrollTop=log.scrollHeight}
   }catch(e){status.textContent=e.message}
   finally{busy=false;send.disabled=input.disabled=false;input.focus()}
  };
- select('lounge','#Lounge');scan();
+ if(box.dataset.initialDraft==='true'){modeUI(true);channel='lounge';channelName='#Lounge';}else select('lounge','#Lounge');scan();
  const timer=setInterval(()=>{if(!active()){clearInterval(timer);clearInterval(check);observer.disconnect();box.remove();return}refresh()},10000),check=setInterval(scan,60000);
 }
 function mount(){
  if(!owner())return;
- const room=$('.room-lounge-mode');if(room&&!$('.cl-chat',room))lounge(room);
+ const room=$('.room-lounge-mode');if(room&&!$('[data-lounge-unified]',room))lounge(room);
  const intro=$('.room-pixel-mode p');
  if(intro?.textContent.includes('Real-time member chat is not enabled'))intro.textContent='Open Lounge for public channels, live broadcasts and private drafts.';
  for(const host of document.querySelectorAll('#socialConnect,[data-social-mail] aside,#biglwaMessengerPackages')){
