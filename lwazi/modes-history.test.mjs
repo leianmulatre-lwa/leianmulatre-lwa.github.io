@@ -91,3 +91,17 @@ test('all four Studio loaders use history before the search and scoped conversat
   assert.equal((html.match(/\/lwazi-history\.js\?v=/g)||[]).length,1,p+' history only once');
  }
 });
+
+test('search dropdown switches atomically between history and mode',()=>{
+ const start=search.indexOf('    function setSearchDropdown('),end=search.indexOf('    function onKey(',start);
+ assert(start>=0&&end>start);
+ const set=new Function(search.slice(start,end)+';return setSearchDropdown;')();
+ const menu={hidden:true},history={hidden:true},button={setAttribute(k,v){this[k]=v}};
+ const wrap={dataset:{},querySelector(s){return {'.bl-lwazi-mode-menu':menu,'.bl-lwazi-history-popover':history,'.bl-lwazi-button':button}[s]}};
+ set(wrap,'history');assert.equal(history.hidden,false);assert.equal(menu.hidden,true);
+ set(wrap,'mode');assert.equal(menu.hidden,false);assert.equal(history.hidden,true);assert.equal(button['aria-expanded'],'true');
+ set(wrap,'history');assert.equal(menu.hidden,true);assert.equal(history.hidden,false);assert.equal(button['aria-expanded'],'false');
+ set(wrap,'');assert.equal(menu.hidden,true);assert.equal(history.hidden,true);assert.equal(wrap.dataset.blSearchDropdown,'');
+ assert.match(search,/event\?\.type==='focus'&&wrap\.dataset\.blSearchDropdown==='mode'/);
+ assert.match(search,/wrap\.dataset\.blSearchDropdown==='history'&&!historyBox\.hidden/);
+});
