@@ -950,6 +950,28 @@ lng: Number(coords[0]),
 label: [properties.name, properties.city, properties.country].filter(Boolean).join(", ")
 };
 }
+function feedPhotoPin(pins,post,picture,place,address,newId,now){
+ const existing=pins.find(p=>p?.postId===post.id&&p.photo===picture&&!p.publishedId&&p.visibility!=='public');
+ return {...existing,id:existing?.id||newId,postId:post.id,title:String(place.label||address).slice(0,180),address:String(place.label||address).slice(0,180),detail:String(post.caption||'Photo from MyFeed').split('\n')[0].slice(0,240),category:'Memory',visibility:'private',lat:place.lat,lng:place.lng,photo:picture,sourceUrl:post.sourceUrl||'',createdAt:existing?.createdAt||now,updatedAt:now};
+}
+async function saveFeedPhotoPin(post,picture,address){
+ const owner=identity()?.uid,storage=window.BigLWAAccountStorage;
+ if(!owner||!storage||window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))throw Error('Open your own Studio to save a photo on Map.');
+ if(!post?.id||!slideUrls(post).includes(picture)||!/^https:\/\//i.test(picture))throw Error('This photo cannot be mapped.');
+ await storage.ready;
+ const verify=()=>{if(identity()?.uid!==owner||storage.uid!==owner||!storage.isReady||window.__biglwaPublicStorageView)throw Error('Account changed or private storage is unavailable. Try again.')};
+ verify();
+ if(!address.trim())throw Error('Enter a place or coordinates.');
+ const place=await geocodeAddress(address.trim());verify();
+ if(!Number.isFinite(place.lat)||!Number.isFinite(place.lng)||Math.abs(place.lat)>90||Math.abs(place.lng)>180)throw Error('Invalid location returned. Try another place.');
+ let pins;try{pins=JSON.parse(localStorage.getItem('biglwaMapPins')||'[]');if(!Array.isArray(pins))throw Error()}catch{throw Error('Existing map pins could not be read; no changes were made.')}
+ const pin=feedPhotoPin(pins,post,picture,place,address,crypto.randomUUID(),new Date().toISOString());
+ localStorage.setItem('biglwaMapPins',JSON.stringify([pin,...pins.filter(p=>p?.id!==pin.id)]));
+ document.dispatchEvent(new CustomEvent('biglwa:map-pin-added',{detail:pin}));
+ document.querySelector('#biglwaStudioMiniMap')?.contentWindow?.postMessage({type:'biglwa:map-preview-refresh'},location.origin);
+ void storage.flush().catch(()=>{});
+ return pin;
+}
 async function sendPostTo(post, destination, tray, address) {
 if(destination==='share-place'||destination==='hide-place'){
 try{
@@ -1004,25 +1026,8 @@ if (destination === "map") {
 if (!address) { sendStatus(tray, "Type a place or address to pin."); return; }
 sendStatus(tray, "Looking up that address…");
 try {
-const place = await geocodeAddress(address);
-const pins = readLocalList("biglwaMapPins");
-const pin = {
-id: pins.find(row=>row.postId===post.id)?.id || crypto.randomUUID(),
-postId:post.id,
-title: place.label || address,
-detail: label,
-category: "Memory",
-visibility: "private",
-lat: place.lat,
-lng: place.lng,
-photo: picture,
-sourceUrl: post.sourceUrl || "",
-createdAt: new Date().toISOString(),
-updatedAt: new Date().toISOString()
-};
-writeLocalList("biglwaMapPins", [pin, ...pins.filter(row=>row.id!==pin.id)]);
-document.dispatchEvent(new CustomEvent("biglwa:map-pin-added", { detail: pin }));
-sendStatus(tray, "Pinned on your map at " + (place.label || address) + ".");
+const pin=await saveFeedPhotoPin(post,picture,address);
+sendStatus(tray, "Pinned privately on your map at " + pin.title + ".");
 if (tray) tray.dataset.open = "0";
 } catch (error) {
 sendStatus(tray, error.message || "That address could not be pinned.");
@@ -1566,12 +1571,24 @@ box.innerHTML =
 "</div>";
 document.body.appendChild(box);
 lightbox = { box, urls, index: 0 };
+if(identity()?.uid&&!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')){
+ const meta=box.querySelector('.biglwa-lightbox-meta'),panel=document.createElement('details');panel.className='biglwa-photo-map';
+ panel.innerHTML='<summary>⌖ Map this photo</summary><form><label>Place or coordinates<input required maxlength="240" placeholder="e.g. Los Angeles, CA" autocomplete="off"></label><button type="submit">Save privately</button><button type="button" data-open-photo-map hidden>View on Map →</button><small role="status">Only the location you enter is looked up. Your photo and pin stay private unless you share them.</small></form>';
+ meta.append(panel);
+ const form=panel.querySelector('form'),field=panel.querySelector('input'),save=panel.querySelector('[type=submit]'),open=panel.querySelector('[data-open-photo-map]'),status=panel.querySelector('small');let saved=null;
+ panel._photoChanged=()=>{saved=null;open.hidden=true;status.textContent='Only the location you enter is looked up. Your photo and pin stay private unless you share them.'};
+ form.addEventListener('submit',async e=>{e.preventDefault();if(save.disabled||lightbox?.box!==box)return;const picture=urls[lightbox.index];save.disabled=true;status.textContent='Finding your place…';
+ try{const pin=await saveFeedPhotoPin(post,picture,field.value);if(lightbox?.box!==box||urls[lightbox.index]!==picture)return;saved={pin,uid:identity()?.uid};status.textContent='Saved privately · '+pin.title;open.hidden=false}catch(error){status.textContent=error.message||'Could not save this photo.'}finally{save.disabled=false}});
+ open.onclick=()=>{if(!saved||saved.uid!==identity()?.uid||saved.uid!==window.BigLWAAccountStorage?.uid)return;const route=window.openBIGLWAModule||window.BigLWAOpenModule;if(typeof route!=='function'){status.textContent='Map is not ready. Your pin is saved; open Map from Studio.';return}window.__biglwaPhotoMapFocus={uid:saved.uid,id:saved.pin.id};closeLightbox();route('map')};
+}
+
 import('/viewer-comments-20261201.js?v=1').then(m=>{if(lightbox?.box===box)m.mountViewerComments(box,post,{source:post.uid===identity()?.uid})}).catch(()=>{});
 const img = box.querySelector("img");
 const go = (next) => {
 if (!lightbox) return;
 lightbox.index = (next + urls.length) % urls.length;
 const url = urls[lightbox.index];
+box.querySelector(".biglwa-photo-map")?._photoChanged?.();
 img.src = url;
 img.alt = "Collective feed media (" + (lightbox.index + 1) + "/" + urls.length + ")";
 box.querySelectorAll("[data-lightbox-step]").forEach((button) => {
@@ -1741,7 +1758,7 @@ window.__biglwaMenuCloser = true;
 document.addEventListener("keydown", (event) => {
 if (event.key === "Escape") closeLightbox();
 if (!lightbox) return;
-if(event.target?.closest?.('.biglwa-viewer-comments'))return;
+if(event.target?.closest?.('.biglwa-viewer-comments,.biglwa-photo-map,input,textarea,select,[contenteditable=true]'))return;
 if (event.key === "ArrowLeft") {
 const prev = lightbox.box.querySelector("[data-lightbox-step='-1']");
 if (prev) prev.click();
