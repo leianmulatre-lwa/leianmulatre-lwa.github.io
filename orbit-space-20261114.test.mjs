@@ -277,3 +277,16 @@ test('Orbit portal is a separate square tile layer with a fading pointer opening
  env.scheduled.shift()(950);
  assert.equal(portal.style.getPropertyValue('mask-image'),'');
 });
+
+test('touch scrolling never drives the Orbit camera and iOS uses a continuous safe-area gradient',()=>{
+ const env=harness(false);env.scheduled.shift()(10);
+ env.page.events.pointermove({pointerType:'touch',clientX:490,clientY:400});
+ env.scheduled.shift()(60);
+ assert.equal(Number(env.page.style.getPropertyValue('--orbit-cursor-x')),0);
+ assert.equal(Number(env.page.style.getPropertyValue('--orbit-cursor-y')),0);
+ assert.equal(typeof env.page.events.pointercancel,'function');
+ env.page.events.pointercancel();
+ const mobile=read('biglwa-pwa.css');
+ assert.match(mobile,/inset:0 0 0 calc\(-1 \* var\(--ios-left,0px\)\)!important/);
+ assert.match(mobile,/animation:biglwa-orbit-mobile-twinkle/);
+});
