@@ -123,6 +123,9 @@ async function paintPublicContent(kind,root){
 function renderPublic(kind,root){
  if(!isVisitor())return false;
  if(['games','learn','tools'].includes(kind))return false;
+ const profile=visitor?.profile||{},audience=profile.widgetAudience||{};
+ const level=audience['privacy-reset-20261204']==='private'?(audience[kind]||'private'):'private';
+ if(level!=='everyone'&&!(level==='members'&&document.documentElement.classList.contains('biglwa-profile-viewer-member'))){root.replaceChildren(node('h2',kind),node('p','🔒 This widget preview is private or restricted.'));return true;}
  if(sections[kind])paintVisitor(kind,root);else paintPublicContent(kind,root);
  return true;
 }
