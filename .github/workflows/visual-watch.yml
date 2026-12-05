@@ -1,0 +1,80 @@
+name: BIG LWA Visual Watch
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '15 13 * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/visual-watch.yml'
+      - 'scripts/performance/visual-watch.cjs'
+permissions:
+  contents: read
+concurrency:
+  group: biglwa-visual-watch
+  cancel-in-progress: false
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser and accessibility tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/visual-watch" --no-audit --no-fund --ignore-scripts playwright@1.57.0 axe-core@4.10.3 lighthouse@12.8.2
+          "$RUNNER_TEMP/visual-watch/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Capture public routes at desktop, laptop and mobile sizes
+        env:
+          NODE_PATH: ${{ runner.temp }}/visual-watch/node_modules
+          VISUAL_OUT: ${{ runner.temp }}/visual-watch-output
+        run: node scripts/performance/visual-watch.cjs
+      - name: Lighthouse public landing performance
+        if: always()
+        env:
+          NODE_PATH: ${{ runner.temp }}/visual-watch/node_modules
+        run: |
+          mkdir -p "$RUNNER_TEMP/visual-watch-output"
+          export CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          "$RUNNER_TEMP/visual-watch/node_modules/.bin/lighthouse" https://biglwa.com/ --chrome-flags="--headless --no-sandbox" --only-categories=performance,accessibility,best-practices --output=html --output-path="$RUNNER_TEMP/visual-watch-output/lighthouse.html" --quiet
+      - name: Publish run summary
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/visual-watch-output/report.md"; then
+            cat "$RUNNER_TEMP/visual-watch-output/report.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Browser report missing; inspect failed setup/run steps." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Keep public screenshots and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-watch-public
+          path: ${{ runner.temp }}/visual-watch-output
+          retention-days: 14
+          if-no-files-found: warn
+  dashboard:
+    needs: browser
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: visual-watch-public
+          path: report
+      - name: Post visible bot report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_LINK: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RESULT: ${{ needs.browser.result }}
+        run: |
+          printf 'Run: %s\n\nBrowser job: %s\n\n' "$RUN_LINK" "$RESULT" > summary.md
+          if test -f report/report.md; then cat report/report.md >> summary.md; else echo "No browser report generated. See run logs." >> summary.md; fi
+          gh issue comment 267 --body-file summary.md
