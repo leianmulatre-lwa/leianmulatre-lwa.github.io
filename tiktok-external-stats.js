@@ -49,7 +49,7 @@ const withTracker=account=>{
  const extra={};
  const likes=numeric(data.totalLikes??data.likes);
  const monthlyStat=numeric(data.monthlyStat??data.monthlyViews);
- if(likes!==null)extra.likes=likes;
+ if(likes!==null){extra.likes=likes;extra.likesObservedAt=String(data.observedAt||'');}
  if(monthlyStat!==null){extra.monthlyStat=monthlyStat;extra.monthlyStatLabel=String(data.monthlyStatLabel||(data.monthlyStat!=null?'TikTok avg likes/mo':'Monthly views'));}
  if(data.observedAt)extra.trackerObservedAt=String(data.observedAt);
  if(data.source)extra.trackerSource=String(data.source);
@@ -59,15 +59,15 @@ const source=()=>{
  const account=current();if(!account)return null;
  const tracker=withTracker(account),n=numeric(account.profile.follower_count);
  if(n!==null)return {...tracker,uid:account.uid,handle:account.handle,sourceUserId:account.sourceUserId,followers:n,
-  following:numeric(account.profile.following_count),likes:numeric(account.profile.likes_count)??tracker.likes??null,
+  following:numeric(account.profile.following_count),likes:numeric(account.profile.likes_count)??tracker.likes??null,likesObservedAt:numeric(account.profile.likes_count)!==null?account.profileCheckedAt:tracker.likesObservedAt||'',
   videoCount:numeric(account.profile.video_count),source:'TikTok authorized user.info.stats',
   verifiedFromProvider:true,checkedAt:account.profileCheckedAt,sourceObservedAt:account.profileCheckedAt};
  const pub=publicSnapshot;
  if(pub&&pub.uid===account.uid&&pub.sourceUserId===account.sourceUserId&&pub.handle.toLowerCase()===account.handle.toLowerCase()&&numeric(pub.followers)!==null)
-  return {...pub,...tracker,sourceUserId:account.sourceUserId,following:numeric(account.profile.following_count)??pub.following,likes:numeric(account.profile.likes_count)??tracker.likes??pub.likes,verifiedFromProvider:false,publicSnapshot:true};
+  return {...pub,...tracker,sourceUserId:account.sourceUserId,following:numeric(account.profile.following_count)??pub.following,likes:numeric(account.profile.likes_count)??pub.likes??tracker.likes??null,likesObservedAt:numeric(account.profile.likes_count)!==null?account.profileCheckedAt:pub.likes!=null?pub.sourceObservedAt:tracker.likesObservedAt||'',verifiedFromProvider:false,publicSnapshot:true};
  // A previously recorded owner-specific snapshot remains useful if the live public lookup fails.
  const saved=trackerFor(account);
- if(saved&&String(saved.ownerUid||'')===account.uid&&numeric(saved.followers)!==null)return {...tracker,uid:account.uid,handle:account.handle,sourceUserId:account.trackerOnly?'':account.sourceUserId,trackerOnly:account.trackerOnly,followers:numeric(saved.followers),following:numeric(account.profile.following_count)??numeric(saved.following),likes:numeric(account.profile.likes_count)??tracker.likes??null,videoCount:numeric(saved.videos),source:'Last saved public tracker observation',sourceObservedAt:String(saved.observedAt||''),checkedAt:String(saved.observedAt||''),verifiedFromProvider:false,publicSnapshot:true};
+ if(saved&&String(saved.ownerUid||'')===account.uid&&numeric(saved.followers)!==null)return {...tracker,uid:account.uid,handle:account.handle,sourceUserId:account.trackerOnly?'':account.sourceUserId,trackerOnly:account.trackerOnly,followers:numeric(saved.followers),following:numeric(account.profile.following_count)??numeric(saved.following),likes:numeric(account.profile.likes_count)??tracker.likes??null,videoCount:numeric(saved.videos),source:'Last saved public tracker observation',isLastKnown:true,sourceObservedAt:String(saved.observedAt||''),checkedAt:String(saved.observedAt||''),verifiedFromProvider:false,publicSnapshot:true};
  return null;
 };
 async function loadTracker(force=false){
