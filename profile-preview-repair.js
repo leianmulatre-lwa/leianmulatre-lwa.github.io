@@ -153,18 +153,19 @@ function paintLocks(){
  if(visitor())return;
  document.querySelectorAll('.sidebar-navigation-row .widget-audience-lock').forEach(button=>button.remove());
  const list=$('#biglwaSkeletonSymbols');if(!list)return;
- const rows=document.querySelectorAll('#studioApp .sidebar-navigation-row[data-sidebar-route-row]');
+ const rows=[...document.querySelectorAll('#studioApp .sidebar-navigation-row[data-sidebar-route-row],#studioApp .masonry > :is(.card,article,[data-widget-id])')];
+ const seen=new Set();
  for(const row of rows){
-  const key=row.dataset.sidebarRouteRow;if(!key||key==='home')continue;
+  const key=row.dataset.sidebarRouteRow||previewKey(row);if(!key||key==='home'||seen.has(key))continue;seen.add(key);
   let item=list.querySelector('[data-widget-audience-key="'+CSS.escape(key)+'"]');
   if(!item){
   // Keep control of every widget, including those not in the short symbol guide.
   item=document.createElement('li');item.className='tour-symbol-item';item.dataset.widgetAudienceKey=key;
   const mark=document.createElement('span');mark.className='tour-symbol-mark';mark.setAttribute('aria-hidden','true');
-  const icon=row.querySelector('.sidebar-route-icon')?.cloneNode(true);
-  if(icon){icon.removeAttribute('id');mark.append(icon)}else mark.textContent='◈';
+  const icon=row.querySelector('.sidebar-route-icon,.card-icon,.studio-symbol-mark')?.cloneNode(true);
+  if(icon){for(const node of [icon,...icon.querySelectorAll('*')])for(const attr of ['id','style','hidden','data-heading-layout'])node.removeAttribute(attr);mark.append(icon)}else{const markup=window.BigLWAWidgetSymbols?.markup?.(key)||window.biglwaStudioWidgetIcon?.(row);if(markup)mark.innerHTML=markup;else mark.textContent='◇'}
   const info=document.createElement('span');info.className='tour-symbol-description';
-  const label=document.createElement('strong');label.textContent=row.querySelector('.sidebar-route-label')?.textContent||key;
+  const label=document.createElement('strong');label.textContent=row.dataset.widgetLabel||row.querySelector('.sidebar-route-label')?.textContent||key;
   const help=document.createElement('small');help.textContent='Widget visibility';info.append(label,help);
   item.append(mark,info);list.append(item);
   }
@@ -175,7 +176,7 @@ function paintLocks(){
   item.append(button);
   }
   const level=audienceLevel(audience,key);
-  button.textContent=level==='everyone'?'🔓':'🔒';
+  const lockGlyph=level==='everyone'?'🔓':'🔒';if(button.textContent!==lockGlyph)button.textContent=lockGlyph;
   button.title={everyone:'Everyone can see the preview',members:'Members only',boos:'Only your Boos',bookiniz:'Only your Bookiniz',private:'Only you'}[level];
   button.setAttribute('aria-label','Who can see '+key+' widget: '+level);
  }

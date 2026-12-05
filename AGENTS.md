@@ -13,3 +13,6 @@ When the owner says a feature went backward, restore its established behavior be
 - Head: profile banner, Real Rankings scoreboard, Aura, Avatar, Guest Check, Music Box and the upper widget rail.
 - Neck: the middle shortcut bar below the Head.
 - Body: the lower widget masonry beneath the Neck. Keep its packing independent of Head sizing.
+
+## Recurring BIG LWA Builder visual and interaction audit
+Before each release, inspect actual desktop and mobile Studio and owner/public preview layouts wherever an authenticated test session is available. Check header stitch clearance from crest/profile photo and controls, search field contrast and focus, and consistent low-contrast pixel velvet across preview banner/header/sidebar. Exercise Skeleton Key icon hydration, restore of red-closed Head and Body widgets, shortcut rebuilding after route changes and reload, and the Folder/Portfolio add flow. Check browser console errors and test individual icons, not merely DOM counts. Prefer live interaction evidence over static source assertions; never claim authenticated visual checks without access. If a check fails, repair it and rerun applicable tests before deploying. Verify the production commit and deployment separately from staging; disclose blockers and unverified paths.

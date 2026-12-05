@@ -244,7 +244,7 @@ html.biglwa-preview-mode body #studioApp#studioApp .masonry>[data-sv-away]>.publ
 html.biglwa-preview-mode body #studioApp#studioApp #boards>.biglwa-public-boards-home[data-private-preview-hidden="1"]{display:none!important}
 
 html.biglwa-preview-mode body #biglwaPreviewBanner{
- background-color:#32080f!important;background-image:var(--lwa-velvet-field,var(--biglwa-red-pixel-cloth))!important;
+ background-color:var(--lwa-velvet-maroon,#25060c)!important;background-image:var(--lwa-velvet-field,var(--biglwa-red-pixel-cloth))!important;
  background-size:3px 3px,3px 3px,100vw 100vh!important;background-position:0 0,0 0,0 0!important;
  background-repeat:repeat!important;background-attachment:fixed,fixed,fixed!important;box-shadow:none!important;backdrop-filter:none!important;
 }

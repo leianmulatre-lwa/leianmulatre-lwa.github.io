@@ -436,10 +436,10 @@ html body.night-mode .bl-search-panel.bl-search-panel .bl-lwazi-inline-preview a
 
 /* A single viewport-aligned velvet field: the header and either rail side
    sample the same cloth, rather than scaling independent rectangles. */
-body.night-mode{
- --lwa-velvet-maroon:#32080f;
- --lwa-velvet-grain:repeating-linear-gradient(0deg,#00000013 0 1px,#f0959d05 1px 3px),repeating-linear-gradient(90deg,#00000013 0 1px,#f0959d05 1px 3px);
- --lwa-velvet-folds:repeating-linear-gradient(90deg,#29060b 0px,#31080f 22px,#460d17 51px,#4d111c 69px,#3a0a12 91px,#25050a 112px,#2c070d 137px,#421019 170px,#4b101a 189px,#350911 218px,#29060b 252px);
+body.night-mode,html.biglwa-preview-mode{
+ --lwa-velvet-maroon:#25060c;
+ --lwa-velvet-grain:repeating-linear-gradient(0deg,#0000000d 0 1px,#f0959d03 1px 3px),repeating-linear-gradient(90deg,#0000000d 0 1px,#f0959d03 1px 3px);
+ --lwa-velvet-folds:repeating-linear-gradient(90deg,#23060b 0px,#28070d 22px,#310912 51px,#340a13 69px,#2b080e 91px,#22050a 112px,#26070c 137px,#300910 170px,#330a13 189px,#29070e 218px,#23060b 252px);
  --lwa-velvet-field:var(--lwa-velvet-grain),var(--lwa-velvet-folds);
 }
 html body.night-mode #studioApp#studioApp#studioApp#studioApp{

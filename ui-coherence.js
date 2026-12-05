@@ -597,12 +597,12 @@
   const navigationCatalog=new Map();
   window.BigLWAWidgetSymbols=Object.freeze({
     markup(key){
-    const known=navigationCatalog.get(key)?.symbolHTML;if(known)return known;
+    const known=navigationCatalog.get(key)?.symbolHTML;if(known&&known.trim()!=='•')return known;
     const app=$('#studioApp');if(!app)return '';
     if(key==='veve')return $('.studio-veve-mark,.skeleton-veve-mark',app)?.innerHTML||'';
     const safe=String(key||'').replace(/[^a-z0-9_-]/g,'');
     const widget=$('[data-widget-route="'+safe+'"]',app)||$('#'+safe,app);
-    return widget?widgetIconMarkup(widget):'';
+    return widget?widgetIconMarkup(widget):(SIDEBAR_ROUTE_FALLBACKS.find(row=>row[0]===key)?.[2]||'');
     },
     keys(){return [...new Set([...navigationCatalog.keys(),...$$('[data-widget-route]',$('#studioApp')||document).map(n=>n.dataset.widgetRoute),'veve'])]}
 
@@ -800,7 +800,7 @@
   function syncSidebarShortcutSystem(){
     const app=$('#studioApp'),top=$('.sidebar-top',app),bar=$('.hero-action-bar',app),shortcutDock=$('#studioSidebarShortcutDock',app),rest=$('#studioSidebarRest',app),availableDock=$('#studioSidebarAvailableDock',app);if(!app||!top||!bar||!shortcutDock||!rest||!availableDock)return;
     if(window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return;
-    const currentHeroLinks=$('a',bar).filter(link=>link.id!=='mobileCreate');
+    const currentHeroLinks=$$('a',bar).filter(link=>link.id!=='mobileCreate');
     const heroKeys=currentHeroLinks.map((link,index)=>rememberNavigation(link,index)).filter(Boolean);
     seedSidebarNavigationCatalog(app);
     navigationCatalog.delete('rights');
@@ -1088,11 +1088,11 @@
     (widget?.dataset.widgetLabel||row.dataset.shortcutRow)+' · minimized';
     });
     // Reconcile by ID, including unlinked minimized Body widgets; yellow Head size changes are not removals.
-    $('[data-widget-id].widget-is-docked,[data-widget-id].widget-is-minimized',app).forEach(widget=>{
+    $$('[data-widget-id].widget-is-docked,[data-widget-id].widget-is-minimized',app).forEach(widget=>{
       const id=widget.dataset.widgetId,removed=widget.classList.contains('widget-is-docked');
       if(!removed&&(greenSidebarWidgetIds.has(id)||id==='avatar'||shortcutForWidget(app,widget)))return;
       if(!id||$('.sidebar-widget-restore-row[data-shortcut-row="'+CSS.escape(id)+'"]',app))return;
-      if(id==='avatar'&&$('[data-avatar-restore]',app))return;
+      if(id==='avatar'&&$('#biglwaAvatarSidebarRestore [data-avatar-restore]',app))return;
       const target=restoreDockForWidget(app,widget,greenDock);
       if(target){const row=shortcutButtonMarkup(widget);row.classList.toggle('is-red-docked',removed);row.dataset.widgetRemoved=String(removed);target.append(row);}
     });
@@ -2248,7 +2248,7 @@
     if(!sidebar||!top)return;
     const dock=$('#studioSidebarShortcutDock',app);
     if(window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return;
-    const saved=readNavigationShortcuts(initialNavigationShortcuts||[]),actual=dock?$('[data-sidebar-route-row]',dock).map(row=>row.dataset.sidebarRouteRow):[];
+    const saved=readNavigationShortcuts(initialNavigationShortcuts||[]),actual=dock?$$('[data-sidebar-route-row]',dock).map(row=>row.dataset.sidebarRouteRow):[];
     try{
       if(!dock||!$('#minimizedWidgetDock',app)||!$('#studioSidebarDockedWidgetDock',app)||JSON.stringify(actual)!==JSON.stringify(saved)){
         ensureSidebar();ensureControls();syncSidebarShortcutSystem();ensureWidgetActions();

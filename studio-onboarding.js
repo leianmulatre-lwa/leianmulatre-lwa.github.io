@@ -41,7 +41,17 @@ const steps=[
 {label:'Sqwidz',key:'notes',detail:'Quick notes',fallbackAsset:'/assets/quick-notes-symbol-generated.png'},
 {label:'Calendar',key:'calendar',detail:'Dates and events',fallback:'▦'},
 {label:'Veve',key:'veve',detail:'Discover what’s happening',fallback:'✺'},
-{label:'Library',key:'library',detail:'Books and collections',fallback:'▥'}
+{label:'Library',key:'library',detail:'Books and collections',fallback:'▥'},
+{label:'Aura',key:'aura',detail:'Your color and presence',fallbackAsset:'/Sunsum.webp'},
+{label:'Avatar',key:'avatar',detail:'Your 360sona',fallbackAsset:'/sesa-wo-suban-medium.png'},
+{label:'Tunes',key:'music',detail:'Music Box',fallback:'♫'},
+{label:'Guest Check',key:'guest-check',detail:'Your guest book',fallback:'✓'},
+{label:'Real Rankings',key:'scoreboard',detail:'Your account statistics',fallback:'★'},
+{label:'Booth',key:'camera',detail:'Photo and video',fallback:'◉'},
+{label:'Stream',key:'stream',detail:'LWA TV and media',fallback:'◌'},
+{label:'L’wazi',key:'tools',detail:'Search and tools',fallbackAsset:'/assets/tools-hand-eye.svg'},
+{label:'Lounge',key:'room',detail:'Community and conversation',fallback:'♧'},
+{label:'Shop',key:'closet',detail:'Your shop',fallback:'◇'}
 ];
 function findRealSymbol(entry){
 const key=entry.key;
@@ -49,6 +59,11 @@ if(key==='studio'||key==='home'){
 const img=document.createElement('img');
 img.src='/assets/studio-tipi-symbol.svg?v=20261026-1';img.alt='';
 return img;
+}
+const canonical=window.BigLWAWidgetSymbols?.markup?.(key==='room'?'rooms':key);
+if(canonical&&canonical.trim()!=='•'){
+ const symbol=document.createElement('span');symbol.className='tour-canonical-symbol';symbol.innerHTML=canonical;
+ if(symbol.querySelector('img,svg')||symbol.textContent.trim())return symbol;
 }
 const candidates=[
 '#studioApp .sidebar-navigation-row[data-sidebar-route-row="'+key+'"] .sidebar-route-icon',
@@ -118,7 +133,7 @@ glyph.setAttribute('aria-hidden','true');
 const mark=findRealSymbol(entry);
 if(mark){
 for(const node of [mark,...(mark.querySelectorAll?.('*')||[])]){
-node.removeAttribute?.('style');node.removeAttribute?.('data-heading-layout');
+for(const attr of ['style','id','hidden','data-heading-layout','aria-label','title'])node.removeAttribute?.(attr);
 }
 glyph.append(mark);
 }
@@ -128,6 +143,8 @@ img.loading='lazy';glyph.append(img);
 }else{
 glyph.textContent=entry.fallback||'•';
 }
+const fallback=()=>{glyph.replaceChildren();glyph.textContent=entry.fallback||'◇'};
+for(const img of glyph.querySelectorAll('img')){img.loading='eager';img.addEventListener('error',fallback,{once:true});if(img.complete&&!img.naturalWidth)fallback()}
 const description=document.createElement('span');description.className='tour-symbol-description';
 const name=document.createElement('strong');name.textContent=entry.label;
 const detail=document.createElement('small');detail.textContent=entry.detail;
@@ -575,6 +592,10 @@ grid-template-columns:1fr!important;max-height:280px!important;overflow:auto!imp
 display:flex!important;align-items:center!important;gap:9px!important;min-width:0!important;
 padding:5px 7px!important;border-bottom:1px solid rgba(80,50,66,.12)!important;
 }
+#studioApp .biglwa-skeleton-hub #biglwaSkeletonSymbols .tour-symbol-mark{display:grid!important;place-items:center!important;flex:0 0 30px!important;width:30px!important;height:30px!important;font-size:20px!important;line-height:1!important;overflow:visible!important;color:#392d37!important}
+#studioApp .biglwa-skeleton-hub #biglwaSkeletonSymbols .tour-symbol-mark :is(.sidebar-route-icon,.card-icon,.tour-canonical-symbol,.hero-shortcut-icon){display:grid!important;place-items:center!important;visibility:visible!important;opacity:1!important;width:28px!important;height:28px!important;min-width:0!important;max-width:28px!important;margin:0!important;color:inherit!important}
+#studioApp .biglwa-skeleton-hub #biglwaSkeletonSymbols .tour-symbol-mark :is(img,svg){display:block!important;visibility:visible!important;opacity:1!important;width:24px!important;height:24px!important;object-fit:contain!important}
+body.night-mode #studioApp .biglwa-skeleton-hub #biglwaSkeletonSymbols .tour-symbol-mark{color:#fff2ec!important}
 #studioApp .biglwa-skeleton-hub #biglwaSkeletonSymbols .tour-symbol-description{
 flex:1 1 auto!important;min-width:0!important;
 }
@@ -737,6 +758,7 @@ sideSelect.addEventListener('change',()=>{
 window.addEventListener('biglwa:desktop-toolbar-side',syncSide);
 initPublicRecord(hub);
 card.appendChild(hub);
+renderSymbolKey($('#biglwaSkeletonSymbols',hub));
 window.BigLWAAccountInsights?.refresh?.();
 return hub;
 }
@@ -926,6 +948,7 @@ if(!hub)return;
 card.classList.remove('is-tutorial-dismissed','is-skeleton-collapsed');
 card.classList.add('is-skeleton-open');
 hub.hidden=false;
+const legend=$('#biglwaSkeletonSymbols',hub);if(legend)renderSymbolKey(legend);
 pinSkeleton();
 const minimize=card.querySelector('[data-skeleton-minimize]');
 if(minimize){minimize.setAttribute('aria-expanded','true');minimize.setAttribute('aria-label','Minimize Skeleton Key');minimize.title='Minimize Skeleton Key'}
@@ -1007,6 +1030,8 @@ card?.classList.add('is-tutorial-dismissed');
 }
 });
 document.addEventListener('biglwa:module-close',attach);
+document.addEventListener('biglwa:widget-symbols-ready',()=>{const legend=$('#biglwaSkeletonSymbols');if(legend)renderSymbolKey(legend)});
+window.addEventListener('biglwa:session-verified',()=>{const legend=$('#biglwaSkeletonSymbols');if(legend)renderSymbolKey(legend)});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',attach,{once:true});
 window.BigLWASiteGuide={open:openTour,openKeys:openSkeleton,openAnalytics};
 let pending=false;
