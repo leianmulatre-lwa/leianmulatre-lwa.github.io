@@ -202,7 +202,7 @@ export default {async fetch(request,env,ctx){
  const url=new URL(request.url),origin=request.headers.get('Origin')||'';
  if(request.method==='OPTIONS')return answer({ok:true},204,origin,0);
  if(request.method!=='GET')return answer({error:'GET only'},405,origin,0);
- if(url.pathname==='/health')return answer({ok:true,adapter:'public-tiktok-snapshot-v4'},200,origin,120);
+ if(url.pathname==='/health')return answer({ok:true,adapter:'public-tiktok-snapshot-v5'},200,origin,120);
  const publicPosts=url.pathname.match(/^\/tiktok\/([a-zA-Z0-9._]{2,40})\/posts\/?$/);
  if(publicPosts){
   const handle=publicPosts[1],sourceUrl='https://www.tiktok.com/@'+handle;
@@ -239,14 +239,25 @@ export default {async fetch(request,env,ctx){
  }
  const match=url.pathname.match(/^\/tiktok\/([a-zA-Z0-9._]{2,40})\/?$/);
  if(!match)return answer({error:'Unknown public profile route'},404,origin,120);
- const handle=match[1];const upstream='https://www.tokportal.com/tool/tiktok-profile-analytics-checker/'+encodeURIComponent(handle);
- const direct=await directPublicStats(handle);if(direct)return answer(direct,200,origin,1800);
- const embed=await creatorEmbedStats(handle);if(embed)return answer(embed,200,origin,300);
- const rendered=await renderedCreatorStats(handle,env,ctx,request);if(rendered)return answer(rendered,200,origin,300);
+ const handle=match[1];const key=handle.toLowerCase();
+ let saved=null;
+ try{const item=await env?.PROFILE_OBSERVATIONS?.get(key,'json');if(item?.available&&item.matchedHandle&&String(item.handle).toLowerCase()===key&&Number.isSafeInteger(item.followers)&&item.followers>=0&&Number.isFinite(Date.parse(item.sourceObservedAt)))saved=item;}catch{}
+ const reply=async data=>{
+  if(data?.available&&data.matchedHandle&&String(data.handle).toLowerCase()===key){
+   try{if(data.sourceObservedAt&&env?.PROFILE_OBSERVATIONS)await env.PROFILE_OBSERVATIONS.put(key,JSON.stringify(data),{expirationTtl:2592000});}catch{}
+   return answer(data,200,origin,300);
+  }
+  return answer(saved?{...saved,handle,isLastKnown:true}:data,200,origin,120);
+ };
+ if(saved&&Date.now()-Date.parse(saved.sourceObservedAt)>=0&&Date.now()-Date.parse(saved.sourceObservedAt)<21600000)return answer({...saved,handle},200,origin,300);
+ const upstream='https://www.tokportal.com/tool/tiktok-profile-analytics-checker/'+encodeURIComponent(handle);
+ const direct=await directPublicStats(handle);if(direct)return reply(direct);
+ const embed=await creatorEmbedStats(handle);if(embed)return reply(embed);
+ const rendered=await renderedCreatorStats(handle,env,ctx,request);if(rendered)return reply(rendered);
  try{
   const response=await fetch(upstream,{method:'GET',redirect:'follow',headers:{Accept:'text/html'},
    cf:{cacheTtlByStatus:{'200-299':900,'400-599':60},cacheEverything:true}});
-  if(!response.ok)return answer({available:false,handle,source:upstream,message:'No publicly indexed snapshot returned.'},200,origin,900);
+  if(!response.ok)return reply({available:false,handle,source:upstream,message:'No publicly indexed snapshot returned.'});
   const type=response.headers.get('Content-Type')||'';
   if(!type.includes('text/html'))throw Error('Not HTML');
   const length=Number(response.headers.get('Content-Length')||0);
@@ -259,12 +270,12 @@ export default {async fetch(request,env,ctx){
    const visible=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,' ')
      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,' ')
      .replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');
-   return answer({available:false,handle,source:upstream,message:'No readable public counts for this profile.',
+   return reply({available:false,handle,source:upstream,message:'No readable public counts for this profile.',
      diagnostics:{pageBytes:html.length,publicTitle:(html.match(/<title[^>]*>([^<]{1,140})<\/title>/i)?.[1]||'').slice(0,140),hasUsername:visible.toLowerCase().includes('@'+handle.toLowerCase()),
-       hasMetrics:/Profile metrics/i.test(visible),hasFollowers:/Followers\s*[\d,]+/i.test(visible)}},200,origin,120);
+       hasMetrics:/Profile metrics/i.test(visible),hasFollowers:/Followers\s*[\d,]+/i.test(visible)}});
   }
-  return answer({available:true,...snapshot,sourceUrl:upstream,checkedAt:new Date().toISOString()},200,origin,21600);
+  return reply({available:true,...snapshot,sourceUrl:upstream,checkedAt:new Date().toISOString()});
  }catch(error){
-  return answer({available:false,handle,source:upstream,message:'External source unavailable.',reason:['Response too large','Not HTML'].includes(error?.message)?error.message:'Fetch blocked'},200,origin,900);
+  return reply({available:false,handle,source:upstream,message:'External source unavailable.',reason:['Response too large','Not HTML'].includes(error?.message)?error.message:'Fetch blocked'});
  }
 }};
