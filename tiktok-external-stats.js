@@ -18,7 +18,7 @@ let lastMessage='',busy=false,publicSnapshot=null,lastAttempt='',lastAttemptAt=0
 const current=()=>{
  const uid=String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'');
  const state=window.__biglwaTikTokOrbit?.state;
- if(!uid||!state?.connected||state.uid!==uid)return null;
+ if(!uid||state?.uid!==uid)return null;
  let oauth=String(state.profile?.username||'').replace(/^@/,'').trim();
  if(!oauth)try{const url=new URL(String(state.profile?.profile_deep_link||''));if(url.protocol==='https:'&&['tiktok.com','www.tiktok.com','m.tiktok.com'].includes(url.hostname)&&!url.port)oauth=decodeURIComponent(url.pathname).match(/^\/@([a-zA-Z0-9._]{2,40})\/?$/)?.[1]||''}catch{}
  let linked='';
@@ -35,7 +35,8 @@ const current=()=>{
  const savedHandle=same?String(prior.username||'').replace(/^@/,'').trim():'';
  const ownerTracker=trackerSummary&&String(trackerSummary.ownerUid||'')===uid?String(trackerSummary.handle||''):'';
  // A stable saved provider identity outranks a manually edited shortcut. The owner-specific tracker is only a historical observation, never an OAuth identity.
- const handle=oauth||savedHandle||linked||ownerTracker;
+ const handle=oauth||savedHandle||linked||(state.connected?ownerTracker:'');
+ if(!state.connected&&!linked)return null;
  return {uid,profileCheckedAt:state.profileCheckedAt||'',handle:VALID.test(handle)?handle:'',profile:state.profile||{},sourceUserId:String(state.profile?.open_id||''),matchedToOAuth:!!oauth,linked,mismatch,trackerOnly:!oauth&&!savedHandle&&!linked&&!!ownerTracker};
 };
 const trackerFor=account=>{
@@ -135,24 +136,27 @@ function paint(){
   a.style.cssText='color:#754054;font-weight:700';help.append(a);
  }
 }
-async function checkPublic(account){
+async function lookupPublic(account){
  if(!account.handle||account.trackerOnly)throw Error('Link your TikTok @username in Orbit to refresh its public metrics. Showing the saved owner observation when available.');
  const url=PUBLIC+'/tiktok/'+encodeURIComponent(account.handle);
  const response=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store'});
  if(!response.ok)throw Error('Public TikTok snapshot service is unavailable ('+response.status+').');
  const data=await response.json();
- const now=current();if(!now||now.uid!==account.uid||now.sourceUserId!==account.sourceUserId||now.handle.toLowerCase()!==account.handle.toLowerCase())throw Error('TikTok connection changed during refresh.');
  if(data?.handle?.toLowerCase()!==account.handle.toLowerCase())throw Error('Public username did not match the connected account link.');
  if(!data.available||!data.matchedHandle||numeric(data.followers)===null)
   throw Error('No indexed public TikTok statistics for @'+account.handle+' yet.');
- publicSnapshot={
+ return {
   uid:account.uid,handle:account.handle,sourceUserId:account.sourceUserId,followers:numeric(data.followers),
-  following:numeric(data.following),videoCount:numeric(data.videoCount),likes:null,
+  following:numeric(data.following),videoCount:numeric(data.videoCount),likes:numeric(data.likes),
   engagementRate:typeof data.engagementRate==='number'?data.engagementRate:null,
-  sourceObservedAt:String(data.sourceObservedAt||''),source:'TokPortal public snapshot',
+  sourceObservedAt:String(data.sourceObservedAt||''),source:String(data.source||'Public TikTok snapshot'),
   sourceUrl:String(data.sourceUrl||''),checkedAt:String(data.checkedAt||new Date().toISOString())
  };
- return publicSnapshot;
+}
+async function checkPublic(account){
+ const observation=await lookupPublic(account);
+ const now=current();if(!now||now.uid!==account.uid||now.sourceUserId!==account.sourceUserId||now.handle.toLowerCase()!==account.handle.toLowerCase())throw Error('TikTok connection changed during refresh.');
+ publicSnapshot=observation;return observation;
 }
 let refreshTask=null;
 function refresh(manual=false,options={}){
@@ -210,7 +214,7 @@ function historicalObservation(){
  if(!uid||!data||String(data.ownerUid||'')!==uid||!VALID.test(String(data.handle||''))||!Number.isFinite(Date.parse(data.observedAt)))return null;
  return {id:'tiktok',handle:data.handle,username:data.handle,accountKey:'tracker:'+data.handle.toLowerCase(),followers:numeric(data.followers),following:numeric(data.following),likes:numeric(data.totalLikes),monthlyStat:numeric(data.monthlyStat),monthlyStatLabel:String(data.monthlyStatLabel||''),lastCheckedAt:data.observedAt,audienceObservedAt:data.observedAt,likesObservedAt:data.observedAt,monthlyStatObservedAt:data.observedAt,source:String(data.sourceLabel||'Historical public tracker'),externalVerified:true};
 }
-window.BigLWAExternalTiktok=Object.freeze({snapshot:source,historicalObservation,refresh:()=>refresh(true),refreshStats:()=>refresh(true,{profileReady:true})});
+window.BigLWAExternalTiktok=Object.freeze({snapshot:source,historicalObservation,lookupPublic,refresh:()=>refresh(true),refreshStats:()=>refresh(true,{profileReady:true})});
 void loadTracker();
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',queue,{once:true});else queue();
 })();
