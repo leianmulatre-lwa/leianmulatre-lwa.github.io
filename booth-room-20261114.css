@@ -307,3 +307,21 @@ body.night-mode #studioApp #moduleWorkspace[data-module-key="rooms"] .room-role-
 #studioApp #moduleWorkspace .room-trend-item button{font-size:11px!important;padding:6px 9px!important;min-height:30px!important;border-radius:4px!important;align-self:start}
 #studioApp #moduleWorkspace .room-trend-item .lounge-sports-watch{color:#fff7eb;background:#542030}
 body.night-mode #studioApp #moduleWorkspace .lounge-desk-label{color:#ffb7c7}
+
+/* Public and private conversations use one retro messenger window. */
+#studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .lounge-unified :is(.lounge-chat-switch,.lounge-public-nav){display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:3px 5px}
+#studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .lounge-unified :is(.lounge-chat-switch,.lounge-public-nav,.lounge-live-events,.module-chat) button{font:600 12px/1.3 Tahoma,Arial,sans-serif!important;background:linear-gradient(#fff,#e5e2d2)!important;color:#252525!important;border:1px solid #8c8b82!important;border-radius:2px!important;padding:5px 8px!important;cursor:pointer}
+#studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .lounge-unified button[aria-pressed="true"]{background:#174d93!important;color:white!important}
+#studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .lounge-unified :is(.lounge-public-nav,.lounge-live-events,.lounge-live-stage)[hidden]{display:none!important}
+#studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .lounge-unified .lounge-live-events{padding:4px 8px;font:12px Tahoma,Arial,sans-serif;color:#333!important}
+#studioApp .lounge-unified .lounge-live-events summary{cursor:pointer}
+#studioApp .lounge-unified .lounge-live-stage:empty{display:none}
+#studioApp .lounge-unified .lounge-live-stage iframe{display:block;width:100%;max-height:35vh;aspect-ratio:16/9;border:0}
+#studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .lounge-unified .lounge-public-message{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;border-left:3px solid var(--sender,#702940);padding:6px 8px;margin:0 0 6px;background:#f9f8f3;color:#202020;overflow-wrap:anywhere;font:14px/1.4 Tahoma,Arial,sans-serif}
+#studioApp .lounge-unified .lounge-public-message strong{color:#174d93!important;min-width:0;overflow-wrap:anywhere}
+#studioApp .lounge-unified .lounge-public-message time{font:11px Tahoma,Arial,sans-serif;color:#555!important}
+#studioApp .lounge-unified .lounge-public-message details{font:11px Tahoma,Arial,sans-serif}
+#studioApp .lounge-unified .lounge-public-message p{grid-column:1/-1;color:#202020!important;white-space:pre-wrap;margin:0!important}
+#studioApp .lounge-unified .lounge-chat-status{display:block;padding:4px 9px;font:12px/1.4 Tahoma,Arial,sans-serif;color:#74263a!important;overflow-wrap:anywhere}
+#studioApp .lounge-unified .lounge-chat-status:empty{display:none}
+#studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .lounge-unified .lounge-im-actions small{color:#333!important;line-height:1.3}
