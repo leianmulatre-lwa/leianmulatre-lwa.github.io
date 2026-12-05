@@ -52,3 +52,47 @@ test('public folder mirror preserves groups and colors but never exports private
  assert.deepEqual(result.shortcutFolders,[['tools','notes']]);assert.deepEqual(result.folderStyles,{tools:{name:'Creative',color:'#ab1234'}});assert.deepEqual(result.widgetFolders,[{name:'Art',color:'auto',members:['projects','diary'],folded:false,closed:false}]);assert(!JSON.stringify(result).includes('private'));
  assert.match(read('studio-views.js'),/publicLayout\(\)\.widgetFolders/);assert.match(read('studio-preview.js'),/layout\.shortcutFolders/);
 });
+
+test('all entry shells conceal the retired landing until the menu is mounted',()=>{
+ for(const file of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
+  const source=read(file);
+  const line=source.split('\n').find(l=>l.includes('const entryFirstPaint='));
+  const expr=line.slice(line.indexOf('=')+1).replace(/;\s*$/,'');
+  const evaluate=new Function('window','location','URLSearchParams','return '+expr);
+  const top={};top.top=top;top.self=top;
+  const css=evaluate(top,{search:''},URLSearchParams);
+  assert(css.includes('#loginPage.login-page:not(.lwa-entry) .login-shell>*{display:none!important}'),file);
+  assert.equal(evaluate(top,{search:'?preview=1'},URLSearchParams),'',file+' public preview exempt');
+  assert.equal(evaluate({top:{},self:{}},{search:''},URLSearchParams),'',file+' iframe exempt');
+  assert(source.includes('prepaint+entryFirstPaint+imageCss'),file+' guard installed in rewritten head');
+  const dom=new JSDOM('<!doctype html><html><head>'+css+'</head><body><section id="loginPage" class="login-page is-active"><div class="login-shell"><div class="login-stage">legacy</div><div class="login-panel-wrap"><form id="loginCard"></form></div></div></section></body></html>',{url:'https://biglwa.com/',runScripts:'outside-only'});
+  try{
+   const d=dom.window.document,p=d.getElementById('loginPage'),legacy=p.querySelector('.login-stage'),form=p.querySelector('.login-panel-wrap');
+   assert.equal(dom.window.getComputedStyle(legacy).display,'none',file+' legacy blocked before menu');
+   assert.equal(dom.window.getComputedStyle(form).display,'none',file+' credentials blocked before menu');
+   p.classList.add('lwa-entry');
+   assert.notEqual(dom.window.getComputedStyle(form).display,'none',file+' guard released on mount');
+  }finally{dom.window.close()}
+ }
+});
+test('startup requires the actual menu, without blocking preview or Studio routing',()=>{
+ for(const file of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
+  const source=read(file),line=source.split('\n').find(l=>l.includes('const startupFallback='));
+  const expr=line.slice(line.indexOf('=')+1).replace(/;\s*$/,'');
+  const script=new Function('return '+expr)().replace(/^<script>|<\/script>$/g,'');
+  const predicate=script.match(/var entryReady=(function\(active\)\{[^\n]+\});/)[1];
+  const dom=new JSDOM('<!doctype html><section id="loginPage"></section><section id="studioApp"></section>',{url:'https://biglwa.com/',runScripts:'outside-only'});
+  try{
+   const w=dom.window,d=w.document,p=d.getElementById('loginPage'),make=new Function('window','location','URLSearchParams','return '+predicate);
+   const ready=make(w,w.location,URLSearchParams);
+   assert.equal(ready(p),false,file+' no early reveal');
+   p.classList.add('lwa-entry');assert.equal(ready(p),false,file+' class alone insufficient');
+   p.innerHTML='<section id="biglwaEntryMenu"><nav class="lwa-entry-choices"></nav></section>';
+   assert.equal(ready(p),true,file+' menu ready');
+   assert.equal(ready(d.getElementById('studioApp')),true);
+   p.innerHTML='';assert.equal(make(w,{search:'?preview=1'},URLSearchParams)(p),true);
+   assert.equal(make({top:{},self:{}},{search:''},URLSearchParams)(p),true);
+   assert(script.includes('!entryReady(active)')&&script.includes('activeRoute()===active&&entryReady(active)'),file+' initial and double-RAF recheck');
+  }finally{dom.window.close()}
+ }
+});
