@@ -227,8 +227,10 @@
   const board=$('#studioApp #moduleWorkspace[data-module-key="politc"] .politc-board');
   if(!board)return;
   const moduleBody=board.parentElement;
+  const desk=$('#politiqueLocalDesk',moduleBody);
+  const placePanel=panel=>{if(desk){if(panel.parentElement!==desk||desk.lastElementChild!==panel)desk.append(panel);}else if(panel.nextElementSibling!==board)board.before(panel);};
   let panel=$('#politcWerk',moduleBody);
-  if(panel){if(panel.nextElementSibling!==board)board.before(panel);synchronize(panel);return;}
+  if(panel){placePanel(panel);synchronize(panel);return;}
   panel=document.createElement('section');
   panel.id='politcWerk';panel.className='politc-panel politc-werk';
   panel.setAttribute('aria-label','Werk careers and creative research');
@@ -236,9 +238,8 @@
    '<form id="politcWerkForm" class="politc-werk-form"><label>Role, employer, field or skill<input name="werkRole" type="search" maxlength="100" placeholder="SKIMS, casting, entertainment law, design…" autocomplete="off" required></label><label>Where?<input name="werkLocation" type="search" maxlength="100" value="United States" placeholder="City, state, or remote" autocomplete="off"></label><div class="politc-werk-actions"><button type="submit" class="politc-werk-find">Search jobs</button><button type="button" data-politc-werk-save>Save search</button><button type="button" data-werk-window-open>Werk Window</button></div></form>'+
    '<p id="politcWerkStatus" class="politc-werk-status" role="status">Search the latest published JobSpy listings by role and location.</p><div id="politcWerkResults" aria-label="JobSpy job search results"></div>'+
    '<div class="politc-werk-saved"><div><h3>Saved searches</h3><small id="politcWerkPrivacyNote"></small></div><div id="politcWerkSavedList"></div></div></div></details>';
-  // The Reading Room is mounted as a sibling before .politc-board.
-  // Keep Werk ahead of both that desk and the election/tracker sections.
-  board.before(panel);
+  // Preserve the original mounted form and its saved-search state when nesting.
+  placePanel(panel);
   panel.dataset.werkOwner=owner();renderSaved(panel);
   $('#politcWerkForm',panel).addEventListener('submit',event=>{event.preventDefault();void search(panel);});
   panel.addEventListener('click',event=>{

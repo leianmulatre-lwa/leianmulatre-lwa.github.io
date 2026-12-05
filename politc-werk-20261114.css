@@ -351,3 +351,20 @@ html body #studioApp #moduleWorkspace[data-module-key="politc"] .politique-secti
 #studioApp .politique-civic-map summary{cursor:pointer;font-weight:700}
 #studioApp .politique-civic-frame{display:block;width:100%;height:340px;border:1px solid var(--civic-rule,#b29b88);border-radius:8px;margin:8px 0}
 @container (max-width:230px){#studioApp .politique-office{grid-template-columns:auto minmax(0,1fr)}#studioApp .politique-office .politique-portrait-credit{grid-column:2}}
+
+/* Certified transition and integrated Werk — both themes retain civic contrast. */
+#studioApp #moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody[data-politique-section="politique"] #politiqueLocalDesk>#politcWerk{display:block!important;grid-column:1/-1;min-width:0;margin:0!important;padding:10px 0 0!important;background:transparent!important;border:0!important;border-top:1px solid var(--civic-rule)!important;border-radius:0!important;box-shadow:none!important}
+@layer studioControls {
+ #studioApp :is(#politiqueLocalDesk,#politc) .politique-mayor-election{display:grid;gap:8px;min-width:0;padding:12px;border:1px solid var(--civic-rule);border-radius:9px;background:var(--civic-inset);color:var(--civic-ink);overflow-wrap:anywhere}
+ #studioApp .politique-election-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+ #studioApp .politique-election-heading h4{margin:0;font:400 19px/1.2 "CS Bergamot Stitched",Georgia,serif;color:var(--civic-ink)}
+ #studioApp .politique-election-incoming{display:grid;gap:2px;padding:7px 0;border-block:1px solid var(--civic-rule)}
+ #studioApp .politique-election-incoming strong{font:700 23px/1.2 Georgia,serif;color:var(--civic-ink)}
+ #studioApp .politique-election-result{display:grid;gap:4px}
+ #studioApp .politique-election-result-label{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 6px;align-items:baseline}
+ #studioApp .politique-election-result-label small{grid-column:1/-1}
+ #studioApp .politique-election-meter{height:6px;border-radius:3px;background:color-mix(in srgb,var(--civic-rule) 30%,transparent);overflow:hidden}
+ #studioApp .politique-election-meter span{display:block;height:100%;background:var(--civic-link);border-radius:3px}
+ #studioApp .politique-election-sources a{color:var(--civic-link)!important;text-decoration:underline}
+ #studioApp #politc .politique-mayor-election{padding:8px;gap:5px}
+}

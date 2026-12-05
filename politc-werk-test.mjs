@@ -33,7 +33,7 @@ function harness(source,{feed=null}={}){
  vm.runInNewContext(source,context,{timeout:2000});
  return {window,document,data,localStorage,domEvents,publicView:value=>{publicView=value}};
 }
-test('Werk is loaded exactly once in each Studio shell and appears in Politique before the political board without moving trackers',()=>{
+test('Werk is loaded exactly once in each Studio shell and is nested at the bottom of Local Politics without moving trackers',()=>{
  for(const name of shells){
   const shell=read(name);
   assert.equal((shell.match(/politc-werk-20261114\.js\?v=/g)||[]).length,1,name);
@@ -43,7 +43,7 @@ test('Werk is loaded exactly once in each Studio shell and appears in Politique 
   assert.match(shell,/visual-life-jobs\.js\?v=20261114-werk-brands-1/,'Visual-Life must use the same fresh JobSpy adapter');
   assert(shell.indexOf('module-pages.js?v=')<shell.indexOf('politc-werk-20261114.js?v='),name);
  }
- assert.match(werk,/board\.before\(panel\)/);assert.match(werk,/<details class="politc-werk-fold" open>/);assert.match(werk,/function mountReadingArchive\(desk\)/);assert.match(werk,/mountArchive\(desk\)/);assert.doesNotMatch(werk,/mountArchive\(panel\);/);
+ assert.match(werk,/desk\.append\(panel\)/);assert.match(werk,/desk\.lastElementChild!==panel/);assert.match(werk,/board\.before\(panel\)/);assert.match(werk,/<details class="politc-werk-fold" open>/);assert.match(werk,/function mountReadingArchive\(desk\)/);assert.match(werk,/mountArchive\(desk\)/);assert.doesNotMatch(werk,/mountArchive\(panel\);/);
  assert.match(werk,/document\.addEventListener\('biglwa:module-open'/);
  assert.match(css,/#studioApp #moduleWorkspace\[data-module-key="politc"\] #politcWerk/);
  assert.match(css,/body\.night-mode/);
@@ -148,4 +148,15 @@ test('A reviewed JobSpy refresh explicitly dispatches Pages after publishing its
  assert.match(flow,/if: env.JOBSPY_FEED_UPDATED == '1'/);
  assert.match(flow,/gh workflow run deploy-pages.yml --ref main/,'GITHUB_TOKEN pushes do not themselves launch Pages');
  assert.doesNotMatch(flow,/^\s+schedule:/m,'No unreviewed recurring scraper schedule');
+});
+
+test('certified Los Angeles mayoral transition is dated, city-scoped and not inferred from roster',()=>{
+ const research=read('politc-research-desk-20261113.js');
+ assert.match(research,/electionDate:'2026-11-03',certifiedDate:'2026-11-27',termStarts:'2026-12-14'/);
+ assert.match(research,/winner:'Nithya Raman',incumbent:'Karen Bass',winnerVotes:617168,incumbentVotes:506099,winnerPct:54\.94,incumbentPct:45\.06/);
+ assert.match(research,/federalState\(place\)===r\.state/);
+ assert.match(research,/beforeTerm\?'Mayor-elect'/);
+ assert.match(research,/results\.lavote\.gov\/text-results\/4348/);
+ assert.match(research,/Previous mayor · roster awaiting update/);
+ assert.match(css,/#politiqueLocalDesk>#politcWerk\{display:block!important;grid-column:1\/-1/);
 });
