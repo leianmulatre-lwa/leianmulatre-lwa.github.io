@@ -1,7 +1,7 @@
 /* Account-scoped Orbit profile URLs; credentials never enter Firestore. */
 import { identity, onIdentityChange, startIdentity } from './account-identity.js';
 
-const OPTIONS=new Set(['spotify','soundcloud','youtube','drive','calendar','google','goodreads','letterboxd','twitch','depop','facebook','instagram','threads','tiktok','pinterest','x','snapchat','tumblr','imdb','vsco','bereal','substack','xbox','website']);
+const OPTIONS=new Set(['spotify','soundcloud','youtube','drive','calendar','google','goodreads','letterboxd','twitch','depop','facebook','instagram','threads','tiktok','tiktok2','pinterest','x','snapchat','tumblr','imdb','vsco','bereal','substack','xbox','website']);
 const clean=(links)=>{
   const output={};
   for(const [k,v] of Object.entries(links&&typeof links==='object'?links:{})){
@@ -10,6 +10,7 @@ const clean=(links)=>{
       const url=new URL(String(v||'').trim());
       const domain=url.hostname.toLowerCase();
       const providers={vsco:['vsco.co','vsco.com'],bereal:['bere.al','bereal.com'],substack:['substack.com'],xbox:['xbox.com','xboxlive.com']};
+      if(['tiktok','tiktok2'].includes(k)&&(!['tiktok.com','www.tiktok.com','m.tiktok.com'].includes(domain)||!/^\/@[a-z0-9._]{2,40}\/?$/i.test(url.pathname)))continue;
       if(k==='threads'&&(!['threads.com','www.threads.com','threads.net','www.threads.net'].includes(domain)||
           !/^\/@[a-z0-9._]{1,30}\/?$/i.test(url.pathname)))continue;
       const allowed=providers[k];
