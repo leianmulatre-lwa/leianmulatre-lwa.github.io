@@ -106,8 +106,21 @@
         el.setAttribute('aria-checked',el.dataset.lwaziMode===lwaziMode?'true':'false');
       });
     }
-    function onKey(e){if(e.key==='Escape')close()}
-    close=function(){document.querySelector('#studioApp .bl-lwazi-history-popover')?.setAttribute('hidden','');if(!panel)return;lwaziVoice.stop();panel._githubRequest?.abort();if(layoutObserver)layoutObserver.disconnect();if(layoutRailObserver)layoutRailObserver.disconnect();panel.remove();panel=null;document.body.classList.remove('bl-search-is-open');var search=document.getElementById('globalSearch');if(search)search.setAttribute('aria-expanded','false');document.removeEventListener('keydown',onKey,true)};
+    // One dropdown owner for the search bar. Update both panels and ARIA together.
+    function setSearchDropdown(wrap,next){
+      if(!wrap)return;
+      var menu=wrap.querySelector('.bl-lwazi-mode-menu'),history=wrap.querySelector('.bl-lwazi-history-popover');
+      if(menu)menu.hidden=next!=='mode';
+      if(history)history.hidden=next!=='history';
+      wrap.querySelector('.bl-lwazi-button')?.setAttribute('aria-expanded',next==='mode'?'true':'false');
+      wrap.dataset.blSearchDropdown=next||'';
+    }
+    function onKey(e){if(e.key==='Escape'){
+      var wrap=document.getElementById('globalSearch')?.closest('.search-wrap');
+      if(wrap?.dataset.blSearchDropdown){setSearchDropdown(wrap,'');e.preventDefault();e.stopPropagation();return}
+      close()
+    }}
+    close=function(){setSearchDropdown(document.getElementById('globalSearch')?.closest('.search-wrap'),'');if(!panel)return;lwaziVoice.stop();panel._githubRequest?.abort();if(layoutObserver)layoutObserver.disconnect();if(layoutRailObserver)layoutRailObserver.disconnect();panel.remove();panel=null;document.body.classList.remove('bl-search-is-open');var search=document.getElementById('globalSearch');if(search)search.setAttribute('aria-expanded','false');document.removeEventListener('keydown',onKey,true)};
     function mount(q){close();panel=document.createElement('aside');panel.className='bl-search-panel';panel.id='bl-studio-search-results';panel.setAttribute('role','region');panel.setAttribute('aria-label','Lwazi discovery search');var search=document.getElementById('globalSearch');var anchor=(search&&search.closest('header'))||search&&search.closest('[role="banner"]')||document.querySelector('#studioApp>header')||search&&search.parentElement||document.body.firstElementChild;if(anchor&&anchor.parentNode)anchor.insertAdjacentElement('afterend',panel);else document.body.insertBefore(panel,document.body.firstElementChild);document.body.classList.add('bl-search-is-open');observeSearchLayout();if(window.__biglwaLwaziSearchUi)window.__biglwaLwaziSearchUi.bind(panel);if(window.BigLWAMusicDiscovery)window.BigLWAMusicDiscovery.attachSearch(panel);if(window.BigLWADiscoveryExtras)window.BigLWADiscoveryExtras.attach(panel);if(search){search.setAttribute('aria-controls',panel.id);search.setAttribute('aria-expanded','true')}document.addEventListener('keydown',onKey,true)}
     function internalButton(label,route){return '<button type="button" class="bl-search-go bl-search-route'+(label==='Open in Library'?' bl-search-primary-action':'')+'" data-lwazi-route="'+esc(route)+'">'+esc(label)+' &#8599;</button>'}
 
@@ -1091,15 +1104,13 @@
       wrap.querySelectorAll('.search-icon').forEach(function(icon){icon.remove()});
       if(!wrap.querySelector('.bl-lwazi-button')){
         var button=document.createElement('button');button.type='button';button.className='bl-lwazi-button';
-        button.setAttribute('aria-label','Choose L’wazi answer mode or search directory');button.setAttribute('aria-pressed','false');button.title='L’wazi · search only';
+        button.setAttribute('aria-label','Choose L’wazi answer mode or search directory');button.setAttribute('aria-pressed','false');button.setAttribute('aria-haspopup','menu');button.setAttribute('aria-expanded','false');button.title='L’wazi · search only';
         button.innerHTML='<span class="bl-lwazi-stitch" aria-hidden="true"><svg class="bl-lwazi-ring" viewBox="0 0 36 36" focusable="false"><defs><linearGradient id="bl-lwazi-stitch-rainbow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d75671"/><stop offset=".2" stop-color="#e2b34c"/><stop offset=".4" stop-color="#4c9f66"/><stop offset=".6" stop-color="#398bb5"/><stop offset=".8" stop-color="#8e63b4"/><stop offset="1" stop-color="#d75671"/></linearGradient></defs><circle cx="18" cy="18" r="15.5" fill="none" stroke="url(#bl-lwazi-stitch-rainbow)" stroke-width="2.2" stroke-dasharray="3.2 2.1" stroke-linecap="round"/></svg><img class="bl-lwazi-glyph" src="/assets/tools-hand-eye.svg" alt=""></span>';
         button.onclick=function(event){
           event.preventDefault();event.stopPropagation();
           var menu=wrap.querySelector('.bl-lwazi-mode-menu');
           if(!menu)return;
-          menu.hidden=!menu.hidden;
-          wrap.querySelector('.bl-lwazi-history-popover')?.setAttribute('hidden','');
-          button.setAttribute('aria-expanded',menu.hidden?'false':'true');
+          setSearchDropdown(wrap,menu.hidden?'mode':'');
         };
         wrap.appendChild(button);
       }
@@ -1115,7 +1126,7 @@
         menu.addEventListener('click',function(event){
           const directory=event.target.closest('button[data-directory]')?.dataset.directory;
           if(directory){
-            menu.hidden=true;wrap.querySelector('.bl-lwazi-button')?.setAttribute('aria-expanded','false');
+            setSearchDropdown(wrap,'');
             const term=search.value.replace(/^(reddit|github):\s*/i,'').trim();
             search.value=directory+': '+term;
             if(term)openPanel(search.value);else{search.dataset.blSubmitted='0';close();search.focus()}
@@ -1127,8 +1138,7 @@
           if(!['off','npc','deep'].includes(selected))return;
           lwaziMode=selected;
           try{sessionStorage.setItem('biglwa:lwazi:mode:v1',selected)}catch(e){}
-          syncLwaziMode();menu.hidden=true;
-          wrap.querySelector('.bl-lwazi-button')?.setAttribute('aria-expanded','false');
+          syncLwaziMode();setSearchDropdown(wrap,'');
           var query=search.value.trim();
           if(query)openPanel(query,{historyId:activeHistoryId,modeChange:true});
           else search.focus();
@@ -1215,8 +1225,12 @@
       if(!search.__blLwaziHistoryBound){
         search.__blLwaziHistoryBound=true;
         var historyBox=wrap.querySelector('.bl-lwazi-history-popover');
-        function showHistory(){
+        function showHistory(event){
           if(!historyBox)return;
+          // iOS can deliver a late focus event after tapping the mode icon.
+          // Only an explicit input tap or edit should displace that menu.
+          if(event?.type==='focus'&&wrap.dataset.blSearchDropdown==='mode')return;
+          setSearchDropdown(wrap,'history');
           var service=historyService();
           var query=String(search.value||'').trim().toLowerCase();
           var entries=(service?.read()||[]).filter(function(entry){
@@ -1239,7 +1253,7 @@
             var mode=document.createElement('small');mode.textContent=entry.mode==='deep'?'Deep':entry.mode==='npc'?'NPC':'Search';
             row.append(title,mode);
             row.addEventListener('click',function(){
-              historyBox.hidden=true;
+              setSearchDropdown(wrap,'');
               openPanel(entry.q,{historyId:entry.id,restore:true});
             });
             historyBox.append(row);
@@ -1249,7 +1263,6 @@
             empty.textContent=query?'No matching previous searches.':'Your recent searches will appear here.';
             historyBox.append(empty);
           }
-          historyBox.hidden=false;
         }
         search.addEventListener('pointerdown',function(){
           if(search.dataset.blSubmitted==='1'){
@@ -1257,24 +1270,23 @@
           }
           showHistory();
         });
-        search.addEventListener('focus',function(){if(search.dataset.blSubmitted==='1'){
+        search.addEventListener('focus',function(event){if(wrap.dataset.blSearchDropdown==='mode')return;if(search.dataset.blSubmitted==='1'){
           search.value='';search.dataset.blSubmitted='0';close();
-        }showHistory()});
+        }showHistory(event)});
         search.addEventListener('input',showHistory);
-        search.addEventListener('keydown',function(event){
-          if(event.key==='Escape'&&historyBox&&!historyBox.hidden){
-            historyBox.hidden=true;event.stopPropagation();
+        wrap.addEventListener('keydown',function(event){
+          if(event.key==='Escape'&&wrap.dataset.blSearchDropdown){
+            var mode=wrap.dataset.blSearchDropdown==='mode';setSearchDropdown(wrap,'');event.preventDefault();event.stopPropagation();
+            if(mode)wrap.querySelector('.bl-lwazi-button')?.focus({preventScroll:true});
           }
         });
         document.addEventListener('pointerdown',function(event){
           if(!wrap.contains(event.target)){
-            historyBox.hidden=true;
-            wrap.querySelector('.bl-lwazi-mode-menu')?.setAttribute('hidden','');
-            wrap.querySelector('.bl-lwazi-button')?.setAttribute('aria-expanded','false');
+            setSearchDropdown(wrap,'');
           }
         });
         window.addEventListener('biglwa:lwazi-history-changed',function(){
-          if(!historyBox.hidden)showHistory();
+          if(wrap.dataset.blSearchDropdown==='history'&&!historyBox.hidden)showHistory();
         });
       }
       if(!wrap.querySelector('.bl-lwazi-math-preview')){
@@ -1291,7 +1303,7 @@
           live.hidden=!result;
           if(result){
             live.textContent='= '+result.result+' · Instant math';
-            wrap.querySelector('.bl-lwazi-history-popover')?.setAttribute('hidden','');
+            setSearchDropdown(wrap,'');
           }
         });
       }
@@ -1309,6 +1321,7 @@
     document.head.appendChild(style);
     lwaziUiStyle.textContent+="\n/* Mobile search: controls occupy real layout cells instead of covering the input.\n   Keep the desktop header and the existing history/mode popovers unchanged. */\n@media (pointer:coarse), (max-width:720px){\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready{\n  display:flex!important;align-items:center!important;justify-content:flex-start!important;\n  position:relative!important;z-index:8!important;isolation:isolate;overflow:visible!important;\n  min-width:0!important;width:100%!important;max-width:100%!important;\n  gap:2px!important;padding:0 3px!important;box-sizing:border-box!important;pointer-events:auto!important;touch-action:manipulation;\n }\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready>input#globalSearch{\n  order:1!important;position:relative!important;inset:auto!important;z-index:2!important;\n  display:block!important;flex:1 1 0!important;width:0!important;min-width:0!important;max-width:none!important;\n  padding:0 3px!important;margin:0!important;height:100%!important;max-height:none!important;min-height:36px!important;\n  font-size:16px!important;box-sizing:border-box!important;pointer-events:auto!important;touch-action:auto!important;\n  user-select:text!important;-webkit-user-select:text!important;\n }\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready>:is(.bl-lwazi-button,.bl-voice-button,.bl-camera-button,.bl-search-clear){\n  position:relative!important;inset:auto!important;transform:none!important;margin:0!important;\n  flex:0 0 30px!important;width:30px!important;min-width:30px!important;max-width:30px!important;\n  height:38px!important;min-height:38px!important;max-height:44px!important;\n  z-index:3!important;pointer-events:auto!important;touch-action:manipulation;\n }\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready>.bl-lwazi-button{order:0!important}\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready>.bl-voice-button{order:2!important}\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready>.bl-camera-button{order:3!important}\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready>.bl-search-clear{order:4!important}\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready>:is(.bl-lwazi-button,.bl-voice-button,.bl-camera-button,.bl-search-clear) :is(svg,img,span){pointer-events:none!important}\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready::before,\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready::after{pointer-events:none!important}\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready:focus-within{z-index:12!important}\n #studioApp#studioApp .topbar #lwaProfileLoading{pointer-events:none!important}\n #studioApp#studioApp .topbar .studio-brand-row{overflow:hidden!important}\n}\n@media(max-width:560px){\n #studioApp#studioApp .topbar:has(.search-wrap.bl-search-ready){\n  grid-template-columns:50px minmax(0,1fr) auto!important;gap:4px!important;\n }\n #studioApp#studioApp .topbar .top-actions{min-width:0!important;gap:3px!important}\n #studioApp#studioApp .topbar .top-actions .welcome{display:none!important}\n #studioApp#studioApp .topbar .top-actions .studio-weather{max-width:28px!important;overflow:hidden!important;margin:0!important}\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready>:is(.bl-lwazi-button,.bl-voice-button,.bl-camera-button,.bl-search-clear){\n  flex-basis:26px!important;width:26px!important;min-width:26px!important;max-width:26px!important;\n }\n #studioApp#studioApp .topbar .search-wrap.bl-search-ready .bl-lwazi-stitch{max-width:26px!important;max-height:26px!important}\n}\n";
     lwaziUiStyle.textContent+=' #studioApp #bl-studio-search-results{padding-right:var(--bl-search-right,22px)!important}';
+    lwaziUiStyle.textContent+=' #studioApp .search-wrap:not([data-bl-search-dropdown="mode"])>.bl-lwazi-mode-menu,#studioApp .search-wrap:not([data-bl-search-dropdown="history"])>.bl-lwazi-history-popover{display:none!important}';
     document.head.appendChild(lwaziUiStyle);
   }catch(e){console.warn('[BIGLWA] discovery search unavailable:',e)}
 })();
