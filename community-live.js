@@ -119,7 +119,7 @@ function lounge(root){
  function topics(){
   for(const card of root.querySelectorAll('.room-trend-item:not([data-chat-ready])')){
    const name=$('strong',card)?.textContent;
-   if(!name||!/^Culture (spotlight|editorial|anniversary)/.test($('small',card)?.textContent))continue;
+   if(!name||!/^(?:Culture (?:spotlight|editorial|anniversary)|Recent story)/.test($('small',card)?.textContent))continue;
    const slug=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,70);
    card.dataset.chatReady='1';card.append(btn('Discuss in Lounge',()=>{select('topic-'+slug,name);box.scrollIntoView({block:'start'})}));
   }

@@ -3193,7 +3193,7 @@ say('That connection is still loading. Try again in a moment.');return;}
        '<p>Your shared community entryway. Head to <strong>Lounge</strong> for source-linked trending searches, saved rooms, and conversation drafts. Real-time member chat is not enabled yet.</p></section></div>';
     const loungeView='<div class="module-grid room-lounge-mode">'+
        '<section class="module-card wide room-lounge-searches"><header class="lounge-topic-title"><h2>Trending searches &amp; topics</h2></header>'+
-       '<div class="lounge-topic-menu"><span>Culture　 Music　 Screen</span><span aria-hidden="true">●</span></div><div class="lounge-topic-dates" id="loungeTopicDates"></div><p class="lounge-topic-note">Culture picks, recent stories and your own tags · <strong>not verified global trending rankings</strong>.</p>'+
+       '<nav class="lounge-topic-menu" aria-label="News desks"><button type="button" data-lounge-desk="all" aria-pressed="true">All</button><button type="button" data-lounge-desk="world" aria-pressed="false">World</button><button type="button" data-lounge-desk="science" aria-pressed="false">Science</button><button type="button" data-lounge-desk="sports" aria-pressed="false">Sports</button><button type="button" data-lounge-desk="art" aria-pressed="false">Art</button><button type="button" data-lounge-desk="music" aria-pressed="false">Music</button><button type="button" data-lounge-desk="culture" aria-pressed="false">Culture</button><button type="button" data-lounge-desk="screen" aria-pressed="false">Screen</button></nav><div class="lounge-topic-dates" id="loungeTopicDates"></div><p class="lounge-topic-note">Recent source-linked reporting, culture and your own tags · <strong>not verified global trending rankings</strong>.</p>'+
        '<div class="room-trend-grid" id="roomTrendSources" role="list"><p>Looking for source-linked topics…</p></div>'+
        '<p class="module-status" id="roomTrendStatus" role="status">Source-linked discovery</p><aside class="lounge-ad-space" aria-label="Reserved advertising space"><small>Advertisement</small><span>Reserved space</span></aside></section>'+
        '<section class="module-card wide"><h2>Your lounges</h2><p>Your saved room names appear here. Public trending rooms and participant counts are not invented.</p>'+
@@ -3282,27 +3282,30 @@ say('That connection is still loading. Try again in a moment.');return;}
     Promise.resolve().then(()=>window.BigLWARoomSignals?.load?.()||[]).then(items=>{
         const slot=$('#roomTrendSources',gen),note=$('#roomTrendStatus',gen);
         if(!slot||!slot.isConnected)return;
-        slot.replaceChildren();
-        if(!items.length){
-          const p=document.createElement('p');p.textContent='No culture stories available right now.';slot.append(p);
+        const desks=gen.querySelector('.lounge-topic-menu');let selected='all';
+        function drawDesk(){if(!slot.isConnected)return;slot.replaceChildren();const visible=selected==='all'?items:items.filter(x=>x.desk===selected);
+        if(!visible.length){
+          const p=document.createElement('p');p.textContent='No recent stories available in this desk.';slot.append(p);
           if(note)note.textContent='No live ranking feed is connected.';return;
         }
-        items.forEach(item=>{
-          const card=document.createElement('article');card.className='room-trend-item';card.setAttribute('role','listitem');
+        visible.forEach(item=>{
+          const card=document.createElement('article');card.className='room-trend-item';card.dataset.newsDesk=item.desk||'culture';card.setAttribute('role','listitem');
           const name=document.createElement('strong');name.textContent=item.title;
           const desc=document.createElement('small');desc.textContent=item.kind+' · '+item.detail;
           const links=document.createElement('div');links.className='room-trend-links';
           const addLink=(label,url)=>{
-            try{const u=new URL(url);if(u.protocol!=='https:'||u.username||u.password||u.port||!['x.com','www.x.com','instagram.com','www.instagram.com','writerofpop.com','www.writerofpop.com','nmaahc.si.edu','www.sundance.org','sundance.org','www.metmuseum.org','folkways.si.edu','family.20thcenturystudios.com','catalog.afi.com','www.aljazeera.com'].includes(u.hostname))return;}catch{return;}
+            try{const u=new URL(url);if(u.protocol!=='https:'||u.username||u.password||u.port||!['x.com','www.x.com','instagram.com','www.instagram.com','writerofpop.com','www.writerofpop.com','nmaahc.si.edu','www.sundance.org','sundance.org','www.metmuseum.org','folkways.si.edu','family.20thcenturystudios.com','catalog.afi.com','www.aljazeera.com','aljazeera.com','www.bbc.com','bbc.com','www.bbc.co.uk','bbc.co.uk','www.nasa.gov','nasa.gov','science.nasa.gov','awis.org','www.awis.org','aises.org','www.aises.org','ncwit.org','www.ncwit.org','www.npr.org','npr.org','hyperallergic.com','www.hyperallergic.com'].includes(u.hostname))return;}catch{return;}
             const a=document.createElement('a');a.textContent=label;a.href=url;
             a.target='_blank';a.rel='noopener noreferrer';links.append(a);
           };
           if(item.kind!=='Connected Instagram')addLink('Source',item.url);
           addLink('X search',item.links?.x);
           addLink('Instagram search',item.links?.instagram);
-          card.append(name,desc,links);slot.append(card);
+          const tag=document.createElement('span');tag.className='lounge-desk-label';tag.textContent=item.desk==='world'?'International':item.desk||'Culture';card.append(tag,name,desc,links);if(item.desk==='sports'){const watch=document.createElement('button');watch.type='button';watch.className='lounge-sports-watch';watch.textContent='Sports on LWA TV →';watch.onclick=()=>{openModule('stream');window.BigLWAStreamGuide?.openSportsDesk?.(item.kind==='Recent story'?item.title:'')};card.append(watch)}slot.append(card);
         });
-        if(note)note.textContent=items.length+' culture and personal topics · search links open live results.';
+        if(note)note.textContent=visible.length+' source-linked topics · not a verified trend ranking.';
+        }
+        desks?.addEventListener('click',event=>{const b=event.target.closest('[data-lounge-desk]');if(!b)return;selected=b.dataset.loungeDesk;desks.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));drawDesk();slot.scrollTop=0});drawDesk();
       }).catch(()=>{const p=$('#roomTrendStatus',gen);if(p)p.textContent='No verified source topics available right now.';});
     const goTo=index=>{
       const target=allRooms[Number(index)];if(!target)return;

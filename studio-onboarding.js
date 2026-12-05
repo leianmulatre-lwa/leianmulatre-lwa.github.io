@@ -18,6 +18,11 @@ const steps=[
 {"title":"Creative tools","area":"Lwazi","key":"tools","body":"Lwazi brings together sqwibblR, Visualizr, lightR, paintR, keyframeR and fileR. Choose a block in the carousel to open an editor; export your work to keep a copy."},
 {"title":"Connect and weather","area":"Studio","body":"Find your friends online beside Invite boo·kiniz in Connect. The weather button beside search lets you choose a city and shows emoji conditions; it never asks for your precise location automatically."},
 {"title":"A world of dates","area":"Calendar","key":"calendar","body":"Calendar combines your dates, connected Google events and UN international days and weeks. The UN list refreshes daily and shows its source and last fetch date. UN observances are read-only; check the source for lunar observances."},
+{"title":"Your widget locks","area":"Skeleton Key","body":"Widget previews start private, including the recent one-time privacy reset. Open Skeleton Key → Symbol & visibility key to choose who can see each preview. Sharing a post or published snapshot is separate; a widget lock is not a deletion or unpublish action."},
+{"title":"Map your memories","area":"MyFeed → Map","key":"feed","body":"Open a photo, choose Map this photo, and enter a place. Save privately and open Map to find the photo marker. Each carousel image can have its own location."},
+{"title":"The Lounge and LWA TV","area":"Lounge","key":"rooms","body":"Explore science, sports, arts, music, international news, culture and screen coverage. Recent headlines are source-linked, not verified global trend rankings. Sports on LWA TV opens playable highlights and analysis; it does not promise live game rights."},
+{"title":"Listen to L’wazi","area":"L’wazi","body":"Choose Listen on an answer to hear it using available device voices. Pause, resume or stop at any time. Auto-read is optional."},
+{"title":"What changed?","area":"Logs","body":"Open Logs and choose UPDATES to read platform release notes. Account notices and messages stay separate."},
 {"title":"All yours","area":"Studio","body":"The pink tutorial card can be removed with X. Reopen this guide anytime from the Studio sidebar. You control publication, deletion, and public visibility."}
 ];
  const symbolKey=[
