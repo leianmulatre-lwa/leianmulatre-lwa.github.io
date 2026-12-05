@@ -106,6 +106,27 @@ async function creatorEmbedStats(handle){
   return stats?{available:true,...stats,sourceUrl,checkedAt:new Date().toISOString()}:null;
  }catch{return null}
 }
+// Render the same public creator card only when plain HTTP did not return it.
+ // No login, anti-bot workaround, arbitrary URLs, or model-generated metrics.
+async function renderedCreatorStats(handle,env,ctx,request){
+ if(!env?.PROFILE_BROWSER?.quickAction||!env?.PROFILE_RENDER_LIMIT)return null;
+ const sourceUrl='https://www.tiktok.com/embed/@'+encodeURIComponent(handle);
+ const cacheKey=new Request(new URL('/__public_creator_stats_v4/'+handle.toLowerCase(),request.url).href);
+ try{
+  const cached=await caches.default.match(cacheKey);
+  if(cached){const data=await cached.json();return data.available?{...data,handle}:null;}
+  const allowed=await env.PROFILE_RENDER_LIMIT.limit({key:'public-profile-render'});
+  if(!allowed.success)return null;
+  const result=await env.PROFILE_BROWSER.quickAction('content',{url:sourceUrl,gotoOptions:{timeout:12000,waitUntil:'domcontentloaded'},rejectResourceTypes:['image','media','font']});
+  if(!result.ok)return null;
+  const body=(await result.text()).slice(0,3000000);
+  let html=body;try{const wrapper=JSON.parse(body);if(typeof wrapper.result==='string')html=wrapper.result}catch{}
+  const stats=parseCreatorEmbedStats(html,handle);
+  const data=stats?{available:true,...stats,sourceUrl,checkedAt:new Date().toISOString()}:{available:false};
+  ctx.waitUntil(caches.default.put(cacheKey,new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json','Cache-Control':'public,max-age='+(stats?21600:600)}})).catch(()=>{}));
+  return stats?data:null;
+ }catch{return null}
+}
 async function directPublicStats(handle){
  const sourceUrl='https://www.tiktok.com/@'+encodeURIComponent(handle);
  try{
@@ -181,7 +202,7 @@ export default {async fetch(request,env,ctx){
  const url=new URL(request.url),origin=request.headers.get('Origin')||'';
  if(request.method==='OPTIONS')return answer({ok:true},204,origin,0);
  if(request.method!=='GET')return answer({error:'GET only'},405,origin,0);
- if(url.pathname==='/health')return answer({ok:true,adapter:'public-tiktok-snapshot-v3'},200,origin,120);
+ if(url.pathname==='/health')return answer({ok:true,adapter:'public-tiktok-snapshot-v4'},200,origin,120);
  const publicPosts=url.pathname.match(/^\/tiktok\/([a-zA-Z0-9._]{2,40})\/posts\/?$/);
  if(publicPosts){
   const handle=publicPosts[1],sourceUrl='https://www.tiktok.com/@'+handle;
@@ -221,6 +242,7 @@ export default {async fetch(request,env,ctx){
  const handle=match[1];const upstream='https://www.tokportal.com/tool/tiktok-profile-analytics-checker/'+encodeURIComponent(handle);
  const direct=await directPublicStats(handle);if(direct)return answer(direct,200,origin,1800);
  const embed=await creatorEmbedStats(handle);if(embed)return answer(embed,200,origin,300);
+ const rendered=await renderedCreatorStats(handle,env,ctx,request);if(rendered)return answer(rendered,200,origin,300);
  try{
   const response=await fetch(upstream,{method:'GET',redirect:'follow',headers:{Accept:'text/html'},
    cf:{cacheTtlByStatus:{'200-299':900,'400-599':60},cacheEverything:true}});
