@@ -95,7 +95,7 @@ function lounge(root){
   for(const m of items){
    if(muted.has(m.author))continue;
    const row=el('article'),who=el('strong',m.name),when=el('time',new Date(m.created).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));
-   row.style.setProperty('--sender',m.aura);
+   row.className='lounge-public-message';row.style.setProperty('--sender',/^#[0-9a-f]{6}$/i.test(m.aura||'')?m.aura:'#702940');
    const actions=el('details');actions.append(el('summary','Options'));
    actions.append(btn(m.mine?'Delete':'Report',async b=>{
     if(m.mine&&!confirm('Delete this message for everyone?'))return;
@@ -167,7 +167,7 @@ function lounge(root){
  }
  form.onsubmit=async e=>{
   e.preventDefault();if(!active()||busy||!input.value.trim())return;
-  if(privateMode){privateSubmit?.call(form,e);return;}
+  if(privateMode){privateSubmit?.call(form,e);privateMessages.splice(0,privateMessages.length,...Array.from(log.childNodes).map(n=>n.cloneNode(true)));privateText=input.value;return;}
   busy=true;revision++;send.disabled=input.disabled=true;
   try{
    const data=await request('send',{channel,body:input.value,aura:window.BigLWAViews?.aura?.()||'#d85f6d'},uid);
