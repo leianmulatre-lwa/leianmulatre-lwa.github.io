@@ -2152,22 +2152,4 @@ if(button.matches('[data-stream-program]')){state.followGuide=false;selectProgra
  }
  window.BigLWAStreamGuide={mount,openSportsDesk,setVolume:setStreamVolume,get volumeState(){return streamVolumeState()},get isPlaying(){return activePlayback()},findTrailerCandidates,searchDiscoveryVideos,searchMusicVideos,openDiscoveryVideo,openLinkedVideo,offerMusicMatch,get radioStations(){return radioStationRows()},refreshRadioStations,openRadioStation,searchWla:wlaGlobalSearch,openWlaSearchResult,openWlaExternal:openWlaExternalById,async openFeature(id){await loadCatalog();const source=[...tvSources(),...featured,...youtubeLive].find(item=>item.id===id);if(!source||!root||!eligibleSource(source))return false;state.category=source.category;state.tvSection=source.section||'entertainment';if(state.category==='podcast')state.radioSection='podcast';paintCategories();renderGrid();renderCategory();state.followGuide=false;selectFeature(id);return true;},parkInStudio,dock:dockStream,undock:undockStream,showNoSignal,prefillRequest,get broadcastStatus(){return verifiedLive(state.selected)?'LIVE NOW':playing?'PLAYING':state.selected?'READY':'STANDBY'},get lastWatchedTitle(){return state.selected?.title||''},get stations(){return stations.map(s=>({name:s[0],school:s[1],state:s[2],url:s[3]}))},get featured(){return [...recentVideos(),...featured].map(f=>({...f}))},get ballroom(){return ballroomChannels.map(item=>({...item}))},get guideSlots(){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour))}))},get twitch(){return twitchChannels.map(x=>({...x}))},get playlist(){return programmedCategories().map(([category])=>({category,slots:dailyPlaylist(category).map(x=>({...x}))}))},getDailyGuide(day,offset=0){return programmedCategories().map(([category])=>({category,slots:Array.from({length:24},(_,hour)=>guidePick(category,hour,day,offset))}))}};})();
 
-/* The approved illustration is reserved for the movable Dock.
-Do not re-skin, resize or replace the Studio preview. The real player
-is the same DOM instance across Dock, Studio and the full Stream page. */
-(()=>{
- 'use strict';
- const assets=['/assets/stream/stream-day.avif','/assets/stream/stream-night.avif'];
- function preload(src){return new Promise((resolve,reject)=>{
-const img=new Image();img.onload=()=>img.naturalWidth?resolve():reject(Error('Empty frame'));
-img.onerror=()=>reject(Error('Frame unavailable'));img.src=src;
- })}
- function start(){
-Promise.all(assets.map(preload)).then(()=>{
-window.__biglwaStreamFrameAssetsReady=true;
-document.getElementById('biglwaStreamDock')?.classList.add('stream-ornate-dock');
-}).catch(()=>{window.__biglwaStreamFrameAssetsReady=false});
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
- else start();
-})();
+/* Ornate collectible frames are temporarily retired. The normal player and dock remain unchanged. */

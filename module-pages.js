@@ -4703,17 +4703,16 @@ say('That connection is still loading. Try again in a moment.');return;}
       catalog.set(id,node.dataset.widgetLabel||labels[node.dataset.widgetRoute]||id.replace(/[-_]/g,' '));
     });
     for(const id of known){const canonical=aliases[id]||id;if(!catalog.has(canonical))catalog.set(canonical,labels[id]||id)}
-    const frames=[['Day frame','/assets/stream/stream-day.avif',1],['Night frame','/assets/stream/stream-night.avif',3]];
     const trophies=readTrophies();
     return '<section class="module-card trophy-widget-collection" aria-label="Studio widget collectibles"><h2>Widget market</h2><p>Save widget milestones while signed in to earn collectibles on this browser.</p><label>Find a widget <input type="search" class="module-input" data-trophy-widget-filter placeholder="Search widgets"></label><div class="trophy-widget-grid">'+[...catalog].map(([id,label])=>{
-      const isStream=id==='stream',progress=widgetProgress(id),achievements=trophies.filter(t=>t.widget===id);
-      const designs=isStream?frames:[[label+' first star','',1],[label+' triple star','',3]];
+      const progress=widgetProgress(id),achievements=trophies.filter(t=>t.widget===id);
+      const designs=[[label+' first star','',1],[label+' triple star','',3]];
       const cards=designs.map(([name,image,goal])=>{
         const earned=progress>=goal;
         const art=image?'<img src="'+image+'" alt="" loading="lazy" decoding="async">':'<span aria-hidden="true">'+(goal===1?'★':'★★★')+'</span>';
         return '<article class="trophy-frame-collectible" '+(earned?'data-unlocked="true"':'data-unlocked="false"')+'><div class="trophy-frame-preview">'+art+'</div><strong>'+esc(name)+'</strong><span class="trophy-frame-state">'+(earned?'Unlocked':'Locked · '+progress+'/'+goal+' milestones')+'</span></article>';
       }).join('');
-      return '<details class="trophy-widget-entry" data-trophy-widget="'+esc(id)+'"'+(isStream?' open':'')+'><summary><span class="trophy-widget-mark" aria-hidden="true"></span><strong>'+esc(label)+'</strong><small>'+designs.filter(([, , goal])=>progress>=goal).length+'/2 unlocked</small></summary><div class="trophy-widget-body"><div class="trophy-frame-grid">'+cards+'</div><div class="trophy-widget-achievements">'+achievements.map(t=>'<p>★ '+esc(t.title)+'</p>').join('')+'</div><button class="module-action" type="button" data-trophy-for-widget="'+esc(id)+'">Add widget milestone</button></div></details>';
+      return '<details class="trophy-widget-entry" data-trophy-widget="'+esc(id)+'"'+'><summary><span class="trophy-widget-mark" aria-hidden="true"></span><strong>'+esc(label)+'</strong><small>'+designs.filter(([, , goal])=>progress>=goal).length+'/2 unlocked</small></summary><div class="trophy-widget-body"><div class="trophy-frame-grid">'+cards+'</div><div class="trophy-widget-achievements">'+achievements.map(t=>'<p>★ '+esc(t.title)+'</p>').join('')+'</div><button class="module-action" type="button" data-trophy-for-widget="'+esc(id)+'">Add widget milestone</button></div></details>';
     }).join('')+'</div></section>';
   }
 

@@ -58,7 +58,7 @@ const PUBLIC_FACE_ART=Object.freeze({
  games:'/assets/arcade/studio-games-cabinet-open-20261026.png',tools:'/assets/arcade/studio-lwazi-cabinet-open-20261026.png',
  projects:'/assets/studio-defaults/visualizr-stick-animation.webp',archive:'/assets/studio-defaults/archive-windows-hill.webp',
  map:'/assets/studio-defaults/map-bikini-bottom-fallback.webp',trophies:'/assets/studio-defaults/trophy-achievement-made.webp',
- stream:'/assets/stream/stream-day.avif',room:'/assets/room-light-20261110.webp'
+ room:'/assets/room-light-20261110.webp'
 });
 const publicFeedCycles=new WeakMap();
 function syncPublicFeed(face,profile){
@@ -111,7 +111,7 @@ function paintSafeArtwork(face,key,label,profile){
   }
   face.append(collage);
  }else if(src){const img=document.createElement('img');img.className='public-widget-stock-art';img.src=src;img.alt='';img.decoding='async';face.append(img)}
- else{const icon=document.createElement('span');icon.className='public-widget-stock-symbol';icon.setAttribute('aria-hidden','true');icon.textContent=({notes:'✎',calendar:'▦',library:'▥',boards:'▧',orbit:'◉',closet:'◇',feed:'▤'})[key]||'◇';face.append(icon)}
+ else{const icon=document.createElement('span');icon.className='public-widget-stock-symbol';icon.setAttribute('aria-hidden','true');icon.textContent=({notes:'✎',calendar:'▦',library:'▥',boards:'▧',orbit:'◉',closet:'◇',feed:'▤',stream:'▣'})[key]||'◇';face.append(icon)}
  const caption=document.createElement('span');caption.className='public-widget-stock-caption';caption.textContent=label;face.append(caption);
 }
 function restoreOwnerFace(card){

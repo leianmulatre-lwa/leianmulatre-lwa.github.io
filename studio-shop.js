@@ -144,10 +144,7 @@ function mount(body,catalog,progress){
    for(const [id,label] of new Map([...catalog,...all]))for(const goal of [1,3]){
     if(progress(id)<goal)continue;
     const card=el('article');
-    if(id==='stream'){
-     const img=el('img');img.alt='';img.src='/assets/stream/stream-'+(goal===1?'day':'night')+'.avif';card.append(img);
-    }
-    card.append(widgetMark(id),el('strong',label+' · '+(id==='stream'?(goal===1?'Day frame':'Night frame'):(goal===1?'★':'★★★'))));grid.append(card);
+    card.append(widgetMark(id),el('strong',label+' · '+(goal===1?'★':'★★★')));grid.append(card);
    }
    if(!grid.children.length)grid.append(el('p','Get your first design in Shop or earn a widget collectible in Trophies.'));
    window.BigLWARoleStickers?.refresh();

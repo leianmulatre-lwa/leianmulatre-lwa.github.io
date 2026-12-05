@@ -2,10 +2,13 @@ import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';con
 assert.doesNotMatch(s,/dockShell\.classList\.toggle\('stream-ornate-dock'/);
 assert.doesNotMatch(css,/#biglwaStreamDock\.stream-ornate-dock/);
 assert.match(m,/\$\{trophyWidgetCollection\(\)\}/);
-assert.match(m,/stream-day\.avif/);assert.match(m,/stream-night\.avif/);
+assert.doesNotMatch(m,/stream-(?:day|night)\.avif|Day frame|Night frame/);
+assert.doesNotMatch(s,/stream-(?:day|night)\.avif|stream-ornate-dock/);
+assert.doesNotMatch(read('studio-shop.js'),/Day frame|Night frame|assets\/stream\/stream-/);
+assert.doesNotMatch(read('profile-preview-repair.js'),/stream-(?:day|night)\.avif/);
 assert.match(m,/data-unlocked="false"/);assert.match(m,/trophyWidgetCatalog/);
 assert.match(m,/querySelectorAll\('#studioApp \[data-widget-id\]'\)/);
-console.log('PASS plain dock and locked Stream frame collection');
+console.log('PASS plain dock and temporarily retired Stream frames');
 
 import vm from 'node:vm';
 const progressSource=m.slice(m.indexOf('  function widgetProgressKey('),m.indexOf('  function renderTrophies('));
@@ -18,6 +21,8 @@ let api=load();
 assert.equal(api.widgetProgress('stream'),0);
 api.recordWidgetMilestone('stream');
 assert.match(api.trophyWidgetCollection(),/1\/2 unlocked/);
+assert.match(api.trophyWidgetCollection(),/Stream first star/);
+assert.doesNotMatch(api.trophyWidgetCollection(),/Day frame|Night frame/);
 api=load();
 assert.equal(api.widgetProgress('stream'),1);
 api.recordWidgetMilestone('new-widget');
