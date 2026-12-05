@@ -32,7 +32,9 @@
       });
       const auth = getAuth(app);
       await auth.authStateReady();
-      authUid = auth.currentUser?.uid || '';
+      const nextUid=auth.currentUser?.uid||'';
+      if(authUid!==nextUid){connected=false;profile={};profileCheckedAt='';videos=[];lastError='';secondaryProfile=null;secondaryPublicStats=null;secondaryCheckedAt='';secondaryError='';secondaryChecked=false;secondaryUid='';}
+      authUid=nextUid;
       return auth.currentUser ? auth.currentUser.getIdToken() : '';
     } catch { authUid = ''; return ''; }
   }
@@ -680,7 +682,7 @@
   }
   const statNumber=v=>v!==null&&v!==undefined&&v!==''&&Number.isSafeInteger(Number(v))&&Number(v)>=0?Number(v):null;
   function secondarySummary(){
-    const p=secondaryProfile||{},pub=secondaryPublicStats;
+    const mine=!!authUid&&secondaryUid===authUid,p=mine?(secondaryProfile||{}):{},pub=mine?secondaryPublicStats:null;
     return {slot:2,connected:secondaryUid===authUid&&!!p.open_id,handle:String(p.username||profileFromLink(p.profile_deep_link)||p.display_name||'Second TikTok'),followers:statNumber(p.follower_count)??statNumber(pub?.followers),following:statNumber(p.following_count)??statNumber(pub?.following),likes:statNumber(p.likes_count),statsStatus:p.syncStatus?.stats||'unavailable',publicObservation:statNumber(p.follower_count)===null&&statNumber(pub?.followers)!==null,error:secondaryError,checkedAt:secondaryCheckedAt};
   }
   async function refreshSecondaryInner(disconnect){
