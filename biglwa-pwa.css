@@ -480,3 +480,31 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp
  html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp #home.main #moduleWorkspace[data-module-key="politc"] .politc-vintage-panel .politc-portraits{grid-template-columns:repeat(4,minmax(0,1fr))!important;}
 }
 .politc-season-jump{display:none}
+
+/* Mobile density: all three Weekly Crushes in one row; four Vévé masonry columns.
+   Explicit column counts avoid the old intrinsic 210px/170px minimums. */
+@media (pointer:coarse), (max-width:700px){
+ #studioApp#studioApp#studioApp .calendar-board .calendar-crush-grid{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;align-items:start!important;min-width:0!important;
+ }
+ #studioApp#studioApp#studioApp .calendar-board .calendar-crush-grid>.politc-panel{
+  min-width:0!important;max-width:100%!important;padding:clamp(5px,1vw,10px)!important;box-sizing:border-box!important;container-type:inline-size;
+ }
+ #studioApp#studioApp#studioApp .calendar-crush-grid .politc-season-head{display:flex!important;flex-direction:column;align-items:stretch;gap:4px!important;min-width:0;}
+ #studioApp#studioApp#studioApp .calendar-crush-grid .politc-season-head>div{min-width:0;max-width:100%;}
+ #studioApp#studioApp#studioApp .calendar-crush-grid h3{font-size:clamp(12px,2.2vw,22px)!important;font-size:clamp(11px,9cqi,22px)!important;line-height:1.13!important;overflow-wrap:anywhere;}
+ #studioApp#studioApp#studioApp .calendar-crush-grid :is(.politc-sub,.politc-note,.politc-record-count){font-size:clamp(10px,1.45vw,13px)!important;line-height:1.3!important;overflow-wrap:anywhere;}
+ #studioApp#studioApp#studioApp .calendar-crush-grid .politc-season-tools{gap:4px!important;flex-wrap:wrap!important;min-width:0;max-width:100%;}
+ #studioApp#studioApp#studioApp .calendar-crush-grid .politc-nominate-button{font-size:clamp(10px,1.6vw,13px)!important;padding:5px 7px!important;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;min-height:28px;}
+ #studioApp#studioApp#studioApp .calendar-crush-grid .politc-form{grid-template-columns:minmax(0,1fr)!important;}
+ #studioApp#studioApp#studioApp .calendar-crush-grid .politc-form :is(input,textarea,select,button){min-width:0;max-width:100%;box-sizing:border-box;}
+ #studioApp#studioApp#studioApp #biglwaVeve .veve-masonry{
+  columns:4 auto!important;column-gap:clamp(5px,1vw,10px)!important;column-fill:balance;min-width:0;max-width:100%;
+ }
+ #studioApp#studioApp#studioApp #biglwaVeve .veve-masonry>.veve-tile{box-sizing:border-box!important;min-width:0!important;max-width:100%!important;margin-bottom:10px!important;}
+ #studioApp#studioApp#studioApp #biglwaVeve .veve-masonry .veve-photo-frame{min-height:0!important;}
+ #studioApp#studioApp#studioApp #biglwaVeve .veve-masonry .veve-provider{top:4px!important;left:4px!important;padding:3px 5px!important;max-width:calc(100% - 8px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(8px,1.2vw,11px)!important;}
+ #studioApp#studioApp#studioApp #biglwaVeve .veve-masonry :is(.veve-caption,.veve-resource,.veve-book,.veve-note){padding:6px!important;min-width:0;overflow-wrap:anywhere;}
+ #studioApp#studioApp#studioApp #biglwaVeve .veve-masonry :is(.veve-resource,.veve-book) h3{font-size:clamp(10px,1.6vw,16px)!important;overflow-wrap:anywhere;}
+ #studioApp#studioApp#studioApp #biglwaVeve .veve-masonry .veve-film-case{min-width:0!important;}
+}
