@@ -42,7 +42,7 @@ test('public layout retains owner shortcuts, collapsed cards, sizing and bounded
  const s=read('firebase-directory.js');const sanitize=new Function(s.slice(s.indexOf('function sanitizeLayout('),s.indexOf('function sanitizeHighlightEdits('))+';return sanitizeLayout;')();
  const result=sanitize({navigation:['tools','politc','tools','rights','bad!'],positions:{notes:'2:3',bad:'99:1'},collapsed:['diary'],upperVariants:{music:'wide'},docked:['map'],privateText:'secret'});
  assert.deepEqual(result.navigation,['tools','politc']);assert.deepEqual(result.positions,{notes:'2:3'});assert.deepEqual(result.collapsed,['diary']);assert.equal(result.upperVariants.music,'wide');assert.deepEqual(result.docked,['map']);assert(!Object.hasOwn(result,'privateText'));
- assert.match(read('studio-preview.js'),/preview\.profile\?\.look\?\.layout\?\.navigation/);
+ const preview=read('studio-preview.js');assert.match(preview,/const layout=preview\.profile\?\.look\?\.layout\|\|\{\}/);assert.match(preview,/Array\.isArray\(layout\.navigation\)\?layout\.navigation/);
  assert.match(read('profile-preview-repair.js'),/PUBLIC_FACE_ART/);assert.match(read('profile-preview-repair.js'),/child\.dataset\.privatePreviewHidden='1'/);
 });
 
@@ -113,4 +113,19 @@ test('preview keeps safe artwork mounted and owner-only audience tools do not gr
  assert.match(preview,/data-preview-owner-toggle/);
  const shortcut=ui.slice(ui.indexOf('function syncSidebarShortcutSystem('),ui.indexOf('function moveNavigationShortcut('));
  assert.match(shortcut,/if\(window\.__biglwaPublicStorageView\|\|document\.documentElement\.classList\.contains\('biglwa-preview-mode'\)\)return/);
+});
+
+test('a second privacy pass never hides its own safe widget art',()=>{
+ const dom=new JSDOM('<body><main id="studioApp"><div class="masonry"><article id="notes" data-widget-id="notes" class="card"><header class="card-head">Sqwidz</header><textarea>PRIVATE DRAFT</textarea></article></div></main></body>',{url:'https://biglwa.com/leian',runScripts:'outside-only'});
+ try{
+  const w=dom.window,d=w.document;
+  d.documentElement.classList.add('biglwa-preview-mode');
+  const s=read('profile-preview-repair.js');
+  const slice=s.slice(s.indexOf('const PUBLIC_FACE_ART='),s.indexOf('function paintLocks('));
+  const run=new w.Function('profile','const $=(s,r=document)=>r.querySelector(s);const visitor=()=>true;let publicProfile,viewerGrant={owner:"owner"},loadingGrant="owner";const audienceLevel=()=>"private";'+slice+';previewFaces(profile);');
+  const profile={uid:'owner',widgetAudience:{}};
+  run(profile);run(profile);
+  const face=d.querySelector('.public-widget-safe-face');
+  assert(face&&!face.hidden);assert.equal(face.dataset.privatePreviewHidden,undefined);assert.match(face.textContent,/Private widget/);assert(d.querySelector('textarea').hidden);
+ }finally{dom.window.close()}
 });
