@@ -59,7 +59,8 @@
  function sameTikTokHistory(row,old){
   if(row?.id!=='tiktok'||old?.id!=='tiktok')return false;
   const a=String(row.handle||row.username||'').replace(/^@/,'').toLowerCase(),b=String(old.handle||'').replace(/^@/,'').toLowerCase();
-  if(!a||a!==b)return false;
+  if(!a||!b)return false;
+  if(a!==b){const key=String(row.sourceUserId||row.accountKey||'');return !!key&&!old.accountKey&&String(old.handle||'')===key;}
   const stable=(key,handle)=>{key=String(key||'');return key&&key.toLowerCase()!==handle&&!key.startsWith('tracker:')?key:''};
   const x=stable(row.sourceUserId||row.accountKey,a),y=stable(old.sourceUserId||old.accountKey,b);
   return !x||!y||x===y;
@@ -68,15 +69,16 @@
   const saved=Object.values(months||{}).flatMap(m=>Array.isArray(m?.sources)?m.sources:[]).filter(old=>sameTikTokHistory(row,old));
   const result={...row};
   for(const [field,stamp] of [['followers','audienceObservedAt'],['following','followingObservedAt'],['likes','likesObservedAt'],['monthlyStat','monthlyStatObservedAt']]){
-   if(number(result[field])!==null)continue;
+   const existingDate=dated(result[stamp]);
    const valid=saved.map(old=>({old,date:dated(old[stamp]||(field==='following'?old.audienceObservedAt:'')||(['followers','following','likes'].includes(field)?old.lastCheckedAt:''))})).filter(x=>number(x.old[field])!==null&&x.date&&Date.parse(x.date)<=Date.now()&&(field!=='monthlyStat'||monthOf(x.date)===monthOf(Date.now()))).sort((a,b)=>b.date.localeCompare(a.date));
    if(!valid.length)continue;
-   const {old,date}=valid[0];result[field]=number(old[field]);result[stamp]=date;
+   const {old,date}=valid[0];
+   if(number(result[field])!==null&&(!existingDate||existingDate>=date))continue;result[field]=number(old[field]);result[stamp]=date;
    if(field==='monthlyStat')result.monthlyStatLabel=old.monthlyStatLabel||'';
    result.isLastKnown=true;
   }
   if(result.isLastKnown&&!result.source)result.source='Last saved TikTok observation';
-  if(!result.lastCheckedAt)result.lastCheckedAt=[result.audienceObservedAt,result.followingObservedAt,result.likesObservedAt,result.monthlyStatObservedAt].filter(Boolean).sort().at(-1)||'';
+  if(result.isLastKnown)result.lastCheckedAt=[result.audienceObservedAt,result.followingObservedAt,result.likesObservedAt,result.monthlyStatObservedAt].filter(Boolean).sort().at(-1)||'';
   return result;
  }
  function previousCounts(accountUid){
@@ -106,7 +108,7 @@
     const sameStable=!!stableId&&(priorKey===stableId||(!priorKey&&legacyKey===stableId.toLowerCase()));
     const differsStable=!!stableId&&!!priorKey&&priorKey!==stableId;
     const sameHandle=!differsStable&&!!handle&&!!prev?.handle&&String(prev.handle).toLowerCase()===handle.toLowerCase();
-    const sameAccount=!!prev&&(sameStable||sameHandle);
+    const sameAccount=!!prev&&(sameStable||sameHandle)&&!(id==='tiktok'&&handle&&prev.handle&&handle.toLowerCase()!==String(prev.handle).toLowerCase());
     const checked=String(checkedAt||record.countCheckedAt||'');
     const fallback=sameAccount?number(prev.followers):null;
     const recoveredByProvider=fresh===null&&externalCount!==null&&external?.verifiedFromProvider===true;
@@ -117,7 +119,7 @@
     if(fresh!==null||externalCount!==null)updates[cacheId]={followers:fresh??externalCount,handle,accountKey,sourceUserId,observedAt,metric,provenance:fresh!==null||recoveredByProvider?'provider':'external'};
     const providerLikes=record.verifiedFromProvider===false?null:number(record.stats?.likes??record.likes);
     const externalLikes=externalMine?number(external.likes):null;
-    const receivedLikes=providerLikes??externalLikes??(id==='tiktok'&&sameAccount?number(prev.likes):null);
+    const receivedLikes=providerLikes??externalLikes;
     const following=number(record.stats?.following??record.following??record.following_count)??(externalMine?number(external.following):null)??(sameAccount?number(prev.following):null);
     const likesDate=providerLikes!==null?dated(checked):externalLikes!==null?dated(external.likesObservedAt||external.sourceObservedAt||external.trackerObservedAt):sameAccount?dated(prev.likesObservedAt):'';
     const followingDate=number(record.stats?.following??record.following??record.following_count)!==null?dated(checked):externalMine&&number(external.following)!==null?dated(external.followingObservedAt||external.sourceObservedAt):sameAccount?dated(prev.followingObservedAt||prev.observedAt):'';
