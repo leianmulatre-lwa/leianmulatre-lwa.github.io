@@ -209,3 +209,10 @@ html.biglwa-preview-mode.biglwa-owner-self-preview:not(.biglwa-preview-owner-gue
 html.biglwa-preview-mode #studioApp .masonry>[data-sv-anchor]>.preview-owner-audience{display:none!important}
 html.biglwa-preview-mode.biglwa-preview-owner-guest #studioApp .preview-owner-audience{display:none!important}
 .preview-visibility-list{display:grid;gap:7px;margin:12px 0}.preview-visibility-list button{text-align:left;min-height:38px}
+
+/* Guest thumbnails retain rounded corners and real headings even on collapsed cards. */
+html.biglwa-preview-mode body #studioApp#studioApp #map .public-widget-stock-art{border-radius:12px!important;overflow:hidden;object-fit:cover!important}
+html.biglwa-preview-mode body #studioApp#studioApp .masonry>.public-widget-face.studio-header-only:not([data-sv-anchor]):not([data-sv-away])>.studio-collapse-keep{display:flex!important;visibility:visible!important;opacity:1!important;min-height:30px!important}
+html.biglwa-preview-mode body #studioApp#studioApp .masonry>.preview-artwork-expanded:not([data-sv-anchor]):not([data-sv-away])>.public-widget-safe-face{display:grid!important;visibility:visible!important;opacity:1!important}
+html.biglwa-preview-mode body #studioApp#studioApp .masonry>.preview-artwork-expanded:not([data-sv-anchor]):not([data-sv-away]) .public-widget-stock-art{border-radius:10px!important;max-height:200px}
+html.biglwa-preview-mode body #studioApp#studioApp .masonry>.preview-artwork-expanded:not([data-sv-anchor]):not([data-sv-away]){height:auto!important;max-height:none!important;min-height:130px!important}

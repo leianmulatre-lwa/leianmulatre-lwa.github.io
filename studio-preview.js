@@ -419,7 +419,7 @@ html.biglwa-preview-mode:not(.biglwa-preview-private) #studioApp .hero .mobile-d
 }
 html.biglwa-preview-mode #studioApp .hero .mobile-dock.hero-action-bar > :not(.biglwa-visitor-shortcuts){display:none!important}
 html.biglwa-preview-mode #studioApp .biglwa-visitor-shortcuts{
- display:flex!important;gap:5px!important;align-items:center;justify-content:space-evenly!important;
+ display:grid!important;grid-template-columns:repeat(var(--preview-shortcut-count,9),minmax(0,1fr));gap:4px!important;align-items:center;
  width:100%;min-width:0;overflow-x:auto;scrollbar-width:none
 }
 html.biglwa-preview-mode #studioApp .hero .mobile-dock.hero-action-bar{
@@ -427,16 +427,20 @@ html.biglwa-preview-mode #studioApp .hero .mobile-dock.hero-action-bar{
  min-height:60px!important;height:60px!important;
  padding:5px 9px!important
 }
-html.biglwa-preview-mode #studioApp .biglwa-visitor-shortcuts button{
- flex:1 0 auto!important;min-width:50px;min-height:43px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 7px;
- border:1px solid #aa8b8d;border-radius:9px;
- background:#fff8f0;color:#553b46;
- font:700 11px/1.2 system-ui;white-space:nowrap
+html.biglwa-preview-mode body #studioApp#studioApp .hero .biglwa-visitor-shortcuts button{
+ box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;
+ min-width:0!important;width:100%!important;height:44px!important;min-height:0!important;padding:3px 5px!important;cursor:pointer;
+ border:0!important;border-radius:9px!important;background:transparent!important;box-shadow:none!important;color:inherit!important;
+ font:500 10px/1.15 system-ui!important;white-space:nowrap;overflow:hidden
 }
+html.biglwa-preview-mode body #studioApp#studioApp .hero .biglwa-visitor-shortcuts .studio-veve-launcher{
+ background:rgb(var(--aura-rgb,216,95,109))!important;color:#fff!important
+}
+@media(max-width:580px){html.biglwa-preview-mode #studioApp .biglwa-visitor-shortcuts{grid-template-columns:repeat(var(--preview-shortcut-count,9),minmax(44px,1fr))}}
 html.biglwa-preview-mode #studioApp .biglwa-visitor-shortcuts .hero-shortcut-icon{width:20px;height:20px;display:grid;place-items:center;flex:none}
 html.biglwa-preview-mode #studioApp .biglwa-visitor-shortcuts .hero-shortcut-icon :is(img,svg){max-width:20px;max-height:20px}
-html.biglwa-preview-mode #studioApp .biglwa-visitor-shortcuts button:is(:hover,:focus-visible){
- background:#f4d7cc;outline:2px solid #ce6b80;outline-offset:1px
+html.biglwa-preview-mode body #studioApp#studioApp .hero .biglwa-visitor-shortcuts button:not(.studio-veve-launcher):is(:hover,:focus-visible){
+ background:#ffffff18!important;outline:1px solid currentColor;outline-offset:-2px
 }
 html.biglwa-preview-mode #studioApp #connect{display:none!important}
 html.biglwa-preview-mode #studioApp .profile-card .biglwa-social-row{display:none!important}
@@ -778,7 +782,7 @@ const rail=$('#studioApp .hero .mobile-dock.hero-action-bar');
 if(!rail||preview.profile?.accountVisibility==='private')return;
 let nav=$('.biglwa-visitor-shortcuts',rail);
 if(!nav){nav=document.createElement('nav');nav.className='biglwa-visitor-shortcuts';nav.setAttribute('aria-label','Explore this member’s public BIG LWA Studio');rail.append(nav);}
-const labels={politc:'Politique',politic:'Politique',tools:"L’wazi",calendar:'Calendar',map:'Map',projects:'Projects',diary:'Journal',notes:'Sqwidz',feed:'MyFeed',archive:'Archive',boards:'Boards',library:'Library',games:'Games',music:'Tunes',aura:'Aura',avatar:'Avatar',camera:'Booth',stream:'Stream',orbit:'Orbit',closet:'Shop',trophies:'Trophies',room:'Lounge',veve:'Veve'};
+const labels={studio:'Studio',home:'Studio',politc:'Politique',politic:'Politique',tools:"L’wazi",calendar:'Calendar',map:'Map',projects:'Projects',diary:'Journal',notes:'Sqwidz',feed:'MyFeed',archive:'Archive',boards:'Boards',library:'Library',games:'Games',music:'Tunes',aura:'Aura',avatar:'Avatar',camera:'Booth',stream:'Stream',orbit:'Orbit',closet:'Shop',trophies:'Trophies',room:'Lounge',veve:'Veve'};
 const layout=preview.profile?.look?.layout||{};
 const saved=Array.isArray(layout.navigation)?layout.navigation:[];
 let keys=saved.filter(key=>Object.hasOwn(labels,key)&&key!=='veve').slice(0,8);
@@ -793,11 +797,11 @@ const groups=Array.isArray(layout.shortcutFolders)?layout.shortcutFolders:[],sty
 const signature=JSON.stringify([keys,groups,styles]);if(nav.dataset.routes===signature)return;
 nav.dataset.routes=signature;nav.replaceChildren();
 function makeShortcut(key){
- const button=document.createElement('button');button.type='button';button.dataset.visitorRoute=key;
- const symbol=window.BigLWAWidgetSymbols?.markup?.(key);if(symbol){const mark=document.createElement('span');mark.className='hero-shortcut-icon';mark.setAttribute('aria-hidden','true');mark.innerHTML=symbol;button.append(mark);}
- const label=document.createElement('span');label.textContent=labels[key];button.append(label);
+ const button=document.createElement('button');button.type='button';button.dataset.visitorRoute=key;button.dataset.shortcutRoute=key;if(key==='veve')button.classList.add('studio-veve-launcher');
+ const symbol=(key==='studio'||key==='home')?'<img src="/assets/studio-tipi-symbol.svg?v=20261026-1" alt="">':window.BigLWAWidgetSymbols?.markup?.(key);if(symbol){const mark=document.createElement('span');mark.className='hero-shortcut-icon';mark.setAttribute('aria-hidden','true');mark.innerHTML=symbol;button.append(mark);}
+ const label=document.createElement('span');label.className='hero-shortcut-label';label.textContent=key==='veve'?'veve':labels[key];button.append(label);
  button.setAttribute('aria-label','Explore '+labels[key]);
- button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(key==='veve'){window.openBIGLWAModule?.('veve');return;}const card=$('#studioApp [data-widget-route="'+key+'"]')||$('#studioApp #'+key);if(card){card.scrollIntoView({block:'center',behavior:'smooth'});return;}openPrompt('open this read-only widget');});
+ button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(key==='veve'){window.openBIGLWAModule?.('veve');return;}if(key==='studio'||key==='home'){window.scrollTo({top:0,behavior:'smooth'});return;}const card=$('#studioApp [data-widget-route="'+key+'"]')||$('#studioApp #'+key);if(card){card.scrollIntoView({block:'center',behavior:'smooth'});return;}openPrompt('open this read-only widget');});
  return button;
 }
 const used=new Set(),items=[];
@@ -811,7 +815,7 @@ for(const key of keys){
  b.onclick=()=>{const dialog=document.createElement('dialog');dialog.className='sv-dialog sv-contents';dialog.setAttribute('aria-label',name);const title=document.createElement('h3');title.textContent=name;const list=document.createElement('div');list.className='sv-list';for(const k of group){const item=makeShortcut(k);item.addEventListener('click',()=>dialog.close(),true);list.append(item)}const close=document.createElement('button');close.type='button';close.textContent='Close';close.onclick=()=>dialog.close();dialog.append(title,list,close);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();};
  items.push(b);
 }
-items.splice(Math.ceil(items.length/2),0,makeShortcut('veve'));nav.append(...items);
+items.splice(Math.ceil(items.length/2),0,makeShortcut('veve'));nav.append(...items);nav.style.setProperty('--preview-shortcut-count',String(items.length));
 }
 function decorateArchiveAccess(){
 const app=studioApp();
@@ -862,7 +866,7 @@ if(JSON.stringify(preview.profile?.look?.layout||{})!==before){
 window.BigLWAStudioLayout?.applyPublic?.(preview.profile?.look?.layout);
 window.dispatchEvent(new CustomEvent('biglwa:public-mirror-ready',{detail:{profile:preview.profile}}));
 }
-if(!ownerAppearanceApplied){ownerAppearanceApplied=true;window.BIGLWAStudioAppearance?.apply?.();}
+if(!ownerAppearanceApplied){ownerAppearanceApplied=true;applyLook(preview.profile.look);}
 }
 // A read-only widget page remains open until its Back control is used.
 if($('#moduleWorkspace')?.hidden)studioApp()?.querySelector('.main')?.classList.remove('module-view');
@@ -921,13 +925,13 @@ showStudioScreen();
 applyIdentity(profile);
 window.dispatchEvent(new CustomEvent('biglwa:public-profile-ready',{detail:{uid:profile.uid,username:profile.username,profile}}));
 renderSocials(profile);
-if(selfPreview)window.BIGLWAStudioAppearance?.apply?.();else applyLook(profile.look);
+applyLook(profile.look);
 window.BigLWAStudioLayout?.applyPublic?.(profile.look?.layout);
 syncPublicWidgets();
 window.BigLWAProfileRepair?.previewFaces?.(preview.profile);
 buildBanner();
 synchronizeOwnerPreview();
-setTimeout(()=>{if(preview.active&&preview.profile===profile){if(isOwnerPreview()){syncOwnerLayout(profile);window.BIGLWAStudioAppearance?.apply?.();}else applyLook(profile.look);syncPublicWidgets();}},900);
+setTimeout(()=>{if(preview.active&&preview.profile===profile){if(isOwnerPreview())syncOwnerLayout(profile);applyLook(profile.look);syncPublicWidgets();}},900);
 bindGate();
 window.addEventListener("pagehide",restoreAppearance,{once:true});
 document.title=preview.title;

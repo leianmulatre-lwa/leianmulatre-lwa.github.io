@@ -74,6 +74,12 @@ function restoreOwnerFace(card){
  card.classList.remove('public-widget-face','public-widget-locked');
  delete card.dataset.publicFaceSanitized;delete card.dataset.widgetAudience;
 }
+function ensurePreviewHeading(card,key){
+ let head=card.querySelector(':scope > .card-head,:scope > .studio-collapse-fallback,:scope > .card-kicker');
+ if(!head){head=document.createElement('header');head.className='card-head preview-generated-heading';const title=document.createElement('h2');title.textContent=card.dataset.widgetLabel||({diary:'Journal',trophies:'Trophies',politc:'Politique',camera:'Booth',notes:'Sqwidz',tools:"L’wazi"})[key]||key.replace(/[-_]/g,' ');head.append(title);card.prepend(head);}
+ head.classList.add('studio-collapse-keep');
+ return head;
+}
 function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=profile;const viewedUid=String(profile.uid||'');const self=!!viewedUid&&String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'')===viewedUid;if(!self&&viewedUid&&viewerGrant.owner!==viewedUid&&loadingGrant!==viewedUid)resolveGrant(viewedUid,profile);const grid=$('#studioApp .masonry');if(!grid)return;if(self)restoreBoothChildren();const personalized=new Set(['boards','orbit','diary','archive','projects','library','closet','trophies','notes','calendar','map','camera','stream']);
  for(const card of grid.querySelectorAll(':scope > .card,:scope > article,:scope > [data-widget-id]')){
   const key=String(card.dataset.widgetId||card.id||'');if(!key)continue;
@@ -82,13 +88,15 @@ function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=prof
   const access=audienceLevel(profile.widgetAudience,key);card.dataset.widgetAudience=access;
   const restricted=profile.accountVisibility==='private'||access==='private'||(access==='members'&&!document.documentElement.classList.contains('biglwa-profile-viewer-member'))||(access==='boos'&&!(viewerGrant.owner===viewedUid&&viewerGrant.boo))||(access==='bookiniz'&&!(viewerGrant.owner===viewedUid&&viewerGrant.bookini));
   card.classList.toggle('public-widget-locked',restricted);
+  const head=ensurePreviewHeading(card,key);
+  // Journal and trophy artwork are decorative and should never collapse into anonymous strips.
+  card.classList.toggle('preview-artwork-expanded',card.classList.contains('studio-header-only')&&['diary','trophies'].includes(key));
   if(key==='camera'){paintPublicBooth(card,restricted,access);continue}
-  if((personalized.has(key)&&!['boards','orbit','diary'].includes(key))||restricted||$('.public-widget-safe-face',card)?.textContent.startsWith('🔒')){
-  const head=$('.card-head',card);if(!head)continue;
-  if(!['boards','orbit','diary'].includes(key)||restricted){
+  if(card.classList.contains('preview-artwork-expanded')||(personalized.has(key)&&!['boards','orbit','diary'].includes(key))||restricted||$('.public-widget-safe-face',card)?.textContent.startsWith('🔒')){
+  if(card.classList.contains('preview-artwork-expanded')||!['boards','orbit','diary'].includes(key)||restricted){
   for(const child of [...card.children]){if(child===head||child.matches('.widget-window-controls,[data-studio-drag-handle],.sv-shell,.public-widget-safe-face,.preview-owner-audience'))continue;child.hidden=true;child.dataset.privatePreviewHidden='1'}
   let face=$('.public-widget-safe-face',card);if(!face){face=document.createElement('div');face.className='public-widget-safe-face';card.append(face)}face.hidden=false;delete face.dataset.privatePreviewHidden;
-  paintSafeArtwork(face,key,restricted?'🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget'):({notes:'Sqwidz',calendar:'Calendar',projects:'Visualeyez · Visualslidez',archive:'Archive',library:'Library',closet:'Shop',trophies:'Achievements',map:'Shared places'}[key]||'Read-only preview'));
+  paintSafeArtwork(face,key,restricted?'🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget'):({diary:'Journal',notes:'Sqwidz',calendar:'Calendar',projects:'Visualeyez · Visualslidez',archive:'Archive',library:'Library',closet:'Shop',trophies:'Achievements',map:'Shared places'}[key]||'Read-only preview'));
   }
   card.dataset.publicFaceSanitized='1';
   }
@@ -354,7 +362,7 @@ new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.no
 window.addEventListener('pageshow',restoreMountedMedia);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')restoreMountedMedia()});
 window.BigLWAProfileRepair={restoreMedia,request,previewFaces,paintLocks,paintOwnerPreviewControls};
-window.addEventListener('biglwa:public-profile-ended',()=>{document.querySelectorAll('.preview-owner-audience,#previewOwnerVisibility,#previewVisibilityList').forEach(n=>n.remove());publicProfile=null;viewerGrant={owner:'',boo:false,bookini:false};restoreBoothChildren();for(const el of document.querySelectorAll('[data-private-preview-hidden]')){delete el.dataset.privatePreviewHidden;el.hidden=false}document.querySelectorAll('.public-widget-safe-face').forEach(el=>el.remove());document.querySelectorAll('.public-widget-face').forEach(el=>{el.classList.remove('public-widget-face','public-widget-locked');delete el.dataset.publicFaceSanitized})});
+window.addEventListener('biglwa:public-profile-ended',()=>{document.querySelectorAll('.preview-owner-audience,#previewOwnerVisibility,#previewVisibilityList').forEach(n=>n.remove());publicProfile=null;viewerGrant={owner:'',boo:false,bookini:false};restoreBoothChildren();for(const el of document.querySelectorAll('[data-private-preview-hidden]')){delete el.dataset.privatePreviewHidden;el.hidden=false}document.querySelectorAll('.public-widget-safe-face,.preview-generated-heading').forEach(el=>el.remove());document.querySelectorAll('.preview-artwork-expanded').forEach(el=>el.classList.remove('preview-artwork-expanded'));document.querySelectorAll('.public-widget-face').forEach(el=>{el.classList.remove('public-widget-face','public-widget-locked');delete el.dataset.publicFaceSanitized})});
 window.addEventListener('biglwa:public-mirror-ready',e=>{previewFaces(e.detail?.profile);run()});
 window.addEventListener('biglwa:identity-updated',()=>{restoreMedia();run()});
 window.addEventListener('biglwa:user-directory-ready',restoreMedia);window.addEventListener('biglwa:profile-metrics',profileGeometry);

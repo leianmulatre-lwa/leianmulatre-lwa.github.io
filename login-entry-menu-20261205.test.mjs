@@ -129,3 +129,11 @@ test('a second privacy pass never hides its own safe widget art',()=>{
   assert(face&&!face.hidden);assert.equal(face.dataset.privatePreviewHidden,undefined);assert.match(face.textContent,/Private widget/);assert(d.querySelector('textarea').hidden);
  }finally{dom.window.close()}
 });
+
+test('preview uses the Studio shortcut styling and repairs blank collapsed widget headings',()=>{
+ const p=read('studio-preview.js'),r=read('profile-preview-repair.js'),css=read('profile-preview-repair.css');
+ assert.match(p,/studio:'Studio',home:'Studio'/);assert.match(p,/items\.splice\(Math\.ceil\(items\.length\/2\),0,makeShortcut\('veve'\)\)/);
+ assert.match(p,/\.biglwa-visitor-shortcuts button\{[\s\S]*?background:transparent!important/);
+ assert.match(r,/function ensurePreviewHeading/);assert.match(r,/head\.classList\.add\('studio-collapse-keep'\)/);assert.match(r,/\['diary','trophies'\]\.includes\(key\)/);
+ assert.match(css,/#map \.public-widget-stock-art\{border-radius:12px!important/);
+});
