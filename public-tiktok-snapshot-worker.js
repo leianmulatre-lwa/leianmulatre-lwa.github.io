@@ -10,7 +10,7 @@ function answer(data,status=200,origin='',ttl=3600){
  return new Response(JSON.stringify(data),{status,headers:h});
 }
 const count=s=>{
- const m=String(s||'').match(/^([\d,]+)(?:\s*([kmb]))?$/i);
+ const m=String(s??'').trim().match(/^((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)(?:\s*([kmb]))?$/i);
  if(!m)return null;const n=Number(m[1].replace(/,/g,'')),scale={k:1000,m:1e6,b:1e9}[m[2]?.toLowerCase()]||1;
  return Number.isSafeInteger(Math.round(n*scale))?Math.round(n*scale):null;
 };
@@ -57,14 +57,30 @@ function parseTikTokPublicStats(html,handle){
   try{
    const d=JSON.parse(body);
    const info=d?.__DEFAULT_SCOPE__?.['webapp.user-detail']?.userInfo;
-   const found=result(info?.user,info?.statsV2||info?.stats);if(found)return found;
+   const found=result(info?.user,info?.statsV2)||result(info?.user,info?.stats);if(found)return found;
    const module=d.UserModule;
    for(const [key,user] of Object.entries(module?.users||{})){
     const found=result(user,module.stats?.[key]||module.stats?.[user.uniqueId]||user.stats);if(found)return found;
    }
   }catch{}
  }
- return null;
+ return parseTikTokPublicMetadata(html,handle);
+}
+function parseTikTokPublicMetadata(html,handle){
+ const attrs=tag=>Object.fromEntries([...tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)].map(m=>[m[1].toLowerCase(),m[2]??m[3]]));
+ const decode=s=>String(s||'').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&#64;/g,'@').replace(/&nbsp;/g,' ');
+ const tags=[...String(html).matchAll(/<(?:meta|link)\b[^>]*>/gi)].slice(0,200).map(m=>attrs(m[0]));
+ const meta=key=>decode(tags.find(t=>String(t.name||t.property||'').toLowerCase()===key)?.content);
+ const canonical=decode(tags.find(t=>String(t.rel||'').toLowerCase()==='canonical')?.href)||meta('og:url');
+ const identity=canonical.match(/^https:\/\/(?:(?:www|m)\.)?tiktok\.com\/@([a-z0-9._]{2,40})\/?$/i);
+ if(!identity||identity[1].toLowerCase()!==handle.toLowerCase())return null;
+ const description=meta('og:description')||meta('description');
+ const title=meta('og:title')||decode(String(html).match(/<title\b[^>]*>([^<]*)<\/title>/i)?.[1]);
+ const safe=handle.replaceAll('.','\\.');
+ if(!new RegExp('(?:^|[^\\w.])@'+safe+'(?![\\w.])','i').test(title+' '+description))return null;
+ const metric=label=>count(description.match(new RegExp('(?:^|[.·;!\\s])([0-9][0-9,.]*\\s*[KMB]?)\\s+'+label+'\\b','i'))?.[1]);
+ const followers=metric('followers');if(followers===null)return null;
+ return {handle,matchedHandle:true,followers,following:metric('following'),likes:metric('likes'),videoCount:metric('videos'),sourceObservedAt:new Date().toISOString(),source:'TikTok public profile metadata',authentication:'external_public_data',rounded:/[0-9]\s*[KMB]\s+(?:followers|likes|following)/i.test(description)};
 }
 async function directPublicStats(handle){
  const sourceUrl='https://www.tiktok.com/@'+encodeURIComponent(handle);
@@ -136,12 +152,12 @@ function parseTikTokPublicPosts(html,handle){
  }
  return posts;
 }
-export {parsePublicProfile,parsePublicSnapchat};
+export {parsePublicProfile,parsePublicSnapchat,parseTikTokPublicStats,parseTikTokPublicMetadata};
 export default {async fetch(request,env,ctx){
  const url=new URL(request.url),origin=request.headers.get('Origin')||'';
  if(request.method==='OPTIONS')return answer({ok:true},204,origin,0);
  if(request.method!=='GET')return answer({error:'GET only'},405,origin,0);
- if(url.pathname==='/health')return answer({ok:true,adapter:'public-tiktok-snapshot-v1'},200,origin,120);
+ if(url.pathname==='/health')return answer({ok:true,adapter:'public-tiktok-snapshot-v2'},200,origin,120);
  const publicPosts=url.pathname.match(/^\/tiktok\/([a-zA-Z0-9._]{2,40})\/posts\/?$/);
  if(publicPosts){
   const handle=publicPosts[1],sourceUrl='https://www.tiktok.com/@'+handle;
@@ -182,7 +198,7 @@ export default {async fetch(request,env,ctx){
  const direct=await directPublicStats(handle);if(direct)return answer(direct,200,origin,1800);
  try{
   const response=await fetch(upstream,{method:'GET',redirect:'follow',headers:{Accept:'text/html'},
-   cf:{cacheTtl:21600,cacheEverything:true}});
+   cf:{cacheTtlByStatus:{'200-299':900,'400-599':60},cacheEverything:true}});
   if(!response.ok)return answer({available:false,handle,source:upstream,message:'No publicly indexed snapshot returned.'},200,origin,900);
   const type=response.headers.get('Content-Type')||'';
   if(!type.includes('text/html'))throw Error('Not HTML');
@@ -198,7 +214,7 @@ export default {async fetch(request,env,ctx){
      .replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');
    return answer({available:false,handle,source:upstream,message:'No readable public counts for this profile.',
      diagnostics:{pageBytes:html.length,publicTitle:(html.match(/<title[^>]*>([^<]{1,140})<\/title>/i)?.[1]||'').slice(0,140),hasUsername:visible.toLowerCase().includes('@'+handle.toLowerCase()),
-       hasMetrics:/Profile metrics/i.test(visible),hasFollowers:/Followers\s*[\d,]+/i.test(visible)}},200,origin,1800);
+       hasMetrics:/Profile metrics/i.test(visible),hasFollowers:/Followers\s*[\d,]+/i.test(visible)}},200,origin,120);
   }
   return answer({available:true,...snapshot,sourceUrl:upstream,checkedAt:new Date().toISOString()},200,origin,21600);
  }catch(error){
