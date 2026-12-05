@@ -398,6 +398,26 @@
  function endSwapDrag(){
   swapDrag=false;document.querySelectorAll('[data-scoreboard-drop-ready]').forEach(node=>delete node.dataset.scoreboardDropReady);
  }
+ // Scoreboard has its own appearance state, not generic widget dock state.
+ // Give a removed Scoreboard its own star in the Head restore lane.
+ function syncHeadRestore(app){
+  const dock=$('#minimizedWidgetDock',app),primary=$('#studioSidebarPrimary',app);
+  let row=$('#biglwaScoreboardSidebarRestore',app);
+  if(view!=='hidden'||preview()||!uid()){
+   if(row){row.remove();if(primary&&dock&&!dock.querySelector('[data-shortcut-row],.sidebar-upper-compact-row'))primary.hidden=true;}
+   return;
+  }
+  if(!dock||!primary)return;
+  if(!row){
+   row=document.createElement('div');row.id='biglwaScoreboardSidebarRestore';
+   row.className='sidebar-shortcut-row sidebar-scoreboard-restore-row is-minimized is-red-docked';
+   row.dataset.shortcutRow='scoreboard';row.title='Real Rankings · removed from Head · restore';
+   row.innerHTML='<span aria-hidden="true"></span><button type="button" class="sidebar-shortcut-open" data-scoreboard-restore aria-label="Restore Real Rankings scoreboard to Studio" title="Restore Real Rankings"><span class="sidebar-route-icon" aria-hidden="true">★</span></button><button type="button" class="sidebar-minimized-state sidebar-widget-plus" data-scoreboard-restore aria-label="Restore Real Rankings scoreboard to Studio" title="Restore Real Rankings">+</button>';
+   dock.prepend(row);
+  }else if(row.parentElement!==dock)dock.prepend(row);
+  if(primary.hidden)primary.hidden=false;
+  for(const control of row.querySelectorAll('[data-scoreboard-restore]'))control.disabled=viewSaving;
+ }
  function repaint(){
  if(preview())return;
  const app=$('#studioApp');if(!app)return;
@@ -405,6 +425,7 @@
  app.style.removeProperty('--biglwa-score-ink');
  const board=$('.biglwa-profile-scoreboard',app);
  if(app.dataset.scoreboardView!==view)app.dataset.scoreboardView=view;
+ syncHeadRestore(app);
  scheduleVacancy();
  if(board){board.dataset.scoreboardPlate=plate;
  const yellow=$('[data-scoreboard-action="minimize"]',board);if(yellow){const label=view==='compact'?'Restore full scoreboard':'Minimize scoreboard';yellow.setAttribute('aria-label',label);yellow.title=label;yellow.setAttribute('aria-pressed',String(view==='compact'))}
@@ -514,7 +535,7 @@
   }catch(error){
   if(uid()===owner){view=previous;repaint();arrangeSlots();if(status){delete status.dataset.saving;status.textContent='Could not save scoreboard · please retry'}}
   console.warn('[BIG LWA] Scoreboard layout:',error);
-  }finally{if(uid()===owner)viewSaving=false}
+  }finally{if(uid()===owner){viewSaving=false;repaint()}}
  }
  function openScoreboardSettings(){
  if(window.BigLWASiteGuide?.openAnalytics?.('followers')===false)return;
@@ -522,6 +543,10 @@
  requestAnimationFrame(()=>{$('#skeletonScoreboardView')?.scrollIntoView?.({block:'nearest'});$('#skeletonScoreboardView')?.focus?.({preventScroll:true})});
  }
  function handleBoardAction(event){
+ const restore=event.target?.closest?.('#studioApp #biglwaScoreboardSidebarRestore [data-scoreboard-restore]');
+ if(restore&&!preview()){
+  event.preventDefault();event.stopImmediatePropagation();void setBoardView('full');return;
+ }
  const button=event.target?.closest?.('.biglwa-profile-scoreboard [data-scoreboard-action]');
  if(!button||preview())return;
  event.preventDefault();event.stopPropagation();
