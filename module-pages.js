@@ -4711,7 +4711,7 @@ say('That connection is still loading. Try again in a moment.');return;}
     });
   }
 
-  const mapAppUrl='/map-app.html?embed=1&v=20261118-map-live-guide&discovery=20261117-1';
+  const mapAppUrl='/map-app.html?embed=1&v=20261118-map-live-guide&discovery=20261117-1&photomemory=20261204-1';
   let disposeMap=null;
   function renderMap(){
     // The map is an isolated embedded app. If its data/API fails it must never
@@ -4750,6 +4750,8 @@ say('That connection is still loading. Try again in a moment.');return;}
             Math.abs(frame.getBoundingClientRect().height-height)>8)frame.style.height=Math.ceil(height)+'px';
       }else if(data.type==='biglwa:map-ready'){
         clearTimeout(timer);status.hidden=true;retry.hidden=true;
+        const focus=window.__biglwaPhotoMapFocus;
+        if(focus){delete window.__biglwaPhotoMapFocus;if(focus.uid===window.BigLWAAccountStorage?.uid)frame.contentWindow?.postMessage({type:'biglwa:map-focus-photo',id:focus.id,uid:focus.uid},location.origin)}
       }else if(data.type==='biglwa:map-failed'){
         clearTimeout(timer);status.hidden=false;status.textContent='Map could not start. Reload just the map to retry.';
         if(retry)retry.hidden=false;

@@ -760,6 +760,9 @@ body.preview #mapProviderIndicator{bottom:5px;top:auto}
 
 body.preview #mapSafetyKey,body.preview .map-safety-overlay{display:none!important}
 @media(max-width:540px){.map-safety-overlay{padding:8px}.map-safety-dialog{padding:12px}.map-safety-dialog h2{font-size:20px}.map-safety-dialog p{font-size:11px}.map-safety-checkbox{margin:5px 0 9px}}
+.pin-memory-photo{background:#fff8ec;border:2px solid #702940;border-radius:8px;padding:2px;box-shadow:0 2px 7px #0007;position:absolute}
+.pin-memory-photo img{width:100%;height:100%;object-fit:cover;border-radius:5px;display:block}
+.pin-memory-photo::after{content:"";position:absolute;left:calc(50% - 5px);bottom:-7px;width:10px;height:10px;background:#702940;transform:rotate(45deg);z-index:-1}
 </style><link rel="stylesheet" href="/assets/biglwa-dialog.css?v=20261025-shared-popups-1"><script src="/account-storage-policy.js?v=20261023-private-shelf-2"></script><script src="/account-sync-client.js?v=20261125-account-fallback-1"></script><script src="/account-storage.js?v=20261023-private-shelf-2&fallback=20261125-1"></script></head><body>
 <header><h1>Map</h1><a href="/studio">Back to Studio</a></header>
 <style id="biglwaMapFirstPaint">
@@ -1021,6 +1024,8 @@ body.embedded.preview .leaflet-container{touch-action:pinch-zoom}
   pins=pins.map(p=>p&&typeof p==='object'?{...p,id:p.id||uid()}:p);
   const persist=next=>{if(readError){$('saveStatus').textContent='Cannot save while existing pins are unreadable.';return false;}try{localStorage.setItem(key,JSON.stringify(next));pins=next;return true;}catch{$('saveStatus').textContent='Could not save. Browser storage may be full or disabled. Your pin is still in the form.';return false;}};
   const icon=isDraft=>L.divIcon({className:'pin-dot'+(isDraft?' draft':''),iconSize:[24,24],iconAnchor:[12,12]});
+  const photoIcon=pin=>{const photo=publicPhoto(pin);if(!photo)return icon(false);return L.divIcon({className:'pin-memory-photo',html:'<img src="'+escape(photo)+'" alt="" referrerpolicy="no-referrer">',iconSize:[48,56],iconAnchor:[24,56],popupAnchor:[0,-49]});};
+
 
   function propsToMeta(props={}){
     const street=unique([[props.housenumber,props.street].filter(Boolean).join(' '),props.street])[0]||'';
@@ -1052,7 +1057,7 @@ body.embedded.preview .leaflet-container{touch-action:pinch-zoom}
       (p.publishedId?'<button type="button" data-unpublish="'+escape(p.id)+'">Make private</button>':'')+
       '<button type="button" data-remove="'+escape(p.id)+'">Remove</button></div></article>'}).join(''):'<p class="hint">No pins yet. Search for a place, choose a location, and save your first pin.</p>';
     if(!map)return;markers.forEach(m=>m.remove());markers.clear();
-    saved.forEach(p=>{const detail=unique([p.address,p.area,p.detail]).map(escape).join('<br>');const photo=publicPhoto(p);const popup='<b>'+escape(p.title||'Untitled pin')+'</b>'+(detail?'<br>'+detail:'')+(photo?'<br><img src="'+escape(photo)+'" alt="" style="display:block;width:180px;margin-top:6px;border-radius:6px">':'');const m=L.marker([Number(p.lat),Number(p.lng)],{icon:icon(false),title:p.title||'Saved pin',alt:p.title||'Saved pin'}).addTo(map).bindPopup(popup);m.on('click',()=>open(p.id));markers.set(String(p.id),m);});
+    saved.forEach(p=>{const detail=unique([p.address,p.area,p.detail]).map(escape).join('<br>');const photo=publicPhoto(p);const popup='<b>'+escape(p.title||'Untitled pin')+'</b>'+(detail?'<br>'+detail:'')+(photo?'<br><img src="'+escape(photo)+'" alt="" style="display:block;width:180px;margin-top:6px;border-radius:6px">':'');const m=L.marker([Number(p.lat),Number(p.lng)],{icon:photoIcon(p),title:p.title||'Saved pin',alt:p.title||'Saved pin'}).addTo(map).bindPopup(popup);m.on('click',()=>open(p.id));markers.set(String(p.id),m);});
   }
   async function reverseLookup(lat,lng){
     const seq=++reverseSeq;
@@ -1324,6 +1329,14 @@ body.embedded.preview .leaflet-container{touch-action:pinch-zoom}
     })();
     map.on('click',e=>stage(e.latlng.lat,e.latlng.lng));
     window.BigLWAMapBridge={map,L,selectBase,get layers(){return Object.keys(baseLayers)},get activeLayer(){return Object.keys(baseLayers).find(name=>map.hasLayer(baseLayers[name]))||'Street'}};
+    window.addEventListener('message',event=>{
+      if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='biglwa:map-focus-photo')return;
+      if(document.body.classList.contains('preview')||window.__biglwaPublicStorageView||event.data.uid!==window.BigLWAAccountStorage.uid)return;
+      const id=String(event.data.id||'');pins=read();draw();
+      const pin=pins.find(p=>String(p?.id)===id);
+      if(!valid(pin)){$('saveStatus').textContent='Saved photo pin not available yet. Reopen Map to retry.';return}
+      map.invalidateSize();map.setView([Number(pin.lat),Number(pin.lng)],14);markers.get(id)?.openPopup();
+    });
     window.dispatchEvent(new Event('biglwa:map-ready-local'));
     $('drop').disabled=false;draw();if(pins.some(valid))$('fit').click();$('mapStatus').textContent='Search for a place or tap the map. Switch map modes in the upper-right.';
     // Tell the Studio container the map is actually interactive, not merely an iframe that loaded HTML.
