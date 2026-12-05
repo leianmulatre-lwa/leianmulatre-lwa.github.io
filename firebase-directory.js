@@ -659,22 +659,23 @@ async function recordAnalyticsMonth(month,snapshot){
  const date=v=>v&&Number.isFinite(Date.parse(v))?new Date(v).toISOString():'';
  const inMonth=v=>!!v&&v.slice(0,7)===month;
  const sources=(snapshot.sources||[]).slice(0,12).map(s=>{
-  const audience=date(s.audienceObservedAt??s.lastCheckedAt),likes=date(s.likesObservedAt??s.lastCheckedAt),tracker=date(s.monthlyStatObservedAt),views=date(s.monthlyViewsObservedAt??s.lastCheckedAt);
+  const audience=date(s.audienceObservedAt??s.lastCheckedAt),following=date(s.followingObservedAt??s.audienceObservedAt??s.lastCheckedAt),likes=date(s.likesObservedAt??s.lastCheckedAt),tracker=date(s.monthlyStatObservedAt),views=date(s.monthlyViewsObservedAt??s.lastCheckedAt);
   return {id:String(s.id).slice(0,24),slot:s.slot===2?2:1,handle:String(s.handle||'').slice(0,80),accountKey:String(s.accountKey||s.sourceUserId||'').slice(0,80),
-   followers:inMonth(audience)?amount(s.followers):null,following:inMonth(audience)?amount(s.following):null,likes:inMonth(likes)?amount(s.likes):null,
+   followers:inMonth(audience)?amount(s.followers):null,following:inMonth(following)?amount(s.following):null,likes:inMonth(likes)?amount(s.likes):null,
    monthlyViews:inMonth(views)?amount(s.monthlyViews):null,monthlyInteractions:inMonth(views)?amount(s.monthlyInteractions):null,monthlyStat:inMonth(tracker)?amount(s.monthlyStat):null,
-   monthlyStatLabel:String(s.monthlyStatLabel||'').slice(0,60),lastCheckedAt:date(s.lastCheckedAt),audienceObservedAt:audience,likesObservedAt:likes,monthlyStatObservedAt:tracker,monthlyViewsObservedAt:views,
+   monthlyStatLabel:String(s.monthlyStatLabel||'').slice(0,60),lastCheckedAt:date(s.lastCheckedAt),audienceObservedAt:audience,followingObservedAt:following,likesObservedAt:likes,monthlyStatObservedAt:tracker,monthlyViewsObservedAt:views,
    source:String(s.source||'').slice(0,120),reach:s.reach?.month===month&&s.reach?.metric==='reach'&&amount(s.reach.value)!==null?{month,metric:'reach',value:s.reach.value}:null};
  }).filter(s=>[s.followers,s.following,s.likes,s.monthlyViews,s.monthlyInteractions,s.monthlyStat,s.reach?.value].some(v=>v!=null));
  return c.fire.runTransaction(c.db,async tx=>{
   const account=await tx.get(c.ref);if(c.auth.currentUser?.uid!==c.owner)throw Error('Account changed. Try again.');
   const previous=account.data()?.analyticsMonths?.[month]||{},merged=[...(previous.sources||[])];
   for(const row of sources){
-   const index=merged.findIndex(old=>old.id===row.id&&(old.accountKey&&row.accountKey&&old.accountKey===row.accountKey||old.handle&&row.handle&&old.handle.toLowerCase()===row.handle.toLowerCase()&&(!old.accountKey||!row.accountKey||old.accountKey.startsWith('tracker:')||row.accountKey.startsWith('tracker:'))));
+   const publicKey=(key,handle)=>!key||key.startsWith('tracker:')||key.toLowerCase()===String(handle||'').toLowerCase();
+   const index=merged.findIndex(old=>old.id===row.id&&(old.accountKey&&row.accountKey&&old.accountKey===row.accountKey||old.handle&&row.handle&&old.handle.toLowerCase()===row.handle.toLowerCase()&&(!old.accountKey||!row.accountKey||old.accountKey.startsWith('tracker:')||row.accountKey.startsWith('tracker:')||row.id==='tiktok'&&(publicKey(old.accountKey,old.handle)||publicKey(row.accountKey,row.handle)))));
    if(index<0){merged.push(row);continue}
-   const old=merged[index],next={...old,...row,accountKey:row.accountKey.startsWith('tracker:')&&old.accountKey&&!old.accountKey.startsWith('tracker:')?old.accountKey:row.accountKey};
-   for(const [field,stamp] of [['followers','audienceObservedAt'],['following','audienceObservedAt'],['likes','likesObservedAt'],['monthlyViews','monthlyViewsObservedAt'],['monthlyInteractions','monthlyViewsObservedAt'],['monthlyStat','monthlyStatObservedAt']]){
-    const oldDate=date(old[stamp]||(['followers','following','likes','monthlyViews','monthlyInteractions'].includes(field)?old.lastCheckedAt:''));
+   const old=merged[index],next={...old,...row,accountKey:(row.accountKey.startsWith('tracker:')||row.id==='tiktok'&&publicKey(row.accountKey,row.handle))&&old.accountKey&&!publicKey(old.accountKey,old.handle)?old.accountKey:row.accountKey};
+   for(const [field,stamp] of [['followers','audienceObservedAt'],['following','followingObservedAt'],['likes','likesObservedAt'],['monthlyViews','monthlyViewsObservedAt'],['monthlyInteractions','monthlyViewsObservedAt'],['monthlyStat','monthlyStatObservedAt']]){
+    const oldDate=date(old[stamp]||(field==='following'?old.audienceObservedAt:'')||(['followers','following','likes','monthlyViews','monthlyInteractions'].includes(field)?old.lastCheckedAt:''));
     if(row[field]===null||(amount(old[field])!==null&&inMonth(oldDate)&&oldDate>row[stamp])){next[field]=old[field]??null;next[stamp]=oldDate;if(field==='monthlyStat')next.monthlyStatLabel=old.monthlyStatLabel||''}
    }
    if(!row.reach)next.reach=old.reach||null;
