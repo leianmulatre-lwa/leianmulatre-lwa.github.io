@@ -43,7 +43,7 @@ function restoreBoothChildren(){for(const [child,prior] of boothPreviewHidden){c
 function paintPublicBooth(card,restricted,access){
  const head=$('.card-head',card);if(!head)return;
  let face=$('.public-widget-safe-face',card);
- for(const child of [...card.children]){if(child===head||child===face||child.matches('.widget-window-controls,[data-studio-drag-handle]'))continue;hideBoothChild(child)}
+ for(const child of [...card.children]){if(child===head||child===face||child.matches('.widget-window-controls,[data-studio-drag-handle],.sv-shell'))continue;hideBoothChild(child)}
  if(!face){face=document.createElement('div');face.className='public-widget-safe-face';card.append(face)}
  face.hidden=false;face.classList.toggle('public-booth-face',!restricted);
  if(restricted){const label='🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget');paintSafeArtwork(face,'camera',label);}
@@ -79,7 +79,7 @@ function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=prof
   if((personalized.has(key)&&!['boards','orbit','diary'].includes(key))||restricted||$('.public-widget-safe-face',card)?.textContent.startsWith('🔒')){
   const head=$('.card-head',card);if(!head)continue;
   if(!['boards','orbit','diary'].includes(key)||restricted){
-  for(const child of [...card.children]){if(child===head||child.matches('.widget-window-controls,[data-studio-drag-handle]'))continue;child.hidden=true;child.dataset.privatePreviewHidden='1'}
+  for(const child of [...card.children]){if(child===head||child.matches('.widget-window-controls,[data-studio-drag-handle],.sv-shell'))continue;child.hidden=true;child.dataset.privatePreviewHidden='1'}
   let face=$('.public-widget-safe-face',card);if(!face){face=document.createElement('div');face.className='public-widget-safe-face';card.append(face)}face.hidden=false;
   paintSafeArtwork(face,key,restricted?'🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget'):({notes:'Sqwidz',calendar:'Calendar',projects:'Visualeyez · Visualslidez',archive:'Archive',library:'Library',closet:'Shop',trophies:'Achievements',map:'Shared places'}[key]||'Read-only preview'));
   }

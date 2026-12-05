@@ -240,7 +240,19 @@ function sanitizeLayout(raw){
   const [row,col]=String(pos).split(':').map(Number);if(row>=1&&row<=60&&col>=1&&col<=6)positions[id]=row+':'+col;
  }
  for(const id of ['music','aura','avatar','guest-check'])if(['square','long','wide'].includes(value.upperVariants?.[id]))upperVariants[id]=value.upperVariants[id];
- return {order,positions,docked:cleanIds(value.docked),redDocked:cleanIds(value.redDocked),collapsed:cleanIds(value.collapsed),upperVariants,...(Array.isArray(value.navigation)?{navigation:cleanIds(value.navigation).filter(id=>id!=='create'&&id!=='rights').slice(0,8)}:{})};
+ const navigation=Array.isArray(value.navigation)?cleanIds(value.navigation).filter(id=>id!=='create'&&id!=='rights').slice(0,8):[];
+ const folderColor=c=>/^#[a-f0-9]{6}$/i.test(String(c))?String(c):'auto';
+ const folderName=n=>String(n||'Folder').trim().slice(0,48)||'Folder';
+ const used=new Set(),shortcutUsed=new Set();
+ const widgetFolders=Array.isArray(value.widgetFolders)?value.widgetFolders.slice(0,24).flatMap(g=>{
+  const members=cleanIds(g?.members).filter(k=>!used.has(k));if(!members.length)return [];members.forEach(k=>used.add(k));
+  return [{name:folderName(g.name),color:folderColor(g.color),members,folded:g.folded===true,closed:g.closed===true}];
+ }):[];
+ const shortcutFolders=Array.isArray(value.shortcutFolders)?value.shortcutFolders.slice(0,8).flatMap(g=>{
+  const members=cleanIds(g).filter(k=>navigation.includes(k)&&!shortcutUsed.has(k));if(members.length<2)return [];members.forEach(k=>shortcutUsed.add(k));return [members];
+ }):[];
+ const folderStyles={};for(const group of shortcutFolders){const k=group[0],style=value.folderStyles?.[k];if(style&&typeof style==='object')folderStyles[k]={name:folderName(style.name),color:folderColor(style.color)};}
+ return {order,positions,docked:cleanIds(value.docked),redDocked:cleanIds(value.redDocked),collapsed:cleanIds(value.collapsed),upperVariants,...(Array.isArray(value.navigation)?{navigation}:{}),...(Array.isArray(value.widgetFolders)?{widgetFolders}:{}),...(Array.isArray(value.shortcutFolders)?{shortcutFolders}:{}),...(value.folderStyles?{folderStyles}:{})};
 }
 function sanitizeHighlightEdits(raw){
   if(!raw||typeof raw!=="object")return {version:1,imported:{},custom:[]};
@@ -286,7 +298,10 @@ async function repairPublicLayout(user,layout){
    const next=sanitizeLayout(layout),published=existing.look?.layout;
    if(JSON.stringify(sanitizeLayout(published))===JSON.stringify(next))return true;
    // Backfill only legacy layouts missing the navigation field; never override a newly published layout.
-   if(Array.isArray(published?.navigation))return true;
+   if(Array.isArray(published?.navigation)){
+    const patch={...published};let changed=false;for(const key of ['widgetFolders','shortcutFolders','folderStyles'])if(!Object.hasOwn(published,key)&&Object.hasOwn(next,key)){patch[key]=next[key];changed=true;}
+    if(!changed)return true;tx.update(ref,{'look.layout':patch,updatedAt:sdk.serverTimestamp()});return true;
+   }
    tx.update(ref,{'look.layout':next,updatedAt:sdk.serverTimestamp()});return true;
   });
  }catch(error){console.warn('[BIGLWA] Public layout backfill:',error.message);return false;}

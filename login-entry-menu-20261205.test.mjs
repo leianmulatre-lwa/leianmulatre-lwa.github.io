@@ -45,3 +45,10 @@ test('public layout retains owner shortcuts, collapsed cards, sizing and bounded
  assert.match(read('studio-preview.js'),/preview\.profile\?\.look\?\.layout\?\.navigation/);
  assert.match(read('profile-preview-repair.js'),/PUBLIC_FACE_ART/);assert.match(read('profile-preview-repair.js'),/child\.dataset\.privatePreviewHidden='1'/);
 });
+
+test('public folder mirror preserves groups and colors but never exports private links',()=>{
+ const s=read('firebase-directory.js');const sanitize=new Function(s.slice(s.indexOf('function sanitizeLayout('),s.indexOf('function sanitizeHighlightEdits('))+';return sanitizeLayout;')();
+ const result=sanitize({navigation:['tools','notes','diary'],shortcutFolders:[['tools','notes'],['notes','diary']],folderStyles:{tools:{name:'Creative',color:'#ab1234',secret:'no'}},widgetFolders:[{name:'Art',color:'auto',members:['projects','diary'],links:[{href:'https://example.org/private'}]}]});
+ assert.deepEqual(result.shortcutFolders,[['tools','notes']]);assert.deepEqual(result.folderStyles,{tools:{name:'Creative',color:'#ab1234'}});assert.deepEqual(result.widgetFolders,[{name:'Art',color:'auto',members:['projects','diary'],folded:false,closed:false}]);assert(!JSON.stringify(result).includes('private'));
+ assert.match(read('studio-views.js'),/publicLayout\(\)\.widgetFolders/);assert.match(read('studio-preview.js'),/layout\.shortcutFolders/);
+});

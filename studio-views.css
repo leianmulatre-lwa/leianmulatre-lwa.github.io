@@ -146,3 +146,7 @@ html body #widgetAudienceDialog.preview-suggestion,html body #previewReminder{
   mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100V55Q0 26 7 26H73C77 26 77 0 81 0H94Q100 0 100 29V100Z'/%3E%3C/svg%3E");
  }
 }
+
+/* Public folders are full-size, read-only tiles; keep grouped child cards hidden. */
+html.biglwa-preview-mode body #studioApp#studioApp#studioApp .masonry>[data-sv-away]{display:none!important}
+html.biglwa-preview-mode #studioApp .biglwa-visitor-shortcuts .sv-shortcut .sv-folder{font-size:23px}

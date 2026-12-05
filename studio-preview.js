@@ -751,17 +751,29 @@ if(!nav){nav=document.createElement('nav');nav.className='biglwa-visitor-shortcu
 const labels={politc:'Politique',politic:'Politique',tools:"L’wazi",calendar:'Calendar',map:'Map',projects:'Projects',diary:'Journal',notes:'Sqwidz',feed:'MyFeed',archive:'Archive',boards:'Boards',library:'Library',games:'Games',music:'Tunes',aura:'Aura',avatar:'Avatar',camera:'Booth',stream:'Stream',orbit:'Orbit',closet:'Shop',trophies:'Trophies',room:'Lounge',veve:'Veve'};
 const saved=preview.profile?.look?.layout?.navigation;
 const keys=(Array.isArray(saved)?saved:['politc','tools','calendar','map','projects','diary','notes','feed']).filter(key=>Object.hasOwn(labels,key)&&key!=='veve').slice(0,8);
-keys.splice(Math.ceil(keys.length/2),0,'veve');
-const signature=keys.join('|');if(nav.dataset.routes===signature)return;
+const layout=preview.profile?.look?.layout||{};const groups=layout.shortcutFolders||[],styles=layout.folderStyles||{};
+const signature=JSON.stringify([keys,groups,styles]);if(nav.dataset.routes===signature)return;
 nav.dataset.routes=signature;nav.replaceChildren();
-for(const key of keys){
+function makeShortcut(key){
  const button=document.createElement('button');button.type='button';button.dataset.visitorRoute=key;
  const symbol=window.BigLWAWidgetSymbols?.markup?.(key);if(symbol){const mark=document.createElement('span');mark.className='hero-shortcut-icon';mark.setAttribute('aria-hidden','true');mark.innerHTML=symbol;button.append(mark);}
  const label=document.createElement('span');label.textContent=labels[key];button.append(label);
  button.setAttribute('aria-label','Explore '+labels[key]);
  button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(key==='veve'){window.openBIGLWAModule?.('veve');return;}const card=$('#studioApp [data-widget-route="'+key+'"]')||$('#studioApp #'+key);if(card){card.scrollIntoView({block:'center',behavior:'smooth'});return;}openPrompt('open this read-only widget');});
- nav.append(button);
+ return button;
 }
+const used=new Set(),items=[];
+for(const key of keys){
+ if(used.has(key))continue;
+ const group=groups.find(g=>g.includes(key))?.filter(k=>keys.includes(k));
+ if(!group||group.length<2){items.push(makeShortcut(key));continue}
+ group.forEach(k=>used.add(k));const style=styles[group[0]]||{},name=style.name||group.map(k=>labels[k]).slice(0,2).join(' + ');
+ const b=document.createElement('button');b.type='button';b.className='sv-shortcut';b.dataset.visitorFolder='1';b.setAttribute('aria-label','Open folder '+name);
+ const icon=window.BigLWAViews?.folder?.(style.color);if(icon)b.append(icon);const label=document.createElement('span');label.textContent=name;b.append(label);
+ b.onclick=()=>{const dialog=document.createElement('dialog');dialog.className='sv-dialog sv-contents';dialog.setAttribute('aria-label',name);const title=document.createElement('h3');title.textContent=name;const list=document.createElement('div');list.className='sv-list';for(const k of group){const item=makeShortcut(k);item.addEventListener('click',()=>dialog.close(),true);list.append(item)}const close=document.createElement('button');close.type='button';close.textContent='Close';close.onclick=()=>dialog.close();dialog.append(title,list,close);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();};
+ items.push(b);
+}
+items.splice(Math.ceil(items.length/2),0,makeShortcut('veve'));nav.append(...items);
 }
 function decorateArchiveAccess(){
 const app=studioApp();

@@ -149,6 +149,8 @@
     return [id,id==='music'&&value==='wide'?'wide':value==='long'?'long':'square'];
     })),
     navigation:readJson(NAV_SHORTCUT_KEY,scopedLayout()?.navigation||[]),
+    shortcutFolders:readFolders(),
+    ...(window.BigLWAViews?.snapshotFolders?.()||{}),
     disconnectedNavigation:[], // retired shortcut disconnect marker
     updatedAtMs:now
     };
@@ -714,7 +716,7 @@
   }
   function saveFolders(groups){
     if(!canArrange())return;
-    localStorage.setItem(folderKey,JSON.stringify(groups));syncSidebarShortcutSystem();
+    localStorage.setItem(folderKey,JSON.stringify(groups));syncSidebarShortcutSystem();syncLayoutToAccount();
   }
   function folderLinks(bar,links){
     const groups=readFolders(),byKey=new Map(links.map(link=>[link.dataset.shortcutRoute,link]));
@@ -1598,6 +1600,8 @@
     if(Array.isArray(chosen.docked))localStorage.setItem(DOCKED_WIDGET_KEY,JSON.stringify(chosen.docked));
     if(chosen.order&&typeof chosen.order==='object')localStorage.setItem('biglwaWidgetOrder',JSON.stringify(chosen.order));
     if(Array.isArray(chosen.navigation))localStorage.setItem(NAV_SHORTCUT_KEY,JSON.stringify(chosen.navigation));
+    if(Array.isArray(chosen.shortcutFolders))localStorage.setItem(folderKey,JSON.stringify(chosen.shortcutFolders));
+    window.BigLWAViews?.restoreFolders?.(chosen);
     }catch{}
     applyRemoteLayout(chosen);
     applyStudioOrder($('#studioApp'),chosen.order);

@@ -6,6 +6,9 @@ const $=(s,p=document)=>p.querySelector(s), id=w=>w.dataset.widgetId;
 const owner=()=>!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')&&
  String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'');
 const defaults=()=>({mode:'grid',groups:[],shortcuts:{}});
+const visitor=()=>document.documentElement.classList.contains('biglwa-preview-mode');
+const publicLayout=()=>window.__biglwaViewedProfile?.accountVisibility==='private'?{}:window.__biglwaViewedProfile?.look?.layout||{};
+let migrated='';
 let uid='',state=defaults(),parent,rail,signature='',queued=false,focus='',dialog;
 const label=w=>w.dataset.widgetLabel||id(w).replace(/[-_]/g,' ');
 const widgets=()=>parent?[...parent.children].filter(w=>id(w)&&!w.hidden&&!w.classList.contains('widget-is-minimized')&&!w.classList.contains('widget-is-docked')):[];
@@ -13,7 +16,7 @@ const key=()=> 'biglwaStudioViewsV1:'+uid;
 function save(){
  if(!uid||uid!==owner())return false;
  try{localStorage.setItem(key(),JSON.stringify(state))}catch{alert('Storage unavailable. This change could not be saved.');return false}
- signature='';schedule();return true;
+ signature='';schedule();window.BigLWAStudioLayout?.save?.();return true;
 }
 function el(tag,cls,text){
  const n=document.createElement(tag);n.className=cls;if(text!=null)n.textContent=text;return n;
@@ -95,7 +98,7 @@ function launch(w){
  focus=id(w);signature='';render();w.scrollIntoView({block:'center'});
 }
 function browse(group){
- if(!uid||uid!==owner()||!parent)return;
+ if((!visitor()&&(!uid||uid!==owner()))||!parent)return;
  dialog?.close();
  const d=dialog=el('dialog','sv-dialog sv-contents');
  d.setAttribute('aria-label',group.name);
@@ -104,14 +107,14 @@ function browse(group){
  const list=el('div','sv-list');
  for(const key of group.members){
   const w=widgets().find(item=>id(item)===key);if(!w)continue;
-  const item=button(label(w),()=>{d.close();launch(w)});
+  const item=button(label(w),()=>{d.close();if(visitor()){const anchor=w.parentElement?.querySelector('[data-sv-anchor]');(w.hasAttribute('data-sv-away')?anchor:w)?.scrollIntoView({block:'center'});return}launch(w)});
   item.prepend(icon(w));list.append(item);
  }
- for(const link of group.links){
+ for(const link of (visitor()?[]:group.links)){
   const a=el('a','',link.title);a.href=link.href;a.rel='noopener noreferrer';a.target='_blank';a.prepend(el('span','sv-symbol','↗'));list.append(a);
  }
  if(!list.children.length)list.append(el('p','','No visible widgets in this folder.'));
- d.append(close,heading,list,button('Edit folder',()=>edit(group),'sv-edit'));
+ d.append(close,heading,list);if(!visitor())d.append(button('Edit folder',()=>edit(group),'sv-edit'));
  document.body.append(d);d.onclose=()=>{d.remove();if(dialog===d)dialog=null};d.showModal();
 }
 function edit(group){
@@ -260,8 +263,10 @@ function folderTile(g){
   const b=button('',fn,'sv-'+tone);b.title=name;b.setAttribute('aria-label',name);controls.append(b);
  }
  lightButton('Open folder','green',()=>browse(g));
+ if(!visitor()){
  lightButton(g.folded?'Expand folder':'Minimize folder','yellow',()=>{g.folded=!g.folded;save()});
  lightButton('Close folder · restore in Skeleton Key → UI','red',()=>{g.closed=true;save()});
+ }
  shell.classList.toggle('is-folded',!!g.folded);
  shell.append(cover,controls);return shell;
 }
@@ -280,6 +285,7 @@ function render(){
   }catch{}
   for(const b of document.querySelectorAll('.sv-shortcut')){const group=b.dataset.folderMembers.split(',');shortcut(b,group,b.dataset.svDefault||'Folder')}
  }
+ if(visitor()){state={mode:'grid',groups:(publicLayout().widgetFolders||[]).map(g=>({...g,links:[]})),shortcuts:publicLayout().folderStyles||{}};}
  const select=$('#lwaStudioView'),create=$('#lwaNewFolder');
  if(select){select.value=state.mode;select.disabled=!uid}
  if(create){
@@ -296,7 +302,7 @@ function render(){
  if(!current)return;
  const all=widgets(),items=[],seen=new Set();
  if(focus&&!all.some(w=>id(w)===focus))focus='';
- const sig=JSON.stringify([aura(),uid,state.mode,focus,all.map(w=>[id(w),label(w)])]);
+ const sig=JSON.stringify([aura(),uid,visitor()?window.__biglwaViewedProfile?.uid:'',state.mode,state.groups,focus,all.map(w=>[id(w),label(w)])]);
  if(sig===signature&&(!rail||rail.isConnected)&&all.every(w=>w._svMounted))return;
  signature=sig;rail?.remove();rail=null;
  for(const w of parent.children){
@@ -334,5 +340,12 @@ for(const event of ['biglwa:account-storage-status','biglwa:customization-remote
 document.addEventListener('biglwa:module-close',schedule);
 const palette=new MutationObserver(schedule);
 for(const node of [document.documentElement,document.body,$('#studioApp')])if(node)palette.observe(node,{attributes:true,attributeFilter:['style']});
-window.BigLWAViews={aura,folder,hover,drop,cancel,shortcut,shortcutEditor};schedule();
+window.BigLWAViews={aura,folder,hover,drop,cancel,shortcut,shortcutEditor,
+ snapshotFolders(){if(!uid||uid!==owner())return {};return {widgetFolders:state.groups,folderStyles:state.shortcuts};},
+ restoreFolders(layout){if(!uid||uid!==owner())return;let changed=false;if(Array.isArray(layout.widgetFolders)){state.groups=layout.widgetFolders.filter(g=>Array.isArray(g?.members)&&Array.isArray(g.links));changed=true}if(layout.folderStyles&&typeof layout.folderStyles==='object'){state.shortcuts=layout.folderStyles;changed=true}if(changed){try{localStorage.setItem(key(),JSON.stringify(state))}catch{}signature='';schedule();}}
+};
+window.addEventListener('biglwa:public-mirror-ready',schedule);window.addEventListener('biglwa:public-profile-ended',schedule);
+// Migrate pre-existing owner-only folder state without copying any visitor storage.
+window.addEventListener('biglwa:customization-remote',e=>{if(!owner()||e.detail?.uid!==owner())return;setTimeout(()=>{const layout=e.detail?.customization?.layout||{};if(!owner()||e.detail?.uid!==owner()||window.__biglwaAccountHydrated!==true)return;const stamp=owner();if(migrated===stamp)return;const local=window.BigLWAViews.snapshotFolders();let shortcutGroups=[];try{shortcutGroups=JSON.parse(localStorage.getItem('biglwaShortcutFoldersV1')||'[]')}catch{}if((!Array.isArray(layout.widgetFolders)&&local.widgetFolders?.length)||(!Array.isArray(layout.shortcutFolders)&&shortcutGroups.length)||(!layout.folderStyles&&Object.keys(local.folderStyles||{}).length)){migrated=stamp;window.BigLWAStudioLayout?.save?.();}},1000)});
+schedule();
 })();
