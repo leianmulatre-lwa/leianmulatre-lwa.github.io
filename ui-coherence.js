@@ -587,6 +587,7 @@
     if(!dockedWidgetDock){dockedWidgetDock=document.createElement('div');dockedWidgetDock.id='studioSidebarDockedWidgetDock';dockedWidgetDock.setAttribute('aria-label','Widgets closed from the Studio');rest.appendChild(dockedWidgetDock)}
     let widgetDockSection=$('#minimizedWidgets',top);
     if(!widgetDockSection){widgetDockSection=document.createElement('div');widgetDockSection.id='minimizedWidgets';widgetDockSection.className='minimized-widgets';widgetDockSection.innerHTML='<div class="minimized-label" aria-hidden="true"></div><div class="minimized-widget-dock" id="minimizedWidgetDock"></div>'}
+    if(!$('#minimizedWidgetDock',widgetDockSection)){const dock=document.createElement('div');dock.id='minimizedWidgetDock';dock.className='minimized-widget-dock';widgetDockSection.append(dock)}
     widgetDockSection.hidden=false;widgetDockSection.classList.remove('sidebar-section','sidebar-shortcuts');widgetDockSection.setAttribute('aria-label','Widgets closed from the Studio');
     if(widgetDockSection.parentElement!==primary)primary.appendChild(widgetDockSection);
     primary.hidden=!$('[data-shortcut-row]',widgetDockSection);
@@ -1060,12 +1061,15 @@
     });
   }
   function syncPrimaryWidgetDock(app){
-    if(!app)return;
-    const primary=$('#studioSidebarPrimary',app),rest=$('#studioSidebarRest',app),greenDock=$('#minimizedWidgetDock',primary||app),redDock=ensureRedWidgetDock(app);if(!primary||!greenDock)return;
+    if(!app||window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return;
+    const primary=$('#studioSidebarPrimary',app),rest=$('#studioSidebarRest',app),greenDock=$('#minimizedWidgetDock',primary||app),redDock=ensureRedWidgetDock(app);if(!primary||!greenDock||!redDock)return;
     $$('.sidebar-widget-restore-row[data-shortcut-row]',app).forEach(row=>{
     const id=row.dataset.shortcutRow||'';
     const linked=shortcutWidget(app,id);
-    if(['music','aura','avatar','guest-check'].includes(id)&&
+    if(linked&&!linked.classList.contains('widget-is-minimized')&&!linked.classList.contains('widget-is-docked')){
+    row.remove();return;
+    }
+    if((greenSidebarWidgetIds.has(id)||id==='avatar')&&
     linked&&!linked.classList.contains('widget-is-docked')){
     row.remove();return;
     }
@@ -1083,12 +1087,14 @@
     row.title=removed?(widget?.dataset.widgetLabel||row.dataset.shortcutRow)+' · removed from Studio · + to restore':
     (widget?.dataset.widgetLabel||row.dataset.shortcutRow)+' · minimized';
     });
-    $$('[data-widget-id].widget-is-docked',app).forEach(widget=>{
-      const id=widget.dataset.widgetId;
+    // Reconcile by ID, including unlinked minimized Body widgets; yellow Head size changes are not removals.
+    $('[data-widget-id].widget-is-docked,[data-widget-id].widget-is-minimized',app).forEach(widget=>{
+      const id=widget.dataset.widgetId,removed=widget.classList.contains('widget-is-docked');
+      if(!removed&&(greenSidebarWidgetIds.has(id)||id==='avatar'||shortcutForWidget(app,widget)))return;
       if(!id||$('.sidebar-widget-restore-row[data-shortcut-row="'+CSS.escape(id)+'"]',app))return;
       if(id==='avatar'&&$('[data-avatar-restore]',app))return;
       const target=restoreDockForWidget(app,widget,greenDock);
-      if(target){const row=shortcutButtonMarkup(widget);row.classList.add('is-red-docked');row.dataset.widgetRemoved='true';target.append(row);}
+      if(target){const row=shortcutButtonMarkup(widget);row.classList.toggle('is-red-docked',removed);row.dataset.widgetRemoved=String(removed);target.append(row);}
     });
     refreshMinimizedWidgetIcons(app);
     syncMinimizedShortcutRows(app);
@@ -2241,16 +2247,29 @@
     const sidebar=$('.sidebar',app),top=$('.sidebar-top',sidebar||app);
     if(!sidebar||!top)return;
     const dock=$('#studioSidebarShortcutDock',app);
-    const saved=readNavigationShortcuts(initialNavigationShortcuts||[]);
-    const expected=readWidgetShortcuts().filter(id=>$('[data-widget-id="'+CSS.escape(id)+'"]',app)).length;
-    const restored=$$('.sidebar-widget-restore-row[data-shortcut-row]',app).length;
-    if(dock&&$$('[data-sidebar-route-row]',dock).length===saved.length&&restored>=expected)return;
-    try{ensureSidebar();ensureControls();syncSidebarShortcutSystem();ensureWidgetActions();syncPrimaryWidgetDock(app)}catch(error){console.warn('[BIGLWA] Widget dock rescue',error)}
+    if(window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return;
+    const saved=readNavigationShortcuts(initialNavigationShortcuts||[]),actual=dock?$('[data-sidebar-route-row]',dock).map(row=>row.dataset.sidebarRouteRow):[];
+    try{
+      if(!dock||!$('#minimizedWidgetDock',app)||!$('#studioSidebarDockedWidgetDock',app)||JSON.stringify(actual)!==JSON.stringify(saved)){
+        ensureSidebar();ensureControls();syncSidebarShortcutSystem();ensureWidgetActions();
+      }
+      syncPrimaryWidgetDock(app);
+      refreshSidebarNavigationIcons(app);refreshWidgetRemovalIndicators(app);
+    }catch(error){console.warn('[BIGLWA] Widget dock rescue',error)}
   }
   document.addEventListener('biglwa:module-close',rescueSidebar);
   window.addEventListener('pageshow',rescueSidebar);
   let mountQueued=false;
   const scheduleMount=()=>{if(mountQueued)return;mountQueued=true;requestAnimationFrame(()=>{mountQueued=false;run()})};
+  // Repair dock replacements and missing rows after route changes without writing saved layout.
+  let dockRepairQueued=false;
+  const scheduleDockRepair=()=>{if(dockRepairQueued)return;dockRepairQueued=true;requestAnimationFrame(()=>{dockRepairQueued=false;rescueSidebar()})};
+  const dockMountSelector='#studioSidebarPrimary,#minimizedWidgets,#minimizedWidgetDock,#studioSidebarDockedWidgetDock,#studioSidebarShortcuts,#studioSidebarShortcutDock,#studioSidebarRest';
+  new MutationObserver(records=>{
+    if(records.some(r=>[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&(n.matches?.(dockMountSelector)||n.querySelector?.(dockMountSelector)))||[...r.removedNodes].some(n=>n.nodeType===1&&n.matches?.('.sidebar-widget-restore-row,.sidebar-avatar-restore-row,.sidebar-scoreboard-restore-row,.sidebar-navigation-row'))))scheduleDockRepair();
+  }).observe(document.documentElement,{childList:true,subtree:true});
+  window.addEventListener('biglwa:skeleton-layout-changed',scheduleDockRepair);
+  window.addEventListener('biglwa:account-ready',scheduleDockRepair);
   const mountSelector='#studioApp,.profile-card,.hero-widget-rail,.masonry';
   new MutationObserver(records=>{
     if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.(mountSelector)||n.querySelector?.(mountSelector)||(n.matches?.('.card,.customizable-widget')&&n.closest?.('#studioApp .masonry,#studioApp .hero-widget-rail'))))))scheduleMount();

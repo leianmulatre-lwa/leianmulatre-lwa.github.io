@@ -25,6 +25,11 @@ assert(q('[data-dock-widget="projects"]'));
 click('[data-dock-widget="projects"]');
 assert(q('#projects').classList.contains('widget-is-minimized'));
 assert(q('[data-restore-widget="projects"]'));
+// Simulate a sidebar reconciliation that accidentally drops one restore row.
+q('.sidebar-widget-restore-row[data-shortcut-row="projects"]').remove();
+w.document.dispatchEvent(new w.Event('biglwa:module-close'));
+assert(q('[data-restore-widget="projects"]'),'Missing individual restore icon is reconstructed');
+assert.equal(w.document.querySelectorAll('.sidebar-widget-restore-row[data-shortcut-row="projects"]').length,1,'Recovery is idempotent');
 click('[data-restore-widget="projects"]');
 assert(!q('#projects').classList.contains('widget-is-minimized'));
 // Yellow had been a no-op: test hide, persisted layout and restoration.

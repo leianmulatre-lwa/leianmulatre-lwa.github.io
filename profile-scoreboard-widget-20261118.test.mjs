@@ -248,3 +248,16 @@ test('the maroon plate keeps its own low contrast weave outside the hero',()=>{
  assert.match(face,/linear-gradient\(145deg,#70262b 0%,#59151c 26%,#471017 68%,#31090e 100%\)/);
  for(const shell of shells)assert.equal((read(shell).match(/pixelcloth=20261202-1&clothcontrast=20261202-2/g)||[]).length,2);
 });
+
+test('scoreboard Head star is recovered after the restore dock is remounted',()=>{
+ const s=read('profile-scoreboard-compact-20261118.js');
+ assert.match(s,/const dockNodes='#studioSidebarPrimary,#minimizedWidgets,#minimizedWidgetDock'/);
+ assert.match(s,/n\.id==='biglwaScoreboardSidebarRestore'/);
+ assert.match(s,/biglwa:skeleton-layout-changed',schedule/);
+ assert.match(s,/biglwa:account-ready',schedule/);
+ assert.match(s,/dock\.prepend\(row\)/);
+ const css=read('studio-header-gutters-20261029.css');
+ assert.match(css,/\.topbar\.topbar::after\{[\s\S]*?left:39%!important/);
+ assert.match(css,/rgb\(var\(--aura-rgb,255,255,255\)\)/);
+ assert.match(css,/pointer-events:none!important/);
+});

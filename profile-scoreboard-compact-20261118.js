@@ -577,6 +577,12 @@
   if(!node)return;event.preventDefault();const id=Object.keys(peerSelectors).find(key=>node.matches(peerSelectors[key]));if(id)setSwap(swap===id?'':id);
   });
   document.addEventListener('dragend',endSwapDrag);
+  window.addEventListener('biglwa:session-verified',schedule);
+  window.addEventListener('biglwa:identity-updated',schedule);
+  window.addEventListener('biglwa:account-ready',schedule);
+  window.addEventListener('biglwa:skeleton-layout-changed',schedule);
+  document.addEventListener('biglwa:module-close',schedule);
+  window.addEventListener('pageshow',schedule);
   window.addEventListener('biglwa:studio-upper-state',schedule);
   window.addEventListener('biglwa:studio-collapse-applied',schedule);
   window.addEventListener('biglwa:customization-remote',event=>{hydrate(event.detail);schedule()});
@@ -606,6 +612,11 @@
   if(records.some(x=>x.addedNodes?.length&&[...x.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('.profile-card,.biglwa-profile-scoreboard,#biglwaSkeletonHub,#heroWidgetRail,.music-card,.aura-card,#studioAvatarCard,.guest-check-card')||n.querySelector?.('.biglwa-profile-scoreboard,.skeleton-analytics-details')))))schedule();
   });
   observer.observe(host,{childList:true,subtree:true});
+  // The dock may be reconstructed independently of the scoreboard. Recreate its star from the account view, never from a row count.
+  const dockNodes='#studioSidebarPrimary,#minimizedWidgets,#minimizedWidgetDock';
+  new MutationObserver(records=>{
+    if(records.some(r=>[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&(n.matches?.(dockNodes)||n.querySelector?.(dockNodes)))||[...r.removedNodes].some(n=>n.nodeType===1&&n.id==='biglwaScoreboardSidebarRestore')))schedule();
+  }).observe(host,{childList:true,subtree:true});
   schedule();
  schedule();
  if(typeof ResizeObserver!=='undefined')vacancyObserver=new ResizeObserver(scheduleVacancy);
