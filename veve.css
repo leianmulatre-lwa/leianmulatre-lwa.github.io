@@ -302,3 +302,60 @@
 #biglwaVevePreview #vevePreviewActions:not([hidden]){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:8px;color:#fff6ec}
 #biglwaVevePreview #vevePreviewActions button{padding:6px 10px;border:1px solid #b9a6a0;border-radius:6px;background:#f7eee7;color:#392731;font:600 12px system-ui;cursor:pointer}
 #biglwaVevePreview #vevePreviewActions [hidden]{display:none!important}
+
+/* Veve's full viewer owns its layout; shared comment grid rules must never
+   place caption and media in overlapping implicit rows. */
+#biglwaVevePreview[open],#biglwaVevePreview.biglwa-comment-view[open]{
+ display:grid!important;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)!important;
+ grid-template-rows:auto!important;align-items:start!important;align-content:start!important;
+ justify-content:stretch!important;gap:20px!important;width:min(1100px,94vw)!important;
+ max-width:94vw!important;max-height:90dvh!important;padding:44px 20px 20px!important;
+ margin:auto!important;box-sizing:border-box!important;overflow:auto!important;
+ background:#f4ede4!important;color:#30241f!important;border:1px solid #baaaa0!important;
+}
+body.night-mode #biglwaVevePreview[open]{background:#241b1c!important;color:#f9eee8!important;border-color:#61434a!important}
+#biglwaVevePreview:not([open]){display:none!important}
+#biglwaVevePreview>[data-veve-close]{z-index:5;top:8px;right:10px;line-height:1;width:30px;height:30px;padding:0;display:grid;place-items:center}
+#biglwaVevePreview>.veve-viewer-media,#biglwaVevePreview>.veve-viewer-side{min-width:0;max-width:100%;box-sizing:border-box}
+#biglwaVevePreview>.veve-viewer-media{grid-column:1;grid-row:1;align-self:start}
+#biglwaVevePreview>.veve-viewer-side{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:12px;max-height:calc(90dvh - 66px);overflow:auto;overscroll-behavior:contain;padding:0 3px 3px 0}
+#biglwaVevePreview #vevePreviewStage{display:grid!important;place-items:center;min-height:0!important;width:100%!important;max-width:100%!important;position:relative!important;overflow:hidden;background:#160f12;border-radius:10px;padding:0!important;margin:0!important}
+#biglwaVevePreview #vevePreviewStage :is(img,video){position:static!important;display:block!important;width:auto!important;height:auto!important;max-width:100%!important;max-height:calc(90dvh - 66px)!important;object-fit:contain!important;border-radius:8px;transform:none!important}
+#biglwaVevePreview #vevePreviewStage .veve-embed-shell{width:100%!important;max-width:100%!important;aspect-ratio:16/9;position:relative;overflow:hidden}
+#biglwaVevePreview #vevePreviewStage .veve-embed-shell.veve-embed-portrait{width:min(100%,calc((90dvh - 66px)*.5625))!important;aspect-ratio:9/16}
+#biglwaVevePreview #vevePreviewStage .veve-embed-shell.veve-embed-square{width:min(100%,calc(90dvh - 66px))!important;aspect-ratio:1}
+#biglwaVevePreview #vevePreviewStage .veve-embed-shell iframe{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:none!important}
+#biglwaVevePreview #vevePreviewStage>iframe{width:100%!important;max-height:calc(90dvh - 66px)!important}
+#biglwaVevePreview #vevePreviewCaption:not([hidden]){position:static!important;inset:auto!important;transform:none!important;width:100%!important;max-width:100%!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0 0 12px!important;border:0!important;border-bottom:1px solid #aa8f824d!important;border-radius:0;background:transparent!important;box-shadow:none!important;flex:none}
+#biglwaVevePreview #vevePreviewProvider{color:#776054;font-size:10px;margin:0 0 8px}
+#biglwaVevePreview #vevePreviewCaptionText{color:inherit!important;font-weight:450;line-height:1.5}
+body.night-mode #biglwaVevePreview #vevePreviewProvider{color:#d5b8b4}
+#biglwaVevePreview #vevePreviewOriginal:not([hidden]){position:static!important;display:block!important;text-align:left!important;color:inherit!important;margin:0!important;max-width:100%!important;overflow-wrap:anywhere;flex:none}
+#biglwaVevePreview #vevePreviewActions:not([hidden]){display:flex!important;flex-direction:column;align-items:stretch!important;justify-content:start!important;gap:8px!important;padding:0 0 12px!important;color:inherit!important;flex:none;border-bottom:1px solid #aa8f824d}
+#biglwaVevePreview #vevePreviewUsage{font:500 11px/1.4 system-ui;opacity:.78}
+#biglwaVevePreview .veve-viewer-action-buttons{display:flex;flex-wrap:wrap;gap:8px}
+#biglwaVevePreview #vevePreviewActions button{min-height:34px;background:transparent;color:inherit;border-color:#aa9188}
+#biglwaVevePreview #vevePreviewSave{background:#ead6bf!important;color:#38281e!important;border-color:#ead6bf!important}
+#biglwaVevePreview #vevePreviewStatus{margin:0;font:500 11px/1.4 system-ui;overflow-wrap:anywhere}
+#biglwaVevePreview #vevePreviewStatus:empty{display:none}
+#biglwaVevePreview .veve-viewer-side>.biglwa-viewer-comments{
+ display:flex!important;align-self:stretch!important;width:100%!important;height:auto!important;
+ min-height:0!important;max-height:none!important;padding:0!important;gap:5px;background:transparent!important;
+ color:inherit!important;border:0!important;overflow:visible!important;flex:none;text-align:left;
+}
+#biglwaVevePreview .biglwa-viewer-comments h3{font-size:18px;margin:0}
+#biglwaVevePreview .biglwa-viewer-comments .biglwa-comment-tabs{margin:3px 0 0}
+#biglwaVevePreview .biglwa-viewer-comments .biglwa-comment-list{flex:none;min-height:0;max-height:24dvh;overflow:auto}
+#biglwaVevePreview .biglwa-viewer-comments[data-comment-state=unavailable] .biglwa-comment-list{display:none!important}
+#biglwaVevePreview .biglwa-viewer-comments .biglwa-comment-status{margin:3px 0 0;min-height:0}
+#biglwaVevePreview .biglwa-viewer-comments .biglwa-comment-status:empty{display:none}
+#biglwaVevePreview .biglwa-comment-compose{margin:4px 0 0}
+#biglwaVevePreview .veve-viewer-side:not(:has(> :not([hidden]))){display:none}
+#biglwaVevePreview[open]:not(:has(.veve-viewer-side> :not([hidden]))){grid-template-columns:minmax(0,1fr)!important}
+@media(max-width:700px){
+ #biglwaVevePreview[open],#biglwaVevePreview.biglwa-comment-view[open]{grid-template-columns:minmax(0,1fr)!important;gap:14px!important;padding:40px 12px 14px!important;max-height:92dvh!important}
+ #biglwaVevePreview>.veve-viewer-side{grid-column:1;grid-row:2;max-height:none;overflow:visible;padding:0}
+ #biglwaVevePreview #vevePreviewStage :is(img,video){max-height:58dvh!important}
+ #biglwaVevePreview #vevePreviewStage .veve-embed-shell.veve-embed-portrait{width:min(100%,32.625dvh)!important}
+ #biglwaVevePreview #vevePreviewStage .veve-embed-shell.veve-embed-square{width:min(100%,58dvh)!important}
+}

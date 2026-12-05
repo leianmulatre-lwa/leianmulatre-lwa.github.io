@@ -600,20 +600,21 @@
         if(!confirm('Flag this as suspected AI-generated content for human review?'))return;
         b.disabled=true;try{const f=await fb(),user=f.auth.currentUser;if(!user)throw Error('Sign in to flag content.');
           const response=await fetch('https://biglwa-instagram-api.leianmulatre-284.workers.dev/stream/content-report',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await user.getIdToken()},body:JSON.stringify({id:String(p.id),source:String(p.source||'veve'),url:safeUrl(p.sourceUrl||p.permalink),reason:'suspected-ai'})});
-          if(!response.ok)throw Error('Report could not be saved. Try again.');b.textContent='Flagged for review';say('Report received for review.');
-        }catch(error){b.disabled=false;say(error.message)}return;
+          if(!response.ok)throw Error('Report could not be saved. Try again.');b.textContent='Flagged for review';const status=b.closest('dialog')?.querySelector('#vevePreviewStatus');if(status)status.textContent='Report received for review.';say('Report received for review.');
+        }catch(error){b.disabled=false;const status=b.closest('dialog')?.querySelector('#vevePreviewStatus');if(status)status.textContent=error.message;say(error.message)}return;
   }
   function viewDialog(){
     let d=document.querySelector('#biglwaVevePreview');
     if(!d){
       d=document.createElement('dialog');d.id='biglwaVevePreview';
+      d.setAttribute('aria-label','Veve media viewer');
       d.innerHTML='<button type="button" data-veve-close aria-label="Close preview">×</button>'+
-        '<div id="vevePreviewStage"></div>'+
-        '<section id="vevePreviewCaption" aria-label="Full post caption" hidden><span id="vevePreviewProvider"></span><p id="vevePreviewCaptionText"></p></section>'+
+        '<div class="veve-viewer-media"><div id="vevePreviewStage"></div></div>'+
+        '<div class="veve-viewer-side"><section id="vevePreviewCaption" aria-label="Full post caption" hidden><span id="vevePreviewProvider"></span><p id="vevePreviewCaptionText"></p></section>'+
         '<a id="vevePreviewOriginal" class="veve-source-credit" target="_blank" rel="noopener noreferrer" hidden>View original ↗</a>'+
-        '<section id="vevePreviewActions" hidden><span id="vevePreviewUsage"></span><button type="button" id="vevePreviewSave">Save to board</button><button type="button" id="vevePreviewReport">Flag suspected AI</button></section>';
+        '<section id="vevePreviewActions" hidden><span id="vevePreviewUsage"></span><div class="veve-viewer-action-buttons"><button type="button" id="vevePreviewSave">Save to board</button><button type="button" id="vevePreviewReport">Flag suspected AI</button></div><p id="vevePreviewStatus" role="status" aria-live="polite"></p></section></div>';
       d.addEventListener('click',ev=>{if(ev.target===d||ev.target.closest('[data-veve-close]'))d.close()});
-      d.addEventListener('close',()=>{d.querySelector('#vevePreviewStage').replaceChildren();d.querySelector('.biglwa-viewer-comments')?.remove();d.classList.remove('biglwa-comment-view');d.querySelector('#vevePreviewActions').hidden=true;d.querySelector('#vevePreviewOriginal').textContent='View original ↗'});
+      d.addEventListener('close',()=>{d.querySelector('#vevePreviewStage').replaceChildren();d.querySelector('.biglwa-viewer-comments')?.remove();d.classList.remove('biglwa-comment-view');d.querySelector('#vevePreviewActions').hidden=true;d.querySelector('#vevePreviewCaption').hidden=true;d.querySelector('#vevePreviewOriginal').hidden=true;d.querySelector('#vevePreviewOriginal').textContent='View original ↗';d.querySelector('#vevePreviewStatus').textContent=''});
       document.body.append(d);
     }
     return d;
@@ -704,11 +705,12 @@
     d.querySelector('#vevePreviewProvider').textContent=String(post.source||'BIG LWA')+' · full caption';
     const original=d.querySelector('#vevePreviewOriginal');original.hidden=!link;if(link)original.href=link;original.textContent=String(post.source||'').toLowerCase()==='pinterest'?'Original Pinterest Pin ↗':'View original ↗';
     const actions=d.querySelector('#vevePreviewActions'),count=d.querySelector('#vevePreviewUsage'),save=d.querySelector('#vevePreviewSave'),report=d.querySelector('#vevePreviewReport');
-    actions.hidden=false;const sample=usage(post);count.hidden=!sample;count.textContent=sample?sample+' using this Pin (loaded public sample)':'';
-    save.hidden=!boardPin(post);save.onclick=()=>openBoardSaver(post).catch(error=>say(error.message||'Could not open Boards.'));
+    actions.hidden=false;const sample=usage(post);count.hidden=!sample;count.textContent=sample?sample+' using this Pin':'';count.title=sample?'Based on the loaded public discovery sample, not a platform-wide save count.':'';
+    const status=d.querySelector('#vevePreviewStatus');status.textContent='';
+    save.hidden=!boardPin(post);save.onclick=()=>openBoardSaver(post).catch(error=>{status.textContent=error.message||'Could not open Boards.'});
     report.disabled=false;report.textContent='Flag suspected AI';report.onclick=()=>reportVeveAI(post,report);
     d.showModal();
-    import('/viewer-comments-20261201.js?v=1').then(m=>{if(d.open&&target.contains(el))m.mountViewerComments(d,post)}).catch(()=>{});
+    import('/viewer-comments-20261201.js?v=2').then(m=>{if(d.open&&target.contains(el))m.mountViewerComments(d,post)}).catch(()=>{});
   }
   function openGame(kind){
     // Use exactly the existing Arcade cabinet emulator, including its controls
@@ -824,7 +826,7 @@
         const frame=document.createElement('iframe');frame.className='veve-reading-frame';frame.title='Public-domain book preview';
         frame.src=b.dataset.veveReader;stage.append(frame);
         d.querySelector('#vevePreviewCaption').hidden=true;
-        const original=d.querySelector('#vevePreviewOriginal');original.hidden=false;original.href=frame.src;d.showModal();const id=String(b.dataset.veveReader).match(/(?:ebooks\/|files\/|pg)(\d+)/)?.[1];if(id)import('/viewer-comments-20261201.js?v=1').then(m=>{if(d.open&&stage.contains(frame))m.mountViewerComments(d,{id:'gutenberg:'+id},{kind:'book'})}).catch(()=>{});return;
+        const original=d.querySelector('#vevePreviewOriginal');original.hidden=false;original.href=frame.src;d.showModal();const id=String(b.dataset.veveReader).match(/(?:ebooks\/|files\/|pg)(\d+)/)?.[1];if(id)import('/viewer-comments-20261201.js?v=2').then(m=>{if(d.open&&stage.contains(frame))m.mountViewerComments(d,{id:'gutenberg:'+id},{kind:'book'})}).catch(()=>{});return;
       }
       if(b.hasAttribute('data-veve-route')){window.openBIGLWAModule?.(b.dataset.veveRoute);return}
       if(b.hasAttribute('data-veve-refresh')){await refresh(true);return}
