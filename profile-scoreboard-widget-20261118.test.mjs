@@ -257,7 +257,7 @@ test('scoreboard Head star is recovered after the restore dock is remounted',()=
  assert.match(s,/biglwa:account-ready',schedule/);
  assert.match(s,/dock\.prepend\(row\)/);
  const css=read('studio-header-gutters-20261029.css');
- assert.match(css,/\.topbar\.topbar::after\{[\s\S]*?left:39%!important/);
+ assert.match(css,/\.topbar\.topbar::after\{[\s\S]*?left:4px!important;right:4px!important/);
  assert.match(css,/rgb\(var\(--aura-rgb,255,255,255\)\)/);
  assert.match(css,/pointer-events:none!important/);
 });

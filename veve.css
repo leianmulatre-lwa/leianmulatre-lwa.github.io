@@ -296,3 +296,9 @@
 #biglwaVeve .veve-photo[data-veve-origin="deviantart"] .veve-deviantart-caption{position:absolute!important;inset:52px 8px auto!important;z-index:5;background:linear-gradient(180deg,rgba(0,0,0,.8),rgba(0,0,0,.45))!important;color:white!important;border-radius:8px;padding:8px!important;text-shadow:0 1px 2px #000;max-width:calc(100% - 16px);box-sizing:border-box}
 #biglwaVeve .veve-photo[data-veve-origin="deviantart"] .veve-deviantart-caption a{color:white!important}
 #biglwaVeveSaveBoard #veveBoardUsage:empty,#biglwaVeveSaveBoard #veveBoardAlready:empty{display:none}
+
+#biglwaVeve .veve-photo>.veve-photo-details,#biglwaVeve .veve-photo>.veve-ai-report{display:none!important}
+#biglwaVeve .veve-photo>.veve-photo-frame{margin:0!important;padding:0!important}
+#biglwaVevePreview #vevePreviewActions:not([hidden]){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:8px;color:#fff6ec}
+#biglwaVevePreview #vevePreviewActions button{padding:6px 10px;border:1px solid #b9a6a0;border-radius:6px;background:#f7eee7;color:#392731;font:600 12px system-ui;cursor:pointer}
+#biglwaVevePreview #vevePreviewActions [hidden]{display:none!important}

@@ -245,7 +245,7 @@ function sanitizeLayout(raw){
  const folderName=n=>String(n||'Folder').trim().slice(0,48)||'Folder';
  const used=new Set(),shortcutUsed=new Set();
  const widgetFolders=Array.isArray(value.widgetFolders)?value.widgetFolders.slice(0,24).flatMap(g=>{
-  const members=cleanIds(g?.members).filter(k=>!used.has(k));if(!members.length)return [];members.forEach(k=>used.add(k));
+  const members=cleanIds(g?.members).filter(k=>!used.has(k));if(g?.standalone||!members.length)return [];members.forEach(k=>used.add(k));
   return [{name:folderName(g.name),color:folderColor(g.color),members,folded:g.folded===true,closed:g.closed===true}];
  }):[];
  const shortcutFolders=Array.isArray(value.shortcutFolders)?value.shortcutFolders.slice(0,8).flatMap(g=>{
@@ -425,6 +425,26 @@ async function publishJournal(rawText,viewable){
   return {viewable:!!viewable,username,text:viewable?text:''};
 }
 
+// Only explicitly published posts are guest-readable. Never query private account posts.
+async function loadPublicFeedPhotos(profile){
+ const uid=String(profile?.uid||'');
+ if(!uid||profile.accountVisibility==='private'||profile.widgetAudience?.['privacy-reset-20261204']!=='private'||profile.widgetAudience?.feed!=='everyone')return [];
+ const {db}=await getFirebase();
+ const {collection,query,where,limit,getDocs}=await import("https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js");
+ const snap=await getDocs(query(collection(db,'posts'),where('uid','==',uid),where('state','==','approved'),where('veveFeatured','==',true),where('veveOptOut','==',false),limit(40)));
+ const base='https://biglwa-instagram-api.leianmulatre-284.workers.dev';
+ const orbitKey=k=>{const v=String(k||'').replace(/^orbit\//,'');return v.startsWith(uid+'/')&&/^[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/.test(v)?base+'/media/orbit/'+v:''};
+ const url=v=>{try{const u=new URL(String(v||''));return u.protocol==='https:'&&!u.username&&!u.password&&!/\.(mp4|webm|mov|m3u8)(?:$|\?)/i.test(u.href)?u.href:''}catch{return ''}};
+ const seen=new Set();
+ return snap.docs.flatMap(doc=>{
+  const p=doc.data();
+  if(p.uid!==uid||p.state!=='approved'||p.veveFeatured!==true||p.veveOptOut!==false||p.visibility==='private'||p.isVideo===true||/^(video|reel|clip)/i.test(String(p.mediaType||p.kind||p.type||'')))return [];
+  const parts=Array.isArray(p.mediaItems)?p.mediaItems.filter(Boolean):[];
+  const candidates=parts.length?parts.filter(x=>x.isPicture!==false&&!/^video/i.test(String(x.mediaType||x.type||x.kind||''))).flatMap(x=>[orbitKey(x.key),x.url]):[...(Array.isArray(p.imageKeys)?p.imageKeys.map(orbitKey):[]),orbitKey(p.imageUrlKey),...(Array.isArray(p.imageUrls)?p.imageUrls:[]),p.imageUrl];
+  const urls=candidates.map(url).filter(Boolean),managed=p.orbitImported&&['instagram','pinterest'].includes(String(p.source||'').toLowerCase());
+  return urls.filter(x=>!managed||x.startsWith(base+'/media/orbit/'+uid+'/')).filter(x=>{if(seen.has(x))return false;seen.add(x);return true}).map(src=>({src,source:safeText(p.source||'BIG LWA',32)}));
+ }).slice(0,60);
+}
 async function mergePublicMedia(data){
   if(data.uid){try{const response=await fetch('https://biglwa-instagram-api.leianmulatre-284.workers.dev/media/profile-state/'+encodeURIComponent(data.uid),{cache:'no-store',signal:AbortSignal.timeout(6000)});if(response.ok){const media=await response.json();if(media.uid===data.uid){if(media.photoKnown)data.profilePhotoUrl=media.profilePhotoUrl;if(media.profilePhotoPosition)data.profilePhotoPosition=media.profilePhotoPosition;if(media.wallpaperKnown)data.look={...(data.look||{}),wallpaperMedia:media.wallpaperMedia};data.widgetAudience=media.widgetAudience||{}}}}catch{}}
 }
@@ -778,7 +798,7 @@ async function profileLocker(slot, value, expectedRevision, owner){
   return {revision:0,preset:null,legacyUnavailable:true};
   }
 }
-window.BigLWAUserDirectory={saveProfileLocation,profileLocker,getAccountOverview,addPerson,recordAnalyticsMonth,saveProfile,searchUsers,syncAccountProfile,saveCustomizations,loadProfile,loadPublicProfile,loadArchiveForUsername,publishJournal,refreshPublicLayout,savePreviewArrangement};
+window.BigLWAUserDirectory={loadPublicFeedPhotos,saveProfileLocation,profileLocker,getAccountOverview,addPerson,recordAnalyticsMonth,saveProfile,searchUsers,syncAccountProfile,saveCustomizations,loadProfile,loadPublicProfile,loadArchiveForUsername,publishJournal,refreshPublicLayout,savePreviewArrangement};
 
 (async()=>{
   try{

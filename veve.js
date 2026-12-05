@@ -372,11 +372,7 @@
       (url&&boardPin(post)?
        '<button type="button" class="veve-pin-board-action" data-veve-save-board="'+e(post.id)+'" aria-label="Save to board" title="Save to board">⊞</button>':'')+
       (post.dailyDeviation?'<div class="veve-deviantart-caption"><strong>'+e(post.title)+'</strong><span>by '+e(post.author)+'</span>'+(link?'<a href="'+e(link)+'" target="_blank" rel="noopener noreferrer">View original ↗</a>':'')+'</div>':'')+
-      ((post.veveLocation?.label||src==='pinterest'&&link)?'<div class="veve-photo-details">'+
-        (post.veveLocation?.label?'<a class="veve-source-credit" target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/?mlat='+encodeURIComponent(post.veveLocation.lat)+'&amp;mlon='+encodeURIComponent(post.veveLocation.lng)+'">'+e(post.veveLocation.label)+' ↗</a>':'')+
-        (src==='pinterest'&&link?'<a class="veve-source-credit" href="'+e(link)+'" target="_blank" rel="noopener noreferrer">Original Pinterest Pin ↗</a>':'')+
-        '</div>':'')+
-      '<button type="button" class="veve-ai-report" data-veve-report-ai="'+e(post.id)+'">Flag suspected AI</button></article>';
+      '</article>';
   }
   function sqwibMarkup(p,reshared=false){
     if(p.id.startsWith('sz_'))return '<article class="veve-tile veve-note" data-veve-sqwib="'+e(p.id)+'"><div class="veve-note-head"><span>Sqwidz · @'+e(p.username)+'</span></div>'+window.BigLWASocial.mediaMarkup(p)+'<p>'+e(p.text.slice(0,900))+'</p><button type="button" data-veve-open-sqwidz="'+e(p.id)+'">Open Sqwib · reply, float, fish ↗</button></article>';
@@ -599,6 +595,14 @@
       (sectionHtml||'<div class="veve-empty">Nothing is selected. Open Customize to bring back sections.</div>');
   }
   function say(message){const el=state.mounted?.querySelector('#veveMessage');if(el)el.textContent=String(message);}
+  async function reportVeveAI(p,b){
+        if(!p||b.disabled)return;
+        if(!confirm('Flag this as suspected AI-generated content for human review?'))return;
+        b.disabled=true;try{const f=await fb(),user=f.auth.currentUser;if(!user)throw Error('Sign in to flag content.');
+          const response=await fetch('https://biglwa-instagram-api.leianmulatre-284.workers.dev/stream/content-report',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await user.getIdToken()},body:JSON.stringify({id:String(p.id),source:String(p.source||'veve'),url:safeUrl(p.sourceUrl||p.permalink),reason:'suspected-ai'})});
+          if(!response.ok)throw Error('Report could not be saved. Try again.');b.textContent='Flagged for review';say('Report received for review.');
+        }catch(error){b.disabled=false;say(error.message)}return;
+  }
   function viewDialog(){
     let d=document.querySelector('#biglwaVevePreview');
     if(!d){
@@ -606,9 +610,10 @@
       d.innerHTML='<button type="button" data-veve-close aria-label="Close preview">×</button>'+
         '<div id="vevePreviewStage"></div>'+
         '<section id="vevePreviewCaption" aria-label="Full post caption" hidden><span id="vevePreviewProvider"></span><p id="vevePreviewCaptionText"></p></section>'+
-        '<a id="vevePreviewOriginal" target="_blank" rel="noopener noreferrer" hidden>View original ↗</a>';
+        '<a id="vevePreviewOriginal" class="veve-source-credit" target="_blank" rel="noopener noreferrer" hidden>View original ↗</a>'+
+        '<section id="vevePreviewActions" hidden><span id="vevePreviewUsage"></span><button type="button" id="vevePreviewSave">Save to board</button><button type="button" id="vevePreviewReport">Flag suspected AI</button></section>';
       d.addEventListener('click',ev=>{if(ev.target===d||ev.target.closest('[data-veve-close]'))d.close()});
-      d.addEventListener('close',()=>{d.querySelector('#vevePreviewStage').replaceChildren();d.querySelector('.biglwa-viewer-comments')?.remove();d.classList.remove('biglwa-comment-view')});
+      d.addEventListener('close',()=>{d.querySelector('#vevePreviewStage').replaceChildren();d.querySelector('.biglwa-viewer-comments')?.remove();d.classList.remove('biglwa-comment-view');d.querySelector('#vevePreviewActions').hidden=true;d.querySelector('#vevePreviewOriginal').textContent='View original ↗'});
       document.body.append(d);
     }
     return d;
@@ -697,7 +702,11 @@
     panel.hidden=!caption;
     d.querySelector('#vevePreviewCaptionText').textContent=caption;
     d.querySelector('#vevePreviewProvider').textContent=String(post.source||'BIG LWA')+' · full caption';
-    const original=d.querySelector('#vevePreviewOriginal');original.hidden=!link;if(link)original.href=link;
+    const original=d.querySelector('#vevePreviewOriginal');original.hidden=!link;if(link)original.href=link;original.textContent=String(post.source||'').toLowerCase()==='pinterest'?'Original Pinterest Pin ↗':'View original ↗';
+    const actions=d.querySelector('#vevePreviewActions'),count=d.querySelector('#vevePreviewUsage'),save=d.querySelector('#vevePreviewSave'),report=d.querySelector('#vevePreviewReport');
+    actions.hidden=false;const sample=usage(post);count.hidden=!sample;count.textContent=sample?sample+' using this Pin (loaded public sample)':'';
+    save.hidden=!boardPin(post);save.onclick=()=>openBoardSaver(post).catch(error=>say(error.message||'Could not open Boards.'));
+    report.disabled=false;report.textContent='Flag suspected AI';report.onclick=()=>reportVeveAI(post,report);
     d.showModal();
     import('/viewer-comments-20261201.js?v=1').then(m=>{if(d.open&&target.contains(el))m.mountViewerComments(d,post)}).catch(()=>{});
   }
@@ -782,14 +791,6 @@
         const p=state.items.find(item=>String(item.id)===String(b.dataset.veveSaveBoard));
         if(p){try{await openBoardSaver(p)}catch(error){say(error.message||'Could not open Boards.')}}
         return;
-      }
-      if(b.hasAttribute('data-veve-report-ai')){
-        const p=findPhoto(b.dataset.veveReportAi);if(!p||b.disabled)return;
-        if(!confirm('Flag this as suspected AI-generated content for human review?'))return;
-        b.disabled=true;try{const f=await fb(),user=f.auth.currentUser;if(!user)throw Error('Sign in to flag content.');
-          const response=await fetch('https://biglwa-instagram-api.leianmulatre-284.workers.dev/stream/content-report',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await user.getIdToken()},body:JSON.stringify({id:String(p.id),source:String(p.source||'veve'),url:safeUrl(p.sourceUrl||p.permalink),reason:'suspected-ai'})});
-          if(!response.ok)throw Error('Report could not be saved. Try again.');b.textContent='Flagged for review';say('Report received for review.');
-        }catch(error){b.disabled=false;say(error.message)}return;
       }
       if(b.hasAttribute('data-veve-view')){
         const p=findPhoto(b.dataset.veveView);

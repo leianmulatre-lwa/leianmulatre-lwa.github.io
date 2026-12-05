@@ -34,6 +34,7 @@ const color=c=>auto(c)?aura():/^#[0-9a-f]{6}$/i.test(c)?c:aura();
 function folder(c){
  const mark=el('span','sv-folder');mark.setAttribute('aria-hidden','true');mark.style.setProperty('--ink',color(c));return mark;
 }
+function groupMark(g){if(g.kind!=='portfolio')return folder(g.color);const n=el('span','sv-clipboard');n.setAttribute('aria-hidden','true');n.style.setProperty('--ink',color(g.color));return n}
 function fallback(w){
  const paths=[
  [/tunes|music|sound|audio/,'M9 17V6l12-3v12M9 17a3 3 0 1 1-3-3h3m12 1a3 3 0 1 1-3-3h3M9 10l12-3'],
@@ -67,7 +68,7 @@ function fields(host,data){
  const pair=el('div','sv-fields'),name=el('input',''),tone=el('input','');
  name.value=data.name;name.maxLength=48;name.setAttribute('aria-label','Folder name');
  tone.type='color';tone.value=color(data.color);tone.setAttribute('aria-label','Folder color');
- const mark=folder(data.color),sync=el('input',''),caption=el('label','sv-use-aura');
+ const mark=groupMark(data),sync=el('input',''),caption=el('label','sv-use-aura');
  sync.type='checkbox';sync.checked=auto(data.color);caption.append(sync,' Match my Aura');
  tone.oninput=()=>{sync.checked=false;mark.style.setProperty('--ink',tone.value)};
  sync.onchange=()=>{if(sync.checked)tone.value=aura();mark.style.setProperty('--ink',tone.value)};
@@ -103,7 +104,7 @@ function browse(group){
  const d=dialog=el('dialog','sv-dialog sv-contents');
  d.setAttribute('aria-label',group.name);
  const close=button('×',()=>d.close(),'sv-close');close.setAttribute('aria-label','Close folder');
- const heading=el('h3','',group.name);heading.prepend(folder(group.color));
+ const heading=el('h3','',group.name);heading.prepend(groupMark(group));
  const list=el('div','sv-list');
  for(const key of group.members){
   const w=widgets().find(item=>id(item)===key);if(!w)continue;
@@ -122,7 +123,7 @@ function edit(group){
  dialog?.close();
  const d=dialog=el('dialog','sv-dialog'),all=widgets(),existing=state.groups.includes(group);
  d.setAttribute('aria-label',group.name);
- d.append(button('×',()=>d.close(),'sv-close'),el('h3','',existing?group.name:'New folder'));
+ d.append(button('×',()=>d.close(),'sv-close'),el('h3','',existing?group.name:group.kind==='portfolio'?'New portfolio':'New folder'));
  const values=fields(d,group),list=el('div','sv-list'),choices=el('details','sv-choices');
  choices.append(el('summary','','Choose widgets'));choices.open=!existing;
  const checked=new Map(),unavailable=group.members.filter(k=>!all.some(w=>id(w)===k));
@@ -146,13 +147,13 @@ function edit(group){
  const manage=el('details','sv-choices');manage.append(el('summary','','Artwork & portfolio links'),links,button('+ Add link',()=>addLink()));
  d.append(list,choices,manage,error);
  const actions=el('div','sv-actions');
- if(existing)actions.append(button('Ungroup',()=>{
+ if(existing)actions.append(button(group.standalone?'Remove':'Ungroup',()=>{
   if(group.links.length&&!confirm('Remove this folder and its saved links? Your widgets will return to Studio.'))return;
   state.groups=state.groups.filter(g=>g!==group);if(save())d.close();
  }));
- actions.append(button('Save folder',()=>{
+ actions.append(button(group.kind==='portfolio'?'Save portfolio':'Save folder',()=>{
   const members=[...unavailable,...[...checked].filter(([,v])=>v.checked).map(([k])=>k)];
-  if(!members.length){error.textContent='Choose at least one widget to anchor your folder.';choices.open=true;return}
+  if(!members.length&&!group.standalone){error.textContent='Choose at least one widget to anchor your folder.';choices.open=true;return}
   const links=[];
   for(const {titleBox,url} of rows.values()){
    if(!url.value&&!titleBox.value)continue;
@@ -202,7 +203,7 @@ function launcher(items){
    if(mode==='slide'){if(g)browse(g);else launch(w)}
    else{menu.hidden=false;b.setAttribute('aria-expanded','true')}
   },'sv-tile');
-  b.setAttribute('aria-label',name);b.replaceChildren(g?folder(g.color):icon(w),el('span','sv-name',name));
+  b.setAttribute('aria-label',name);b.replaceChildren(g?groupMark(g):icon(w),el('span','sv-name',name));
   if(mode==='icons')b.setAttribute('aria-expanded','false');
   strip.append(b);return b;
  });
@@ -249,7 +250,7 @@ function launcher(items){
  select(0,false);return nav;
 }
 function folderTile(g){
- const shell=el('div','sv-shell'),cover=button(g.name,()=>browse(g),'sv-cover');
+ const shell=el('div','sv-shell'+(g.kind==='portfolio'?' sv-portfolio':'')),cover=button(g.name,()=>browse(g),'sv-cover');
  const ink=color(g.color);
  const light=[1,3,5].reduce((sum,i,k)=>{
   const channel=parseInt(ink.slice(i,i+2),16)/255;
@@ -257,12 +258,12 @@ function folderTile(g){
  },0);
  cover.style.setProperty('--text',light>.17?'#111820':'white');
  const count=g.members.length+g.links.length;
- cover.replaceChildren(folder(ink),el('strong','',g.name),el('small','',count+(count===1?' item':' items')));
+ cover.replaceChildren(groupMark(g),el('strong','',g.name),el('small','',count+(count===1?' item':' items')));
  const controls=el('div','sv-lights');
  function lightButton(name,tone,fn){
   const b=button('',fn,'sv-'+tone);b.title=name;b.setAttribute('aria-label',name);controls.append(b);
  }
- lightButton('Open folder','green',()=>browse(g));
+ lightButton(g.kind==='portfolio'?'Open portfolio':'Open folder','green',()=>browse(g));
  if(!visitor()){
  lightButton(g.folded?'Expand folder':'Minimize folder','yellow',()=>{g.folded=!g.folded;save()});
  lightButton('Close folder · restore in Skeleton Key → UI','red',()=>{g.closed=true;save()});
@@ -286,7 +287,7 @@ function render(){
   for(const b of document.querySelectorAll('.sv-shortcut')){const group=b.dataset.folderMembers.split(',');shortcut(b,group,b.dataset.svDefault||'Folder')}
  }
  if(visitor()){state={mode:'grid',groups:(publicLayout().widgetFolders||[]).map(g=>({...g,links:[]})),shortcuts:publicLayout().folderStyles||{}};}
- const select=$('#lwaStudioView'),create=$('#lwaNewFolder');
+ const select=$('#lwaStudioView'),create=$('#lwaNewFolder'),add=$('#lwaAddBodyWidget');if(add)add.disabled=!uid||!current;
  if(select){select.value=state.mode;select.disabled=!uid}
  if(create){
   create.disabled=!uid||!current;
@@ -304,7 +305,7 @@ function render(){
  if(focus&&!all.some(w=>id(w)===focus))focus='';
  const sig=JSON.stringify([aura(),uid,visitor()?window.__biglwaViewedProfile?.uid:'',state.mode,state.groups,focus,all.map(w=>[id(w),label(w)])]);
  if(sig===signature&&(!rail||rail.isConnected)&&all.every(w=>w._svMounted))return;
- signature=sig;rail?.remove();rail=null;
+ signature=sig;rail?.remove();rail=null;parent.querySelectorAll(':scope > [data-sv-standalone]').forEach(n=>n.remove());
  for(const w of parent.children){
   if(!id(w))continue;
   w._svMounted=true;
@@ -319,6 +320,9 @@ function render(){
    w.append(folderTile(g));
   }
  }
+ if(!visitor())for(const g of state.groups.filter(g=>g.standalone&&!g.members.length&&!g.closed)){
+  const tile=el('article','sv-standalone-tile');tile.dataset.svStandalone=g.standalone;tile.append(folderTile(g));parent.append(tile);
+ }
  parent.toggleAttribute('data-sv-replaced',state.mode!=='grid'&&!focus&&items.length>0);
  if((focus||state.mode!=='grid')&&items.length){rail=launcher(items);parent.before(rail)}
  window.dispatchEvent(new Event('biglwa:skeleton-layout-changed'));
@@ -330,6 +334,14 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('click',e=>{
  if(e.target.closest?.('#lwaNewFolder'))edit({name:'New folder',members:[],links:[]});
+ if(e.target.closest?.('#lwaAddBodyWidget')){
+  if(!uid||uid!==owner()||!parent)return;
+  dialog?.close();const d=dialog=el('dialog','sv-dialog sv-add-body');d.setAttribute('aria-label','Add Body widget');
+  const make=kind=>{d.close();edit({name:kind==='portfolio'?'Portfolio':'Folder',kind,standalone:crypto.randomUUID(),members:[],links:[],color:'auto'})};
+  const close=button('×',()=>d.close(),'sv-close');close.setAttribute('aria-label','Close add widget');d.append(close,el('h3','','Add to Body'));
+  for(const kind of ['folder','portfolio']){const b=button(kind==='portfolio'?'Portfolio':'Folder',()=>make(kind),'sv-add-choice');b.prepend(groupMark({kind,color:'auto'}));d.append(b)}
+  document.body.append(d);d.onclose=()=>{d.remove();if(dialog===d)dialog=null};d.showModal();
+ }
 });
 const watch=new MutationObserver(records=>{
  if(uid!==(owner()||'')||records.some(r=>r.type==='attributes'?r.target===document.documentElement||r.target.parentElement===parent:

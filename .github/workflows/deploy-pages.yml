@@ -238,7 +238,7 @@ jobs:
           node --check profile-stats-row-20261116.js
           node --check profile-scoreboard-compact-20261118.js
           python3 -m py_compile .github/scripts/package-recovered-native.py
-          node --test profile-scoreboard-widget-20261118.test.mjs
+          node --test profile-scoreboard-widget-20261118.test.mjs studio-body-preview-20261205.test.mjs
           node --test studio-profile-banner-balance-20261120.test.mjs
           node --check studio-appearance.js
           node --test widget-finishes-20261127.test.mjs widget-aura-glare-20261127.test.mjs widget-shadow-direction-20261127.test.mjs

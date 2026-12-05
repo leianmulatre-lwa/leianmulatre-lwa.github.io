@@ -686,7 +686,7 @@ let hub=$('#biglwaSkeletonHub',card);
 if(hub)return hub;
 hub=document.createElement('section');hub.id='biglwaSkeletonHub';hub.className='biglwa-skeleton-hub';hub.hidden=true;
 hub.setAttribute('aria-label','Skeleton Key for the individual');
-hub.innerHTML='<div class="biglwa-skeleton-title"><span class="skeleton-title-mark" aria-hidden="true"><img src="/assets/skeleton-keys-ankh.svg" alt=""></span><div class="skeleton-title-copy"><h2>Skeleton Key</h2></div></div><div class="skeleton-quick-actions"><a class="skeleton-settings" href="/settings">Settings</a></div>'+
+hub.innerHTML='<div class="biglwa-skeleton-title"><span class="skeleton-title-mark" aria-hidden="true"><img src="/assets/skeleton-keys-ankh.svg" alt=""></span><div class="skeleton-title-copy"><h2>Skeleton Key</h2></div></div><div class="skeleton-quick-actions"><a class="skeleton-settings" href="/settings">Settings</a><button type="button" id="lwaAddBodyWidget" aria-label="Add widget to Body" title="Add widget to Body">+</button></div>'+
 '<details class="skeleton-analytics-details"><summary>Account analytics · monthly</summary><section id="skeletonAnalytics" aria-label="Account analytics"></section></details>'+
 '<details class="skeleton-body-legend"><summary>Body shadow key</summary><div class="skeleton-body-models">'+
 '<figure style="--model-shadow:#d9c6ee"><div class="skeleton-model-widget"><i></i><span></span></div><figcaption>Individual</figcaption></figure>'+

@@ -60,10 +60,39 @@ const PUBLIC_FACE_ART=Object.freeze({
  map:'/assets/studio-defaults/map-bikini-bottom-fallback.webp',trophies:'/assets/studio-defaults/trophy-achievement-made.webp',
  stream:'/assets/stream/stream-day.avif',room:'/assets/room-light-20261110.webp'
 });
+const publicFeedCycles=new WeakMap();
+function syncPublicFeed(face,profile){
+ const aperture=face.querySelector('.public-myfeed-aperture');if(!aperture)return;
+ const owner=String(profile?.uid||''),allowed=()=>visitor()&&face.isConnected&&String(publicProfile?.uid||'')===owner&&publicProfile?.accountVisibility!=='private'&&audienceLevel(publicProfile?.widgetAudience,'feed')==='everyone'&&!face.closest('.public-widget-locked');
+ const prior=publicFeedCycles.get(face);
+ if(prior&&prior.owner===owner&&prior.aperture===aperture&&allowed())return;
+ if(prior)clearTimeout(prior.timer);
+ const state={owner,aperture,timer:0};publicFeedCycles.set(face,state);
+ aperture.textContent=allowed()?'Shared photos':'Private widget';
+ if(!owner||!allowed())return;
+ const current=()=>publicFeedCycles.get(face)===state&&allowed()&&aperture.isConnected;
+ const load=window.BigLWAUserDirectory?.loadPublicFeedPhotos;
+ if(!load){state.timer=setTimeout(()=>{publicFeedCycles.delete(face);if(allowed())syncPublicFeed(face,profile)},1000);return}
+ Promise.resolve(load(profile)).then(rows=>{
+  if(!current())return;
+  if(!rows.length){aperture.textContent='No published photos yet';return}
+  let at=0,failures=0;
+  const next=()=>{
+   if(!current())return;
+   if(document.hidden){state.timer=setTimeout(next,30000);return}
+   const row=rows[at++%rows.length],img=document.createElement('img'),source=document.createElement('small');
+   img.alt='Published MyFeed photo';img.decoding='async';img.referrerPolicy='no-referrer';
+   source.dataset.publicFeedSource='1';source.textContent='pulled from '+row.source;
+   img.onload=()=>{if(!current())return;failures=0;aperture.replaceChildren(img,source);if(rows.length>1)state.timer=setTimeout(next,30000)};
+   img.onerror=()=>{if(!current())return;if(++failures<rows.length)next();else aperture.textContent='Published photos unavailable'};
+   img.src=row.src;
+  };next();
+ }).catch(()=>{if(current())aperture.textContent='Published photos unavailable'});
+}
 function paintSafeArtwork(face,key,label,profile){
  const src=PUBLIC_FACE_ART[key];
  const initial=key==='diary'?(Array.from(String(profile?.name||profile?.username||'').trim())[0]?.toLocaleUpperCase()||''):'';
- if(face.dataset.faceKey===key&&face.dataset.faceLabel===label&&(face.dataset.coverInitial||'')===initial)return;
+ if(face.dataset.faceKey===key&&face.dataset.faceLabel===label&&(face.dataset.coverInitial||'')===initial){if(key==='feed')syncPublicFeed(face,profile);return;}
  face.dataset.faceKey=key;face.dataset.faceLabel=label;face.dataset.coverInitial=initial;face.replaceChildren();
  if(key==='diary'){
   const cover=document.createElement('div');cover.className='public-journal-cover';
@@ -73,7 +102,7 @@ function paintSafeArtwork(face,key,label,profile){
   const stage=document.createElement('div');stage.className='public-myfeed-cover';
   const globe=document.createElement('img');globe.src='/assets/loading-globe-matched-still-20261129.gif';globe.alt='Pixel Earth';stage.append(globe);
   const lights=document.createElement('span');lights.className='public-myfeed-lights';lights.setAttribute('aria-hidden','true');for(let i=0;i<3;i++)lights.append(document.createElement('i'));stage.append(lights);
-  const aperture=document.createElement('span');aperture.className='public-myfeed-aperture';aperture.textContent='Shared photos';stage.append(aperture);face.append(stage);
+  const aperture=document.createElement('span');aperture.className='public-myfeed-aperture';aperture.textContent='Shared photos';stage.append(aperture);face.append(stage);syncPublicFeed(face,profile);
  }else if(key==='boards'){
   const collage=document.createElement('div');collage.className='public-boards-cover';
   // Bundled, generic decorative artwork; never use browser-local or imported photos.

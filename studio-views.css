@@ -150,3 +150,17 @@ html body #widgetAudienceDialog.preview-suggestion,html body #previewReminder{
 /* Public folders are full-size, read-only tiles; keep grouped child cards hidden. */
 html.biglwa-preview-mode body #studioApp#studioApp#studioApp .masonry>[data-sv-away]{display:none!important}
 html.biglwa-preview-mode #studioApp .biglwa-visitor-shortcuts .sv-shortcut .sv-folder{font-size:23px}
+
+.sv-clipboard{--ink:#bd9566;position:relative;display:inline-block!important;flex:none;width:.9em;height:1.14em;border-radius:8%;background:linear-gradient(145deg,#fff3,transparent 50%,#0002),var(--ink);box-shadow:inset 0 0 0 1px #0003,0 2px 4px #0003;isolation:isolate}
+.sv-clipboard:before{content:"";position:absolute;inset:12% 9% 8%;background:linear-gradient(#fffcf2,#ede8de);box-shadow:0 1px 2px #0003;border-radius:2%}
+.sv-clipboard:after{content:"";position:absolute;top:2%;left:25%;width:50%;height:13%;border-radius:3px;background:linear-gradient(#e7e6e4,#797b7c 35%,#f8f7f4 60%,#42464b 95%);box-shadow:0 2px 2px #0006}
+#studioApp .sv-portfolio>.sv-cover{aspect-ratio:1.15;min-height:165px!important;padding:40px 15% 24px!important;color:#302821!important}
+.sv-portfolio .sv-cover>.sv-clipboard{position:absolute;inset:0;width:100%;height:100%;z-index:-1;border-radius:12px}
+.sv-portfolio .sv-cover>.sv-clipboard:before{inset:12% 7% 8%}
+.sv-portfolio .sv-cover>.sv-clipboard:after{left:35%;width:30%;height:9%;top:3%}
+.sv-portfolio .sv-cover strong,.sv-portfolio .sv-cover small{position:relative;z-index:1}
+#studioApp .sv-portfolio .sv-lights{right:1%;top:0}
+#studioApp .sv-standalone-tile{position:relative;min-width:0;width:100%;box-sizing:border-box;align-self:start;break-inside:avoid;container-type:inline-size}
+.sv-add-body .sv-add-choice{display:flex;align-items:center;gap:14px;width:100%;padding:14px;margin:8px 0;text-align:left}
+.sv-add-body .sv-add-choice :is(.sv-folder,.sv-clipboard),.sv-fields .sv-clipboard,.sv-contents h3 .sv-clipboard{font-size:32px}
+#lwaAddBodyWidget{display:inline-grid;place-items:center;min-width:30px;height:30px;border:1px solid currentColor;border-radius:7px;font:700 22px/1 system-ui;background:transparent;color:inherit;cursor:pointer}
