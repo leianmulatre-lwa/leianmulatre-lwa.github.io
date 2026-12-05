@@ -1732,7 +1732,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
      if(orbitSegmentClear(a,b,obstacles,20))return [];
      const nodes=[a,b],inside=p=>p.x>=3&&p.y>=3&&p.x<=w-3&&p.y<=h-3;
      // Corner waypoints sit outside the larger clearance rectangle. This
-     // produces straight, angled segments, not curves or fake star nodes.
+     // produces straight, angled segments, with decorative stars at turns.
      for(const p of obstacles)for(const sx of [-1,1])for(const sy of [-1,1]){
        const n={x:p.x+sx*(p.rx+24),y:p.y+sy*(p.ry+24)};
        if(inside(n)&&orbitSegmentClear(n,n,obstacles,20))nodes.push(n);
@@ -1751,15 +1751,57 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
      }
      return null;
    }
-   function orbitRoutedPath(a,b,waypoints,obstacles){
-     if(!waypoints)return '';
+   function orbitRoutedChain(a,b,waypoints,obstacles){
+     if(!waypoints)return null;
      const chain=[a,...waypoints,b];
-     if(chain.slice(1).some((p,i)=>!orbitSegmentClear(chain[i],p,obstacles,12)))return '';
+     if(chain.slice(1).some((p,i)=>!orbitSegmentClear(chain[i],p,obstacles,12)))return null;
      // End at the outside of each planet, not behind its lettering.
      const trim=(p,t)=>{const dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy);if(!d)return p;const radius=Math.min(d/2,Math.max(p.rx||0,p.ry||0)+3);return {x:p.x+dx/d*radius,y:p.y+dy/d*radius}};
      chain[0]=trim(a,chain[1]);chain[chain.length-1]=trim(b,chain[chain.length-2]);
+     return chain;
+   }
+   function orbitRoutedPath(a,b,waypoints,obstacles){
+     const chain=orbitRoutedChain(a,b,waypoints,obstacles);
+     if(!chain)return '';
      if(chain.length===2)return orbitLine(chain[0],chain[1]);
      return 'M'+chain.map(p=>p.x+' '+p.y).join(' L');
+   }
+   // Deterministic stellar beads: vary radius, brightness and spacing, but
+   // keep every bead exactly on its safe straight segment. Never randomize
+   // on animation frames, which would cause flickering or crawling dots.
+   function orbitStarlight(chain,seed=0){
+     const dots=['','',''],junctions=[],sparkles=[];
+     if(!chain)return {dots,junctions:'',sparkles:''};
+     const n=v=>Math.round(v*10)/10;
+     const dot=(x,y)=>'M'+n(x)+' '+n(y)+'h.01';
+     const rand=k=>{const x=Math.sin((k+1)*127.1+(seed+1)*311.7)*43758.5453;return x-Math.floor(x)};
+     for(let i=1;i<chain.length;i++){
+       const a=chain[i-1],b=chain[i],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+       if(len<12)continue;
+       const count=Math.min(140,Math.max(1,Math.floor(len/12)));
+       for(let j=0;j<count;j++){
+         const key=i*1009+j,t=(j+.5+(rand(key)-.5)*.48)/count;
+         if(t*len<7||(1-t)*len<7)continue;
+         const size=rand(key+503),bucket=size<.55?0:size<.88?1:2;
+         dots[bucket]+=dot(a.x+dx*t,a.y+dy*t);
+       }
+     }
+     for(let i=1;i<chain.length-1;i++){
+       const p=chain[i],a=chain[i-1],b=chain[i+1],u=Math.hypot(p.x-a.x,p.y-a.y),v=Math.hypot(b.x-p.x,b.y-p.y);
+       if(u<.01||v<.01)continue;
+       const cross=Math.abs((p.x-a.x)*(b.y-p.y)-(p.y-a.y)*(b.x-p.x))/(u*v);
+       const forward=((p.x-a.x)*(b.x-p.x)+(p.y-a.y)*(b.y-p.y))/(u*v);
+       if(cross<.035&&forward>0)continue;
+       junctions.push(dot(p.x,p.y));
+       const x=n(p.x),y=n(p.y);
+       sparkles.push('M'+x+' '+n(y-5)+'Q'+n(x+.65)+' '+n(y-.65)+' '+n(x+4.5)+' '+y+'Q'+n(x+.65)+' '+n(y+.65)+' '+x+' '+n(y+5)+'Q'+n(x-.65)+' '+n(y+.65)+' '+n(x-4.5)+' '+y+'Q'+n(x-.65)+' '+n(y-.65)+' '+x+' '+n(y-5)+'Z');
+     }
+     return {dots,junctions:junctions.join(''),sparkles:sparkles.join('')};
+   }
+   function orbitPaintStarlight(group,edge,index){
+     const art=orbitStarlight(orbitRoutedChain(edge.a,edge.b,edge.route,edge.obstacles),index+13);
+     const values=[...art.dots,art.junctions,art.junctions,art.junctions,art.sparkles];
+     for(let i=0;i<values.length;i++){const node=group.children[i];if(node&&node.getAttribute('d')!==values[i])node.setAttribute('d',values[i])}
    }
    function paintOrbitConstellation(){
      if(orbitMotionFrame){cancelAnimationFrame(orbitMotionFrame);orbitMotionFrame=0;}
@@ -1784,10 +1826,14 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
        if(!best)break;
        edges.push(best);visited.push(best.b);remaining.splice(best.i,1);
      }
-     const tone=document.body.classList.contains('night-mode')?'#e5d9ff':'#624778';
-     host.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" aria-hidden="true"><g class="orbit-living-edges" fill="none" stroke="'+tone+'" stroke-width="1.6" stroke-linecap="round" stroke-opacity=".84" stroke-dasharray="1 7">'+edges.map(({a,b,route,obstacles})=>'<path d="'+orbitRoutedPath(a,b,route,obstacles)+'"/>').join('')+'</g></svg>';
+     const night=document.body.classList.contains('night-mode');
+     const tone=night?'#e5d9ff':'#624778',glow=night?'#f4dcff':'#75478e',core=night?'#fff9df':'#fff8e8';
+     const beads='<path stroke="'+tone+'" stroke-width="1.6" stroke-opacity=".42"/><path stroke="'+tone+'" stroke-width="2.5" stroke-opacity=".66"/><path stroke="'+tone+'" stroke-width="3.6" stroke-opacity=".85"/>';
+     const stars='<path stroke="'+glow+'" stroke-width="15" stroke-opacity=".10"/><path stroke="'+glow+'" stroke-width="9" stroke-opacity=".28"/><path stroke="'+glow+'" stroke-width="5" stroke-opacity=".9"/><path fill="'+core+'" stroke="none"/>';
+     host.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" aria-hidden="true"><g class="orbit-living-edges" fill="none" stroke-linecap="round">'+edges.map(()=>'<g class="orbit-starlit-edge">'+beads+stars+'</g>').join('')+'</g></svg>';
      if(!edges.length)return;
-     const paths=Array.from(host.querySelectorAll('path')),motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+     const groups=Array.from(host.querySelectorAll('.orbit-starlit-edge')),motion=window.matchMedia('(prefers-reduced-motion: reduce)');
+     edges.forEach((edge,i)=>orbitPaintStarlight(groups[i],edge,i));
      let last=0,lastReroute=0;
      function tick(now){
        orbitMotionFrame=0;
@@ -1799,7 +1845,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
          if(frame.bottom>0&&frame.top<window.innerHeight){
            for(const p of planets){const r=p.badge.getBoundingClientRect();p.x=r.left-frame.left+r.width/2;p.y=r.top-frame.top+r.height/2;p.rx=r.width/2;p.ry=r.height/2;}
            const canReroute=now-lastReroute>=250;let rerouted=false;
-           edges.forEach((edge,i)=>{const {a,b,obstacles}=edge;let d=orbitRoutedPath(a,b,edge.route,obstacles);if(!d&&canReroute){edge.route=orbitRoute(a,b,obstacles,frame.width,frame.height);d=orbitRoutedPath(a,b,edge.route,obstacles);rerouted=true}paths[i]?.setAttribute('d',d)});
+           edges.forEach((edge,i)=>{const {a,b,obstacles}=edge;let d=orbitRoutedPath(a,b,edge.route,obstacles);if(!d&&canReroute){edge.route=orbitRoute(a,b,obstacles,frame.width,frame.height);d=orbitRoutedPath(a,b,edge.route,obstacles);rerouted=true}orbitPaintStarlight(groups[i],edge,i)});
            if(rerouted)lastReroute=now;
          }
        }

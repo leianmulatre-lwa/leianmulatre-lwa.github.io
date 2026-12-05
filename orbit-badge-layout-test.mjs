@@ -81,7 +81,7 @@ console.log('PASS eight default planets, personal Facebook, rotating suggestions
 assert.match(pages,/function paintOrbitConstellation\(\)/);
 assert.match(pages,/!account\.verifiedFromProvider\)continue/);
 assert.match(pages,/badge\.getBoundingClientRect\(\)/);
-assert.match(pages,/stroke-dasharray="1 7"/);
+assert.match(pages,/orbit-starlit-edge/);
 assert.match(pages,/data-orbit-disclosure/);
 assert.match(portrait,/break-inside:avoid/);
 assert.match(portrait,/\.module-orbit-row:not\(\.orbit-expanded\)/);
@@ -96,7 +96,7 @@ assert.match(read('cloudflare-worker-instagram.js'),/if\(slot===2\)dest\.searchP
 assert.match(portrait,/@keyframes biglwa-orbit-living-float/);
 assert.match(portrait,/radial-gradient\(ellipse at 28% 22%/);
 assert.match(pages,/--orbit-float-delay/);
-assert.match(pages,/paths\[i\]\?\.setAttribute\('d',d\)/);
+assert.match(pages,/orbitPaintStarlight\(groups\[i\],edge,i\)/);
 assert.match(pages,/cancelAnimationFrame\(orbitMotionFrame\)/);
 assert.match(pages,/motion\.matches\)return/);
 const lineSource=pages.slice(pages.indexOf('   function orbitLine('),pages.indexOf('   function paintOrbitConstellation('));
@@ -137,3 +137,16 @@ assert.equal(orbitRoute(a,b,[{x:350,y:150,rx:30,ry:200}],700,300),null);
 const moving={x:200,y:100,rx:20,ry:20},waypoints=orbitRoute(a,b,[moving],700,300);
 moving.y=waypoints[0].y;
 assert.equal(orbitRoutedPath(a,b,waypoints,[moving]),'','Animated obstacles cannot be crossed');
+
+const {orbitRoutedChain,orbitStarlight,orbitPaintStarlight}=Function(lineSource+';return {orbitRoutedChain,orbitStarlight,orbitPaintStarlight};')();
+const starA={x:40,y:100,rx:20,ry:20},starB={x:650,y:100,rx:20,ry:20},block=[{x:300,y:100,rx:30,ry:30}];
+const starRoute=orbitRoute(starA,starB,block,700,300),starChain=orbitRoutedChain(starA,starB,starRoute,block),art=orbitStarlight(starChain,13);
+assert.equal(art.junctions.split('M').length-1,2);
+assert.ok(art.dots.every(Boolean));
+assert.deepEqual(art,orbitStarlight(starChain,13));
+assert.equal(orbitStarlight([starA,starB],13).junctions,'');
+assert.equal(orbitStarlight([starA,{x:300,y:100},starB],13).junctions,'');
+assert.ok(orbitStarlight(orbitRoutedChain(starA,starB,[],block)).dots.every(x=>!x));
+const nodes=Array.from({length:7},()=>({d:'',getAttribute(){return this.d},setAttribute(k,v){this.d=v}})),group={children:nodes};
+orbitPaintStarlight(group,{a:starA,b:starB,route:starRoute,obstacles:block},0);assert.ok(nodes.every(n=>n.d));
+orbitPaintStarlight(group,{a:starA,b:starB,route:[],obstacles:block},0);assert.ok(nodes.every(n=>!n.d));
