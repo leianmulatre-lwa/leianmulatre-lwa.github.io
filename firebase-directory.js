@@ -252,7 +252,7 @@ function sanitizeLayout(raw){
   const members=cleanIds(g).filter(k=>navigation.includes(k)&&!shortcutUsed.has(k));if(members.length<2)return [];members.forEach(k=>shortcutUsed.add(k));return [members];
  }):[];
  const folderStyles={};for(const group of shortcutFolders){const k=group[0],style=value.folderStyles?.[k];if(style&&typeof style==='object')folderStyles[k]={name:folderName(style.name),color:folderColor(style.color)};}
- return {order,positions,docked:cleanIds(value.docked),redDocked:cleanIds(value.redDocked),collapsed:cleanIds(value.collapsed),upperVariants,...(Array.isArray(value.navigation)?{navigation}:{}),...(Array.isArray(value.widgetFolders)?{widgetFolders}:{}),...(Array.isArray(value.shortcutFolders)?{shortcutFolders}:{}),...(value.folderStyles?{folderStyles}:{})};
+ return {order,positions,docked:cleanIds(value.docked),redDocked:cleanIds(value.redDocked),collapsed:cleanIds(value.collapsed),upperVariants,...(Array.isArray(value.navigation)?{navigation}:{}),...(Array.isArray(value.widgetFolders)?{widgetFolders}:{}),...(Array.isArray(value.shortcutFolders)?{shortcutFolders}:{}),...(value.folderStyles?{folderStyles}:{}),...(Number.isFinite(Number(value.updatedAtMs))?{updatedAtMs:Number(value.updatedAtMs)}:{})};
 }
 function sanitizeHighlightEdits(raw){
   if(!raw||typeof raw!=="object")return {version:1,imported:{},custom:[]};
@@ -297,14 +297,24 @@ async function repairPublicLayout(user,layout){
    const snap=await tx.get(ref);const existing=snap.data();if(auth.currentUser?.uid!==user.uid||existing?.uid!==user.uid||existing.accountVisibility==='private')return false;
    const next=sanitizeLayout(layout),published=existing.look?.layout;
    if(JSON.stringify(sanitizeLayout(published))===JSON.stringify(next))return true;
-   // Backfill only legacy layouts missing the navigation field; never override a newly published layout.
-   if(Array.isArray(published?.navigation)){
+   // Replace a legacy or older public layout. Only patch missing folders when the
+   // published copy is already at least as new as the owner's device snapshot.
+   const latest=Number(next.updatedAtMs)||0,prior=Number(published?.updatedAtMs)||0;
+   const replace=!Array.isArray(published?.navigation)||latest>prior;
+   if(!replace){
     const patch={...published};let changed=false;for(const key of ['widgetFolders','shortcutFolders','folderStyles'])if(!Object.hasOwn(published,key)&&Object.hasOwn(next,key)){patch[key]=next[key];changed=true;}
     if(!changed)return true;tx.update(ref,{'look.layout':patch,updatedAt:sdk.serverTimestamp()});return true;
    }
    tx.update(ref,{'look.layout':next,updatedAt:sdk.serverTimestamp()});return true;
   });
  }catch(error){console.warn('[BIGLWA] Public layout backfill:',error.message);return false;}
+}
+async function refreshPublicLayout(layout){
+ try{
+  const {auth}=await getFirebase();await auth.authStateReady();
+  const user=auth.currentUser;if(!user)return false;
+  return await repairPublicLayout(user,layout);
+ }catch(error){console.warn('[BIGLWA] Public layout refresh:',error.message);return false}
 }
 async function savePublicLook(custom={}){
   try{
@@ -748,7 +758,7 @@ async function profileLocker(slot, value, expectedRevision, owner){
   return {revision:0,preset:null,legacyUnavailable:true};
   }
 }
-window.BigLWAUserDirectory={saveProfileLocation,profileLocker,getAccountOverview,addPerson,recordAnalyticsMonth,saveProfile,searchUsers,syncAccountProfile,saveCustomizations,loadProfile,loadPublicProfile,loadArchiveForUsername,publishJournal};
+window.BigLWAUserDirectory={saveProfileLocation,profileLocker,getAccountOverview,addPerson,recordAnalyticsMonth,saveProfile,searchUsers,syncAccountProfile,saveCustomizations,loadProfile,loadPublicProfile,loadArchiveForUsername,publishJournal,refreshPublicLayout};
 
 (async()=>{
   try{

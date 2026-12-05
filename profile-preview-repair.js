@@ -68,9 +68,16 @@ function paintSafeArtwork(face,key,label){
  else{const icon=document.createElement('span');icon.className='public-widget-stock-symbol';icon.setAttribute('aria-hidden','true');icon.textContent=({notes:'✎',calendar:'▦',library:'▥',boards:'▧',orbit:'◉',closet:'◇',feed:'▤'})[key]||'◇';face.append(icon)}
  const caption=document.createElement('span');caption.className='public-widget-stock-caption';caption.textContent=label;face.append(caption);
 }
-function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=profile;const viewedUid=String(profile.uid||'');if(viewedUid&&viewerGrant.owner!==viewedUid&&loadingGrant!==viewedUid)resolveGrant(viewedUid,profile);const grid=$('#studioApp .masonry');if(!grid)return;const personalized=new Set(['boards','orbit','diary','archive','projects','library','closet','trophies','notes','calendar','map','camera','stream']);
+function restoreOwnerFace(card){
+ for(const child of card.children){if(child.dataset.privatePreviewHidden){child.hidden=false;delete child.dataset.privatePreviewHidden}}
+ card.querySelectorAll(':scope > .public-widget-safe-face').forEach(node=>node.remove());
+ card.classList.remove('public-widget-face','public-widget-locked');
+ delete card.dataset.publicFaceSanitized;delete card.dataset.widgetAudience;
+}
+function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=profile;const viewedUid=String(profile.uid||'');const self=!!viewedUid&&String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'')===viewedUid;if(!self&&viewedUid&&viewerGrant.owner!==viewedUid&&loadingGrant!==viewedUid)resolveGrant(viewedUid,profile);const grid=$('#studioApp .masonry');if(!grid)return;if(self)restoreBoothChildren();const personalized=new Set(['boards','orbit','diary','archive','projects','library','closet','trophies','notes','calendar','map','camera','stream']);
  for(const card of grid.querySelectorAll(':scope > .card,:scope > article,:scope > [data-widget-id]')){
   const key=String(card.dataset.widgetId||card.id||'');if(!key)continue;
+  if(self){card.dataset.biglwaPublicVisible='1';restoreOwnerFace(card);continue}
   card.dataset.biglwaPublicVisible='1';card.classList.add('public-widget-face');
   const access=audienceLevel(profile.widgetAudience,key);card.dataset.widgetAudience=access;
   const restricted=profile.accountVisibility==='private'||access==='private'||(access==='members'&&!document.documentElement.classList.contains('biglwa-profile-viewer-member'))||(access==='boos'&&!(viewerGrant.owner===viewedUid&&viewerGrant.boo))||(access==='bookiniz'&&!(viewerGrant.owner===viewedUid&&viewerGrant.bookini));

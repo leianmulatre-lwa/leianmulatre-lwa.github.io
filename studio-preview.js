@@ -308,6 +308,32 @@ if(old!==self){
 window.dispatchEvent(new CustomEvent('biglwa:preview-owner-state',{detail:{active:true,owner:self}}));
 }
 }
+function ownerSelfLayout(){
+if(!isOwnerPreview())return null;
+const local=window.BigLWAStudioLayout?.snapshot?.();
+const remote=window.__biglwaRemoteCustomization?.customization?.layout;
+const usable=value=>!!value&&typeof value==='object'&&((Array.isArray(value.navigation)&&value.navigation.length>0)||(Array.isArray(value.widgetFolders)&&value.widgetFolders.length>0));
+if(usable(local))return local;
+if(usable(remote))return remote;
+return local&&typeof local==='object'?local:(remote&&typeof remote==='object'?remote:null);
+}
+let publishedOwnerLayout='';
+function publishOwnerLayout(){
+if(!isOwnerPreview())return;
+const layout=ownerSelfLayout();if(!layout)return;
+const signature=JSON.stringify([layout.navigation||[],layout.widgetFolders||[],layout.shortcutFolders||[],layout.folderStyles||{}]);
+if(signature===publishedOwnerLayout)return;
+publishedOwnerLayout=signature;
+Promise.resolve(window.BigLWAUserDirectory?.refreshPublicLayout?.(layout)).then(ok=>{if(!ok)publishedOwnerLayout='';}).catch(()=>{publishedOwnerLayout='';});
+}
+function syncOwnerLayout(profile){
+if(!profile)return null;
+const layout=ownerSelfLayout();if(!layout)return null;
+if(!profile.look||typeof profile.look!=='object')profile.look={};
+profile.look.layout={...(profile.look.layout||{}),...layout};
+return profile.look.layout;
+}
+let ownerAppearanceApplied=false;
 onIdentityChange(()=>{preview.signedIn=!!identity()?.uid;synchronizeOwnerPreview();syncPreviewBannerMember();});
 window.addEventListener('biglwa:session-verified',synchronizeOwnerPreview);
 const PREVIEW_CSS = `
@@ -749,9 +775,17 @@ if(!rail||preview.profile?.accountVisibility==='private')return;
 let nav=$('.biglwa-visitor-shortcuts',rail);
 if(!nav){nav=document.createElement('nav');nav.className='biglwa-visitor-shortcuts';nav.setAttribute('aria-label','Explore this member’s public BIG LWA Studio');rail.append(nav);}
 const labels={politc:'Politique',politic:'Politique',tools:"L’wazi",calendar:'Calendar',map:'Map',projects:'Projects',diary:'Journal',notes:'Sqwidz',feed:'MyFeed',archive:'Archive',boards:'Boards',library:'Library',games:'Games',music:'Tunes',aura:'Aura',avatar:'Avatar',camera:'Booth',stream:'Stream',orbit:'Orbit',closet:'Shop',trophies:'Trophies',room:'Lounge',veve:'Veve'};
-const saved=preview.profile?.look?.layout?.navigation;
-const keys=(Array.isArray(saved)?saved:['politc','tools','calendar','map','projects','diary','notes','feed']).filter(key=>Object.hasOwn(labels,key)&&key!=='veve').slice(0,8);
-const layout=preview.profile?.look?.layout||{};const groups=layout.shortcutFolders||[],styles=layout.folderStyles||{};
+const layout=preview.profile?.look?.layout||{};
+const saved=Array.isArray(layout.navigation)?layout.navigation:[];
+let keys=saved.filter(key=>Object.hasOwn(labels,key)&&key!=='veve').slice(0,8);
+if(!keys.length){
+const order=Array.isArray(layout.order?.biglwaStudioMasonry)?layout.order.biglwaStudioMasonry:[];
+const cards=[...document.querySelectorAll('#studioApp .masonry > [data-widget-id]')].map(node=>node.dataset.widgetId||node.id);
+const derived=[...order,...cards].filter(key=>Object.hasOwn(labels,key)&&key!=='veve');
+keys=[...new Set(derived)].slice(0,8);
+}
+if(!keys.length)keys=['politc','tools','calendar','map','projects','diary','notes','feed'];
+const groups=Array.isArray(layout.shortcutFolders)?layout.shortcutFolders:[],styles=layout.folderStyles||{};
 const signature=JSON.stringify([keys,groups,styles]);if(nav.dataset.routes===signature)return;
 nav.dataset.routes=signature;nav.replaceChildren();
 function makeShortcut(key){
@@ -773,7 +807,7 @@ for(const key of keys){
  b.onclick=()=>{const dialog=document.createElement('dialog');dialog.className='sv-dialog sv-contents';dialog.setAttribute('aria-label',name);const title=document.createElement('h3');title.textContent=name;const list=document.createElement('div');list.className='sv-list';for(const k of group){const item=makeShortcut(k);item.addEventListener('click',()=>dialog.close(),true);list.append(item)}const close=document.createElement('button');close.type='button';close.textContent='Close';close.onclick=()=>dialog.close();dialog.append(title,list,close);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();};
  items.push(b);
 }
-items.splice(Math.ceil(items.length/2),0,makeShortcut('veve'));nav.append(...items);
+items.push(makeShortcut('veve'));nav.append(...items);
 }
 function decorateArchiveAccess(){
 const app=studioApp();
@@ -799,6 +833,8 @@ action.setAttribute("title","Leave a Guest Check entry on this profile");
 function syncPublicWidgets(){
 const app=studioApp(),profile=preview.profile;
 if(!preview.active||!app||!profile)return;
+const cards=app.querySelectorAll('.masonry > .card,.masonry > article,.masonry > [data-widget-id]');
+if(isOwnerPreview()){cards.forEach(node=>{node.dataset.biglwaPublicVisible='1';delete node.dataset.widgetAudience;});return;}
 const visible=new Set();
 if(profile.accountVisibility!=='private'){
 if(profile.journalVisibility==='public')visible.add('diary');
@@ -806,7 +842,7 @@ if((profile.socials||[]).some(x=>x?.id==='pinterest'))visible.add('boards');
 if((profile.socials||[]).length)visible.add('orbit');
 if(profile.archiveVisibility==='public')visible.add('archive');
 }
-app.querySelectorAll('.masonry > .card,.masonry > article,.masonry > [data-widget-id]').forEach(node=>{
+cards.forEach(node=>{
 const key=String(node.id||node.dataset.widgetId||'').toLowerCase();
 node.dataset.biglwaPublicVisible=visible.has(key)?'1':'0';
 });
@@ -814,6 +850,16 @@ node.dataset.biglwaPublicVisible=visible.has(key)?'1':'0';
 function enforce(){
 if(!preview.active) return;
 synchronizeOwnerPreview();syncPreviewBannerMember();
+if(isOwnerPreview()){
+const before=JSON.stringify(preview.profile?.look?.layout||{});
+syncOwnerLayout(preview.profile);
+publishOwnerLayout();
+if(JSON.stringify(preview.profile?.look?.layout||{})!==before){
+window.BigLWAStudioLayout?.applyPublic?.(preview.profile?.look?.layout);
+window.dispatchEvent(new CustomEvent('biglwa:public-mirror-ready',{detail:{profile:preview.profile}}));
+}
+if(!ownerAppearanceApplied){ownerAppearanceApplied=true;window.BIGLWAStudioAppearance?.apply?.();}
+}
 // A read-only widget page remains open until its Back control is used.
 if($('#moduleWorkspace')?.hidden)studioApp()?.querySelector('.main')?.classList.remove('module-view');
 if(!document.getElementById('biglwaPreviewBanner'))buildBanner();
@@ -863,19 +909,21 @@ preview.active=true;
 window.__biglwaPublicStorageView=true;
 document.documentElement.classList.add("biglwa-preview-mode");
 synchronizeOwnerPreview();
+const selfPreview=isOwnerPreview();
+if(selfPreview)syncOwnerLayout(profile);
 studioApp()?.querySelector('.main')?.classList.remove('module-view');
 document.documentElement.classList.toggle("biglwa-preview-private",profile.accountVisibility==='private');
 showStudioScreen();
 applyIdentity(profile);
 window.dispatchEvent(new CustomEvent('biglwa:public-profile-ready',{detail:{uid:profile.uid,username:profile.username,profile}}));
 renderSocials(profile);
-applyLook(profile.look);
+if(selfPreview)window.BIGLWAStudioAppearance?.apply?.();else applyLook(profile.look);
 window.BigLWAStudioLayout?.applyPublic?.(profile.look?.layout);
 syncPublicWidgets();
 window.BigLWAProfileRepair?.previewFaces?.(preview.profile);
 buildBanner();
 synchronizeOwnerPreview();
-setTimeout(()=>{if(preview.active&&preview.profile===profile){applyLook(profile.look);syncPublicWidgets();}},900);
+setTimeout(()=>{if(preview.active&&preview.profile===profile){if(isOwnerPreview()){syncOwnerLayout(profile);window.BIGLWAStudioAppearance?.apply?.();}else applyLook(profile.look);syncPublicWidgets();}},900);
 bindGate();
 window.addEventListener("pagehide",restoreAppearance,{once:true});
 document.title=preview.title;
