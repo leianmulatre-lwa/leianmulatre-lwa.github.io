@@ -139,7 +139,7 @@ function paint(){
 }
 async function fetchPublic(account){
  if(!account.handle||account.trackerOnly)throw Error('Link your TikTok @username in Orbit to refresh its public metrics. Showing the saved owner observation when available.');
- const url=PUBLIC+'/tiktok/'+encodeURIComponent(account.handle);
+ const url=PUBLIC+'/tiktok/'+encodeURIComponent(account.handle)+'?reader=creator-v5';
  const response=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store'});
  if(!response.ok)throw Error('Public TikTok snapshot service is unavailable ('+response.status+').');
  const data=await response.json();
@@ -150,7 +150,7 @@ async function fetchPublic(account){
   uid:account.uid,handle:account.handle,sourceUserId:account.sourceUserId,followers:numeric(data.followers),
   following:numeric(data.following),videoCount:numeric(data.videoCount),likes:numeric(data.likes),
   engagementRate:typeof data.engagementRate==='number'?data.engagementRate:null,
-  sourceObservedAt:String(data.sourceObservedAt||''),source:String(data.source||'Public TikTok snapshot'),
+  sourceObservedAt:String(data.sourceObservedAt||''),followingObservedAt:String(data.sourceObservedAt||''),likesObservedAt:String(data.sourceObservedAt||''),isLastKnown:data.isLastKnown===true,rounded:data.rounded===true,source:String(data.source||'Public TikTok snapshot'),
   sourceUrl:String(data.sourceUrl||''),checkedAt:String(data.checkedAt||new Date().toISOString())
  };
 }
