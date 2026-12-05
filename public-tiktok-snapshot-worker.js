@@ -23,7 +23,7 @@ function parsePublicProfile(html,handle){
   const match=segment.match(new RegExp('(?:^|\\b)'+label+'\\s*[:·-]?\\s*([\\d,.]+\\s*[KMB]?)\\b','i'));
   return match?count(match[1].trim()):null;
  };
- const followers=metric('Followers'),following=metric('Following');
+ const followers=metric('Followers'),following=metric('Following'),likes=metric('Total\\s+likes')??metric('Likes');
  // Metrics are available only on TokPortal's cached, username-specific result page.
  // Never guess follower counts from its landing/search page or an unrelated handle.
  const video=segment.match(/(?:Total\s+)?videos\s*[:·-]?\s*([\d,]+)/i);
@@ -36,9 +36,44 @@ function parsePublicProfile(html,handle){
  const titleMatch=rawTitle.toLowerCase().startsWith(handle.toLowerCase()+' – tiktok performances');
  if((!textMatch&&!titleMatch)||followers===null)return null;
  const rawDate=without.match(/(?:Scraped|Last update:)\s*(\d{1,2}\/\d{1,2}\/\d{4}|[A-Za-z]+\s+\d{1,2},?\s+\d{4})/i)?.[1]||'';
- return {handle,matchedHandle:true,followers,following,videoCount:video?count(video[1]):null,
+ return {handle,matchedHandle:true,followers,following,likes,videoCount:video?count(video[1]):null,
   engagementRate:engagement?Number(engagement[1]):null,sourceObservedAt:rawDate||null,
   source:'TokPortal public profile checker',authentication:'external_public_data'};
+}
+
+/* Read only public profile hydration with an exact username match. */
+function parseTikTokPublicStats(html,handle){
+ const target=handle.toLowerCase();
+ const numeric=v=>v===null||v===undefined||v===''?null:Number.isSafeInteger(Number(v))&&Number(v)>=0?Number(v):null;
+ const result=(user,stats)=>{
+  if(String(user?.uniqueId||user?.unique_id||'').toLowerCase()!==target||!stats)return null;
+  const followers=numeric(stats.followerCount??stats.follower_count);
+  if(followers===null)return null;
+  return {handle,matchedHandle:true,followers,following:numeric(stats.followingCount??stats.following_count),likes:numeric(stats.heartCount??stats.heart??stats.likes_count),videoCount:numeric(stats.videoCount??stats.video_count),sourceObservedAt:new Date().toISOString(),source:'TikTok public profile',authentication:'external_public_data'};
+ };
+ const scripts=[...String(html).matchAll(/<script\b[^>]*\bid=["'](?:SIGI_STATE|__UNIVERSAL_DATA_FOR_REHYDRATION__)["'][^>]*>([\s\S]*?)<\/script>/gi)].slice(0,3);
+ for(const [,body] of scripts){
+  if(body.length>2500000)continue;
+  try{
+   const d=JSON.parse(body);
+   const info=d?.__DEFAULT_SCOPE__?.['webapp.user-detail']?.userInfo;
+   const found=result(info?.user,info?.statsV2||info?.stats);if(found)return found;
+   const module=d.UserModule;
+   for(const [key,user] of Object.entries(module?.users||{})){
+    const found=result(user,module.stats?.[key]||module.stats?.[user.uniqueId]||user.stats);if(found)return found;
+   }
+  }catch{}
+ }
+ return null;
+}
+async function directPublicStats(handle){
+ const sourceUrl='https://www.tiktok.com/@'+encodeURIComponent(handle);
+ try{
+  const response=await fetch(sourceUrl,{method:'GET',redirect:'error',headers:{Accept:'text/html'},cf:{cacheTtl:1800,cacheEverything:true}});
+  if(!response.ok||!String(response.headers.get('Content-Type')||'').includes('text/html')||Number(response.headers.get('Content-Length')||0)>3000000)return null;
+  const stats=parseTikTokPublicStats((await response.text()).slice(0,3000000),handle);
+  return stats?{available:true,...stats,sourceUrl,checkedAt:new Date().toISOString()}:null;
+ }catch{return null}
 }
 
 /* Public Snapchat Spotlight preview links; signed URLs remain source-hosted
@@ -144,6 +179,7 @@ export default {async fetch(request,env,ctx){
  const match=url.pathname.match(/^\/tiktok\/([a-zA-Z0-9._]{2,40})\/?$/);
  if(!match)return answer({error:'Unknown public profile route'},404,origin,120);
  const handle=match[1];const upstream='https://www.tokportal.com/tool/tiktok-profile-analytics-checker/'+encodeURIComponent(handle);
+ const direct=await directPublicStats(handle);if(direct)return answer(direct,200,origin,1800);
  try{
   const response=await fetch(upstream,{method:'GET',redirect:'follow',headers:{Accept:'text/html'},
    cf:{cacheTtl:21600,cacheEverything:true}});
