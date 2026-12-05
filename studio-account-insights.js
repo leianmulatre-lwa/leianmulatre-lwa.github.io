@@ -168,9 +168,10 @@
   const second=tiktok?.uid===accountUid&&tiktok.secondary?.connected?tiktok.secondary:null;
   const p2=second?.profile,secondId=String(p2?.open_id||'');
   if(secondId&&!rows.some(row=>row.id==='tiktok'&&row.sourceUserId===secondId)){
-    const handle=cleanHandle(p2.username)||linkHandle(p2.profile_deep_link,'tiktok.com');
+    const handle=cleanHandle(p2.username)||linkHandle(p2.profile_deep_link,'tiktok.com')||cleanHandle(second.publicHandle);
     const pub=second.publicStats;
-    const matched=pub?.uid===accountUid&&pub.sourceUserId===secondId&&!!handle&&String(pub.handle||'').toLowerCase()===handle.toLowerCase()?pub:null;
+    const duplicate=!!handle&&rows.some(row=>row.id==='tiktok'&&String(row.username||row.handle||'').toLowerCase().replace(/^@/,'')===handle.toLowerCase());
+    const matched=!duplicate&&pub?.uid===accountUid&&pub.sourceUserId===secondId&&!!handle&&String(pub.handle||'').toLowerCase()===handle.toLowerCase()?pub:null;
     ingest('tiktok',{username:handle,sourceUserId:secondId,link:p2.profile_deep_link||'',stats:{followers:number(p2.follower_count),following:number(p2.following_count),likes:number(p2.likes_count)},verifiedFromProvider:true},p2.follower_count,second.profileCheckedAt||'','followers',2,matched);
   }
   const google=window.__biglwaGoogleOrbit?.state;
