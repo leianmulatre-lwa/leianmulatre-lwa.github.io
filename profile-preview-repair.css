@@ -204,3 +204,8 @@ html.biglwa-preview-mode #studioApp .public-widget-safe-face:has(.public-widget-
 html.biglwa-preview-mode #studioApp .public-widget-stock-art{display:block!important;visibility:visible!important;opacity:1!important;width:100%;height:auto;aspect-ratio:16/10;object-fit:contain;max-height:240px}
 html.biglwa-preview-mode #studioApp .public-widget-stock-caption{display:block;padding:5px 8px;font:600 11px system-ui;text-align:center}
 html.biglwa-preview-mode #studioApp .public-widget-stock-symbol{display:block;font-size:40px;line-height:1.3;opacity:.68}
+
+html.biglwa-preview-mode.biglwa-owner-self-preview:not(.biglwa-preview-owner-guest) #studioApp .preview-owner-audience{display:inline-flex!important;position:absolute;z-index:7;top:6px;right:7px;max-width:47%;padding:4px 7px;border:1px solid #a18b7b88;border-radius:7px;background:#211918d9;color:#fff;font:600 10px system-ui;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.biglwa-preview-mode #studioApp .masonry>[data-sv-anchor]>.preview-owner-audience{display:none!important}
+html.biglwa-preview-mode.biglwa-preview-owner-guest #studioApp .preview-owner-audience{display:none!important}
+.preview-visibility-list{display:grid;gap:7px;margin:12px 0}.preview-visibility-list button{text-align:left;min-height:38px}

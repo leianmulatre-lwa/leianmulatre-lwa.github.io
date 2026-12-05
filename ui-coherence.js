@@ -798,7 +798,8 @@
   }
   function syncSidebarShortcutSystem(){
     const app=$('#studioApp'),top=$('.sidebar-top',app),bar=$('.hero-action-bar',app),shortcutDock=$('#studioSidebarShortcutDock',app),rest=$('#studioSidebarRest',app),availableDock=$('#studioSidebarAvailableDock',app);if(!app||!top||!bar||!shortcutDock||!rest||!availableDock)return;
-    const currentHeroLinks=$$('a',bar).filter(link=>link.id!=='mobileCreate');
+    if(window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return;
+    const currentHeroLinks=$('a',bar).filter(link=>link.id!=='mobileCreate');
     const heroKeys=currentHeroLinks.map((link,index)=>rememberNavigation(link,index)).filter(Boolean);
     seedSidebarNavigationCatalog(app);
     navigationCatalog.delete('rights');
@@ -2020,6 +2021,7 @@
   function syncVeveLauncher(){
     const app=$('#studioApp'),bar=$('.hero-action-bar',app);
     if(!app||!bar)return;
+    if(window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return;
     let button=$('#mobileCreate',bar);
     if(!button){
     button=document.createElement('button');button.id='mobileCreate';button.type='button';

@@ -505,6 +505,8 @@ function syncPreviewBannerMember(){
  const member=!!identity()?.uid||preview.signedIn;
  banner.dataset.viewerMember=String(member);
  for(const el of banner.querySelectorAll('[data-preview-guest]'))el.hidden=member;
+ const own=isOwnerPreview();const toggle=banner.querySelector('[data-preview-owner-toggle]');if(toggle){toggle.hidden=!own;const guest=document.documentElement.classList.contains('biglwa-preview-owner-guest');toggle.textContent=guest?'Edit visibility':'View as guest';toggle.setAttribute('aria-pressed',String(guest));}
+ const note=banner.querySelector('[data-preview-owner-note]');if(note){note.hidden=!own;note.textContent=document.documentElement.classList.contains('biglwa-preview-owner-guest')?'Guest view · your editing controls are hidden.':'Owner preview · change a widget’s visibility here.';}
  measureBanner();
 }
 function buildBanner(){
@@ -517,8 +519,9 @@ banner.id="biglwaPreviewBanner";
 banner.className="biglwa-preview-banner";
 banner.setAttribute("role","status");
 banner.innerHTML='<span class="biglwa-preview-dot" aria-hidden="true"></span>'+
-"<p><strong>Previewing "+handle+"'s studio</strong><span data-preview-guest>Look around. Making it yours takes a free BIGLWA account.</span></p>"+
+"<p><strong>Previewing "+handle+"'s studio</strong><span data-preview-guest>Look around. Making it yours takes a free BIGLWA account.</span><span data-preview-owner-note hidden></span></p>"+
 '<div class="biglwa-preview-actions">'+
+'<button type="button" data-preview-owner-toggle hidden>View as guest</button>'+
 '<button type="button" class="biglwa-preview-join" data-preview-join data-preview-guest>Create account</button>'+
 '<button type="button" data-preview-signin data-preview-guest>Sign in</button>'+
 '<button type="button" class="biglwa-preview-close" data-preview-leave aria-label="Leave preview">×</button>'+
@@ -537,6 +540,7 @@ close?.setAttribute('title','Exit owner preview');
 banner.addEventListener("click",event=>{
 const button=event.target.closest("button");
 if(!button) return;
+if(button.hasAttribute('data-preview-owner-toggle')&&isOwnerPreview()){document.documentElement.classList.toggle('biglwa-preview-owner-guest');syncPreviewBannerMember();window.BigLWAProfileRepair?.paintOwnerPreviewControls?.();return;}
 if(button.hasAttribute("data-preview-leave")&&(!!identity()?.uid||preview.signedIn||new URLSearchParams(location.search).has('preview'))){
 location.assign('/studio');return;
 }
@@ -598,7 +602,7 @@ if(silent) return;
 }
 function gateReason(target,kind){
 if(!target || !target.closest) return "";
-if(target.closest("#biglwaPreviewBanner,#biglwaPrompt")) return "";
+if(target.closest("#biglwaPreviewBanner,#biglwaPrompt,#widgetAudienceDialog,#previewVisibilityList,.preview-owner-audience")) return "";
 if(target.closest(".music-card,.music-file-actions,#studioTrackInput,#studioCoverInput")) return "";
 if(target.closest('#orbitGrid [data-public-orbit-href]'))return "";
 if(target.closest("[data-orbit-save],[data-orbit-open],[data-orbit-path],[data-orbit-auth],[data-orbit-app],#calOrbit,.module-orbit")) return "connect accounts";
@@ -701,7 +705,7 @@ closePrompt(true);
 removeBanner();
 $('#studioApp .biglwa-visitor-shortcuts')?.remove();
 studioApp()?.querySelectorAll('[data-biglwa-public-visible]').forEach(x=>delete x.dataset.biglwaPublicVisible);
-document.documentElement.classList.remove("biglwa-preview-mode","biglwa-preview-private","biglwa-owner-self-preview");
+document.documentElement.classList.remove("biglwa-preview-mode","biglwa-preview-private","biglwa-owner-self-preview","biglwa-preview-owner-guest");
 restoreAppearance();
 clearPreviewIdentity();
 const me=localProfile();
@@ -807,7 +811,7 @@ for(const key of keys){
  b.onclick=()=>{const dialog=document.createElement('dialog');dialog.className='sv-dialog sv-contents';dialog.setAttribute('aria-label',name);const title=document.createElement('h3');title.textContent=name;const list=document.createElement('div');list.className='sv-list';for(const k of group){const item=makeShortcut(k);item.addEventListener('click',()=>dialog.close(),true);list.append(item)}const close=document.createElement('button');close.type='button';close.textContent='Close';close.onclick=()=>dialog.close();dialog.append(title,list,close);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();};
  items.push(b);
 }
-items.push(makeShortcut('veve'));nav.append(...items);
+items.splice(Math.ceil(items.length/2),0,makeShortcut('veve'));nav.append(...items);
 }
 function decorateArchiveAccess(){
 const app=studioApp();
@@ -834,7 +838,7 @@ function syncPublicWidgets(){
 const app=studioApp(),profile=preview.profile;
 if(!preview.active||!app||!profile)return;
 const cards=app.querySelectorAll('.masonry > .card,.masonry > article,.masonry > [data-widget-id]');
-if(isOwnerPreview()){cards.forEach(node=>{node.dataset.biglwaPublicVisible='1';delete node.dataset.widgetAudience;});return;}
+if(isOwnerPreview()){cards.forEach(node=>{node.dataset.biglwaPublicVisible='1';});return;}
 const visible=new Set();
 if(profile.accountVisibility!=='private'){
 if(profile.journalVisibility==='public')visible.add('diary');

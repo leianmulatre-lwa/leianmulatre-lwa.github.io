@@ -11,7 +11,7 @@ const publicLayout=()=>window.__biglwaViewedProfile?.accountVisibility==='privat
 let migrated='';
 let uid='',state=defaults(),parent,rail,signature='',queued=false,focus='',dialog;
 const label=w=>w.dataset.widgetLabel||id(w).replace(/[-_]/g,' ');
-const widgets=()=>parent?[...parent.children].filter(w=>id(w)&&!w.hidden&&!w.classList.contains('widget-is-minimized')&&!w.classList.contains('widget-is-docked')):[];
+const widgets=()=>parent?[...parent.children].filter(w=>id(w)&&(!w.hidden||visitor())&&!w.classList.contains('widget-is-minimized')&&!w.classList.contains('widget-is-docked')):[];
 const key=()=> 'biglwaStudioViewsV1:'+uid;
 function save(){
  if(!uid||uid!==owner())return false;

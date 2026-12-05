@@ -43,7 +43,7 @@ function restoreBoothChildren(){for(const [child,prior] of boothPreviewHidden){c
 function paintPublicBooth(card,restricted,access){
  const head=$('.card-head',card);if(!head)return;
  let face=$('.public-widget-safe-face',card);
- for(const child of [...card.children]){if(child===head||child===face||child.matches('.widget-window-controls,[data-studio-drag-handle],.sv-shell'))continue;hideBoothChild(child)}
+ for(const child of [...card.children]){if(child===head||child===face||child.matches('.widget-window-controls,[data-studio-drag-handle],.sv-shell,.preview-owner-audience'))continue;hideBoothChild(child)}
  if(!face){face=document.createElement('div');face.className='public-widget-safe-face';card.append(face)}
  face.hidden=false;face.classList.toggle('public-booth-face',!restricted);
  if(restricted){const label='🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget');paintSafeArtwork(face,'camera',label);}
@@ -77,7 +77,7 @@ function restoreOwnerFace(card){
 function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=profile;const viewedUid=String(profile.uid||'');const self=!!viewedUid&&String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'')===viewedUid;if(!self&&viewedUid&&viewerGrant.owner!==viewedUid&&loadingGrant!==viewedUid)resolveGrant(viewedUid,profile);const grid=$('#studioApp .masonry');if(!grid)return;if(self)restoreBoothChildren();const personalized=new Set(['boards','orbit','diary','archive','projects','library','closet','trophies','notes','calendar','map','camera','stream']);
  for(const card of grid.querySelectorAll(':scope > .card,:scope > article,:scope > [data-widget-id]')){
   const key=String(card.dataset.widgetId||card.id||'');if(!key)continue;
-  if(self){card.dataset.biglwaPublicVisible='1';restoreOwnerFace(card);continue}
+  if(self&&document.documentElement.classList.contains('biglwa-preview-owner-local')){card.dataset.biglwaPublicVisible='1';restoreOwnerFace(card);continue}
   card.dataset.biglwaPublicVisible='1';card.classList.add('public-widget-face');
   const access=audienceLevel(profile.widgetAudience,key);card.dataset.widgetAudience=access;
   const restricted=profile.accountVisibility==='private'||access==='private'||(access==='members'&&!document.documentElement.classList.contains('biglwa-profile-viewer-member'))||(access==='boos'&&!(viewerGrant.owner===viewedUid&&viewerGrant.boo))||(access==='bookiniz'&&!(viewerGrant.owner===viewedUid&&viewerGrant.bookini));
@@ -86,8 +86,8 @@ function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=prof
   if((personalized.has(key)&&!['boards','orbit','diary'].includes(key))||restricted||$('.public-widget-safe-face',card)?.textContent.startsWith('🔒')){
   const head=$('.card-head',card);if(!head)continue;
   if(!['boards','orbit','diary'].includes(key)||restricted){
-  for(const child of [...card.children]){if(child===head||child.matches('.widget-window-controls,[data-studio-drag-handle],.sv-shell'))continue;child.hidden=true;child.dataset.privatePreviewHidden='1'}
-  let face=$('.public-widget-safe-face',card);if(!face){face=document.createElement('div');face.className='public-widget-safe-face';card.append(face)}face.hidden=false;
+  for(const child of [...card.children]){if(child===head||child.matches('.widget-window-controls,[data-studio-drag-handle],.sv-shell,.public-widget-safe-face,.preview-owner-audience'))continue;child.hidden=true;child.dataset.privatePreviewHidden='1'}
+  let face=$('.public-widget-safe-face',card);if(!face){face=document.createElement('div');face.className='public-widget-safe-face';card.append(face)}face.hidden=false;delete face.dataset.privatePreviewHidden;
   paintSafeArtwork(face,key,restricted?'🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget'):({notes:'Sqwidz',calendar:'Calendar',projects:'Visualeyez · Visualslidez',archive:'Archive',library:'Library',closet:'Shop',trophies:'Achievements',map:'Shared places'}[key]||'Read-only preview'));
   }
   card.dataset.publicFaceSanitized='1';
@@ -95,7 +95,7 @@ function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=prof
  }
 }
 function paintLocks(){
- paintPageLock();
+ paintPageLock();paintOwnerPreviewControls();
  if(visitor())return;
  document.querySelectorAll('.sidebar-navigation-row .widget-audience-lock').forEach(button=>button.remove());
  const list=$('#biglwaSkeletonSymbols');if(!list)return;
@@ -128,7 +128,37 @@ function paintLocks(){
 }
 const levels={everyone:'Everyone',members:'Signed-in members',boos:'Boos · friends',bookiniz:'Bookiniz · family',private:'Only me'};
 const viewer=()=>String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'');
-const canEdit=()=>!!viewer()&&!visitor()&&!window.__biglwaPublicStorageView;
+const ownPreview=()=>visitor()&&document.documentElement.classList.contains('biglwa-owner-self-preview')&&!!viewer()&&viewer()===String(window.__biglwaViewedProfile?.uid||'');
+const canEdit=()=>!!viewer()&&((!visitor()&&!window.__biglwaPublicStorageView)||ownPreview());
+function paintOwnerPreviewControls(){
+ const enabled=ownPreview()&&!document.documentElement.classList.contains('biglwa-preview-owner-guest');
+ for(const card of document.querySelectorAll('#studioApp .masonry > :is(.card,article,[data-widget-id])')){
+  const key=previewKey(card),head=$('.card-head',card);
+  let b=card.querySelector(':scope > .preview-owner-audience');
+  if(!enabled||!key||!head){b?.remove();continue;}
+  if(!b){b=document.createElement('button');b.type='button';b.className='preview-owner-audience';b.dataset.previewAudienceKey=key;b.onclick=e=>{e.preventDefault();e.stopPropagation();openAudience(key)};card.append(b);}
+  const access=audienceLevel(window.__biglwaViewedProfile?.widgetAudience,key);
+  const text=(access==='everyone'?'🔓 ':'🔒 ')+levels[access];
+  if(b.textContent!==text)b.textContent=text;
+  b.title='Change '+(card.dataset.widgetLabel||key)+' visibility · '+levels[access];b.setAttribute('aria-label',b.title);
+ }
+ const banner=$('#biglwaPreviewBanner');let tools=$('#previewOwnerVisibility');
+ if(!enabled||!banner){tools?.remove();return}
+ if(!tools){tools=document.createElement('button');tools.id='previewOwnerVisibility';tools.type='button';tools.textContent='Widget visibility';tools.onclick=openVisibilityList;banner.querySelector('.biglwa-preview-actions')?.prepend(tools);}
+}
+function openVisibilityList(){
+ if(!ownPreview())return;
+ const old=$('#previewVisibilityList');old?.remove();
+ const d=document.createElement('dialog');d.id='previewVisibilityList';d.className='sv-dialog';d.setAttribute('aria-label','Manage widget visibility');
+ const h=document.createElement('h3');h.textContent='Widget visibility';const p=document.createElement('p');p.textContent='Includes widgets inside folders and minimized widgets. Changing audience never changes the layout.';
+ const list=document.createElement('div');list.className='preview-visibility-list';
+ const keys=new Set();
+ for(const card of document.querySelectorAll('#studioApp .masonry > :is(.card,article,[data-widget-id])')){
+  const key=previewKey(card);if(!key||keys.has(key))continue;keys.add(key);
+  const b=document.createElement('button');b.type='button';b.textContent=(card.dataset.widgetLabel||key)+' · '+levels[audienceLevel(window.__biglwaViewedProfile?.widgetAudience,key)]+(card.classList.contains('widget-is-minimized')?' · Docked':card.classList.contains('studio-header-only')?' · Collapsed':'');b.onclick=()=>{d.close();d.remove();openAudience(key)};list.append(b);
+ }
+ const close=document.createElement('button');close.type='button';close.textContent='Close';close.onclick=()=>d.close();d.append(h,p,list,close);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
+}
 function previewKey(widget){
  if(!widget?.matches('#studioApp .masonry > :is(.card,article,[data-widget-id])'))return '';
  const key=widget.dataset.widgetId||widget.id;
@@ -185,14 +215,14 @@ function openAudience(key,prompt=false){
   if(!valid()||save.disabled||lock.disabled)return;
   clearTimeout(timer);save.disabled=lock.disabled=select.disabled=close.disabled=true;status.textContent='Saving…';
   try{
-   const current=await request();
+   const current=await request(undefined,owner);
    if(!valid()||current.uid!==owner)throw Error('Reopen visibility for your current account.');
    const next={...audienceAfterReset(current.widgetAudience),[key]:value};
    if(Object.keys(next).length>36)throw Error('The widget audience limit has been reached.');
    const result=await request({widgetAudience:next},owner);
    if(result.uid!==owner||result.widgetAudience?.[key]!==value)throw Error('Visibility was not confirmed. Please retry.');
    if(viewer()!==owner)return;
-   audience=result.widgetAudience;mediaOwner=owner;paintLocks();select.value=value;
+   audience=result.widgetAudience;mediaOwner=owner;if(ownPreview()&&window.__biglwaViewedProfile?.uid===owner){window.__biglwaViewedProfile.widgetAudience={...audience};previewFaces(window.__biglwaViewedProfile);window.dispatchEvent(new CustomEvent('biglwa:public-mirror-ready',{detail:{profile:window.__biglwaViewedProfile}}));}paintLocks();select.value=value;
    changed=true;status.textContent='Saved · '+levels[value];close.textContent='Done';
    if(prompt)timer=setTimeout(()=>{if(valid())finish()},2400);
   }catch(e){status.textContent=e.message}finally{save.disabled=lock.disabled=select.disabled=close.disabled=false}
@@ -205,11 +235,11 @@ function openAudience(key,prompt=false){
   timer=setTimeout(()=>{if(valid()&&!dialog.contains(document.activeElement))finish()},15000);
   for(const event of ['pointerdown','keydown','change'])dialog.addEventListener(event,()=>clearTimeout(timer));
  }else dialog.showModal();
- if(mediaOwner!==owner){
+ if(mediaOwner!==owner||ownPreview()){
   select.disabled=save.disabled=lock.disabled=true;status.textContent='Loading current audience…';
-  request().then(data=>{
+  request(undefined,owner).then(data=>{
    if(!valid()||data.uid!==owner||changed)return;
-   audience=audienceAfterReset(data.widgetAudience);mediaOwner=owner;select.value=audienceLevel(audience,key);
+   audience=audienceAfterReset(data.widgetAudience);mediaOwner=owner;if(ownPreview()&&window.__biglwaViewedProfile?.uid===owner)window.__biglwaViewedProfile.widgetAudience={...audience};select.value=audienceLevel(audience,key);
    select.disabled=save.disabled=lock.disabled=false;status.textContent='';paintLocks();
   }).catch(()=>{status.textContent='Could not load current visibility. Reopen to retry.'});
  }
@@ -323,8 +353,8 @@ const mediaMountSelector='#studioApp,.profile-card,.profile-avatar,.mini-avatar,
 new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.(mediaMountSelector)||n.querySelector?.(mediaMountSelector)))))restoreMountedMedia()}).observe(document.documentElement,{childList:true,subtree:true});
 window.addEventListener('pageshow',restoreMountedMedia);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')restoreMountedMedia()});
-window.BigLWAProfileRepair={restoreMedia,request,previewFaces,paintLocks};
-window.addEventListener('biglwa:public-profile-ended',()=>{publicProfile=null;viewerGrant={owner:'',boo:false,bookini:false};restoreBoothChildren();for(const el of document.querySelectorAll('[data-private-preview-hidden]')){delete el.dataset.privatePreviewHidden;el.hidden=false}document.querySelectorAll('.public-widget-safe-face').forEach(el=>el.remove());document.querySelectorAll('.public-widget-face').forEach(el=>{el.classList.remove('public-widget-face','public-widget-locked');delete el.dataset.publicFaceSanitized})});
+window.BigLWAProfileRepair={restoreMedia,request,previewFaces,paintLocks,paintOwnerPreviewControls};
+window.addEventListener('biglwa:public-profile-ended',()=>{document.querySelectorAll('.preview-owner-audience,#previewOwnerVisibility,#previewVisibilityList').forEach(n=>n.remove());publicProfile=null;viewerGrant={owner:'',boo:false,bookini:false};restoreBoothChildren();for(const el of document.querySelectorAll('[data-private-preview-hidden]')){delete el.dataset.privatePreviewHidden;el.hidden=false}document.querySelectorAll('.public-widget-safe-face').forEach(el=>el.remove());document.querySelectorAll('.public-widget-face').forEach(el=>{el.classList.remove('public-widget-face','public-widget-locked');delete el.dataset.publicFaceSanitized})});
 window.addEventListener('biglwa:public-mirror-ready',e=>{previewFaces(e.detail?.profile);run()});
 window.addEventListener('biglwa:identity-updated',()=>{restoreMedia();run()});
 window.addEventListener('biglwa:user-directory-ready',restoreMedia);window.addEventListener('biglwa:profile-metrics',profileGeometry);

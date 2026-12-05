@@ -103,3 +103,14 @@ test('login wordmark is approximately one third of its previous 520px width',()=
  assert.match(js,/\.lwa-entry-brand img\{display:block;width:100%;height:auto/);
  for(const file of ['index.html','studio/index.html','404.html','live-studio-shell.html'])assert.match(read(file),/login-entry-menu-20261205\.js\?[^"']*logosize=20261205-1/);
 });
+
+test('preview keeps safe artwork mounted and owner-only audience tools do not grant public write access',()=>{
+ const repair=read('profile-preview-repair.js'),preview=read('studio-preview.js'),ui=read('ui-coherence.js');
+ assert.match(repair,/\.sv-shell,\.public-widget-safe-face,\.preview-owner-audience/);
+ assert.match(repair,/delete face\.dataset\.privatePreviewHidden/);
+ assert.match(repair,/viewer\(\)===String\(window\.__biglwaViewedProfile\?\.uid/);
+ assert.match(repair,/request\(undefined,owner\)/);assert.match(repair,/request\(\{widgetAudience:next\},owner\)/);
+ assert.match(preview,/data-preview-owner-toggle/);
+ const shortcut=ui.slice(ui.indexOf('function syncSidebarShortcutSystem('),ui.indexOf('function moveNavigationShortcut('));
+ assert.match(shortcut,/if\(window\.__biglwaPublicStorageView\|\|document\.documentElement\.classList\.contains\('biglwa-preview-mode'\)\)return/);
+});
