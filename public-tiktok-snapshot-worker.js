@@ -82,6 +82,30 @@ function parseTikTokPublicMetadata(html,handle){
  const followers=metric('followers');if(followers===null)return null;
  return {handle,matchedHandle:true,followers,following:metric('following'),likes:metric('likes'),videoCount:metric('videos'),sourceObservedAt:new Date().toISOString(),source:'TikTok public profile metadata',authentication:'external_public_data',rounded:/[0-9]\s*[KMB]\s+(?:followers|likes|following)/i.test(description)};
 }
+// TikTok's documented creator embed publishes the profile's public totals.
+ // Read only the requested creator record, never video authors or recommendations.
+function parseCreatorEmbedStats(html,handle){
+ const raw=String(html).match(/<script\b[^>]*\bid=["']__FRONTITY_CONNECT_STATE__["'][^>]*>([\s\S]*?)<\/script>/i)?.[1];
+ if(!raw||raw.length>2500000)return null;
+ try{
+  const d=JSON.parse(raw),records=d?.source?.data;
+  const record=Object.entries(records||{}).find(([key])=>key.replace(/\/$/,'').toLowerCase()==='/embed/@'+handle.toLowerCase())?.[1];
+  const user=record?.userInfo;
+  if(!user||String(user.uniqueId||'').toLowerCase()!==handle.toLowerCase()||user.privateAccount===true||user.isPrivate===true)return null;
+  const numeric=v=>v!==null&&v!==undefined&&v!==''&&Number.isSafeInteger(Number(v))&&Number(v)>=0?Number(v):null;
+  const followers=numeric(user.followerCount);if(followers===null)return null;
+  return {handle,matchedHandle:true,followers,following:numeric(user.followingCount),likes:numeric(user.heartCount??user.heart),videoCount:numeric(user.videoCount),sourceObservedAt:new Date().toISOString(),source:'TikTok public creator embed',authentication:'external_public_data',rounded:true};
+ }catch{return null}
+}
+async function creatorEmbedStats(handle){
+ const sourceUrl='https://www.tiktok.com/embed/@'+encodeURIComponent(handle);
+ try{
+  const response=await fetch(sourceUrl,{method:'GET',redirect:'error',headers:{Accept:'text/html'},cf:{cacheTtlByStatus:{'200-299':300,'400-599':60},cacheEverything:true}});
+  if(!response.ok||!String(response.headers.get('Content-Type')||'').includes('text/html')||Number(response.headers.get('Content-Length')||0)>3000000)return null;
+  const stats=parseCreatorEmbedStats((await response.text()).slice(0,3000000),handle);
+  return stats?{available:true,...stats,sourceUrl,checkedAt:new Date().toISOString()}:null;
+ }catch{return null}
+}
 async function directPublicStats(handle){
  const sourceUrl='https://www.tiktok.com/@'+encodeURIComponent(handle);
  try{
@@ -152,12 +176,12 @@ function parseTikTokPublicPosts(html,handle){
  }
  return posts;
 }
-export {parsePublicProfile,parsePublicSnapchat,parseTikTokPublicStats,parseTikTokPublicMetadata};
+export {parsePublicProfile,parsePublicSnapchat,parseTikTokPublicStats,parseTikTokPublicMetadata,parseCreatorEmbedStats};
 export default {async fetch(request,env,ctx){
  const url=new URL(request.url),origin=request.headers.get('Origin')||'';
  if(request.method==='OPTIONS')return answer({ok:true},204,origin,0);
  if(request.method!=='GET')return answer({error:'GET only'},405,origin,0);
- if(url.pathname==='/health')return answer({ok:true,adapter:'public-tiktok-snapshot-v2'},200,origin,120);
+ if(url.pathname==='/health')return answer({ok:true,adapter:'public-tiktok-snapshot-v3'},200,origin,120);
  const publicPosts=url.pathname.match(/^\/tiktok\/([a-zA-Z0-9._]{2,40})\/posts\/?$/);
  if(publicPosts){
   const handle=publicPosts[1],sourceUrl='https://www.tiktok.com/@'+handle;
@@ -196,6 +220,7 @@ export default {async fetch(request,env,ctx){
  if(!match)return answer({error:'Unknown public profile route'},404,origin,120);
  const handle=match[1];const upstream='https://www.tokportal.com/tool/tiktok-profile-analytics-checker/'+encodeURIComponent(handle);
  const direct=await directPublicStats(handle);if(direct)return answer(direct,200,origin,1800);
+ const embed=await creatorEmbedStats(handle);if(embed)return answer(embed,200,origin,300);
  try{
   const response=await fetch(upstream,{method:'GET',redirect:'follow',headers:{Accept:'text/html'},
    cf:{cacheTtlByStatus:{'200-299':900,'400-599':60},cacheEverything:true}});
