@@ -3,6 +3,9 @@
 const BASE='https://biglwa-instagram-api.leianmulatre-284.workers.dev/media/profile-state';
 let authPromise,mediaOwner='',audience={},syncing=false,mediaSnapshot=null,publicProfile=null,viewerGrant={owner:'',boo:false,bookini:false},loadingGrant='';
 const $=(s,r=document)=>r?.querySelector(s);
+const RESET='privacy-reset-20261204';
+const audienceAfterReset=value=>value?.[RESET]==='private'?value:{[RESET]:'private'};
+const audienceLevel=(value,key)=>audienceAfterReset(value)[key]||'private';
 const visitor=()=>document.documentElement.classList.contains('biglwa-preview-mode');
 async function auth(){if(!authPromise)authPromise=Promise.all([import('https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js')]).then(([a,f])=>f.getAuth(a.getApps()[0])).catch(e=>{authPromise=null;throw e});const a=await authPromise;await a.authStateReady();return a.currentUser}
 async function request(values,expectedUid){const member=await auth();if(expectedUid&&member?.uid!==expectedUid)throw Error("Account changed. Reopen visibility.");if(!member)throw Error('Sign in to save profile visibility.');const response=await fetch(BASE,{method:values?'POST':'GET',cache:'no-store',headers:{Authorization:'Bearer '+await member.getIdToken(),...(values?{'Content-Type':'application/json'}:{})},...(values?{body:JSON.stringify(values)}:{})});const data=await response.json();if(!response.ok)throw Error(data.error||'Profile could not be saved.');if((await auth())?.uid!==member.uid)throw Error('Account changed. Try again.');return data}
@@ -14,7 +17,7 @@ function moveHeader(){const top=$('#studioApp .topbar'),search=$('.search-wrap',
 }window.BigLWAAudioMixer?.mount(top);top.classList.add('profile-header-repaired')}
 function profileGeometry(){const card=$('#studioApp .profile-card');if(!card||card.classList.contains('profile-is-editing'))return;const rank=$('.real-rank',card),rail=$('.profile-identity-rail',card);if(!rank||!rail)return;let label=$(':scope > .real-rank-label',rail);if(!label){label=document.createElement('span');label.className='real-rank-label';label.textContent='REAL ★ RANK';rail.append(label)}if(label.textContent!=='REAL ★ RANK')label.textContent='REAL ★ RANK';const eyebrow=$('.real-rank-label,.rank-label',rank)||[...rank.children].find(el=>/^real\s*(?:[★✦]\s*)?rank$/i.test(el.textContent.trim()));if(eyebrow&&eyebrow!==label)eyebrow.classList.add('rank-duplicate-label');rank.classList.add('rank-under-note');const fill=$('.rank-track>i:not(.rank-marker)',rank);if(fill?.style.width)rank.style.setProperty('--rank-progress',fill.style.width);if(!rank.querySelector('.rank-marker')){const track=$('.rank-track',rank);if(track){const marker=document.createElement('i');marker.className='rank-marker';marker.setAttribute('aria-hidden','true');track.append(marker)}}}
 function photoPaint(url,position){if(!url)return;for(const el of document.querySelectorAll('#studioApp .mini-avatar,#studioApp .profile-avatar')){el.style.backgroundImage='url("'+url.replaceAll('"','')+'")';el.style.backgroundSize='cover';el.style.backgroundPosition=(position?.x??50)+'% '+(position?.y??50)+'%';el.classList.add('has-photo');el.classList.remove('lwa-default-tv-avatar');el.textContent=''}}
-async function restoreMedia(){if(syncing||visitor())return;syncing=true;try{const me=await auth();if(!me)return;const saved=await request();mediaOwner=me.uid;audience=saved.widgetAudience||{};let photo=saved.profilePhotoUrl;
+async function restoreMedia(){if(syncing||visitor())return;syncing=true;try{const me=await auth();if(!me)return;let saved=await request();if(saved.uid!==me.uid||(await auth())?.uid!==me.uid)return;if(saved.widgetAudience?.[RESET]!=='private')saved=await request({widgetAudience:{[RESET]:'private'}},me.uid);if(saved.uid!==me.uid)return;mediaOwner=me.uid;audience=audienceAfterReset(saved.widgetAudience);let photo=saved.profilePhotoUrl;
  // Repair a previously selected, cloud-backed photo without picking a random upload.
  const selected=window.__biglwaIdentity?.avatarUrl||(/url\(["']?([^"')]+)["']?\)/.exec(getComputedStyle($('#studioApp .profile-avatar')||document.body).backgroundImage)?.[1]||'');
  if(!Object.hasOwn(saved,'profilePhotoUrl')&&selected.includes('/media/profile-photo/'+me.uid+'/')){const recovered=await request({profilePhotoUrl:selected});photo=recovered.profilePhotoUrl}
@@ -53,7 +56,7 @@ function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=prof
  for(const card of grid.querySelectorAll(':scope > .card,:scope > article,:scope > [data-widget-id]')){
   const key=String(card.dataset.widgetId||card.id||'');if(!key)continue;
   card.dataset.biglwaPublicVisible='1';card.classList.add('public-widget-face');
-  const access=profile.widgetAudience?.[key]||'everyone';card.dataset.widgetAudience=access;
+  const access=audienceLevel(profile.widgetAudience,key);card.dataset.widgetAudience=access;
   const restricted=access==='private'||(access==='members'&&!document.documentElement.classList.contains('biglwa-profile-viewer-member'))||(access==='boos'&&!(viewerGrant.owner===viewedUid&&viewerGrant.boo))||(access==='bookiniz'&&!(viewerGrant.owner===viewedUid&&viewerGrant.bookini));
   card.classList.toggle('public-widget-locked',restricted);
   if(key==='camera'){paintPublicBooth(card,restricted,access);continue}
@@ -94,7 +97,7 @@ function paintLocks(){
   button.className='widget-audience-lock';button.onclick=e=>{e.stopPropagation();openAudience(key)};
   item.append(button);
   }
-  const level=audience[key]||'everyone';
+  const level=audienceLevel(audience,key);
   button.textContent=level==='everyone'?'🔓':'🔒';
   button.title={everyone:'Everyone can see the preview',members:'Members only',boos:'Only your Boos',bookiniz:'Only your Bookiniz',private:'Only you'}[level];
   button.setAttribute('aria-label','Who can see '+key+' widget: '+level);
@@ -124,7 +127,7 @@ function paintPageLock(){
   b.onclick=e=>{e.preventDefault();e.stopPropagation();openAudience(key)};
   title.after(b);
  }
- const level=mediaOwner===viewer()?levels[audience[key]||'everyone']:'';
+ const level=mediaOwner===viewer()?levels[audienceLevel(audience,key)]:'';
  const text='Change widget preview visibility'+(level?' · '+level:'');
  b.title=text;b.setAttribute('aria-label',text);
  const glyph=level==='Everyone'?'🔓':'🔒';if(b.textContent!==glyph)b.textContent=glyph;
@@ -147,7 +150,7 @@ function openAudience(key,prompt=false){
  const help=document.createElement('p');help.textContent=prompt?'Lock this preview or change who can see it? Minimizing alone keeps your current audience.':'Choose who sees this widget preview on your profile.';
  const select=document.createElement('select');select.setAttribute('aria-label','Widget audience');
  for(const [value,label] of Object.entries(levels)){const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option)}
- select.value=audience[key]||'everyone';
+ select.value=audienceLevel(audience,key);
  const save=document.createElement('button'),lock=document.createElement('button'),close=document.createElement('button');
  save.textContent='Save';lock.textContent='Lock · Only me';close.textContent=prompt?'No thanks':'Close';
  const status=document.createElement('p');status.setAttribute('role','status');
@@ -161,7 +164,7 @@ function openAudience(key,prompt=false){
   try{
    const current=await request();
    if(!valid()||current.uid!==owner)throw Error('Reopen visibility for your current account.');
-   const next={...current.widgetAudience,[key]:value};
+   const next={...audienceAfterReset(current.widgetAudience),[key]:value};
    if(Object.keys(next).length>36)throw Error('The widget audience limit has been reached.');
    const result=await request({widgetAudience:next},owner);
    if(result.uid!==owner||result.widgetAudience?.[key]!==value)throw Error('Visibility was not confirmed. Please retry.');
@@ -183,7 +186,7 @@ function openAudience(key,prompt=false){
   select.disabled=save.disabled=lock.disabled=true;status.textContent='Loading current audience…';
   request().then(data=>{
    if(!valid()||data.uid!==owner||changed)return;
-   audience=data.widgetAudience||{};mediaOwner=owner;select.value=audience[key]||'everyone';
+   audience=audienceAfterReset(data.widgetAudience);mediaOwner=owner;select.value=audienceLevel(audience,key);
    select.disabled=save.disabled=lock.disabled=false;status.textContent='';paintLocks();
   }).catch(()=>{status.textContent='Could not load current visibility. Reopen to retry.'});
  }
