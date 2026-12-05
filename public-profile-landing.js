@@ -51,6 +51,7 @@
  }
  function decorateAvatar(){
   const card=$('#studioAvatarCard');if(!card)return;
+  card.dataset.publicAvatar='1';
   const published=publicProfile?.studioAvatarPublic;
   const display=window.BigLWAAvatarDisplay;
   if(published?.type==='sona360'&&!display)return;
@@ -231,6 +232,7 @@
   $('#biglwaPublicGuestSheet')?.remove();
   all('.biglwa-public-boards-home,.biglwa-public-avatar-preview,.biglwa-public-journal-initial,.biglwa-public-guest-open,.biglwa-public-guest-paper,.biglwa-guest-v2-preview,.biglwa-public-map-card,.biglwa-public-map-open,.biglwa-public-orbit-open').forEach(e=>e.remove());
   all('.biglwa-public-boards-card').forEach(e=>e.classList.remove('biglwa-public-boards-card'));
+  all('#studioAvatarCard[data-public-avatar]').forEach(e=>delete e.dataset.publicAvatar);
  });
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',schedule,{once:true});else schedule();
  const style=make('style');style.id='biglwa-public-landing-style';
@@ -254,6 +256,9 @@
  .biglwa-public-board-slot.placeholder:nth-child(6n+6){background:linear-gradient(144deg,#282328 0 53%,#ab7962 54%)}
  .biglwa-public-boards-note{font:500 10px system-ui;color:#83716c}
  html.biglwa-preview-mode #studioAvatarCard[data-public-avatar]{position:relative}
+ /* Reserve the original media slot for sizing, but never show the private avatar in Preview. */
+ html.biglwa-preview-mode #studioApp #studioAvatarCard .biglwa-avatar-media{visibility:hidden!important;pointer-events:none!important}
+ html.biglwa-preview-mode #studioApp #studioAvatarCard .biglwa-avatar-media *{visibility:hidden!important;pointer-events:none!important}
  html.biglwa-preview-mode #studioAvatarCard[data-public-avatar] .biglwa-public-avatar-preview{position:absolute;inset:46px 12px 10px;display:grid;place-items:center;border-radius:12px;overflow:hidden;background:transparent!important;color:#111;font:40px Georgia,serif}
  html.biglwa-preview-mode #studioAvatarCard[data-public-avatar] .biglwa-public-avatar-preview img{width:100%;height:100%;object-fit:contain}
  .biglwa-public-guest-open,.biglwa-public-map-open,.biglwa-public-orbit-open{border:1px solid #b78b8c;border-radius:8px;background:#fff8f0;color:#573648;padding:8px 12px;font:700 11px system-ui;cursor:pointer;z-index:2;position:relative}
