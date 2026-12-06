@@ -40,6 +40,11 @@ assert(d.querySelector('button.pn-pin-photo[data-pn-preview]'),'Photo is a local
 assert.equal(d.querySelectorAll('.pinterest-pin a:not([aria-label="Open original Pin on Pinterest"])').length,0,'Only source arrows leave BIG LWA');
 click('[data-pn-preview="12345678"]');assert(d.querySelector('#pnPinPreview[open]'));assert.equal(w.location.href,'https://biglwa.com/studio/boards');assert.equal(d.querySelector('.pn-preview-image img').src,boardPins[0].image);
 assert(d.querySelector('#pnPinPreview a[target="_blank"]'),'Preview retains explicit source arrow');click('.pn-preview-close');
+click('[data-pn-select-mode]');assert(d.querySelector('#pinterestBoards').classList.contains('pn-selection-active'),'Select enters mode before a pin is chosen');
+assert.equal(d.querySelector('.pn-selected-count').textContent,'0 selected');
+click('[data-pn-preview="12345678"]');assert.equal(d.querySelector('.pn-selected-count').textContent,'1 selected','Clicking a photo updates count in selection mode');
+assert(!d.querySelector('#pnPinPreview[open]'),'Selecting does not open the viewer');
+click('[data-pn-select-mode]');assert.equal(d.querySelectorAll('[data-pn-board-select]:checked').length,0,'Done clears selection');
 select('[data-pn-board-select="12345678"]');
 assert.equal(w.getComputedStyle(d.querySelector('.pn-pin-check span')).display,'none','No oversized Select label');
 assert(d.querySelector('[data-pn-send-selected="feed"]')&&d.querySelector('[data-pn-send-selected="veve"]'),'Both public destinations are available for a selection');

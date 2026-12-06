@@ -431,3 +431,11 @@ html body #studioApp #pinterestBoards :is(.pinterest-pin-grid,.pinterest-owned-g
  grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:11px!important;
  }
 }
+
+/* Explicit multi-select works on touch as well as mouse, without hover. */
+html body #studioApp #pinterestBoards .pn-selection-toolbar .pn-select-toggle{font-weight:750;min-height:34px;min-width:64px;border-radius:999px;cursor:pointer}
+html body #studioApp #pinterestBoards .pn-selection-toolbar .pn-select-toggle[aria-pressed="true"]{background:rgb(var(--aura-rgb,216,95,109))!important;color:var(--aura-button-ink,#171010)!important}
+html body #studioApp #pinterestBoards .pn-selection-toolbar .pn-selected-count{font:700 12px/1.4 system-ui;color:inherit;white-space:nowrap;font-variant-numeric:tabular-nums}
+html body #studioApp #pinterestBoards.pn-selection-active :is(.pinterest-pin,.pn-owned-pin-choice)>.pn-pin-check{opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+html body #studioApp #pinterestBoards.pn-selection-active .pn-pin-photo{cursor:pointer}
+#pinterestBoards .pn-owned-pin-choice:has(.pn-pin-check input:checked){outline:3px solid #e60023;outline-offset:1px}

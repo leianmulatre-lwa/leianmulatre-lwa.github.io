@@ -262,6 +262,7 @@ return '<section class="pn-saved-section" aria-label="Your saved Big LWA boards"
 }
 let savedDrawerOpen=false,showAllBoards=false,activeSavedBoard='',originalView=false,scrollBoardAfterRender=false;
 let workQueue=[],queuedTasks=0,selectedBoardPins=new Set(),selectedOriginalPins=new Set(),publishedPinIds=new Set();
+let pinSelectMode=false;
 let operationProgress='',profilePinStates=new Map();
 const progress=label=>{operationProgress=label;render()};
 let connected=false,profile={},boards=[],pins=[],createdPins=[],boardId='',boardsNext='',pinsNext='',createdNext='',busy=false,message='',covers={},restorePromise=null,boardsPromise=null,pinsPromise=null,createdPromise=null;
@@ -304,7 +305,7 @@ const resetView=()=>{
 document.querySelector('#pnPinPreview')?.close();document.querySelector('#pnBoardDestination')?.close();
 connected=false;profile={};boards=[];pins=[];createdPins=[];boardId='';boardsNext='';pinsNext='';createdNext='';covers={};
 recentBoardIds=[];
-selectedBoardPins.clear();selectedOriginalPins.clear();publishedPinIds.clear();profilePinStates.clear();workQueue=[];queuedTasks=0;operationProgress='';
+pinSelectMode=false;selectedBoardPins.clear();selectedOriginalPins.clear();publishedPinIds.clear();profilePinStates.clear();workQueue=[];queuedTasks=0;operationProgress='';
 hostedPinUrls.clear();
 savedLibrary={version:1,boards:[]};savedUid='';savedError='';boardLocks={};savedDrawerOpen=false;activeSavedBoard='';originalView=false;showAllBoards=false;
 document.dispatchEvent(new CustomEvent('biglwa:pinterest-status',{detail:{connected:false,uid:authUid}}));
@@ -647,7 +648,7 @@ finally{syncingAll=false;render()}
 async function choose(id,more=false){
 if(!id)return;
 const uid=authUid;
-if(!more){activeSavedBoard='';originalView=false;scrollBoardAfterRender=true;rememberBoardSelection(id);boardId=id;pins=[];pinsNext='';selectedBoardPins.clear();message='Loading board…';render();void loadCovers()}
+if(!more){activeSavedBoard='';originalView=false;scrollBoardAfterRender=true;rememberBoardSelection(id);boardId=id;pins=[];pinsNext='';pinSelectMode=false;selectedBoardPins.clear();selectedOriginalPins.clear();message='Loading board…';render();void loadCovers()}
 try{await loadPins(id,more);
 if(uid!==authUid||String(boardId)!==String(id))return;
 message='';render();if(!more)void hydrateBrowse({scope:'pins',uid,selected:id});
@@ -694,10 +695,12 @@ return '<div class="pn-pin-actions pn-compact-actions"><button type="button" dat
 }
 function selectionActions(original,count){
 const which=original?'original':'board';
+const selecting=pinSelectMode||count>0;
 const privateSaveUnavailable=original&&count>0&&createdPins.filter(p=>selectedOriginalPins.has(String(p.id))).every(p=>['private','archived','live'].includes(profilePinStates.get(String(p.id))));
 return '<div class="pn-selection-toolbar" role="group" aria-label="Selected Pin actions">'+
-'<button type="button" data-pn-select-'+which+'-all>Select all</button>'+
-'<span aria-live="polite">'+count+' selected</span>'+
+'<button type="button" class="pn-select-toggle" data-pn-select-mode aria-pressed="'+selecting+'">'+(selecting?'Done':'Select')+'</button>'+
+(selecting?'<button type="button" data-pn-select-'+which+'-all>Select all</button>':'')+
+'<span class="pn-selected-count" role="status" aria-live="polite" aria-atomic="true">'+count+' selected</span>'+
 (count?'<button type="button" data-pn-deselect>Deselect</button>'+
 '<button type="button" data-pn-send-selected="boards" data-pn-selection="'+which+'">⊞ Boards</button>'+
 '<button type="button" data-pn-import-'+which+(privateSaveUnavailable?' disabled aria-disabled="true" title="Already in your private Archive"':'')+'>Keep private in Archive</button>'+
@@ -785,7 +788,7 @@ if(!names.includes(result.board))names.push(result.board);
 }
 status.textContent=selected.length+' Pin'+(selected.length===1?'':'s')+' saved to '+names.map(n=>'“'+n+'”').join(', ')+'.';
 const view=document.createElement('button');view.type='button';view.textContent='View '+names[0];
-view.onclick=()=>{activeSavedBoard=targets[0];recentBoardIds=[activeSavedBoard,...recentBoardIds.filter(id=>id!==activeSavedBoard)];try{localStorage.setItem(recentBoardKey(),JSON.stringify(recentBoardIds))}catch{}originalView=false;selectedBoardPins.clear();scrollBoardAfterRender=true;dialog.close();document.querySelector('#pnPinPreview')?.close();render()};status.append(' ',view);
+view.onclick=()=>{activeSavedBoard=targets[0];recentBoardIds=[activeSavedBoard,...recentBoardIds.filter(id=>id!==activeSavedBoard)];try{localStorage.setItem(recentBoardKey(),JSON.stringify(recentBoardIds))}catch{}originalView=false;pinSelectMode=false;selectedBoardPins.clear();scrollBoardAfterRender=true;dialog.close();document.querySelector('#pnPinPreview')?.close();render()};status.append(' ',view);
 selectedBoardPins.clear();selectedOriginalPins.clear();render();
 }catch(error){status.textContent=error.message}finally{button.disabled=false}
 };
@@ -870,7 +873,7 @@ if(!body||document.getElementById('moduleRouteName')?.textContent!=='Boards')ret
 let panel=document.getElementById('pinterestBoards');
 if(!panel){panel=document.createElement('section');panel.id='pinterestBoards';panel.className='module-card';panel.style.marginTop='20px';const heading=body.querySelector('.module-heading');if(heading)heading.after(panel);else body.prepend(panel)}
 panel.setAttribute('aria-busy',String(busy));
-panel.classList.toggle('pn-selection-active',selectedBoardPins.size>0||selectedOriginalPins.size>0);
+panel.classList.toggle('pn-selection-active',pinSelectMode||selectedBoardPins.size>0||selectedOriginalPins.size>0);
 const disabled=''; // Keep connected controls usable while run() queues work.
 const originalPinsMarkup=
 (connected?'<section class="pinterest-owned-section"><header><h3>Original Pins <small>('+createdPins.length+(createdNext?'+':'')+')</small></h3>'+
@@ -937,7 +940,7 @@ if(scrollBoardAfterRender){scrollBoardAfterRender=false;requestAnimationFrame(()
 document.addEventListener('change',e=>{
 const target=e.target;
 if(target?.id==='pinterestAllBoards'){
-originalView=false;selectedBoardPins.clear();selectedOriginalPins.clear();
+originalView=false;pinSelectMode=false;selectedBoardPins.clear();selectedOriginalPins.clear();
 if(!target.value){showAllBoards=true;activeSavedBoard='';boardId='';pins=[];pinsNext='';render();return}
 const id=target.value.slice(2);
 if(target.value.startsWith('s:')){activeSavedBoard=id;recentBoardIds=[id,...recentBoardIds.filter(value=>value!==id)];try{localStorage.setItem(recentBoardKey(),JSON.stringify(recentBoardIds))}catch{}scrollBoardAfterRender=true;render()}else choose(id);
@@ -947,7 +950,7 @@ if(target?.matches?.('[data-pn-board-select],[data-pn-original-select]')){
 const original=target.hasAttribute('data-pn-original-select'),id=target.getAttribute(original?'data-pn-original-select':'data-pn-board-select');
 const set=original?selectedOriginalPins:selectedBoardPins;
 if(target.checked)set.add(id);else set.delete(id);
-render();return;
+pinSelectMode=true;render();return;
 }
 if(target?.id==='pinterestBoardPicker'){
 if(!target.value){boardId='';pins=[];pinsNext='';selectedBoardPins.clear();render()}else choose(target.value)
@@ -961,8 +964,10 @@ const manageBoards=e.target.closest('[data-pn-manage-boards]');
 if(manageBoards){e.preventDefault();e.stopImmediatePropagation();savedDrawerOpen=!savedDrawerOpen;render();return;}
 const newBoard=e.target.closest('[data-pn-new-board]');
 if(newBoard){e.preventDefault();e.stopImmediatePropagation();openBoardPicker([]);return;}
+const mode=e.target.closest('[data-pn-select-mode]');
+if(mode){e.preventDefault();e.stopImmediatePropagation();pinSelectMode=!(pinSelectMode||selectedBoardPins.size||selectedOriginalPins.size);if(!pinSelectMode){selectedBoardPins.clear();selectedOriginalPins.clear()}render();return}
 const preview=e.target.closest('[data-pn-preview]');
-if(preview){e.preventDefault();e.stopImmediatePropagation();openPinPreview(preview.dataset.pnPreview);return}
+if(preview){e.preventDefault();e.stopImmediatePropagation();if(pinSelectMode){const card=preview.closest('.pinterest-pin,.pn-owned-pin-choice');const input=card?.querySelector('[data-pn-board-select],[data-pn-original-select]');if(input){input.checked=!input.checked;input.dispatchEvent(new Event('change',{bubbles:true}));return}}openPinPreview(preview.dataset.pnPreview);return}
 const options=e.target.closest('[data-pn-inline-options]');
 if(options){e.preventDefault();e.stopImmediatePropagation();
 const host=options.closest('.pinterest-pin,.pn-saved-pin')||options.parentElement;
@@ -972,11 +977,11 @@ options.setAttribute('aria-expanded','true');openPinControls(options.dataset.pnI
 const savePin=e.target.closest('[data-pn-save-pin]');
 if(savePin){e.preventDefault();e.stopImmediatePropagation();openBoardPicker([savePin.dataset.pnSavePin]);return}
 const savedTile=e.target.closest('[data-pn-saved-board]');
-if(savedTile){e.preventDefault();e.stopImmediatePropagation();activeSavedBoard=savedTile.dataset.pnSavedBoard;recentBoardIds=[activeSavedBoard,...recentBoardIds.filter(id=>id!==activeSavedBoard)];try{localStorage.setItem(recentBoardKey(),JSON.stringify(recentBoardIds))}catch{}originalView=false;selectedBoardPins.clear();scrollBoardAfterRender=true;render();return}
+if(savedTile){e.preventDefault();e.stopImmediatePropagation();activeSavedBoard=savedTile.dataset.pnSavedBoard;recentBoardIds=[activeSavedBoard,...recentBoardIds.filter(id=>id!==activeSavedBoard)];try{localStorage.setItem(recentBoardKey(),JSON.stringify(recentBoardIds))}catch{}originalView=false;pinSelectMode=false;selectedBoardPins.clear();scrollBoardAfterRender=true;render();return}
 if(e.target.closest('[data-pn-toggle-boards]')){e.preventDefault();showAllBoards=!showAllBoards;render();return}
-if(e.target.closest('[data-pn-original-view]')){e.preventDefault();originalView=!originalView;selectedBoardPins.clear();selectedOriginalPins.clear();scrollBoardAfterRender=true;render();return}
+if(e.target.closest('[data-pn-original-view]')){e.preventDefault();originalView=!originalView;pinSelectMode=false;selectedBoardPins.clear();selectedOriginalPins.clear();scrollBoardAfterRender=true;render();return}
 const deselect=e.target.closest('[data-pn-deselect]');
-if(deselect){e.preventDefault();selectedBoardPins.clear();selectedOriginalPins.clear();render();return}
+if(deselect){e.preventDefault();selectedBoardPins.clear();selectedOriginalPins.clear();pinSelectMode=true;render();return}
 const destination=e.target.closest('[data-pn-send-selected]');
 if(destination){e.preventDefault();e.stopImmediatePropagation();
 const original=destination.dataset.pnSelection==='original';
@@ -991,6 +996,7 @@ const original=allSelected.hasAttribute('data-pn-select-original-all');
 const list=original?createdPins:activeSavedBoard?(savedLibrary.boards.find(b=>b.id===activeSavedBoard)?.pins||[]):pins,set=original?selectedOriginalPins:selectedBoardPins;
 const ids=list.map(item=>String(item.id)).filter(id=>/^\d+$/.test(id));
 const all=ids.length&&ids.every(id=>set.has(id));
+pinSelectMode=true;
 for(const id of ids){if(all)set.delete(id);else set.add(id)}
 render();return;
 }
