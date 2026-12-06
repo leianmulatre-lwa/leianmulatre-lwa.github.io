@@ -19,15 +19,19 @@
    if(id===active)link.setAttribute('aria-current','page');
    nav.appendChild(link);
   }
-  if(shell){
-   const top=shell.querySelector('.policy-top');
-   if(top)top.insertAdjacentElement('afterend',nav);else shell.prepend(nav);
-  }else if(legal){
-   const header=document.querySelector('body>header');
-   if(header)header.insertAdjacentElement('afterend',nav);else document.body.prepend(nav);
-  }else if(about){
-   const header=document.querySelector('body>header');
-   if(header)header.insertAdjacentElement('afterend',nav);else document.body.prepend(nav);
+  const header=shell?shell.querySelector('.policy-top'):document.querySelector('body>header');
+  if(!header)return;
+  header.classList.add('policy-family-header');
+  const right=document.createElement('div');right.className='policy-family-header-right';
+  const back=header.querySelector('.policy-back')||(legal?header.querySelector('a:last-child'):null);
+  right.append(nav);
+  if(back&&!back.classList.contains('login-brand')){back.classList.add('policy-family-back');right.append(back);}
+  header.append(right);
+  if(legal){
+   const brand=header.querySelector('.login-brand');
+   if(brand&&!brand.querySelector('.biglwa-policy-emblem')){
+    const crest=document.createElement('span');crest.className='biglwa-policy-emblem';crest.setAttribute('aria-hidden','true');brand.replaceChildren(crest);
+   }
   }
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
