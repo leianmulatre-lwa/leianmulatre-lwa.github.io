@@ -8,6 +8,7 @@ import {readdirSync,readFileSync,statSync,cpSync,mkdirSync,rmSync,existsSync,wri
 import {join,extname,resolve,relative,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {installOrbitIdleArt} from './scripts/performance/orbit-idle-art.mjs';
+import {installRealmMedia} from './scripts/performance/realm-media.mjs';
 import {generateOgImage} from './build-og-image.mjs';
 
 const root=resolve(fileURLToPath(new URL('.',import.meta.url)));
@@ -122,6 +123,7 @@ for(const hidden of ['cloudflare-worker-instagram.js','new-orbit-oauth.js','publ
 }
 if(count>19000)throw Error('Public file count exceeds Cloudflare Pages deployment safety limit.');
 installOrbitIdleArt(dest,publishedGifs);
+installRealmMedia(root,dest);
 generateOgImage(join(dest,'assets/brand/og-biglwa.png'));
 if(!existsSync(join(dest,'assets/brand/og-biglwa.png')))throw Error('Missing BIG LWA OG image');
 // These are app routes; legal/about/settings pages keep their real HTML.
