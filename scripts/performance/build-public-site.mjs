@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {installOrbitIdleArt} from './orbit-idle-art.mjs';
+import {installRealmMedia} from './realm-media.mjs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
@@ -105,6 +106,7 @@ if(build){
   fs.copyFileSync(path.join(root,f.path),target);
  }
  installOrbitIdleArt(destination, final.map(file=>file.path));
+ installRealmMedia(root,destination);
  if(process.env.GITHUB_ACTIONS==='true'){
   try{execFileSync('python3',[path.join(root,'scripts/transit/build_gtfs.py'),path.join(destination,'data/transit')],{stdio:'inherit',timeout:150000});}catch(error){console.warn('Transit schedule build unavailable.',error.message)}
   try{
