@@ -1,0 +1,44 @@
+name: IMVU Cal3D avatar experiment
+on:
+  push:
+    branches:
+      - experiment/imvu-cal3d-viewer
+permissions:
+  contents: read
+jobs:
+  mesh-lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build pinned MIT Cal3D parser and Three.js
+        run: |
+          set -euo pipefail
+          git clone https://github.com/dhkatz/imvu.js.git "$RUNNER_TEMP/imvu-js"
+          git -C "$RUNNER_TEMP/imvu-js" checkout 197854c65248c871eeeac97814f2b9915f9b8066
+          cd "$RUNNER_TEMP/imvu-js"
+          npm ci --ignore-scripts
+          npm exec -- tsc -b packages/cal3d
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p avatar/imvu-lab/vendor/cal3d avatar/imvu-lab/vendor/three "$RUNNER_TEMP/imvu-three"
+          cp -R "$RUNNER_TEMP/imvu-js/packages/cal3d/dist/." avatar/imvu-lab/vendor/cal3d/
+          cp "$RUNNER_TEMP/imvu-js/LICENSE" avatar/imvu-lab/vendor/cal3d/LICENSE
+          printf '{"type":"module"}\n' > avatar/imvu-lab/vendor/cal3d/package.json
+          npm install --prefix "$RUNNER_TEMP/imvu-three" --ignore-scripts --no-audit --no-fund three@0.180.0
+          cp -R "$RUNNER_TEMP/imvu-three/node_modules/three/build/." avatar/imvu-lab/vendor/three/
+          cp "$RUNNER_TEMP/imvu-three/node_modules/three/LICENSE" avatar/imvu-lab/vendor/three/LICENSE
+          printf '{"type":"module"}\n' > avatar/imvu-lab/vendor/three/package.json
+      - name: Decode real Cal3D binary and XML and verify geometry
+        run: |
+          node --check avatar/imvu-lab/viewer.mjs
+          node avatar/imvu-lab/smoke.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: imvu-avatar-lab
+          path: avatar/imvu-lab/
+          if-no-files-found: error
