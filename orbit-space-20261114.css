@@ -755,3 +755,52 @@ body #studioApp#studioApp #moduleWorkspace[data-module-key="orbit"] .orbit-quick
  width:100%!important;margin:var(--orbit-card-offset,2px) auto 8px!important;
  }
 }
+
+/* Realm is a voxel world, not a round OAuth planet. This rule follows the
+   living-planet rules and wins their specificity in both themes. */
+body #studioApp#studioApp #moduleWorkspace#moduleWorkspace[data-module-key="orbit"] .orbit-masonry-shell .module-orbit-row[data-orbit-row="realm"]>.module-actions>.orbit-platform-badge.biglwa-realm-planet{
+ background:transparent!important;background-image:none!important;border:0!important;border-radius:0!important;
+ box-shadow:none!important;outline-offset:4px;clip-path:none!important;mask:none!important;-webkit-mask:none!important;
+ padding:0!important;overflow:visible!important;filter:drop-shadow(0 4px 5px #0006)!important;
+}
+body #studioApp#studioApp #moduleWorkspace#moduleWorkspace[data-module-key="orbit"] .biglwa-realm-planet::before,
+body #studioApp#studioApp #moduleWorkspace#moduleWorkspace[data-module-key="orbit"] .biglwa-realm-planet::after{content:none!important;display:none!important}
+body #studioApp#studioApp #moduleWorkspace#moduleWorkspace[data-module-key="orbit"] .biglwa-realm-planet img{
+ display:block!important;border:0!important;border-radius:0!important;background:transparent!important;clip-path:none!important;filter:none!important;box-shadow:none!important;object-fit:contain!important;
+}
+body #studioApp#studioApp #moduleWorkspace#moduleWorkspace[data-module-key="orbit"]>.biglwa-realm-backdrop{
+ position:absolute!important;inset:0!important;z-index:0!important;pointer-events:none!important;
+ opacity:0;overflow:clip;isolation:isolate;
+}
+body #studioApp#studioApp #moduleWorkspace#moduleWorkspace[data-module-key="orbit"][data-realm-backdrop="active"]{
+ background:#15231b!important;
+}
+body #studioApp#studioApp #moduleWorkspace#moduleWorkspace[data-module-key="orbit"][data-realm-backdrop="active"]>.biglwa-realm-backdrop{opacity:1}
+body #studioApp#studioApp #moduleWorkspace#moduleWorkspace[data-module-key="orbit"]>.biglwa-realm-backdrop video{
+ position:sticky!important;top:0!important;display:block!important;width:100%!important;
+ height:100vh!important;height:100dvh!important;max-height:none!important;max-width:none!important;object-fit:cover!important;
+ filter:brightness(.67) saturate(.9);pointer-events:none!important;
+}
+body:not(.night-mode) #studioApp#studioApp #moduleWorkspace#moduleWorkspace[data-module-key="orbit"]>.biglwa-realm-backdrop video{filter:brightness(1.05) saturate(.85)}
+body #studioApp#studioApp #moduleWorkspace#moduleWorkspace[data-module-key="orbit"][data-realm-backdrop="active"]::before,
+body #studioApp#studioApp #moduleWorkspace#moduleWorkspace[data-module-key="orbit"][data-realm-backdrop="active"]::after,
+body #studioApp#studioApp #moduleWorkspace#moduleWorkspace[data-module-key="orbit"][data-realm-backdrop="active"]>.orbit-space-canvas{display:none!important;animation:none!important}
+body #studioApp#studioApp #moduleWorkspace#moduleWorkspace[data-module-key="orbit"][data-realm-backdrop="active"] .module-card.wide{
+ background:rgba(15,28,21,.22)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+body:not(.night-mode) #studioApp#studioApp #moduleWorkspace#moduleWorkspace[data-module-key="orbit"][data-realm-backdrop="active"] .module-card.wide{
+ background:rgba(247,245,229,.62)!important;
+}
+body #studioApp#studioApp #moduleWorkspace#moduleWorkspace[data-module-key="orbit"][data-realm-backdrop="active"] .module-heading{
+ background:rgba(18,27,20,.55)!important;
+}
+body:not(.night-mode) #studioApp#studioApp #moduleWorkspace#moduleWorkspace[data-module-key="orbit"][data-realm-backdrop="active"] .module-heading{background:rgba(247,245,229,.78)!important}
+#studioApp #moduleWorkspace[data-module-key="orbit"] .biglwa-realm-player-controls{
+ display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%;padding:5px 7px;border:1px dashed currentColor;border-radius:7px;
+ background:rgba(18,30,20,.55);color:#fff9e9;font:600 11px/1.3 system-ui;
+}
+body:not(.night-mode) #studioApp #moduleWorkspace[data-module-key="orbit"] .biglwa-realm-player-controls{background:#f7f4e6;color:#283b25}
+#studioApp #moduleWorkspace[data-module-key="orbit"] .biglwa-realm-player-controls button{min-height:28px;padding:4px 8px!important}
+#studioApp #moduleWorkspace[data-module-key="orbit"] .biglwa-realm-player-controls button:disabled{opacity:.5;cursor:default}
+.biglwa-realm-dialog .biglwa-realm-media>a{display:block;min-width:0}
+.biglwa-realm-dialog .biglwa-realm-media>a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
