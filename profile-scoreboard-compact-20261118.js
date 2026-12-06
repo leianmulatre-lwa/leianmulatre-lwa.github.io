@@ -395,8 +395,8 @@
  syncHeadRestore(app);
  scheduleVacancy();
  if(board){board.dataset.scoreboardPlate=plate;
- const green=$('[data-scoreboard-action="settings"]',board);if(green){const label=view==='compact'?'Expand to full scoreboard':'Open scoreboard settings';green.setAttribute('aria-label',label);green.title=label;}
- const yellow=$('[data-scoreboard-action="minimize"]',board);if(yellow){const label=view==='compact'?'Restore full scoreboard':'Minimize scoreboard';yellow.setAttribute('aria-label',label);yellow.title=label;yellow.setAttribute('aria-pressed',String(view==='compact'))}
+ const green=$('[data-scoreboard-action="settings"]',board);if(green){const label=view==='compact'?'Maximize widget':'Widget already maximized';green.setAttribute('aria-label',label);green.title=label;green.setAttribute('aria-disabled',String(view==='full'));}
+ const yellow=$('[data-scoreboard-action="minimize"]',board);if(yellow){const label=view==='compact'?'Widget already minimized':'Minimize widget';yellow.setAttribute('aria-label',label);yellow.title=label;yellow.setAttribute('aria-disabled',String(view==='compact'));yellow.setAttribute('aria-pressed',String(view==='compact'))}
  }
  const layout=$('#skeletonScoreboardView');if(layout)layout.value=view;
  const input=$('#skeletonScoreboardColor');
@@ -519,8 +519,8 @@
  if(!button||preview())return;
  event.preventDefault();event.stopPropagation();
  const action=button.getAttribute('data-scoreboard-action');
- if(action==='settings'){if(view==='compact')void setBoardView('full');else openScoreboardSettings();}
- else if(action==='minimize')setBoardView(view==='compact'?'full':'compact');
+ if(action==='settings'){if(view==='compact')void setBoardView('full');}
+ else if(action==='minimize'){if(view==='full')void setBoardView('compact');}
  else if(action==='close'){openScoreboardSettings();setBoardView('hidden')}
  }
  function start(){
