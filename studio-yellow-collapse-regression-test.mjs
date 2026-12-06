@@ -55,17 +55,21 @@ assert.equal(card.querySelectorAll('.window-light').length,3,'All three dots sta
 assert(card.querySelector('.archive-preview'),'Image content preserved in DOM');
 assert.equal(saved.collapsed[0],'archive','State saved to account-scoped layout');
 assert.equal(yellow.getAttribute('aria-expanded'),'false','Screenreader learns that the card is collapsed');
-yellow.click();
-assert(!card.classList.contains('studio-header-only'),'Yellow restores widget in place');
+assert.equal(yellow.getAttribute('aria-disabled'),'true');
+yellow.click();assert(card.classList.contains('studio-header-only'),'Yellow cannot restore the minimum size');
+card.querySelector('.window-light.green').click();
+assert(!card.classList.contains('studio-header-only'),'Green restores widget in place');
 assert.equal(saved.collapsed.length,0,'Restore is saved');
 assert.equal(yellow.getAttribute('aria-expanded'),'true');
-card.querySelector('[data-open="archive"]').click();
-assert.equal(green,1,'Green keeps its original action');
+card.querySelector('.window-light.green').click();
+assert.equal(green,0,'Green never navigates');
+assert(card.classList.contains('widget-is-expanded'),'Green maximizes a normal widget');
+yellow.click();assert(!card.classList.contains('widget-is-expanded')&&!card.classList.contains('studio-header-only'),'Yellow steps down to normal size');
 yellow.click();
 card.querySelector('[data-dock-widget="archive"]').click();
 assert.equal(legacyRed,1,'Red keeps its original action');
 assert(!card.classList.contains('studio-header-only'),'Red clears the local header-only state');
-assert.equal(saveCount,3,'Explicit yellow click writes; startup does not');
+assert.equal(saveCount,5,'Explicit size changes write; disabled yellow and startup do not');
 assert.equal(legacyYellow,0);
 assert(read('ui-coherence.js').includes("collapsed:[...app.querySelectorAll('[data-widget-id].studio-header-only')]"),'Canonical account snapshot saves collapsed IDs');
 assert(read('ui-coherence.js').includes("window.dispatchEvent(new Event('biglwa:studio-collapse-applied'))"),'Remote customizations reapply collapsed state');
@@ -95,8 +99,9 @@ for(const [id,title,bodyClass] of [
   assert.equal(widget.querySelectorAll('.window-light').length,3,id+' window dots stay');
   assert.equal(widget.querySelector('h2').textContent,title,id+' name stays');
   assert.strictEqual(widget.querySelector('.arcade-library-viewport'),carousel,id+' carousel is never destroyed');
-  yellowDot.click();
-  assert(!widget.classList.contains('studio-header-only'),id+' yellow restores');
+  yellowDot.click();assert(widget.classList.contains('studio-header-only'),id+' yellow stays minimized');
+  widget.querySelector('.window-light.green').click();
+  assert(!widget.classList.contains('studio-header-only'),id+' green restores');
   assert.strictEqual(widget.querySelector('.arcade-library-viewport'),carousel,id+' carousel restored without remount');
 }
 const cabinets=read('studio-cabinet-thumbnails-20261026.css');
@@ -144,7 +149,7 @@ aura.innerHTML='<div class="widget-window-controls"><button class="window-light 
  '<h2 class="card-kicker">Aura</h2><div class="aura-orb">Focused</div>';
 const avatar=doc.createElement('section');avatar.id='studioAvatarCard';avatar.dataset.widgetId='avatar';avatar.dataset.widgetLabel='Avatar';
 avatar.innerHTML='<div class="biglwa-avatar-head"><h2 class="card-kicker">Avatar</h2>'+
- '<div class="widget-window-controls avatar-window-controls"><button class="window-light yellow" data-avatar-widget-action="minimize">Yellow</button><button class="window-light red" data-avatar-widget-action="remove">Red</button></div></div>'+
+ '<div class="widget-window-controls avatar-window-controls"><button class="window-light green" data-avatar-widget-action="enlarge">Green</button><button class="window-light yellow" data-avatar-widget-action="minimize">Yellow</button><button class="window-light red" data-avatar-widget-action="remove">Red</button></div></div>'+
  '<div class="biglwa-avatar-media">360sona preview</div>';
 pair.append(aura,avatar);rail.append(pair);
 const guest=doc.createElement('section');guest.className='customizable-widget guest-check-card';
@@ -181,8 +186,9 @@ assert.equal(music.dataset.upperSpan,'1');
 assert(!music.classList.contains('studio-header-only')&&!music.classList.contains('widget-is-docked'),
  'Square keeps music visible and is not a red removal');
 assert.strictEqual(music.querySelector('.stereo-shell'),shell,'Audio DOM survives resizing');
-musicYellow.click();
-assert.equal(status().entries.music.view,'long','Yellow again restores Music to full double-width');
+musicYellow.click();assert.equal(status().entries.music.view,'square','Yellow remains at minimum');
+music.querySelector('.window-light.green').click();
+assert.equal(status().entries.music.view,'long','Green restores Music to full double-width');
 assert.equal(music.dataset.upperSpan,'2');
 assert.strictEqual(music.querySelector('.stereo-shell'),shell,'Restoration never remounts the player');
 const musicGreen=music.querySelector('.window-light.green');
@@ -191,26 +197,26 @@ musicYellow.click();assert.equal(status().entries.music.view,'long','Yellow step
 const auraYellow=aura.querySelector('.window-light.yellow');
 const avatarYellow=avatar.querySelector('.window-light.yellow');
 const guestYellow=guest.querySelector('.window-light.yellow');
-auraYellow.click();
+aura.querySelector('.window-light.green').click();
 assert.equal(status().entries.aura.view,'long','Aura can grow to long using sixth slot');
 assert.equal(status().used,6);
 assert.equal(pair.style.getPropertyValue('--studio-pair-tracks'),'minmax(0,2fr) minmax(0,1fr)','Two full cards keep the 2:1 ratio with two minimized cards');
 assert.equal(pair.dataset.upperSpan,'3','Pair consumes long Aura plus square Avatar');
 assert.equal(pair.style.getPropertyValue('--studio-aura-cols'),'2fr');
-avatarYellow.click();
+avatar.querySelector('.window-light.green').click();
 assert.equal(status().entries.avatar.view,'square','Full row refuses a seventh slot');
 assert.match(doc.querySelector('#studioUpperWidgetStatus').textContent,/row is full/i);
 assert.equal(doc.querySelectorAll('[data-upper-compact-row]').length,0,'Full row never creates yellow Skeleton Key tiles');
 auraYellow.click();
 assert.equal(status().entries.aura.view,'square','Yellow restores long Aura to its square size');
-avatarYellow.click();
+avatar.querySelector('.window-light.green').click();
 assert.equal(status().entries.avatar.view,'long','Avatar can grow when Aura is square');
 assert.equal(status().used,6);
-guestYellow.click();
+guest.querySelector('.window-light.green').click();
 assert.equal(status().entries['guest-check'].view,'square','Check cannot expand beyond six occupied units');
 avatarYellow.click();
 assert.equal(status().entries.avatar.view,'square');
-guestYellow.click();
+guest.querySelector('.window-light.green').click();
 assert.equal(status().entries['guest-check'].view,'long','Guest Check can take last free double-width slot');
 assert.equal(status().used,6);
 guestYellow.click();
@@ -323,4 +329,4 @@ assert(contract.includes('[data-upper-span="2"]')&&contract.includes('[data-uppe
 
 await new Promise(resolve=>setTimeout(resolve,120));
 dom.window.close();
-console.log('PASS: lower widgets unchanged, upper six-slot sizing, yellow two-way size toggle, full-row guard, no yellow Skeleton Key entries, symbol masking');
+console.log('PASS: lower widgets unchanged, upper six-slot sizing, directional yellow shrink and green enlargement, full-row guard, no yellow Skeleton Key entries, symbol masking');
