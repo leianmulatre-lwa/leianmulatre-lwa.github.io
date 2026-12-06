@@ -174,3 +174,19 @@ test('landing menu uses Gothic stitched typography and the magazine subtitle use
   assert.match(read(file),/login-entry-menu-20261205\.js\?[^"']*entrytype=20261205-1/);
  }
 });
+
+test('curtain parallax moves only the decorative layer and resets for touch, leave and reduced motion',async()=>{
+ const dom=new JSDOM('<body><section id="loginPage" class="is-active"><div class="login-shell"><div class="login-panel-wrap"><form id="loginCard"></form></div></div></section><section id="studioApp"></section></body>',{url:'https://biglwa.com/',runScripts:'outside-only',pretendToBeVisual:true});
+ try{
+  const w=dom.window,d=w.document;let reduced=false;w.matchMedia=()=>({get matches(){return reduced},addEventListener(){}});
+  w.eval(read('login-entry-menu-20261205.js'));
+  const shell=d.querySelector('.login-shell'),plane=d.querySelector('.lwa-curtain-plane'),menu=d.getElementById('biglwaEntryMenu');
+  shell.getBoundingClientRect=()=>({left:0,top:0,width:1000,height:600});
+  const move=(type,x,y)=>{const e=new w.MouseEvent('pointermove',{clientX:x,clientY:y});Object.defineProperty(e,'pointerType',{value:type});shell.dispatchEvent(e)};
+  move('mouse',1000,600);await new Promise(r=>setTimeout(r,80));assert(Number.parseFloat(plane.style.getPropertyValue('--curtain-x'))>0);assert.equal(menu.style.transform,'');
+  w.dispatchEvent(new w.Event('blur'));assert.equal(Number.parseFloat(plane.style.getPropertyValue('--curtain-x')),0);
+  move('touch',1000,600);await new Promise(r=>setTimeout(r,40));assert.equal(Number.parseFloat(plane.style.getPropertyValue('--curtain-x')),0);
+  reduced=true;move('mouse',1000,600);await new Promise(r=>setTimeout(r,40));assert.equal(Number.parseFloat(plane.style.getPropertyValue('--curtain-x')),0);
+  assert.equal(d.getElementById('biglwaEntryCurtain').getAttribute('aria-hidden'),'true');
+ }finally{dom.window.close()}
+});

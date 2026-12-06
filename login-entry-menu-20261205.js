@@ -25,6 +25,11 @@ style.textContent=`
 #biglwaEntryMenu .lwa-entry-choices{display:grid;gap:15px;width:min(100%,340px)}
 #biglwaEntryMenu .lwa-entry-choice{box-sizing:border-box;display:grid;place-items:center;min-height:48px;width:100%;padding:10px 18px;border:2px solid #291c1e;border-radius:0;background:#ded6c9;color:#26191c;box-shadow:inset 2px 2px #fff9ee,inset -3px -3px #9e8e86,0 3px 0 #17050a;font:400 22px/1.2 "CS Bergamot Stitched",Georgia,serif!important;text-align:center;text-decoration:none;cursor:pointer;transition:background .12s,color .12s}
 #biglwaEntryMenu .lwa-entry-choice:is(:hover,:focus-visible,[aria-pressed=true]){background:#7f263b;color:#fff4e9;box-shadow:inset 2px 2px #b45e6b,inset -3px -3px #41121c,0 3px 0 #17050a;outline:2px solid #fff3e6;outline-offset:2px}
+/* Curtain depth is independent of the interactive menu and auth form. */
+#biglwaEntryCurtain{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;perspective:950px}
+#biglwaEntryCurtain .lwa-curtain-plane{position:absolute;inset:-9%;background:url('/assets/login-curtain-film-grain-v2.webp') center/cover no-repeat;transform:translate3d(var(--curtain-x,0px),var(--curtain-y,0px),0) rotateX(var(--curtain-rx,0deg)) rotateY(var(--curtain-ry,0deg)) scale(1.025);transform-origin:center;backface-visibility:hidden}
+#biglwaEntryCurtain[data-moving="true"] .lwa-curtain-plane{will-change:transform}
+@media(prefers-reduced-motion:reduce){#biglwaEntryCurtain .lwa-curtain-plane{transform:none!important;will-change:auto!important}}
 #biglwaEntryScene{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
 #biglwaEntryScene .lwa-entry-studio,#biglwaEntryScene .lwa-entry-mag{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s}
 #biglwaEntryScene .lwa-entry-studio iframe{position:absolute;left:0;top:calc(-1 * var(--entry-header-crop,0px));width:100%;height:calc(100% + var(--entry-header-crop,0px));border:0;pointer-events:none;visibility:hidden}
@@ -52,9 +57,49 @@ const bg=scene.querySelector('.lwa-entry-studio');
 const back=document.createElement('button');back.type='button';back.id='biglwaEntryBack';back.textContent='← Main menu';
 const wrap=form.closest('.login-panel-wrap')||form.parentElement;
 wrap.insertBefore(back,wrap.firstChild);
-shell.append(scene,menu);
+const curtain=document.createElement('div');curtain.id='biglwaEntryCurtain';curtain.setAttribute('aria-hidden','true');
+const plane=document.createElement('div');plane.className='lwa-curtain-plane';curtain.append(plane);
+shell.append(curtain,scene,menu);
 page.classList.add('lwa-entry');
 let frame=null,check=0,pinned=false;
+/* Orbit-style normalized pointer coordinates with eased, bounded depth.
+   Never move the controls, capture a scrolling finger or use device sensors. */
+const motionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+let curtainX=0,curtainY=0,targetX=0,targetY=0,curtainRAF=0;
+const curtainVisible=()=>page.classList.contains('is-active')&&!document.querySelector('#studioApp.is-active')&&!document.hidden&&(!page.dataset.entryScene||page.dataset.entryScene==='curtain')&&!motionPreference?.matches;
+function paintCurtain(){
+ plane.style.setProperty('--curtain-x',(curtainX*34).toFixed(3)+'px');
+ plane.style.setProperty('--curtain-y',(curtainY*22).toFixed(3)+'px');
+ plane.style.setProperty('--curtain-rx',(-curtainY*2.1).toFixed(3)+'deg');
+ plane.style.setProperty('--curtain-ry',(curtainX*3.2).toFixed(3)+'deg');
+}
+function stopCurtain(){
+ if(curtainRAF)cancelAnimationFrame(curtainRAF);curtainRAF=0;
+ targetX=targetY=curtainX=curtainY=0;paintCurtain();curtain.dataset.moving='false';
+}
+function stepCurtain(){
+ curtainRAF=0;if(!curtainVisible()){stopCurtain();return}
+ curtainX+=(targetX-curtainX)*.105;curtainY+=(targetY-curtainY)*.105;
+ const settling=Math.abs(targetX-curtainX)+Math.abs(targetY-curtainY)>.001;
+ if(!settling){curtainX=targetX;curtainY=targetY}
+ paintCurtain();curtain.dataset.moving=String(settling);
+ if(settling)curtainRAF=requestAnimationFrame(stepCurtain);
+}
+function wakeCurtain(){if(!curtainRAF)curtainRAF=requestAnimationFrame(stepCurtain)}
+function centerCurtain(){targetX=targetY=0;if(curtainVisible())wakeCurtain();else stopCurtain()}
+shell.addEventListener('pointermove',event=>{
+ if(event.pointerType==='touch'||!curtainVisible()){centerCurtain();return}
+ const bounds=shell.getBoundingClientRect();if(bounds.width<1||bounds.height<1)return;
+ targetX=Math.max(-1,Math.min(1,2*(event.clientX-bounds.left)/bounds.width-1));
+ targetY=Math.max(-1,Math.min(1,2*(event.clientY-bounds.top)/bounds.height-1));
+ wakeCurtain();
+},{passive:true});
+for(const name of ['pointerleave','pointercancel'])shell.addEventListener(name,centerCurtain,{passive:true});
+window.addEventListener('blur',stopCurtain);window.addEventListener('pagehide',stopCurtain);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCurtain()});
+motionPreference?.addEventListener?.('change',stopCurtain);
+new MutationObserver(()=>{if(!curtainVisible())stopCurtain()}).observe(page,{attributes:true,attributeFilter:['class','data-entry-scene']});
+
 const isLogin=()=>page.classList.contains('is-active')&&!document.querySelector('#studioApp.is-active')&&!page.classList.contains('lwa-entry-auth');
 function dispose(){clearInterval(check);check=0;bg.dataset.ready='0';frame?.remove();frame=null}
 function inspect(){
