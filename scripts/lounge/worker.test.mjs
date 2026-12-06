@@ -6,9 +6,9 @@ import worker,{broadcast} from './worker.mjs';
 const db=new DatabaseSync(':memory:');
 db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
 const env={DB:{prepare(sql){const s=db.prepare(sql);return {bind(...args){return {run:()=>({meta:s.run(...args)}),all:()=>({results:s.all(...args)})}}}}}};
-async function api(user,path,body={}){
+async function api(user,path,body={},targetEnv=env){
  const req=new Request('https://example.test/'+path,{method:'POST',headers:{Origin:'https://biglwa.com',Authorization:user?'Bearer '+user:''},body:JSON.stringify(body)});
- const r=await worker.fetch(req,env);return [r.status,await r.json()];
+ const r=await worker.fetch(req,targetEnv);return [r.status,await r.json()];
 }
 test('Lounge account boundaries and inbox',async t=>{
  const json=data=>Response.json(data);
@@ -39,6 +39,29 @@ test('Lounge account boundaries and inbox',async t=>{
  assert.equal((await api('alice','instagram'))[1].threads[0].name,'bob');
  assert.equal((await api('alice','instagram',{thread:'unknown'}))[0],404);
  assert.equal((await api('alice','instagram',{thread:'authorized'}))[1].messages[0].body,'hello');
+});
+test('inbox failures explain what to do instead of a generic outage',async t=>{
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+  if(url.includes('accounts:lookup'))return Response.json({users:[{localId:JSON.parse(options.body).idToken,emailVerified:true}]});
+  throw TypeError('Invalid redirect value. Use "follow" or "manual".');
+ });
+ const dbOnly={DB:env.DB};
+ const [unconfigured,unconfiguredBody]=await api('alice','instagram',{},dbOnly);
+ assert.equal(unconfigured,503);
+ assert.match(unconfiguredBody.error,/not configured/);
+ const missing={DB:env.DB,OAUTH_SESSIONS:{get:async()=>null}};
+ const [missingStatus,missingBody]=await api('alice','instagram',{},missing);
+ assert.equal(missingStatus,403);
+ assert.match(missingBody.error,/Reconnect Instagram in Orbit/);
+ const expired={DB:env.DB,OAUTH_SESSIONS:{get:async key=>key.startsWith('firebase:')?'session':{firebaseUid:'alice',accessToken:'mock',expiresAt:Date.now()-1}}};
+ const [expiredStatus,expiredBody]=await api('alice','instagram',{},expired);
+ assert.equal(expiredStatus,403);
+ assert.match(expiredBody.error,/Reconnect Instagram in Orbit/);
+ const reachable={DB:env.DB,OAUTH_SESSIONS:{get:async key=>key.startsWith('firebase:')?'session':{firebaseUid:'alice',accessToken:'mock',expiresAt:Date.now()+60000}}};
+ const [offlineStatus,offlineBody]=await api('alice','instagram',{},reachable);
+ assert.equal(offlineStatus,503);
+ assert.match(offlineBody.error,/Instagram is not responding/);
+ assert.doesNotMatch(offlineBody.error,/Service unavailable/);
 });
 test('only current or near-future public broadcasts qualify',()=>{
  const details={startTimestamp:new Date(Date.now()+60000).toISOString()};
