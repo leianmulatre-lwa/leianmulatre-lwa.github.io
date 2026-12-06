@@ -368,3 +368,18 @@ html body #studioApp #moduleWorkspace[data-module-key="politc"] .politique-secti
  #studioApp .politique-election-sources a{color:var(--civic-link)!important;text-decoration:underline}
  #studioApp #politc .politique-mayor-election{padding:8px;gap:5px}
 }
+
+/* Compact Studio thumbnail: balanced portraits, quiet metadata, full details on demand. */
+#studioApp #politc:not(.widget-is-expanded) .politique-studio-pulse{padding:7px!important;gap:6px!important;overflow:visible!important;font:500 11px/1.35 system-ui!important}
+#studioApp #politc:not(.widget-is-expanded) .politique-leaders-compact{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+#studioApp #politc:not(.widget-is-expanded) .politique-leaders-compact .politique-mayor{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;text-align:center;padding:7px 4px!important;gap:5px!important;min-width:0!important}
+#studioApp #politc:not(.widget-is-expanded) .politique-leaders-compact .politique-mayor-copy{display:grid!important;gap:2px!important;min-width:0!important;text-align:center}
+#studioApp #politc:not(.widget-is-expanded) .politique-leaders-compact .politique-mayor-copy>a{font:700 12px/1.2 system-ui!important;overflow-wrap:normal!important;word-break:normal!important}
+#studioApp #politc:not(.widget-is-expanded) .politique-leaders-compact .politique-mayor-copy>small{font:600 9px/1.2 system-ui!important;letter-spacing:.02em!important}
+#studioApp #politc:not(.widget-is-expanded) .politique-leaders-compact img.politique-mayor-photo{width:44px!important;height:54px!important;object-fit:cover!important;border-radius:5px!important}
+#studioApp #politc:not(.widget-is-expanded) .politique-thumbnail-federal>summary,#studioApp #politc:not(.widget-is-expanded) .politique-national>summary{font:600 11px/1.3 system-ui!important;cursor:pointer;padding:5px 0!important}
+#studioApp #politc:not(.widget-is-expanded) .politique-thumbnail-federal .politique-officials{margin-top:5px!important;gap:4px!important}
+#studioApp #politc:not(.widget-is-expanded) .politique-thumbnail-federal .politique-office-photo{width:30px!important;height:37px!important}
+#studioApp #politc:not(.widget-is-expanded) .politique-thumbnail-federal .politique-office{grid-template-columns:auto minmax(0,1fr)!important;gap:5px!important}
+#studioApp #politc:not(.widget-is-expanded) .politique-thumbnail-federal .politique-portrait-credit{grid-column:2!important;font-size:9px!important}
+#studioApp #politc:not(.widget-is-expanded) .politique-studio-pulse>small{font:500 10px/1.3 system-ui!important}
