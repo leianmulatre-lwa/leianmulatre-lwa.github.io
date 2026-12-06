@@ -339,6 +339,7 @@
       #studioApp .sidebar-route-control:hover,#studioApp .sidebar-shortcut-open:hover,#studioApp .sidebar-navigation-open:hover{background:rgba(255,255,255,.52)}
       #studioApp .sidebar-route-icon{display:grid;flex:0 0 21px;width:21px;height:21px;place-items:center;font:700 15px/1 Georgia,serif}
       #studioApp .sidebar-route-icon>svg,#studioApp .sidebar-route-icon>img,#studioApp .sidebar-route-icon>.studio-symbol-mark{display:block;width:21px!important;height:21px!important;object-fit:contain}
+      #studioApp .sidebar .sidebar-route-icon>svg.biglwa-stable-nav-symbol{display:block!important;position:static!important;width:19px!important;height:19px!important;max-width:100%!important;max-height:100%!important;overflow:visible!important;filter:none!important;background:none!important;transform:none!important}
       #studioApp .sidebar-shortcut-row,#studioApp .sidebar-navigation-row{position:relative;display:grid;grid-template-columns:17px 36px 17px;gap:3px;align-items:center;justify-content:center;min-height:38px;border-radius:9px}
       #studioApp .sidebar-shortcut-open{min-width:0}
       #studioApp .sidebar-shortcut-open b,#studioApp .sidebar-navigation-open b{display:none!important}
@@ -608,9 +609,17 @@
     rest.hidden=!$('[data-sidebar-route-row]',availableDock)&&!$('[data-shortcut-row]',dockedWidgetDock);
   }
 
+  // Stable vector versions of the original Connect (⌘) and Booth (◉) marks.
+  // Do not clone a measured header glyph: its text box can be clipped at 21px.
+  const stableNavigationSymbols=Object.freeze({
+    connect:'<svg class="biglwa-stable-nav-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M9 9h6v6H9z M9 9H6a3 3 0 1 1 3-3v3m6 0V6a3 3 0 1 1 3 3h-3m0 6h3a3 3 0 1 1-3 3v-3m-6 0v3a3 3 0 1 1-3-3h3"/></svg>',
+    camera:'<svg class="biglwa-stable-nav-symbol" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="6" fill="currentColor"/></svg>'
+  });
+  const stableNavigationSymbol=key=>stableNavigationSymbols[key==='booth'?'camera':key]||'';
   const navigationCatalog=new Map();
   window.BigLWAWidgetSymbols=Object.freeze({
     markup(key){
+    const stable=stableNavigationSymbol(key);if(stable)return stable;
     const known=navigationCatalog.get(key)?.symbolHTML;if(known&&known.trim()!=='•')return known;
     const app=$('#studioApp');if(!app)return '';
     if(key==='veve')return $('.studio-veve-mark,.skeleton-veve-mark',app)?.innerHTML||'';
@@ -644,8 +653,8 @@
   function rememberNavigation(control,order){
     const key=navigationKey(control);if(!key||key==='create'||key==='rights')return '';
     const label=navigationLabel(control,key),existing=navigationCatalog.get(key),fromGenerated=!!control.closest?.('#studioSidebarShortcuts,#studioSidebarRest');
-    const symbolHTML=navigationSymbolMarkup(control,label);
-    navigationCatalog.set(key,{key,label,href:control.getAttribute?.('href')||existing?.href||'#'+key,policyRoute:control.dataset?.policyRoute||existing?.policyRoute||'',symbolHTML:(!fromGenerated&&symbolHTML)||existing?.symbolHTML||symbolHTML||'•',order:existing?.order??order});
+    const symbolHTML=stableNavigationSymbol(key)||navigationSymbolMarkup(control,label);
+    navigationCatalog.set(key,{key,label,href:control.getAttribute?.('href')||existing?.href||'#'+key,policyRoute:control.dataset?.policyRoute||existing?.policyRoute||'',symbolHTML:stableNavigationSymbol(key)||(!fromGenerated&&symbolHTML)||existing?.symbolHTML||symbolHTML||'•',order:existing?.order??order});
     return key;
   }
   function createSidebarNavigationRow(entry,zone){
@@ -687,9 +696,9 @@
     ['library','Library','▤'],
     ['games','Arcade','♟'],
     ['orbit','Orbit','◎'],
-    ['connect','Connect','✣'],
+    ['connect','Connect',stableNavigationSymbols.connect],
     ['veve','veve','✺'],
-    ['camera','booth','◉'],
+    ['camera','booth',stableNavigationSymbols.camera],
     ['stream','Stream','◌'],
     ['rooms','The Lounge','♧'],
     ['closet','Shop','♧']
@@ -699,11 +708,11 @@
     const [key,label,fallback]=SIDEBAR_ROUTE_FALLBACKS[i];
     const existing=navigationCatalog.get(key);
     const widget=$('#'+key,app)||(key==='rooms'?$('#room',app):null);
-    const icon=widgetIconMarkup(widget);
+    const icon=stableNavigationSymbol(key)||widgetIconMarkup(widget);
     if(!existing){
     navigationCatalog.set(key,{key,label,href:'#'+key,policyRoute:'',
     symbolHTML:icon||fallback,order:SHORTCUT_LIMIT+i});
-    }else if(!existing.symbolHTML||existing.symbolHTML.trim()==='•'){
+    }else if(stableNavigationSymbol(key)||!existing.symbolHTML||existing.symbolHTML.trim()==='•'){
     existing.symbolHTML=icon||fallback;
     }
     }
@@ -935,6 +944,7 @@
   function widgetIconMarkup(widget){
     if(!widget)return '';
     const id=widget.dataset.widgetId||widget.id||'',label=widget.dataset.widgetLabel||id.replace(/[-_]/g,' ');
+    const stable=stableNavigationSymbol(widget.dataset.widgetRoute||id);if(stable)return stable;
     if(id==='music'||widget.classList.contains('music-card'))return '♫';
     if(id==='avatar'||widget.id==='studioAvatarCard')return '<img src="/sesa-wo-suban-medium.png" alt="" aria-hidden="true">';
     if(id==='aura'||widget.classList.contains('aura-card'))return '<img src="/Sunsum.webp" alt="" aria-hidden="true">';
@@ -1019,7 +1029,7 @@
     navigationCatalog.forEach((entry,key)=>{
     if(key==='studio'||key==='home')return;
     const widget=$('[data-widget-route="'+CSS.escape(key)+'"]',app)||$('#'+CSS.escape(key),app)||(key==='rooms'?$('#room',app):key==='room'?$('#rooms',app):null);
-    const icon=widgetIconMarkup(widget);if(icon)entry.symbolHTML=icon;
+    const icon=stableNavigationSymbol(key)||widgetIconMarkup(widget);if(icon)entry.symbolHTML=icon;
     });
     applyPreferredStudioSymbols(app);
   }
