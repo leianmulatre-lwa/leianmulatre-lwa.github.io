@@ -236,7 +236,7 @@
   function render(){
     const card=one('#studioAvatarCard');if(!card)return;
     card.dataset.widgetId='avatar';card.dataset.widgetLabel='Avatar';card.dataset.widgetRoute='avatar';
-    card.innerHTML='<div class="biglwa-avatar-head"><h2 class="card-kicker">Avatar</h2>'+
+    card.innerHTML='<div class="biglwa-avatar-head"><h2 class="card-kicker" role="button" tabindex="0" data-avatar-preview-open aria-label="Open interactive Avatar">Avatar</h2>'+
       '<div class="widget-window-controls avatar-window-controls" role="group" aria-label="Avatar widget controls">'+
       '<button type="button" class="window-light green" data-avatar-widget-action="enlarge" aria-label="Enlarge interactive Avatar" title="Enlarge interactive avatar"></button>'+
       '<button type="button" class="window-light yellow" data-avatar-widget-action="minimize" aria-label="Minimize Avatar to square" title="Minimize Avatar to square"></button>'+
@@ -803,6 +803,7 @@
     if(e.target.closest('[data-avatar-lightbox-close]')){e.preventDefault();one('#biglwaAvatarLarge')?.close();return}
     const largeRotate=e.target.closest('[data-avatar-large-turn]');
     if(largeRotate){e.preventDefault();one('#biglwaAvatarLargeMedia')?._biglwaMinecraftModel?.rotate(Number(largeRotate.dataset.avatarLargeTurn)||35);return}
+    if(e.target.closest('#studioAvatarCard [data-avatar-preview-open]')){e.preventDefault();openAvatarLarge();return;}
     const origin=e.target.closest('#studioAvatarCard');
     const control=origin&&e.target.closest('[data-avatar-widget-action]');
     if(control){
@@ -828,6 +829,7 @@
 
   });
   document.addEventListener('keydown',event=>{
+    if(['Enter',' '].includes(event.key)&&event.target.closest?.('#studioAvatarCard [data-avatar-preview-open]')){event.preventDefault();openAvatarLarge();return;}
     if(event.key==='Escape')one('#studioAvatarCard')?.classList.remove('avatar-is-expanded');
   });
   document.addEventListener('change',async e=>{
