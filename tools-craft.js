@@ -138,6 +138,7 @@ export async function mountCraftSuite(root){
      '<div class="craft-daily-grid" id="craftDeviantArtGrid"><p class="craft-daily-status">Loading public daily deviations…</p></div></section>'+
    '</div>'+
   '</header>'+
+  '<section class="craft-smallprint" aria-label="Privacy tools"><h2>Privacy tools</h2><p>Find official data removal options, draft opt-out requests and track progress without entering identifying data here.</p><a href="/privacy-tools/" target="_blank" rel="noopener noreferrer">Open privacy removal desk ↗</a></section>'+
   '<p class="craft-status" id="craftInstallStatus" role="status">sqwibblR ready · checking advanced browser engines…</p>'+
   '<details class="craft-directory-fold"><summary>More creative tools</summary><div class="craft-directory" role="list" aria-label="BIG LWA creative applications">'+card(LOCAL,true)+WEB_FRIENDLY.map(webAppCard).join('')+ENGINES.map(x=>card(x,false)).join('')+'</div></details>'+
   '<div class="craft-panel" id="craftPanel" hidden>'+
