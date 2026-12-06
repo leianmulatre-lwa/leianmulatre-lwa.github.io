@@ -275,3 +275,16 @@ html.biglwa-preview-mode body.night-mode #studioApp #camera .public-booth-slot{l
 #studioApp #camera .public-booth-slot:nth-child(3){--booth-fallback-y:51.86%}
 #studioApp #camera .public-booth-slot:nth-child(4){--booth-fallback-y:72.84%}
 html.biglwa-preview-mode #studioApp #camera .public-booth-slot>img{display:block!important;position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important;border:0!important;margin:0!important;padding:0!important}
+
+/* Film apertures are clipped independently; the curtain artwork stays in color. */
+html.biglwa-preview-mode body #studioApp#studioApp#studioApp #camera .public-booth-stage{
+ clip-path:inset(6.1% 3% 5.3% 3% round 3.2% / 4.25%)!important;
+}
+html.biglwa-preview-mode body #studioApp#studioApp#studioApp #camera .public-booth-slot{
+ overflow:hidden!important;filter:grayscale(1) contrast(1.07)!important;
+ background-size:118% auto!important;
+}
+html.biglwa-preview-mode body #studioApp#studioApp#studioApp #camera .public-booth-slot>img{
+ width:100%!important;height:100%!important;object-fit:cover!important;object-position:center 46%!important;
+ transform:scale(1.16)!important;transform-origin:center 46%!important;filter:grayscale(1) contrast(1.07)!important;border-radius:0!important;
+}

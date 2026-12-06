@@ -362,3 +362,10 @@ body.night-mode #biglwaVevePreview #vevePreviewProvider{color:#d5b8b4}
 #biglwaVeve .veve-photo .veve-deviantart-caption{display:none!important}
 #biglwaVeve .veve-photo[data-veve-origin="deviantart"] .veve-photo-frame{cursor:zoom-in}
 #biglwaVevePreview #vevePreviewCaptionText{white-space:pre-line}
+
+/* Slow independent column drift; manual browsing remains the default interaction. */
+#biglwaVeve .veve-pan-control{position:sticky;top:8px;z-index:8;display:flex;justify-content:flex-end;pointer-events:none;margin:3px 0 9px}
+#biglwaVeve .veve-pan-control button{pointer-events:auto;min-height:34px;padding:6px 11px;border-radius:999px;border:1px solid #a99a90;background:var(--widget-bg,#fff6ef);color:var(--widget-ink,#33272a);font:650 11px/1.3 system-ui;box-shadow:0 2px 8px #14080c22;cursor:pointer}
+#biglwaVeve .veve-pan-control button[aria-pressed=true]{border-color:rgb(var(--aura-rgb,164,74,90))}
+#biglwaVeve .veve-masonry.veve-is-panning>.veve-tile{translate:0 var(--veve-pan-shift,0px)}
+@media(prefers-reduced-motion:reduce){#biglwaVeve .veve-masonry>.veve-tile{translate:none!important}#biglwaVeve .veve-pan-control button{cursor:default;opacity:.6}}

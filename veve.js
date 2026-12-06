@@ -528,8 +528,48 @@
         '<button type="button" data-veve-move="'+e(key)+'" data-dir="1" '+(i===p.sections.length-1?'disabled':'')+' aria-label="Move '+e(names[key])+' later">↓</button></div></div>'
       ).join('')+'</div><p class="veve-settings-note">Private drafts and archive-only media are never shared by changing these options.</p></div>';
   }
+  // Auto-pan is session-local, never duplicates feed entries and never changes their order.
+  const pan={armed:true,running:false,frame:0,grid:null,groups:[],scroller:null,last:0,elapsed:0,carry:0};
+  const reducedMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
+  function panGrid(){return state.mounted?.querySelector('.veve-masonry')}
+  function panVisible(grid){return !!grid?.isConnected&&grid.getClientRects().length>0&&document.visibilityState==='visible'&&!grid.closest('[hidden],[inert],[aria-hidden="true"]')&&!document.querySelector('dialog[open]')&&!state.showSettings}
+  function panScroller(grid){for(let el=grid.parentElement;el&&el!==document.body;el=el.parentElement){if(/auto|scroll|overlay/.test(getComputedStyle(el).overflowY)&&el.scrollHeight>el.clientHeight+8)return el}return document.scrollingElement||document.documentElement}
+  function panViewport(scroller){return scroller===document.scrollingElement||scroller===document.documentElement?{top:0,bottom:window.innerHeight}:scroller.getBoundingClientRect()}
+  function panGroups(grid){const cols=new Map();for(const tile of grid.children){if(!tile.matches('.veve-tile'))continue;const rect=tile.getBoundingClientRect(),x=Math.round(rect.left/4)*4;const group=cols.get(x)||[];group.push(tile);cols.set(x,group)}return [...cols.entries()].sort((a,b)=>a[0]-b[0]).map(([,tiles])=>tiles.sort((a,b)=>a.offsetTop-b.offsetTop))}
+  function panStatus(){const button=state.mounted?.querySelector('[data-veve-pan]');if(!button)return;button.textContent=pan.running?'Ⅱ Pause auto-pan':pan.armed&&!reducedMotion()?'Auto-pan on · after 4 rows':'▷ Auto-pan off';button.setAttribute('aria-pressed',String(pan.armed&&!reducedMotion()));button.disabled=reducedMotion();button.title=reducedMotion()?'Disabled by reduced-motion preference':'Toggle the automatic column drift';}
+  function stopPan(disarm=false){if(pan.frame)cancelAnimationFrame(pan.frame);pan.frame=0;pan.running=false;if(disarm)pan.armed=false;for(const group of pan.groups)for(const tile of group)tile.style.removeProperty('--veve-pan-shift');pan.grid?.classList.remove('veve-is-panning');pan.grid=null;pan.groups=[];pan.scroller=null;panStatus()}
+  function panTick(now){
+   if(!pan.running||!panVisible(pan.grid)||reducedMotion()){stopPan(true);return}
+   const dt=Math.max(0,Math.min(.05,(now-pan.last)/1000));pan.last=now;pan.elapsed+=dt;
+   const sc=pan.scroller,view=panViewport(sc),remaining=Math.min(sc.scrollHeight-sc.clientHeight-sc.scrollTop,pan.grid.getBoundingClientRect().bottom-view.bottom);
+   if(remaining<=2){stopPan(true);return}
+   pan.carry+=dt*27;const step=Math.min(Math.floor(pan.carry),remaining);if(step>0){sc.scrollTop+=step;pan.carry-=step}
+   // A gentle, bounded column parallax on top of the shared scroll.
+   const mid=(pan.groups.length-1)/2;
+   pan.groups.forEach((group,i)=>{const speed=(i%2===0?1:-1)*(3+Math.abs(i-mid)*2),shift=Math.max(-110,Math.min(110,-pan.elapsed*speed));for(const tile of group)tile.style.setProperty('--veve-pan-shift',shift.toFixed(2)+'px')});
+   pan.frame=requestAnimationFrame(panTick);
+  }
+  function maybePan(){
+   if(!pan.armed||pan.running||reducedMotion())return;
+   const grid=panGrid();if(!panVisible(grid))return;
+   const groups=panGroups(grid);if(!groups.some(g=>g.length>4))return;
+   const scroller=panScroller(grid),view=panViewport(scroller);
+   const row4=groups.filter(g=>g.length>=4).map(g=>g[3].getBoundingClientRect().bottom);
+   if(!row4.length||Math.min(...row4)>view.top+16||grid.getBoundingClientRect().bottom<=view.bottom+24)return;
+   pan.grid=grid;pan.groups=groups;pan.scroller=scroller;pan.last=performance.now();pan.elapsed=0;pan.carry=0;pan.running=true;grid.classList.add('veve-is-panning');panStatus();pan.frame=requestAnimationFrame(panTick);
+  }
+  function bindPan(){
+   const stopOnInput=ev=>{if(!pan.running)return;if(ev.target?.closest?.('[data-veve-pan]'))return;stopPan(true)};
+   document.addEventListener('scroll',maybePan,{capture:true,passive:true});
+   for(const event of ['wheel','touchstart','pointerdown','keydown','focusin'])document.addEventListener(event,stopOnInput,{capture:true,passive:true});
+   document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'&&pan.running)stopPan(true)});
+   window.addEventListener('resize',()=>{if(pan.running)stopPan(true)});
+   window.matchMedia?.('(prefers-reduced-motion: reduce)')?.addEventListener?.('change',()=>{if(reducedMotion())stopPan(true);panStatus()});
+  }
+  bindPan();
   function draw(){
     const root=state.mounted;if(!root?.isConnected)return;
+    if(pan.running)stopPan(true);
     if(!state.prefs)state.prefs=validPrefs(null);
     const ordered=state.prefs.sections.filter(k=>state.prefs.enabled.includes(k)&&(state.active==='all'||state.active===k));
     // CSS columns flow top-to-bottom before moving right. Appending all photos
@@ -594,7 +634,9 @@
           ?'No verified engagement counts yet — showing the most recent published posts instead.'
           :'Public content only · no inferred follower activity or fabricated trends'))+'</div><small class="veve-source-status">Feed checked '+(state.lastCheckedAt?e(new Date(state.lastCheckedAt).toLocaleString()):'not yet')+' · Daily Deviations '+(daCachedAt?e(new Date(daCachedAt).toLocaleString()):'not yet available')+' · '+state.items.length+' public posts · '+state.daily.length+' daily artworks</small>'+
       settingsMarkup()+
+      '<div class="veve-pan-control"><button type="button" data-veve-pan aria-pressed="false">Auto-pan</button></div>'+
       (sectionHtml||'<div class="veve-empty">Nothing is selected. Open Customize to bring back sections.</div>');
+    panStatus();
   }
   function say(message){const el=state.mounted?.querySelector('#veveMessage');if(el)el.textContent=String(message);}
   async function reportVeveAI(p,b){
@@ -755,6 +797,7 @@
   }
   async function mount(root){
     if(!root)return;
+    if(state.mounted!==root){stopPan(false);pan.armed=!reducedMotion()}
     state.mounted=root;state.initialReady=false;state.loading=true;bind();
     loadProgress('Connecting to public collections…');
     root.innerHTML='<p class="veve-loading" role="status">Opening Veve · loading public collections…</p>';
@@ -832,6 +875,7 @@
         const original=d.querySelector('#vevePreviewOriginal');original.hidden=false;original.href=frame.src;d.showModal();const id=String(b.dataset.veveReader).match(/(?:ebooks\/|files\/|pg)(\d+)/)?.[1];if(id)import('/viewer-comments-20261201.js?v=2').then(m=>{if(d.open&&stage.contains(frame))m.mountViewerComments(d,{id:'gutenberg:'+id},{kind:'book'})}).catch(()=>{});return;
       }
       if(b.hasAttribute('data-veve-route')){window.openBIGLWAModule?.(b.dataset.veveRoute);return}
+      if(b.hasAttribute('data-veve-pan')){if(pan.running||pan.armed)stopPan(true);else if(!reducedMotion()){pan.armed=true;panStatus();maybePan()}return}
       if(b.hasAttribute('data-veve-refresh')){await refresh(true);return}
       if(b.hasAttribute('data-veve-settings')){state.showSettings=!state.showSettings;draw();return}
       if(b.hasAttribute('data-veve-move')){

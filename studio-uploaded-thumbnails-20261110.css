@@ -281,3 +281,11 @@ html body #studioApp#studioApp #camera .contact-sheet.photobooth-reference-previ
  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;
  object-position:center!important;transform:none!important;opacity:1!important;border:0!important;border-radius:0!important;
 }
+
+/* Keep the final aperture alignment, but restore the contact-sheet photo crop. */
+html body #studioApp#studioApp#studioApp #camera .contact-sheet.photobooth-reference-preview>.booth-recent-film>.booth-recent-frame{
+ overflow:hidden!important;filter:grayscale(1) contrast(1.07)!important;background-size:118% 118%!important;
+}
+html body #studioApp#studioApp#studioApp #camera .contact-sheet.photobooth-reference-preview>.booth-recent-film>.booth-recent-frame>img{
+ object-fit:cover!important;object-position:center 46%!important;transform:scale(1.16)!important;transform-origin:center 46%!important;filter:grayscale(1) contrast(1.07)!important;
+}
