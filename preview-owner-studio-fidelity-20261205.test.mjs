@@ -13,8 +13,8 @@ assert.match(preview,/window\.BigLWAUserDirectory\?\.refreshPublicLayout\?\.\(la
 
 // Shortcuts must follow the saved navigation or the real masonry order, never a Veve-only strip.
 assert.match(preview,/biglwaStudioMasonry/);
-assert.match(preview,/items\.push\(makeShortcut\('veve'\)\)/);
-assert.doesNotMatch(preview,/items\.splice\(Math\.ceil\(items\.length\/2\),0,makeShortcut\('veve'\)\)/);
+assert.match(preview,/items\.splice\(Math\.ceil\(items\.length\/2\),0,makeShortcut\('veve'\)\)/);
+assert.doesNotMatch(preview,/items\.push\(makeShortcut\('veve'\)\)/);
 assert.match(preview,/if\(isOwnerPreview\(\)\)\{cards\.forEach/);
 
 // The signed-in owner keeps real widget content while visitors still get sanitized faces.
@@ -24,7 +24,7 @@ assert.match(repair,/if\(self\)\{card\.dataset\.biglwaPublicVisible='1';restoreO
 
 // Stale public layouts are replaced by newer owner snapshots instead of blocking forever.
 assert.match(directory,/function refreshPublicLayout\(layout\)/);
-assert.match(directory,/publishJournal,refreshPublicLayout\}/);
+assert.match(directory,/publishJournal,refreshPublicLayout[,}]/);
 assert.match(directory,/updatedAtMs:Number\(value\.updatedAtMs\)/);
 assert.match(directory,/const replace=!Array\.isArray\(published\?\.navigation\)\|\|latest>prior/);
 
