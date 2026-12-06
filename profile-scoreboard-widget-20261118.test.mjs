@@ -200,18 +200,25 @@ test('scoreboard clock is also a presetted timer and stopwatch',()=>{
 
 test('scoreboard controls persist size, remove and restore without deleting metrics',()=>{const controller=read('profile-scoreboard-compact-20261118.js'),css=read('studio-profile-banner-balance-20261120.css'),directory=read('firebase-directory.js');assert.match(controller,/openAnalytics\?\.\('followers'\)/);assert.match(controller,/saveCustomizations\(\{appearance:\{scoreboardView:next\}\}\)/);assert.match(controller,/skeletonScoreboardView/);assert.match(css,/data-scoreboard-view="hidden"/);assert.match(css,/data-scoreboard-view="compact"/);assert.match(directory,/scoreboardView:/);});
 
-test('scoreboard minimizes by width and swaps only into a compatible live slot',()=>{
+test('scoreboard geometry is independent of lower widgets and full size is the default',()=>{
  const controller=read('profile-scoreboard-compact-20261118.js'),balance=read('studio-profile-banner-balance-20261120.css');
- assert.doesNotMatch(balance,/height:190px!important;min-height:190px/);
- assert.match(balance,/grid-template-columns:minmax\(0,1fr\) var\(--scoreboard-slot-width/);
- assert.match(controller,/units=mode==='compact'\?1:2/);
- assert.match(controller,/saveCustomizations\(\{appearance:\{scoreboardSwap:next\}\}\)/);
- const fn=controller.match(/function matchingSlot\([^\n]+/)[0];
- const match=vm.runInNewContext('('+fn+')');
- assert(match({width:240,height:246},{width:241,height:206}));
- assert(!match({width:240,height:246},{width:480,height:206}));
- assert(!match({width:150,height:246},{width:150,height:206}));
- assert(!match({width:240,height:246},{width:240,height:100}));
+ const a=controller.indexOf(' function scoreboardGeometry('),b=controller.indexOf(' function syncGeometry(',a);
+ const geometry=vm.runInNewContext('('+controller.slice(a,b).trim()+')');
+ for(const width of [750,900,1200,1440,1800]){
+  const full=geometry(width,false,false),compact=geometry(width,true,false);
+  assert(full.side&&compact.side&&full.width>=350&&compact.width>=310&&full.width>compact.width);
+  assert.equal(full.height,compact.height);
+ }
+ for(const width of [650,736,844,932]){const full=geometry(width,false,true),compact=geometry(width,true,true);assert(full.side&&full.width>=310&&compact.width>=280&&full.width>compact.width);}
+ assert.equal(geometry(390,false,false).side,false);
+ assert.match(controller,/let view='full'/);
+ assert.doesNotMatch(controller,/peers\[0\]\.rect\.width/);
+ assert.match(controller,/if\(action==='settings'\)\{if\(view==='compact'\)void setBoardView\('full'\)/);
+ assert.match(balance,/--scoreboard-own-width/);
+ assert.match(balance,/container-type:inline-size/);
+ const match=vm.runInNewContext('('+controller.match(/function matchingSlot\([^\n]+/)[0]+')');
+ assert(match({width:360,height:252},{width:361,height:251}));
+ assert(!match({width:360,height:252},{width:361,height:206}));
 });
 
 test('digital console quick countdown runs from wall time without deleting saved presets',()=>{

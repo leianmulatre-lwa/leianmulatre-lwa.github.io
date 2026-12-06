@@ -271,60 +271,33 @@
   if(vacancyFrame)return;
   vacancyFrame=requestAnimationFrame(()=>{vacancyFrame=0;syncVacancy()});
  }
+ // The Scoreboard has its own cabinet; lower widget removal cannot resize it.
  function syncVacancy(){
-  const app=$('#studioApp'),hero=app?.querySelector('.hero'),rail=hero?.querySelector(':scope > #heroWidgetRail'),
-   card=hero?.querySelector(':scope > .profile-card'),board=card?.querySelector('.biglwa-profile-scoreboard');
-  if(!hero||!rail||!card||!board)return;
-  watchVacancy(hero);watchVacancy(rail);watchVacancy(card);
-  const widgets=[
-   ['music',rail.querySelector('.music-card')],
-   ['aura',rail.querySelector('.aura-card')],
-   ['avatar',rail.querySelector('#studioAvatarCard')],
-   ['guest-check',rail.querySelector('.guest-check-card')]
-  ];
-  const removed=([id,el])=>!!el&&(el.hidden||el.classList.contains('widget-is-docked')||el.classList.contains('widget-is-minimized')||
-   el.closest('#biglwaAuraAvatarPair')?.classList.contains(id==='avatar'?'is-avatar-hidden':'is-aura-hidden'));
-  const active=widgets.filter(entry=>entry[1]&&!removed(entry));
-  const canDock=!preview()&&!app.classList.contains('profile-editor-wallpaper')&&!card.classList.contains('profile-is-editing')&&
-   app.dataset.scoreboardView!=='hidden'&&!document.documentElement.classList.contains('biglwa-ios')&&
-   (window.innerWidth||0)>=901&&rail.getBoundingClientRect().width>=960&&active.length===2;
-  let slot=rail.querySelector(':scope > .lwa-score-vacancy-slot');
-  if(!canDock){
-   hero.classList.remove('lwa-score-in-upper-rail');
-   if(slot)slot.remove();
-   rail.style.removeProperty('--lwa-score-vacancy-tracks');
-   delete rail.dataset.lwaScorePairSpan;
-   return;
-  }
-  // Count visible widgets, not their DOM wrappers. Two visible faces and the
-  // scoreboard share exactly three equal tracks, regardless of saved spans.
-  const pair=rail.querySelector('#biglwaAuraAvatarPair');
-  const pairCount=active.filter(([,el])=>pair?.contains(el)).length;
-  const span=String(pairCount===2?2:1);
-  if(rail.dataset.lwaScorePairSpan!==span)rail.dataset.lwaScorePairSpan=span;
-  const tracks='repeat(3,minmax(0,1fr))';
-  if(rail.style.getPropertyValue('--lwa-score-vacancy-tracks')!==tracks)rail.style.setProperty('--lwa-score-vacancy-tracks',tracks);
-  if(!slot){
-   slot=document.createElement('div');slot.className='lwa-score-vacancy-slot';slot.setAttribute('aria-hidden','true');rail.append(slot);
-  }
-  watchVacancy(slot);
-  hero.classList.add('lwa-score-in-upper-rail');
-  if(vacancyMeasureFrame)cancelAnimationFrame(vacancyMeasureFrame);
-  vacancyMeasureFrame=requestAnimationFrame(()=>{
-   vacancyMeasureFrame=0;
-   if(!slot.isConnected||!hero.classList.contains('lwa-score-in-upper-rail'))return;
-   const target=slot.getBoundingClientRect(),origin=card.getBoundingClientRect();
-   if(!target.width||!target.height)return;
-   const values={'--lwa-score-vacancy-left':target.left-origin.left-card.clientLeft,
-    '--lwa-score-vacancy-top':target.top-origin.top-card.clientTop,
-    '--lwa-score-vacancy-width':target.width,'--lwa-score-vacancy-height':target.height};
-   for(const [name,n] of Object.entries(values)){
-    const value=Math.round(n*100)/100+'px';
-    if(hero.style.getPropertyValue(name)!==value)hero.style.setProperty(name,value);
-   }
-  });
+  const hero=$('#studioApp .hero'),rail=hero?.querySelector('#heroWidgetRail');
+  if(!hero)return;
+  hero.classList.remove('lwa-score-in-upper-rail');
+  rail?.querySelector(':scope > .lwa-score-vacancy-slot')?.remove();
+  rail?.style.removeProperty('--lwa-score-vacancy-tracks');
+  if(rail)delete rail.dataset.lwaScorePairSpan;
  }
-
+ function scoreboardGeometry(available,compact,landscape){
+  const width=Math.max(0,Number(available)||0);
+  const side=width>=(landscape?650:750);
+  const min=landscape?(compact?280:310):(compact?310:350);
+  const max=landscape?(compact?310:365):(compact?360:480);
+  const wanted=Math.max(min,Math.min(max,Math.round(width*(compact?.25:.34))));
+  return {side,width:side?wanted:Math.min(width,compact?330:460),height:landscape?240:252};
+ }
+ function syncGeometry(app){
+  const hero=$('.hero',app);if(!hero)return;
+  const width=hero.clientWidth;if(!width)return;
+  const landscape=window.matchMedia('(orientation:landscape) and (pointer:coarse)').matches;
+  const g=scoreboardGeometry(width,app.dataset.scoreboardView==='compact',landscape);
+  const layout=g.side?'side':'stack';if(hero.dataset.scoreboardLayout!==layout)hero.dataset.scoreboardLayout=layout;
+  const values={'--scoreboard-own-width':g.width+'px','--scoreboard-own-height':g.height+'px','--scoreboard-own-gap':(landscape?10:16)+'px'};
+  for(const [key,value] of Object.entries(values))if(hero.style.getPropertyValue(key)!==value)hero.style.setProperty(key,value);
+  hero.style.removeProperty('--scoreboard-slot-width');
+ }
  function clearSlotSwap(){
   for(const node of [swapPeer,swapBoard]){
   if(!node)continue;
@@ -345,26 +318,20 @@
   });
   return {hero,board,rail,peers};
  }
- function matchingSlot(boardRect,peerRect){return boardRect.width>=200&&Math.abs(boardRect.width-peerRect.width)<=4&&peerRect.height>=190&&boardRect.height>=190;}
+ function matchingSlot(boardRect,peerRect){return boardRect.width>=280&&Math.abs(boardRect.width-peerRect.width)<=4&&Math.abs(boardRect.height-peerRect.height)<=4;}
  function arrangeSlots(){
   clearSlotSwap();
   const app=$('#studioApp');if(!app)return;
   const {hero,board,peers,rail}=slotGeometry(app);
   if(!hero)return;
   const mode=app.dataset.scoreboardView,units=mode==='compact'?1:2;
-  if(peers.length&&rail){
-  const gap=parseFloat(getComputedStyle(rail).columnGap)||14;
-  const unit=(peers[0].rect.width-gap*(peers[0].units-1))/peers[0].units;
-  const width=Math.max(200,Math.min(hero.clientWidth*.48,unit*units+gap*(units-1)));
-  const value=Math.round(width*100)/100+'px';
-  if(hero.style.getPropertyValue('--scoreboard-slot-width')!==value)hero.style.setProperty('--scoreboard-slot-width',value);
-  }else hero.style.removeProperty('--scoreboard-slot-width');
+  syncGeometry(app);
   const rect=board?.getBoundingClientRect();
   const eligible=rect?peers.filter(p=>p.units===units&&matchingSlot(rect,p.rect)):[];
   const target=eligible.find(p=>p.id===swap);
   if(target){
   const paint=(node,x,y,height)=>{node.style.setProperty('--scoreboard-swap-x',x+'px');node.style.setProperty('--scoreboard-swap-y',y+'px');node.style.setProperty('--scoreboard-swap-height',height+'px')};
-  paint(board,target.rect.left-rect.left,target.rect.top-rect.top,target.rect.height);
+  paint(board,target.rect.left-rect.left,target.rect.top-rect.top,rect.height);
   paint(target.node,rect.left-target.rect.left,rect.top-target.rect.top,rect.height);
   board.dataset.scoreboardSwapped='1';target.node.dataset.scoreboardSwapPeer='1';
   swapBoard=board;swapPeer=target.node;
@@ -428,6 +395,7 @@
  syncHeadRestore(app);
  scheduleVacancy();
  if(board){board.dataset.scoreboardPlate=plate;
+ const green=$('[data-scoreboard-action="settings"]',board);if(green){const label=view==='compact'?'Expand to full scoreboard':'Open scoreboard settings';green.setAttribute('aria-label',label);green.title=label;}
  const yellow=$('[data-scoreboard-action="minimize"]',board);if(yellow){const label=view==='compact'?'Restore full scoreboard':'Minimize scoreboard';yellow.setAttribute('aria-label',label);yellow.title=label;yellow.setAttribute('aria-pressed',String(view==='compact'))}
  }
  const layout=$('#skeletonScoreboardView');if(layout)layout.value=view;
@@ -487,7 +455,7 @@
  if(!hero||!board||board.dataset.scoreboardSwapped||hero.classList.contains('lwa-score-in-upper-rail')||['hidden','compact'].includes(app.dataset.scoreboardView))return;
  // Clear the old class for sessions retaining previously applied JS state.
  hero.classList.remove('biglwa-scoreboard-onscreen-fallback');
- if((window.innerWidth||document.documentElement.clientWidth)<901)return;
+ if(hero.dataset.scoreboardLayout!=='side')return;
  const profileRect=card.getBoundingClientRect?.(),boardRect=board.getBoundingClientRect?.();
  if(!profileRect||!boardRect||!profileRect.width)return;
  if(boardRect.left<profileRect.right+6){
@@ -551,7 +519,7 @@
  if(!button||preview())return;
  event.preventDefault();event.stopPropagation();
  const action=button.getAttribute('data-scoreboard-action');
- if(action==='settings')openScoreboardSettings();
+ if(action==='settings'){if(view==='compact')void setBoardView('full');else openScoreboardSettings();}
  else if(action==='minimize')setBoardView(view==='compact'?'full':'compact');
  else if(action==='close'){openScoreboardSettings();setBoardView('hidden')}
  }
@@ -584,6 +552,7 @@
   document.addEventListener('biglwa:module-close',schedule);
   window.addEventListener('pageshow',schedule);
   window.addEventListener('biglwa:studio-upper-state',schedule);
+  window.addEventListener('biglwa:public-mirror-ready',()=>{if(preview()){const app=$('#studioApp');if(app)syncGeometry(app)}});
   window.addEventListener('biglwa:studio-collapse-applied',schedule);
   window.addEventListener('biglwa:customization-remote',event=>{hydrate(event.detail);schedule()});
   document.addEventListener('biglwa:community-profile-updated',schedule);
@@ -596,7 +565,7 @@
   const observed=new ResizeObserver(()=>schedule());
   const app=$('#studioApp'),hero=app?.querySelector('.hero');
   if(hero)observed.observe(hero);
-  const rail=app?.querySelector('#heroWidgetRail');if(rail)observed.observe(rail);
+  // Lower rail geometry is not an input to the cabinet size.
   const card=app?.querySelector('.profile-card');
   if(card)observed.observe(card);
   const board=card?.querySelector('.biglwa-profile-scoreboard');

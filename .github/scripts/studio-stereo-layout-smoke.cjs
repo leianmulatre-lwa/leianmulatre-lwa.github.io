@@ -121,10 +121,10 @@ const {chromium}=require('playwright');
   assert(Math.abs(compactBox.y-fullBox.y)<=1&&Math.abs(compactProfile.height-fullProfile.height)<=1,'No vertical reflow');
   assert(compactBox.x>=compactProfile.x+compactProfile.width+10&&compactBox.width<fullBox.width,'Compact stays at right and shrinks horizontally');
   assert(Math.abs(compactBox.x+compactBox.width-fullBox.x-fullBox.width)<=3,'Right outer edge remains aligned');
-  for(const width of [1600,1200,901,900,390]){await page.setViewportSize({width,height:900});await assertClockClearance();const b=await board.boundingBox();if(width>=901){const p=await profile.boundingBox();assert(b.x>=p.x+p.width+10&&Math.abs(b.y-p.y)<=2&&b.width>b.height*1.2,'Desktop compact must stay beside banner: '+JSON.stringify({b,p}));}}
+  for(const width of [1600,1200,901,900,390]){await page.setViewportSize({width,height:900});await assertClockClearance();const b=await board.boundingBox();if(width>=901){const p=await profile.boundingBox();assert(b.x>=p.x+p.width+10&&Math.abs(b.y-p.y)<=2&&b.width>=310,'Desktop compact must stay beside banner: '+JSON.stringify({b,p}));}}
   await page.setViewportSize({width:1600,height:900});
   await page.waitForFunction(()=>window.savedScoreboard.some(x=>x.appearance?.scoreboardView==='compact'));
-  await board.locator('[data-scoreboard-action="minimize"]').click();
+  await board.locator('[data-scoreboard-action="settings"]').click();
   await page.waitForFunction(()=>document.querySelector('#studioApp').dataset.scoreboardView==='full');
   await board.locator('[data-scoreboard-action="settings"]').click();
   assert(await page.locator('.skeleton-analytics-details').evaluate(x=>x.open));
@@ -135,56 +135,27 @@ const {chromium}=require('playwright');
   assert.equal(await board.locator('[data-profile-stat="followers"] b').innerText(),'123');
   assert.deepEqual(await page.evaluate(()=>window.savedScoreboard.map(x=>x.appearance.scoreboardView)),['compact','full','hidden','full']);
   console.log('PASS scoreboard aligned controls, real button actions, account writes, restore, unchanged counts');
-  // Equal-width slot swap: preserve the live board and peer DOM identities.
+  // Resizing or hiding lower widgets must never alter the scoreboard cabinet.
   await page.locator('.hero').evaluate(hero=>{
    const rail=document.createElement('div');rail.id='heroWidgetRail';rail.className='hero-widget-rail';
-   rail.style.cssText='grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:14px;width:100%;height:206px';
-   for(const [key,span] of [['music-card',2],['aura-card',1],['studioAvatarCard',1],['guest-check-card',1]]){
-    const n=document.createElement('div');if(key==='studioAvatarCard')n.id=key;else n.className=key;n.dataset.upperSpan=span;n.style.cssText='height:206px;min-width:0';rail.append(n);
-   }
-   hero.append(rail);window.originalBoard=hero.querySelector('.biglwa-profile-scoreboard');window.originalPeer=rail.querySelector('.music-card');
-   window.dispatchEvent(new Event('biglwa:studio-upper-state'));
+   rail.innerHTML='<div class="music-card" data-upper-span="2"></div><div id="biglwaAuraAvatarPair"><div class="aura-card"></div><div id="studioAvatarCard"></div></div><div class="guest-check-card"></div>';
+   hero.append(rail);window.originalBoard=hero.querySelector('.biglwa-profile-scoreboard');
   });
-  await page.waitForFunction(()=>Array.from(document.querySelector('#skeletonScoreboardSwap').options).some(o=>o.value==='music'));
-  const home=await board.boundingBox(),peer=await page.locator('#heroWidgetRail .music-card').boundingBox();
-  await page.locator('#skeletonScoreboardSwap').selectOption('music');
-  await page.waitForFunction(()=>document.querySelector('.biglwa-profile-scoreboard').hasAttribute('data-scoreboard-swapped'));
-  const moved=await board.boundingBox(),raised=await page.locator('#heroWidgetRail .music-card').boundingBox();
-  assert(Math.abs(moved.x-peer.x)<=2&&Math.abs(moved.y-peer.y)<=2&&Math.abs(moved.height-peer.height)<=2,JSON.stringify({home,peer,moved,raised}));
-  assert(Math.abs(raised.x-home.x)<=2&&Math.abs(raised.y-home.y)<=2,JSON.stringify({home,raised}));
-  assert(await page.evaluate(()=>window.originalBoard===document.querySelector('.biglwa-profile-scoreboard')&&window.originalPeer===document.querySelector('#heroWidgetRail .music-card')));
-  await page.waitForFunction(()=>window.savedScoreboard.some(x=>x.appearance?.scoreboardSwap==='music'));
-  await page.locator('#skeletonScoreboardSwap').selectOption('');
-  await page.waitForFunction(()=>!document.querySelector('.biglwa-profile-scoreboard').hasAttribute('data-scoreboard-swapped'));
-  assert.equal(await board.locator('[data-profile-stat="followers"] b').innerText(),'123');
-  console.log('PASS scoreboard swaps matching rail slot and restores original live widgets');
-  // A removed upper widget opens a real rectangular rail cell for the live scoreboard.
-  await page.addStyleTag({content:fs.readFileSync('studio-upper-rail-size-contract-20261103.css','utf8')});
-  await page.evaluate(()=>{
-   const hero=document.querySelector('.hero'),rail=document.createElement('div');
-   rail.id='heroWidgetRail';rail.className='hero-widget-rail';
-   rail.innerHTML='<div class="music-card" data-upper-span="2"></div><div id="biglwaAuraAvatarPair" class="biglwa-aura-avatar-pair" data-upper-span="2"><div class="aura-card" data-upper-span="1"></div><div id="studioAvatarCard" data-upper-span="1"></div></div><div class="guest-check-card" data-upper-span="1"></div>';
-   hero.querySelector('#heroWidgetRail').replaceWith(rail);window.originalVacancyBoard=hero.querySelector('.biglwa-profile-scoreboard');
-   window.dispatchEvent(new Event('biglwa:studio-upper-state'));
-  });
-  await page.locator('#studioAvatarCard').evaluate(el=>el.classList.add('widget-is-docked'));
-  await page.waitForTimeout(120);
-  assert.equal(await page.locator('.lwa-score-vacancy-slot').count(),0,'Three visible widgets must keep scoreboard beside banner');
-  await page.locator('.guest-check-card').evaluate(el=>el.classList.add('widget-is-docked'));
-  await page.waitForFunction(()=>{const b=document.querySelector('.biglwa-profile-scoreboard'),s=document.querySelector('.lwa-score-vacancy-slot');if(!s||!b)return false;const a=b.getBoundingClientRect(),r=s.getBoundingClientRect();return Math.abs(a.x-r.x)<2&&Math.abs(a.y-r.y)<2&&Math.abs(a.width-r.width)<2&&Math.abs(a.height-r.height)<2});
-  const vacancyBox=await board.boundingBox();assert(vacancyBox.width>vacancyBox.height*1.25);
-  const musicBox=await page.locator('.music-card').boundingBox(),auraBox=await page.locator('.aura-card').boundingBox();
-  assert(Math.abs(musicBox.width-vacancyBox.width)<2&&Math.abs(auraBox.width-vacancyBox.width)<2,'Exactly three equal visible blocks');
-  assert(vacancyBox.x>auraBox.x+auraBox.width,'Scoreboard must occupy third block');
-  await page.locator('.guest-check-card').evaluate(el=>el.classList.remove('widget-is-docked'));
-  await page.waitForFunction(()=>!document.querySelector('.hero').classList.contains('lwa-score-in-upper-rail')&&!document.querySelector('.lwa-score-vacancy-slot'));
-  assert(await page.evaluate(()=>window.originalVacancyBoard===document.querySelector('.biglwa-profile-scoreboard')));
-  await page.waitForFunction(()=>{
-   const board=document.querySelector('.biglwa-profile-scoreboard').getBoundingClientRect();
-   const profile=document.querySelector('.hero>.profile-card').getBoundingClientRect();
-   return board.left>=profile.right+10;
-  });
-  console.log('PASS closed upper widget vacancy, horizontal scoreboard, restore banner, same live DOM');
+  for(const [width,height] of [[1280,720],[1366,768],[1440,900],[1600,900],[900,390],[390,844]]){
+   await page.setViewportSize({width,height});await page.waitForTimeout(100);
+   const before=await board.boundingBox();
+   await page.locator('#heroWidgetRail').evaluate(rail=>{rail.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';rail.style.height='350px';rail.querySelector('.music-card').hidden=true;rail.querySelector('.guest-check-card').hidden=true;window.dispatchEvent(new Event('biglwa:studio-upper-state'))});
+   await page.waitForTimeout(150);const after=await board.boundingBox();
+   assert(Math.abs(before.width-after.width)<2&&Math.abs(before.height-after.height)<2,JSON.stringify({width,before,after}));
+   assert.equal(await page.locator('.lwa-score-vacancy-slot').count(),0);
+   assert(await page.evaluate(()=>window.originalBoard===document.querySelector('.biglwa-profile-scoreboard')));
+   await board.locator('[data-profile-stat] b').evaluateAll(nodes=>{for(const n of nodes)n.textContent='95,317'});
+   await assertClockClearance();
+   const fit=await board.evaluate(el=>{const r=el.getBoundingClientRect();return [...el.querySelectorAll('[data-profile-stat] b')].every(n=>{const b=n.getBoundingClientRect();return b.left>=r.left+10&&b.right<=r.right-10&&b.bottom<=r.bottom-8&&n.scrollWidth<=n.clientWidth+1})});
+   assert(fit,'Numbers must fit inside the frame at '+width);
+   await page.locator('#heroWidgetRail').evaluate(rail=>{rail.style.height='140px';rail.querySelector('.music-card').hidden=false;rail.querySelector('.guest-check-card').hidden=false;window.dispatchEvent(new Event('biglwa:studio-upper-state'))});
+  }
+  console.log('PASS independent scoreboard geometry across laptop and narrow viewports');
   // Real repository image bytes, including the cached animation remount.
   await page.route('https://biglwa.test/**',async route=>{const path=new URL(route.request().url()).pathname.slice(1);if(path==='loading-fixture')return route.fulfill({contentType:'text/html',body:'<main id="studioApp"><div class="module-shell lwa-curtain-loading" style="height:420px;position:relative"><div class="lwa-curtain lwa-pixel-curtain" data-lwa-curtain="module" style="display:flex;flex-direction:column;position:absolute;inset:0"></div></div></main>'});if(['assets/loading-globe-rotating-slow-20261129.gif','assets/loading-globe-matched-still-20261129.gif','assets/loading-blocks-pixel-20261029.png','assets/loading-globe-pixel-20261029.png'].includes(path))return route.fulfill({path,contentType:path.endsWith('.gif')?'image/gif':'image/png'});return route.abort()});
   await page.goto('https://biglwa.test/loading-fixture');
@@ -235,9 +206,11 @@ const {chromium}=require('playwright');
   const mobileCss=['studio-upper-rail-size-contract-20261103.css','profile-stats-row-20261116.css','profile-scoreboard-compact-20261118.css','studio-profile-banner-balance-20261120.css','biglwa-pwa.css'].map(p=>fs.readFileSync(p,'utf8')).join('\n');
   await mobile.setContent('<meta name="viewport" content="width=device-width, initial-scale=1"><style>*{box-sizing:border-box}body{margin:0}.profile-card{position:relative}.profile-copy{min-width:0}.biglwa-stories-track{display:flex}.hero{container:studio-upper / inline-size}</style><style>'+mobileCss+'</style><div id="studioApp"><main id="home" class="main"><div class="hero biglwa-scoreboard-ready"><div class="profile-card"><div class="profile-identity-rail"></div><div class="profile-copy"><div class="biglwa-stories-ribbon"><div class="biglwa-stories-track">'+Array.from({length:6},()=>'<button class="biglwa-story-bubble"><span class="biglwa-story-ring"></span></button>').join('')+'</div></div><div class="biglwa-profile-role-statline"><div class="biglwa-profile-scoreboard"><div class="biglwa-scoreboard-header">REAL ★ RANKINGS</div><button class="biglwa-score-clock"><span class="biglwa-score-clock-label">TIME</span><span class="biglwa-score-clock-face"><b>12:30</b><small>PM</small></span><span class="biglwa-score-clock-zone">CST</span></button><div class="stats">'+['followers','connections','reach','following','likes'].map(k=>'<span data-profile-stat="'+k+'">'+k+'<b>39,648</b></span>').join('')+'</div></div></div></div></div><div id="heroWidgetRail" class="hero-widget-rail" style="--studio-upper-tracks:minmax(0,1fr);--studio-pair-tracks:repeat(2,minmax(0,1fr))"><div class="music-card" hidden></div><div id="biglwaAuraAvatarPair" class="biglwa-aura-avatar-pair"><div class="aura-card"></div><div id="studioAvatarCard"></div></div><div class="guest-check-card" hidden></div></div></div></main></div>');
   await mobile.evaluate(()=>document.documentElement.classList.add('biglwa-ios'));
+  await mobile.addScriptTag({content:fs.readFileSync('profile-scoreboard-compact-20261118.js','utf8')});
+  await mobile.waitForFunction(()=>document.querySelector('.hero').dataset.scoreboardLayout);
   const metrics=()=>mobile.evaluate(()=>{const get=s=>document.querySelector(s),rect=s=>get(s).getBoundingClientRect();const rail=rect('#heroWidgetRail'),aura=rect('.aura-card'),avatar=rect('#studioAvatarCard'),board=rect('.biglwa-profile-scoreboard'),track=get('.biglwa-stories-track'),bubbles=[...track.children].map(e=>e.getBoundingClientRect());return {coarse:matchMedia('(pointer:coarse)').matches,rail:rail.width,fill:avatar.right-aura.left,board:board.width,boardHeight:board.height,highlightJustify:getComputedStyle(track).justifyContent,highlightGap:bubbles[1].left-bubbles[0].right,scrollable:getComputedStyle(track).overflowX};});
-  const landscape=await metrics();assert(landscape.coarse&&landscape.fill>=landscape.rail-3&&landscape.board>=280&&landscape.board>landscape.boardHeight&&landscape.highlightJustify==='space-between'&&landscape.highlightGap>=4&&landscape.scrollable==='auto',JSON.stringify(landscape));
-  await mobile.setViewportSize({width:390,height:844});
+  await mobile.waitForTimeout(100);const landscape=await metrics();assert(landscape.coarse&&landscape.fill>=landscape.rail-3&&landscape.board>=280&&landscape.board>landscape.boardHeight&&landscape.highlightJustify==='space-between'&&landscape.highlightGap>=4&&landscape.scrollable==='auto',JSON.stringify(landscape));
+  await mobile.setViewportSize({width:390,height:844});await mobile.waitForFunction(()=>document.querySelector('.hero').dataset.scoreboardLayout==='stack');
   const portrait=await metrics();assert(portrait.boardHeight>=190&&portrait.fill>=portrait.rail-3&&portrait.highlightJustify==='space-between',JSON.stringify(portrait));
   await mobile.close();
   console.log('PASS iOS landscape and portrait live widget fill, highlight spacing and scoreboard geometry');
