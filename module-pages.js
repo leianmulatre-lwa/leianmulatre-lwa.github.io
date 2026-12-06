@@ -14,7 +14,7 @@
         window.__biglwaModulePagesWaitingForMain = false;
         if (!document.querySelector('.main') || window.__biglwaModulePagesReadyV3) return;
         const script = document.createElement('script');
-        script.src = '/module-pages.js?v=20261118-map-live-guide&widgets=20261110-2&previewfix=20261110-1&crushes=20261110-2&y8=20261112-1&polish=20261112-2&mapsplit=20261113-1&booth=20261114-1&rfont=20261114-mixed1&roomheader=20261114-1&orbitcanvas=20261114-2&calendar=20261116-events-news&studioTour=20261116-1&desk=20261116-2&faceicon=20261117-1&igpersonal=20261124-1&orbitsync=20261127-1&callback=20261124-2&threads=20261125-1&avatarload=20261125-1&linkmedia=20261125-1&myfeed=20261125-1&crushlayout=20261126-1&caldedupe=20261126-1&orbitex=20261127-3&orbitpolish=20261127-2&lounge=20261127-2&boothalign=20261128-1&dayreader=20261128-1&accountability=20261201-2&widgetcollectibles=20261202-1&release=20261202-4&orbitportrait=20261204-1&livingplanets=20261204-1';
+        script.src = '/module-pages.js?v=20261118-map-live-guide&widgets=20261110-2&previewfix=20261110-1&crushes=20261110-2&y8=20261112-1&polish=20261112-2&mapsplit=20261113-1&booth=20261114-1&rfont=20261114-mixed1&roomheader=20261114-1&orbitcanvas=20261114-2&calendar=20261116-events-news&studioTour=20261116-1&desk=20261116-2&faceicon=20261117-1&igpersonal=20261124-1&orbitsync=20261127-1&callback=20261124-2&threads=20261125-1&avatarload=20261125-1&linkmedia=20261125-1&myfeed=20261125-1&crushlayout=20261126-1&caldedupe=20261126-1&orbitex=20261127-3&orbitpolish=20261127-2&lounge=20261127-2&boothalign=20261128-1&dayreader=20261128-1&accountability=20261201-2&widgetcollectibles=20261202-1&release=20261202-4&orbitportrait=20261204-1&livingplanets=20261204-1&realm=20261206-1';
         document.head.appendChild(script);
       }, 250);
     }
@@ -22,9 +22,61 @@
   }
   window.__biglwaModulePagesReadyV3 = true;
 
+
+  const REALM_ICON='/assets/realm-symbol.svg?v=20261206-1';
+  const realmIcon=()=>'<img class="biglwa-realm-icon" src="'+REALM_ICON+'" alt="" width="48" height="48">';
+  const realmOrbitRow=()=>'<div class="module-orbit-row biglwa-realm-orbit" id="orbit-card-realm" data-orbit-row="realm"><header><b>Realm</b><em class="orbit-state">Coming soon</em></header><div class="orbit-main"><p class="orbit-link-summary">BIG LWA Minecraft world</p></div><div class="module-actions"><button type="button" class="orbit-platform-badge biglwa-realm-planet" data-realm-open aria-label="Open Realm information">'+realmIcon()+'</button><button type="button" class="module-action" data-realm-open>Realm info →</button></div></div>';
+  const realmGameButton=()=>'<button type="button" class="biglwa-realm-game" data-realm-open>'+realmIcon()+'<span><b>Realm</b><small>Minecraft · coming soon</small></span><span aria-hidden="true">→</span></button>';
+  let realmDialog=null;
+  async function openRealm(){
+    if(realmDialog?.open)return;
+    const previous=document.activeElement;
+    const dialog=document.createElement('dialog');realmDialog=dialog;dialog.className='biglwa-realm-dialog';dialog.setAttribute('aria-labelledby','biglwaRealmTitle');
+    dialog.innerHTML='<header>'+realmIcon()+'<div><h2 id="biglwaRealmTitle">realm</h2><small>coming soon · Minecraft</small></div><button type="button" data-realm-close aria-label="Close Realm">×</button></header><p>Explore the BIG LWA Minecraft world. Builds, world previews and realm information will live here. Joining details are not available yet.</p><div class="biglwa-realm-media" aria-live="polite">Loading world previews…</div>';
+    document.body.append(dialog);
+    const gallery=dialog.querySelector('.biglwa-realm-media');
+    dialog.querySelector('[data-realm-close]').onclick=()=>dialog.close();
+    dialog.addEventListener('close',()=>{for(const v of dialog.querySelectorAll('video'))v.pause();dialog.remove();if(realmDialog===dialog)realmDialog=null;if(previous?.isConnected)previous.focus({preventScroll:true});},{once:true});
+    dialog.showModal();
+    try{
+      const response=await fetch('/realm-media.json',{credentials:'same-origin',cache:'no-cache'});if(!response.ok)throw Error('No gallery');
+      const manifest=await response.json();if(!dialog.isConnected)return;
+      gallery.replaceChildren();let count=0;
+      for(const entry of Array.isArray(manifest.media)?manifest.media:[]){
+        if(count>=18)break;
+        const url=new URL(entry.url,location.origin);
+        if(url.origin!==location.origin||!/^\/(?:assets\/)?realm\//i.test(url.pathname)||!['image','video'].includes(entry.type))continue;
+        const media=document.createElement(entry.type==='video'?'video':'img');
+        if(entry.type==='video'){media.controls=true;media.preload='none';media.playsInline=true;media.setAttribute('aria-label','Realm world preview video');}
+        else{media.loading='lazy';media.decoding='async';media.alt='Minecraft Realm world preview';}
+        media.addEventListener('error',()=>{media.remove();if(!gallery.children.length)gallery.textContent='World previews coming soon.'},{once:true});
+        media.src=url.href;gallery.append(media);count++;
+      }
+      if(!count)gallery.textContent='World previews coming soon.';
+    }catch{if(dialog.isConnected)gallery.textContent='World previews coming soon.'}
+  }
+  document.addEventListener('click',e=>{const button=e.target.closest?.('[data-realm-open]');if(!button)return;e.preventDefault();e.stopPropagation();void openRealm();},true);
+
   const style = document.createElement('style');
   style.id = 'biglwa-module-pages-style-v3';
   style.textContent = `
+  /* Shared Realm cube is artwork, not a provider login. */
+  .biglwa-realm-icon{display:block;object-fit:contain;image-rendering:pixelated;flex:none}
+  #studioApp #moduleWorkspace[data-module-key="orbit"] .biglwa-realm-orbit .biglwa-realm-planet{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important;pointer-events:auto!important;cursor:pointer!important;padding:0!important;z-index:4!important}
+  #studioApp #moduleWorkspace[data-module-key="orbit"] .biglwa-realm-planet img{width:100%!important;height:100%!important;max-width:none!important;filter:none!important}
+  #studioApp .biglwa-realm-game{display:flex;align-items:center;gap:10px;text-align:left;width:100%;box-sizing:border-box;padding:7px 10px;margin:8px 0;border:1px dashed rgba(var(--aura-rgb,216,95,109),.75);border-radius:8px;background:var(--widget-bg,rgba(255,255,255,.12));color:var(--widget-ink,currentColor);cursor:pointer}
+  #studioApp .biglwa-realm-game .biglwa-realm-icon{width:38px;height:38px}
+  #studioApp .biglwa-realm-game span:nth-child(2){display:grid;gap:2px;flex:1;min-width:0}
+  #studioApp .biglwa-realm-game small{font:500 11px/1.3 system-ui}
+  .biglwa-realm-dialog{box-sizing:border-box;width:min(680px,calc(100% - 28px));max-height:85vh;overflow:auto;padding:18px;border:1px solid #71905a;border-radius:13px;background:#f7f0df;color:#29271d;box-shadow:0 14px 50px #0007;font:14px/1.5 system-ui}
+  body.night-mode .biglwa-realm-dialog{background:#252c23;color:#fff3dd}
+  .biglwa-realm-dialog::backdrop{background:#0008}
+  .biglwa-realm-dialog header{display:flex;align-items:center;gap:12px}
+  .biglwa-realm-dialog header h2{font:400 29px/1.1 "CS Bergamot Stitched",Georgia,serif;margin:0}
+  .biglwa-realm-dialog header button{margin-left:auto;border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;font-size:22px;cursor:pointer;min-width:32px}
+  .biglwa-realm-media{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:9px}
+  .biglwa-realm-media :is(img,video){display:block;width:100%;aspect-ratio:16/10;object-fit:contain;background:#181d15;border-radius:6px}
+
   /* politc: user-supplied Nyame Baatanpa Studio symbol */
   #studioApp #politc .politc-studio-symbol{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;flex-shrink:0}
   #studioApp #politc .politc-studio-symbol img{display:block;width:34px;height:34px;object-fit:contain}
@@ -1672,7 +1724,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
      set(grid,{display:'block','column-width':window.innerWidth<=540?'auto':'190px'});
      const cards=Array.from(grid.querySelectorAll(':scope > .module-orbit-row'));
      const connections=Object.fromEntries(orbitConnected().map(r=>[r.id,r]));
-     const entries=[...ORBIT_APPS,...PLANETARY_APPS].map(([id])=>[id,cards.find(row=>row.dataset.orbitRow===id)]).filter(e=>e[1]);
+     const entries=[...ORBIT_APPS,...PLANETARY_APPS,['realm']].map(([id])=>[id,cards.find(row=>row.dataset.orbitRow===id)]).filter(e=>e[1]);
      const arranged=orbitSpreadEntries(entries,connections,grid.clientWidth||window.innerWidth);
      if(!grid.contains(document.activeElement)&&!grid.querySelector('.orbit-expanded')&&arranged.some((entry,i)=>entry[1]!==cards[i]))for(const [,row] of arranged)grid.append(row);
      const actual=Array.from(grid.querySelectorAll(':scope > .module-orbit-row'));
@@ -1700,7 +1752,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
        const badge=actions?.querySelector('.orbit-platform-badge');
        set(badge,{position:'absolute',inset:'10px auto auto 50%',transform:'translateX(-50%)',width:size+'px',height:size+'px','min-width':size+'px'});
        if(badge){badge.style.removeProperty('animation');badge.style.setProperty('--orbit-float-duration',(6.8+(i%7)*.63)+'s');badge.style.setProperty('--orbit-float-delay',(-i*1.37)+'s');badge.style.setProperty('--orbit-drift-x',((i%2?-1:1)*(2+i%4))+'px');}
-       if(!row.querySelector(':scope > [data-orbit-disclosure]')){
+       if(id!=='realm'&&!row.querySelector(':scope > [data-orbit-disclosure]')){
          const toggle=document.createElement('button');toggle.type='button';toggle.className='orbit-disclosure';toggle.dataset.orbitDisclosure=row.dataset.orbitRow;toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Manage '+(row.querySelector('header b')?.textContent||row.dataset.orbitRow));toggle.textContent='Manage ▾';row.insertBefore(toggle,actions||null);
        }
      }
@@ -1908,7 +1960,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
        (k==='instagram'&&secondary?.status==='verified'?secondInstagram():'')+(k==='tiktok'?'<section class="tiktok-secondary-slot" data-tiktok-secondary><strong>TikTok · second account</strong><button type="button" class="module-action ghost" data-orbit-tiktok-second>Connect another TikTok account</button></section>':'')+orbitLinkEditor(k,n,links[k]||'')+'</div>';
      }
      return `<div class="module-orbit-row is-profile-link" id="orbit-card-${k}" data-orbit-row="${k}"><header><b>${n}</b><em class="orbit-state${links[k]?' is-on':''}">${links[k]?'Linked':'Not linked'}</em></header><div class="orbit-main"><div class="orbit-link-summary">${links[k]?'Your profile link is saved.':'Save your profile URL.'}</div></div><div class="module-actions"><button class="module-action" type="button" data-orbit-edit-link="${k}">${links[k]?'Edit URL':'Link via URL'}</button><button class="module-action ghost" type="button" data-orbit-open="${k}" ${links[k]?'':'disabled'}>Open</button>${orbitBadge(g,t)}</div>`+orbitLinkEditor(k,n,links[k]||'')+'</div>';
-     }).join('')}</div></div></section><section class="module-card wide" id="biglwaMessengerPackages" aria-label="Messenger packages"></section></div>`;
+     }).join('')}${realmOrbitRow()}</div></div></section><section class="module-card wide" id="biglwaMessengerPackages" aria-label="Messenger packages"></section></div>`;
     enforceOrbitCardGeometry();
     renderOrbitAccountManagement();
     for(const row of body.querySelectorAll('.module-orbit-row[data-orbit-row]'))if(expandedOrbitRows.has(row.dataset.orbitRow)){row.classList.add('orbit-expanded');const toggle=row.querySelector('[data-orbit-disclosure]');if(toggle){toggle.setAttribute('aria-expanded','true');toggle.textContent='Close ▴'}}
@@ -3483,7 +3535,7 @@ say('That connection is still loading. Try again in a moment.');return;}
     }).join('');
     body.innerHTML=heading('games')+
       '<div class="module-grid module-games-grid">'+
-        '<section class="module-card module-game-stage wide"><div class="biglwa-arcade-player" id="biglwaArcadePlayer" aria-live="polite"><span class="biglwa-arcade-portrait" aria-hidden="true">◉</span><span><strong>playing as guest</strong><small>your avatar joins the arcade · set it in Studio</small></span></div><span id="arcadeEmulatorTitle" hidden>choose a game</span><div class="module-game-viewport" id="arcadeScreen" aria-label="Arcade game selection and player"><div class="module-game-track">'+track(featuredColumns[0])+'</div><div class="module-game-track">'+track(featuredColumns[1])+'</div><div class="module-game-track">'+track(featuredColumns[2])+'</div></div><div class="module-arcade-controls" aria-hidden="true"><span class="module-arcade-joystick is-yellow"><i></i></span><span class="module-arcade-joystick is-red"><i></i></span><span class="module-arcade-joystick is-green"><i></i></span></div><div class="module-status">Play local games or load a saved Flash file inside this cabinet. Featured games and originals · choose a cover to play.</div></section>'+
+        '<section class="module-card module-game-stage wide"><div class="biglwa-arcade-player" id="biglwaArcadePlayer" aria-live="polite"><span class="biglwa-arcade-portrait" aria-hidden="true">◉</span><span><strong>playing as guest</strong><small>your avatar joins the arcade · set it in Studio</small></span></div>'+realmGameButton()+'<span id="arcadeEmulatorTitle" hidden>choose a game</span><div class="module-game-viewport" id="arcadeScreen" aria-label="Arcade game selection and player"><div class="module-game-track">'+track(featuredColumns[0])+'</div><div class="module-game-track">'+track(featuredColumns[1])+'</div><div class="module-game-track">'+track(featuredColumns[2])+'</div></div><div class="module-arcade-controls" aria-hidden="true"><span class="module-arcade-joystick is-yellow"><i></i></span><span class="module-arcade-joystick is-red"><i></i></span><span class="module-arcade-joystick is-green"><i></i></span></div><div class="module-status">Play local games or load a saved Flash file inside this cabinet. Featured games and originals · choose a cover to play.</div></section>'+
         '<section class="module-card module-game-directory wide"><details id="arcadeDirectoryDetails"><summary class="arcade-directory-toggle"><span>all games</span><small>'+gameLibrary.length+' titles · expand or collapse</small><span class="arcade-directory-chevron" aria-hidden="true">⌄</span></summary><p>Local games and the Flash player run here. Y8 entries use their publisher-provided embed URLs inside this Arcade. Provider permissions and availability may change; the original game page always stays available.</p><div class="arcade-y8-heading"><div><strong>Y8 · popular picks</strong><small>200 publisher-listed games · sorted by Y8 popularity</small></div><small>Hosted by Y8 · no BIG LWA copies</small></div><div class="arcade-y8-search"><label>Find a game<input type="search" id="arcadeY8Search" maxlength="80" placeholder="Search titles…" autocomplete="off"></label><label>Category<select id="arcadeY8Category"><option value="all">All categories</option>'+arcadeCategories.map(cat=>'<option value="'+esc(cat)+'">'+esc(cat)+'</option>').join('')+'</select></label><label>Mode<select id="arcadeY8Filter"><option value="all">All games</option><option value="y8">Y8 games</option><option value="online">Online multiplayer candidates</option><option value="local-multi">Two-player candidates</option><option value="other">Other providers</option></select></label></div><div class="arcade-y8-count" id="arcadeY8Count" role="status">'+gameLibrary.length+' games</div><div class="module-game-directory-list" id="arcadeDirectory">'+directoryMarkup+'</div><p class="arcade-y8-attribution">Games remain hosted and controlled by <a href="https://www.y8.com/games_for_your_website?order=popularity" target="_blank" rel="noopener noreferrer">Y8 Games ↗</a>. "Possible multiplayer" means review the individual game’s actual mode; online servers and Y8 accounts are operated by Y8, not BIG LWA.</p></details></section>'+
         '<section class="module-card module-culture-quiz wide" id="cultureQuizPanel" hidden><div class="culture-quiz-head"><div><h2>culture quiz</h2><p>Four quick questions about culture, history, and keeping its context.</p></div><button class="module-action ghost" type="button" data-close-culture-quiz>Close</button></div><div id="cultureQuizContent" aria-live="polite"></div></section>'+
         '<section class="module-card module-game-submit"><h2>want to add a game?</h2><p>Suggest a game with a link or game file and an image link or image file. Saved in this browser for review; uploads are not automatically hosted.</p><form class="module-game-form" id="gameSuggestForm">'+
