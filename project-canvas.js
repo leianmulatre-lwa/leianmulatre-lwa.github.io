@@ -115,7 +115,7 @@ const board=()=>boards.find(b=>b.id===current);
 function card(item){
  let content='';
  if(item.type==='image'&&item.reconstructed)content='<img data-local-image="'+esc(item.localImageId)+'" alt="'+esc(item.text||'Reconstructed region')+'" loading="lazy">';
- else if(item.type==='image')content='<img '+(item.localImageId?'data-local-image="'+esc(item.localImageId)+'"':'src="'+esc(item.url||'')+'"')+' alt="'+esc(item.text||'Project reference')+'" loading="lazy"><textarea placeholder="Image caption" data-field="text">'+esc(item.text)+'</textarea>';
+ else if(item.type==='image')content='<img '+(item.localImageId?'data-local-image="'+esc(item.localImageId)+'"':'src="'+esc(item.placeholder||!item.url?'/assets/tv-no-signal.svg':item.url)+'"')+' alt="'+esc(item.placeholder?'No Signal · missing image':item.text||'Project reference')+'" loading="lazy" data-project-image><button type="button" data-replace-project-image="'+esc(item.id)+'">'+(item.placeholder?'Import replacement image':'Replace image')+'</button><input type="file" data-replace-project-file="'+esc(item.id)+'" accept="image/png,image/jpeg,image/webp,image/gif" hidden><textarea placeholder="Image caption" data-field="text">'+esc(item.text)+'</textarea>';
  else if(item.type==='link')content='<input aria-label="Link URL" data-field="url" placeholder="https://…" value="'+esc(item.url)+'"><textarea data-field="text" placeholder="Reference name">'+esc(item.text)+'</textarea><a href="'+esc(/^https?:\/\//i.test(item.url||'')?item.url:'#')+'" target="_blank" rel="noopener noreferrer">Open reference ↗</a>';
  else if(item.type==='board'){
   const m=item.meta||{},host=m.siteName||(()=>{try{return new URL(item.url).hostname}catch{return'Board'}})();
@@ -140,7 +140,7 @@ function render(){
   document.dispatchEvent(new CustomEvent('biglwa:visualz-render'));
   import('/visualslidez.js?v=20261029-readable-thumbs-1&creative=20261129-1&fileimport=20261201-1').then(()=>window.BigLWAVisualSlidez?.mount(root.querySelector('#lwaVisualSlides'))).catch(()=>{const stage=root.querySelector('#lwaVisualSlides');if(stage)stage.textContent='Slides could not start; the existing boards are safe.'});return;
  }
- root.innerHTML=pageHeading+'<div class="visualz-top-row">'+tabBar+'<span id="lwaProjectStatus" role="status">Private account backup · sync status in Settings</span></div><div class="lwa-project-toolbar"><div class="lwa-project-controls"><button data-new-board>+ New project</button><details class="lwa-import-menu" id="lwaImportMenu"><summary>Import ▾</summary><div class="lwa-import-panel"><button type="button" data-import-file>File</button><button type="button" data-import-milanote>Link</button><label class="lwa-import-option"><input type="checkbox" id="lwaRebuildLayout" checked> Rebuild flattened board layout</label><small>Separate visible image regions where possible; uncheck to import one image.</small><div id="lwaImportLinkPanel" hidden></div></div></details><input type="file" id="lwaMilanoteFile" accept=".pdf,.docx,.md,.markdown,.txt,.png,.jpg,.jpeg,.webp,.gif,.zip,.pptx,.json" hidden><select aria-label="Choose project" id="lwaProjectChoice">'+boards.map(b=>'<option value="'+esc(b.id)+'"'+(b.id===current?' selected':'')+'>'+esc(b.title)+'</option>').join('')+'</select><button data-rename>Rename</button>'+(board()?.originalImageId?'<button data-import-original>Original export</button>':'')+(board()?.items?.length===1&&board().items[0].localImageId&&!board().items[0].reconstructed?'<button data-rebuild-import>Rebuild layout</button>':'')+(board()?.sourceUrl?'<a class="lwa-import-source" href="'+esc(board().sourceUrl)+'" target="_blank" rel="noopener noreferrer">Original project ↗</a>':'')+'<button data-remove-board>Delete project</button></div><div class="lwa-project-zoom" role="group" aria-label="Zoom project canvas"><button type="button" id="lwaProjectZoomOut" data-project-zoom="-1" aria-label="Zoom out">−</button><output id="lwaProjectZoomLabel" aria-live="polite">100%</output><button type="button" id="lwaProjectZoomIn" data-project-zoom="1" aria-label="Zoom in">+</button><button type="button" data-project-zoom="fit">Fit</button><button type="button" data-project-zoom="reset">100%</button></div></div><div class="lwa-project-tools"><button data-add="note">+ Note</button><button data-open-project-picker>+ Image</button><button data-add="board">+ Board link</button><button data-add="link">+ Link</button><button data-add="tasks">+ Tasks</button></div><div class="lwa-project-board" id="lwaProjectBoard"><div class="lwa-project-space" id="lwaProjectSpace"><div class="lwa-project-plane" id="lwaProjectPlane"><div class="lwa-project-guide">Drag cards to arrange your workspace · edit cards in place</div>'+(board()?.items||[]).map(card).join('')+'</div></div></div><dialog id="lwaProjectImagePicker" aria-label="Add an image to Projects"><div class="lwa-project-picker-head"><h3>Add an image</h3><button type="button" data-close-project-picker aria-label="Close image picker">×</button></div><p>Choose an image from your connected Orbit library, or drop an image directly into this project.</p><div class="lwa-project-picker-actions"><button type="button" data-choose-orbit>Choose from Orbit</button><label class="lwa-project-file-label">Upload an image<input type="file" id="lwaProjectFileInput" accept="image/jpeg,image/png,image/webp,image/gif" hidden></label></div><div class="lwa-project-drop" id="lwaProjectDrop" tabindex="0" role="button" aria-label="Drop or select an image">Drop image here, or click to browse your files</div><div id="lwaProjectOrbitGallery" class="lwa-project-orbit-gallery" hidden></div><p class="lwa-project-picker-status" id="lwaProjectPickerStatus" role="status"></p></dialog><p class="lwa-project-foot">Project layouts sync privately to your account. New file imports are private on this device. Existing Orbit images retain their account links.</p>';
+ root.innerHTML=pageHeading+'<div class="visualz-top-row">'+tabBar+'<span id="lwaProjectStatus" role="status">Private account backup · sync status in Settings</span></div><div class="lwa-project-toolbar"><div class="lwa-project-controls"><button data-new-board>+ New project</button><details class="lwa-import-menu" id="lwaImportMenu"><summary>Import ▾</summary><div class="lwa-import-panel"><button type="button" data-import-file>File</button><button type="button" data-import-milanote>Link</button><label class="lwa-import-option"><input type="checkbox" id="lwaRebuildLayout" checked> Rebuild flattened board layout</label><small>Separate visible image regions where possible; uncheck to import one image.</small><div id="lwaImportLinkPanel" hidden></div></div></details><input type="file" id="lwaMilanoteFile" accept=".pdf,.docx,.md,.markdown,.txt,.png,.jpg,.jpeg,.webp,.gif,.zip,.pptx,.json,.canvas" hidden><select aria-label="Choose project" id="lwaProjectChoice">'+boards.map(b=>'<option value="'+esc(b.id)+'"'+(b.id===current?' selected':'')+'>'+esc(b.title)+'</option>').join('')+'</select><button data-rename>Rename</button>'+(board()?.originalImageId?'<button data-import-original>Original export</button>':'')+(board()?.items?.length===1&&board().items[0].localImageId&&!board().items[0].reconstructed?'<button data-rebuild-import>Rebuild layout</button>':'')+(board()?.sourceUrl?'<a class="lwa-import-source" href="'+esc(board().sourceUrl)+'" target="_blank" rel="noopener noreferrer">Original project ↗</a>':'')+'<button data-remove-board>Delete project</button></div><div class="lwa-project-zoom" role="group" aria-label="Zoom project canvas"><button type="button" id="lwaProjectZoomOut" data-project-zoom="-1" aria-label="Zoom out">−</button><output id="lwaProjectZoomLabel" aria-live="polite">100%</output><button type="button" id="lwaProjectZoomIn" data-project-zoom="1" aria-label="Zoom in">+</button><button type="button" data-project-zoom="fit">Fit</button><button type="button" data-project-zoom="reset">100%</button></div></div><div class="lwa-project-tools"><button data-add="note">+ Note</button><button data-open-project-picker>+ Image</button><button data-add="board">+ Board link</button><button data-add="link">+ Link</button><button data-add="tasks">+ Tasks</button></div><div class="lwa-project-board" id="lwaProjectBoard"><div class="lwa-project-space" id="lwaProjectSpace"><div class="lwa-project-plane" id="lwaProjectPlane"><div class="lwa-project-guide">Drag cards to arrange your workspace · edit cards in place</div>'+(board()?.items||[]).map(card).join('')+'</div></div></div><dialog id="lwaProjectImagePicker" aria-label="Add an image to Projects"><div class="lwa-project-picker-head"><h3>Add an image</h3><button type="button" data-close-project-picker aria-label="Close image picker">×</button></div><p>Choose an image from your connected Orbit library, or drop an image directly into this project.</p><div class="lwa-project-picker-actions"><button type="button" data-choose-orbit>Choose from Orbit</button><label class="lwa-project-file-label">Upload an image<input type="file" id="lwaProjectFileInput" accept="image/jpeg,image/png,image/webp,image/gif" hidden></label></div><div class="lwa-project-drop" id="lwaProjectDrop" tabindex="0" role="button" aria-label="Drop or select an image">Drop image here, or click to browse your files</div><div id="lwaProjectOrbitGallery" class="lwa-project-orbit-gallery" hidden></div><p class="lwa-project-picker-status" id="lwaProjectPickerStatus" role="status"></p></dialog><p class="lwa-project-foot">Project layouts sync privately to your account. New file imports are private on this device. Existing Orbit images retain their account links.</p>';
  // Keep add actions inside the deck's lower corner, not as a separate
  // full-width toolbar above the canvas. Delegated click handlers remain intact.
  const tools=root.querySelector('.lwa-project-tools');
@@ -170,7 +170,7 @@ function openMilanoteImport(){
  if(window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return;
  const d=document.getElementById('lwaImportLinkPanel');if(!d)return;
  d.hidden=!d.hidden;if(d.hidden)return;
- d.innerHTML='<div><header><h3>Import project link</h3><button type="button" data-import-link-close aria-label="Close">×</button></header><p>Import a shared project you have permission to use. Public board cards and their positions are imported when the provider exposes them. A link preview alone does not contain the full layout. For private or unavailable board data, use an export.</p><label>Public board or export link<input id="lwaMilanoteUrl" type="url" placeholder="https://app.milanote.com/…" autocomplete="off"></label><button type="button" data-milanote-preview>Preview link</button><div id="lwaMilanotePreview" aria-live="polite"></div><button type="button" data-milanote-create hidden>Import available contents</button><hr><button type="button" data-milanote-file>Import exported file</button><p>PDF or image: visual layout. Word, Markdown or text: editable notes. ZIP: asset images. PowerPoint: visual·slidez. Importing a file preserves only the information included in that export.</p><label>Or paste exported Markdown<textarea id="lwaMilanoteText" rows="5" placeholder="Paste your own exported board text"></textarea></label><button type="button" data-milanote-text>Import text as editable cards</button><p id="lwaMilanoteImportStatus" role="status"></p></div>';
+ d.innerHTML='<div><header><h3>Import project link</h3><button type="button" data-import-link-close aria-label="Close">×</button></header><p>Import a shared project you have permission to use. Public board cards and their positions are imported when the provider exposes them. A link preview alone does not contain the full layout. For private or unavailable board data, use an export.</p><label>Public board or export link<input id="lwaMilanoteUrl" type="url" placeholder="https://app.milanote.com/…" autocomplete="off"></label><button type="button" data-milanote-preview>Preview link</button><div id="lwaMilanotePreview" aria-live="polite"></div><button type="button" data-milanote-create hidden>Import available contents</button><hr><button type="button" data-milanote-file>Import exported file</button><p>PDF: editable text and positioned image placeholders. Image: visual regions only. Word, Markdown or text: editable notes. ZIP: asset images. PowerPoint: visual·slidez. Importing a file preserves only the information included in that export.</p><label>Or paste exported Markdown<textarea id="lwaMilanoteText" rows="5" placeholder="Paste your own exported board text"></textarea></label><button type="button" data-milanote-text>Import text as editable cards</button><p id="lwaMilanoteImportStatus" role="status"></p></div>';
  let preview=null;const owner=uid(),status=t=>{const e=d.querySelector('#lwaMilanoteImportStatus');if(e)e.textContent=t};
  const input=d.querySelector('#lwaMilanoteUrl');
  d.onkeydown=event=>{if(event.key==='Enter'&&event.target===input){event.preventDefault();d.querySelector('[data-milanote-preview]').click()}};
@@ -202,14 +202,15 @@ input.addEventListener('input',()=>{preview=null;d.querySelector('[data-milanote
      const target=d.querySelector('#lwaMilanotePreview');target.replaceChildren();const title=document.createElement('strong');title.textContent=preview.title;target.append(title);
      if(preview.imageUrl){const image=document.createElement('img');image.src=preview.imageUrl;image.alt='Public project preview';image.referrerPolicy='no-referrer';image.style.cssText='display:block;max-width:100%;max-height:210px;object-fit:contain;margin:8px 0';target.append(image)}
      if(preview.description){const desc=document.createElement('p');desc.textContent=preview.description;target.append(desc)}
-     const create=d.querySelector('[data-milanote-create]');create.hidden=false;create.textContent=preview.layout.length?'Import editable layout ('+preview.layout.length+' cards)':publicFile?'Import export':'Import link preview only';
-     status(publicFile?'Ready to download the public export (the host must allow cross-origin access).':preview.layout.length?'Found '+preview.layout.length+' structured cards with source coordinates.':'Only link metadata was returned. Full deck geometry is unavailable; use an export to rebuild it.');
+     const create=d.querySelector('[data-milanote-create]'),isMilanote=new URL(u).hostname==='app.milanote.com';create.hidden=isMilanote&&!publicFile&&!preview.layout.length;create.textContent=preview.layout.length?'Import editable layout ('+preview.layout.length+' cards)':publicFile?'Import export':'Import link preview only';
+     status(publicFile?'Ready to download the public export (the host must allow cross-origin access).':preview.layout.length?'Found '+preview.layout.length+' structured cards with source coordinates.':'Only link metadata was returned. No deck imported. Import a Milanote PDF for editable text and image placeholders, or a structured canvas file.');
     }catch(error){if(d.isConnected&&uid()===owner){preview=null;d.querySelector('[data-milanote-create]').hidden=true;status(error.message+' Try a public read-only link or use Import file. No empty project was created.');}}
     finally{button.disabled=false}
    }
    if(button.hasAttribute('data-milanote-create')&&preview){
     if(owner!==uid()||preview.url!==projectImportUrl(input.value))throw Error('Link or account changed. Preview again.');
     if(preview.file){button.disabled=true;try{status('Downloading public export…');const response=await fetch(preview.url,{credentials:'omit',referrerPolicy:'no-referrer'});if(!response.ok)throw Error('The public export could not be downloaded.');const limit=/\.zip$/i.test(preview.title)?200*1024*1024:40*1024*1024;if(Number(response.headers.get('Content-Length'))>limit)throw Error('Export exceeds import limit.');const reader=response.body.getReader();let size=0;const parts=[];for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit){await reader.cancel();throw Error('Export exceeds import limit.')}parts.push(value)}if(owner!==uid())throw Error('Account changed.');await importMilanote(new File(parts,preview.title,{type:response.headers.get('Content-Type')||''}),preview.url);closeImport()}finally{button.disabled=false}return;}
+    if(new URL(preview.url).hostname==='app.milanote.com'&&!preview.layout.length)throw Error('No editable board content was returned. Import an export instead.');
     const next=projectFromPreview(preview);commitImportedBoard(next,owner);closeImport();setStatus(preview.layout.length?'Imported '+next.items.length+' editable cards with source positions.':'Imported '+next.items.length+' link metadata cards only; deck layout was not available.');return;
    }
    if(button.hasAttribute('data-milanote-text')){
@@ -230,11 +231,11 @@ function normalizeProjectLayout(layout){
  for(const r of rows){
   if(!r||!['note','text','image','link','tasks','board'].includes(r.type)||!Number.isFinite(r.x)||!Number.isFinite(r.y)||Math.abs(r.x)>50000||Math.abs(r.y)>50000)continue;
   const type=r.type==='text'?'note':r.type,url=validUrl(r.url||r.imageUrl);
-  if(['image','link','board'].includes(type)&&!url)continue;
+  if(['link','board'].includes(type)&&!url)continue;
   const text=String(r.text??r.title??'').slice(0,4000);
   if(['note','tasks'].includes(type)&&!text.trim())continue;
   const size=(v,defaultValue)=>Number.isFinite(v)?Math.max(80,Math.min(3000,v)):defaultValue;
-  out.push({type,text,url,x:r.x,y:r.y,w:size(r.w??r.width,240),h:size(r.h??r.height,220),sourceLayout:true});
+  out.push({type,text,url,x:r.x,y:r.y,w:size(r.w??r.width,240),h:size(r.h??r.height,220),sourceLayout:true,...(type==='image'?{placeholder:!url||r.placeholder===true}:{} )});
  }
  if(!out.length)return [];
  const minX=Math.min(0,...out.map(r=>r.x)),minY=Math.min(0,...out.map(r=>r.y));
@@ -246,6 +247,43 @@ function milanoteShareUrl(value){
  if(u.protocol!=='https:'||u.hostname!=='app.milanote.com'||u.username||u.password||u.port||!/^\/(?:publish-preview\/[A-Za-z0-9]{6,}\/?|[A-Za-z0-9]{6,}(?:\/[^\s]*)?)$/.test(u.pathname)||u.href.length>2048)throw Error('Enter a valid Milanote read-only board link.');
  u.hash='';return u.href;
 }
+// PDF operator geometry uses the current transformation matrix. Text is taken
+// from the actual PDF text layer, not guessed from the page's thumbnail.
+function pdfLayoutCards(textContent,operators,viewport,OPS,offsetY=0){
+ const out=[],mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
+ const pt=(m,x,y)=>[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]];
+ const t=viewport.transform;
+ const lines=[];
+ for(const item of textContent.items||[]){
+  if(typeof item.str!=='string'||!item.str.trim()||!Array.isArray(item.transform))continue;
+  const m=mul(t,item.transform),height=Math.max(8,Math.hypot(m[2],m[3])),width=Math.max(8,(item.width||0)*viewport.scale);
+  const x=m[4],y=m[5]-height;
+  if(![x,y,width,height].every(Number.isFinite))continue;
+  const prior=lines.at(-1);
+  if(prior&&Math.abs(prior.y-y)<height*.6&&x>=prior.x&&x-(prior.x+prior.w)<height*2){prior.text+=' '+item.str;prior.w=Math.max(prior.w,x+width-prior.x);}
+  else lines.push({x,y,w:width,h:height,text:item.str});
+ }
+ const blocks=[];
+ for(const line of lines){
+  const prior=blocks.at(-1);
+  if(prior&&Math.abs(prior.x-line.x)<Math.max(12,line.h)&&line.y>=prior.lastY&&line.y-prior.lastY<Math.max(24,line.h*2.5)&&prior.text.length+line.text.length<4000){prior.text+='\n'+line.text;prior.w=Math.max(prior.w,line.w+line.x-prior.x);prior.h=line.y+line.h-prior.y;prior.lastY=line.y;}
+  else blocks.push({...line,lastY:line.y});
+ }
+ for(const b of blocks)out.push({type:'note',text:b.text,x:b.x,y:b.y+offsetY,w:Math.max(100,b.w+12),h:Math.max(70,b.h+16)});
+ let matrix=[1,0,0,1,0,0],stack=[];
+ for(let i=0;i<(operators.fnArray||[]).length;i++){
+  const fn=operators.fnArray[i],args=operators.argsArray[i]||[];
+  if(fn===OPS.save){stack.push(matrix.slice());continue;}
+  if(fn===OPS.restore){matrix=stack.pop()||[1,0,0,1,0,0];continue;}
+  if(fn===OPS.transform&&args.length===6){matrix=mul(matrix,args);continue;}
+  if(![OPS.paintImageXObject,OPS.paintInlineImageXObject,OPS.paintImageMaskXObject].filter(Number.isFinite).includes(fn))continue;
+  const m=mul(t,matrix),corners=[pt(m,0,0),pt(m,1,0),pt(m,0,1),pt(m,1,1)];
+  const x=Math.min(...corners.map(p=>p[0])),y=Math.min(...corners.map(p=>p[1])),w=Math.max(...corners.map(p=>p[0]))-x,h=Math.max(...corners.map(p=>p[1]))-y;
+  if(![x,y,w,h].every(Number.isFinite)||w<12||h<12)continue;
+  out.push({type:'image',text:'Image from PDF · replace with original',x,y:y+offsetY,w,h,placeholder:true});
+ }
+ return out;
+}
 function parseMilanoteMarkdown(content){
  if(String(content).length>100000)throw Error('Split this export into smaller boards.');
  const blocks=String(content).replace(/\r\n?/g,'\n').split(/\n\s*\n|(?=^#{1,6}\s)/m).map(x=>x.trim()).filter(Boolean);
@@ -255,6 +293,7 @@ function parseMilanoteMarkdown(content){
    cards.push({type:'tasks',text:block.split('\n').map(line=>line.replace(/^\s*[-*+]\s+\[([ xX])\]\s*/,(m,c)=>c.toLowerCase()==='x'?'[x] ':'')).join('\n'),url:''});continue
   }
   const link=block.match(/^!?\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)$/)||block.match(/^(https?:\/\/[^\s]+)$/);
+  if(/^!\[/.test(block)&&link){cards.push({type:'image',text:link[1]||'Image from export',url:'',placeholder:true});continue}
   if(link){const url=link[2]||link[1];try{const parsed=new URL(url);if(['http:','https:'].includes(parsed.protocol)&&!parsed.username&&!parsed.password){cards.push({type:'link',text:link[2]?link[1]:url,url:parsed.href});continue}}catch{}}
   for(const text of block.match(/[\s\S]{1,4000}/g)||[])cards.push({type:'note',text,url:'',textKind:/^#{1,6}\s/.test(text)?'Title':'Normal'});
  }
@@ -290,6 +329,17 @@ async function importMilanote(file,sourceUrl='',rebuild=true){
  const limit=/\.zip$/i.test(file.name)?200*1024*1024:40*1024*1024;
  if(file.size>limit)throw Error('Import exceeds '+Math.round(limit/1024/1024)+' MB.');
 
+ if(/\.(json|canvas)$/i.test(file.name)){
+  let raw;try{raw=JSON.parse(await file.text())}catch{throw Error('Invalid structured project JSON.')}
+  const source=raw.layout||raw.cards||raw.nodes;
+  if(Array.isArray(source)){
+   const rows=source.map(r=>({...r,type:r.type==='file'?'image':r.type,text:r.text||r.label||r.file||'',url:r.url||r.imageUrl||''}));
+   const layout=normalizeProjectLayout(rows);
+   if(!layout.length)throw Error('No supported positioned cards in this file.');
+   const next=projectFromPreview({title:String(raw.title||file.name.replace(/\.[^.]+$/,'')).slice(0,120),url:sourceUrl,layout});commitImportedBoard(next,account);setStatus('Imported '+next.items.length+' editable positioned cards. Missing images can be replaced.');return;
+  }
+  if(/\.canvas$/i.test(file.name))throw Error('No canvas nodes found.');
+ }
  if(/\.(pptx|json)$/i.test(file.name)){canvasMode='visualslidez';render();await import('/visualslidez.js?v=20261029-readable-thumbs-1&creative=20261129-1&fileimport=20261201-1');if(uid()!==account||canvasMode!=='visualslidez')return;const host=$('#lwaVisualSlides');if(!host)return;window.BigLWAVisualSlidez.mount(host);await window.BigLWAVisualSlidez.importFile(file);return}
  const next={id:id(),title:file.name.replace(/\.[^.]+$/,'').slice(0,120)||'Project import',sourceUrl,items:[]};let images=[];
  if(/\.(md|markdown|txt)$/i.test(file.name)){
@@ -298,7 +348,7 @@ async function importMilanote(file,sourceUrl='',rebuild=true){
  }else if(/\.pdf$/i.test(file.name)){
   const pdfjs=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
   const task=pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false});const doc=await task.promise;
-  try{if(doc.numPages>20)throw Error('PDF import supports up to 20 pages per project. Split larger documents.');for(let n=1;n<=doc.numPages;n++){setStatus('Rendering PDF page '+n+' of '+doc.numPages+'…');const page=await doc.getPage(n);const size=page.getViewport({scale:1});const view=page.getViewport({scale:Math.min(2,2200/Math.max(size.width,size.height))});const canvas=document.createElement('canvas');canvas.width=Math.ceil(view.width);canvas.height=Math.ceil(view.height);await page.render({canvasContext:canvas.getContext('2d'),viewport:view}).promise;const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('PDF page could not render.');images.push(new File([blob],'Page '+n+'.png',{type:'image/png'}));page.cleanup();}}finally{await doc.destroy()}
+  try{if(doc.numPages>20)throw Error('PDF import supports up to 20 pages per project. Split larger documents.');let yOffset=0,layout=[];if(rebuild){for(let n=1;n<=doc.numPages;n++){setStatus('Reading editable PDF content '+n+' of '+doc.numPages+'…');const page=await doc.getPage(n),size=page.getViewport({scale:1}),view=page.getViewport({scale:Math.min(2,2800/Math.max(size.width,size.height))});layout.push(...pdfLayoutCards(await page.getTextContent(),await page.getOperatorList(),view,pdfjs.OPS,yOffset));yOffset+=view.height+80;page.cleanup();}if(layout.length>250)throw Error('More than 250 positioned elements. Split the PDF into smaller exports.');next.items=normalizeProjectLayout(layout).map(r=>({...r,id:id()}));if(!next.items.length)throw Error('No editable text or image objects found. Uncheck Rebuild to import a visual reference.');commitImportedBoard(next,account);setStatus('Imported '+next.items.length+' editable PDF elements · replace No Signal images where needed. PDF layout is approximate.');return;}for(let n=1;n<=doc.numPages;n++){setStatus('Rendering PDF page '+n+' of '+doc.numPages+'…');const page=await doc.getPage(n);const size=page.getViewport({scale:1});const view=page.getViewport({scale:Math.min(2,2200/Math.max(size.width,size.height))});const canvas=document.createElement('canvas');canvas.width=Math.ceil(view.width);canvas.height=Math.ceil(view.height);await page.render({canvasContext:canvas.getContext('2d'),viewport:view}).promise;const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('PDF page could not render.');images.push(new File([blob],'Page '+n+'.png',{type:'image/png'}));page.cleanup();}}finally{await doc.destroy()}
  }else if(/\.docx$/i.test(file.name)){
   if(!window.JSZip)await new Promise((ok,bad)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';script.onload=ok;script.onerror=()=>bad(Error('Document reader could not load'));document.head.append(script)});
   const zip=await window.JSZip.loadAsync(await file.arrayBuffer());const entry=zip.file('word/document.xml');if(!entry)throw Error('Invalid Word document.');const stream=entry.internalStream('uint8array');const chunks=[];let size=0;await new Promise((ok,bad)=>{stream.on('data',chunk=>{size+=chunk.length;if(size>2*1024*1024){stream.pause();bad(Error('Word text exceeds import limits.'));return}chunks.push(chunk)}).on('error',bad).on('end',ok).resume()});const xml=new DOMParser().parseFromString(await new Blob(chunks).text(),'application/xml');if(xml.querySelector('parsererror'))throw Error('Word document XML could not be read.');const paragraphs=[...xml.getElementsByTagNameNS('*','p')].map(p=>[...p.getElementsByTagNameNS('*','t')].map(t=>t.textContent).join('')).filter(Boolean);next.items=parseMilanoteMarkdown(paragraphs.join('\n\n'));images=await readMilanoteZip(file,true);if(!next.items.length&&!images.length)throw Error('No supported Word contents were found.');
@@ -443,6 +493,7 @@ document.addEventListener('click',e=>{
    else setZoom(zoomLevel+Number(action)*.1);
    return;
  }
+ if(b.hasAttribute('data-replace-project-image')){b.closest('[data-card]')?.querySelector('[data-replace-project-file]')?.click();return}
  if(b.hasAttribute('data-import-file')){$('#lwaMilanoteFile')?.click();return}
  if(b.hasAttribute('data-rebuild-import')){
   const owner=uid(),original=board(),item=original?.items?.[0];if(!item?.localImageId||item.reconstructed)return;
@@ -461,6 +512,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
  if(canvasMode!=='visualeyez')return;
  if(e.target.id==='lwaMilanoteFile'){const file=e.target.files?.[0];e.target.value='';if(file){const rebuild=$('#lwaRebuildLayout')?.checked!==false;const menu=$('#lwaImportMenu');if(menu)menu.open=false;importMilanote(file,'',rebuild).catch(error=>setStatus(error.message));}return}
+ if(e.target.hasAttribute('data-replace-project-file')){const file=e.target.files?.[0],target=board(),item=target?.items.find(i=>i.id===e.target.dataset.replaceProjectFile),owner=uid();e.target.value='';if(!file||!item||owner==='guest'||window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return;void (async()=>{const replacement=await localImage(file,owner,0);if(uid()!==owner||!boards.includes(target)||!target.items.includes(item))throw Error('Project changed.');const previous={...item};Object.assign(item,{localImageId:replacement.localImageId,sourceMeta:replacement.sourceMeta,placeholder:false,url:''});try{clearTimeout(saveTimer);localStorage.setItem(key(),JSON.stringify(boards))}catch(error){Object.assign(item,previous);throw error}if(board()===target)render();setStatus('Image replaced · original placement preserved.');})().catch(error=>setStatus(error.message));return}
  if(e.target.id==='lwaProjectChoice'){current=e.target.value;render();return}
  const itemEl=e.target.closest('#lwaProjects [data-card]');if(!itemEl||!board())return;
  const item=board().items.find(i=>i.id===itemEl.dataset.card);if(item&&e.target.dataset.field){
@@ -624,5 +676,10 @@ css.textContent+=`
 #lwaProjects .lwa-reconstructed-region header span{opacity:0}
 #lwaProjects .lwa-reconstructed-region header button{position:absolute;right:0;top:0;background:#fffaf2!important;line-height:1}
 #lwaProjects .lwa-reconstructed-region:hover header,#lwaProjects .lwa-reconstructed-region:focus-within header{opacity:1;outline:1px dashed #a78686}
+
+#lwaProjects .lwa-project-item [data-replace-project-image]{font:600 11px system-ui;max-width:100%;margin:3px 0}
+#lwaProjects .lwa-project-item img[data-project-image]{object-fit:contain;max-width:100%}
+#lwaProjects .lwa-project-item[data-card] textarea{max-width:100%;box-sizing:border-box}
+@media(max-width:700px){#lwaProjects .lwa-import-panel{position:fixed;left:8px;right:8px;top:20vh;width:auto;max-height:70vh}}
 `;document.head.append(css);
 })();
