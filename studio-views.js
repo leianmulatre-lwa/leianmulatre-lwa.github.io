@@ -351,6 +351,16 @@ function render(){
   let plus=$('#lwaSidebarAdd',row);
   if(!plus){plus=el('button','sv-sidebar-add','+');plus.type='button';plus.id='lwaSidebarAdd';plus.title='Add folder or clipboard';plus.setAttribute('aria-label','Add folder or clipboard');row.append(plus)}
   plus.disabled=!uid||!current;plus.hidden=visitor();
+  // Match the effective desktop rail side (mobile retains its native dock).
+  // Move the actual control so keyboard traversal matches the visual order.
+  const left=$('#studioApp')?.dataset.lwaToolbarSide==='left'&&window.matchMedia('(min-width:901px) and (pointer:fine)').matches&&!document.documentElement.matches('.biglwa-ios,.biglwa-preview-mode');
+  const first=left?plus:toggle;
+  if(row.firstElementChild!==first){
+   const focused=document.activeElement===plus;
+   if(left)row.insertBefore(plus,toggle);else row.append(plus);
+   if(focused)plus.focus({preventScroll:true});
+  }
+
  }
  const quick=$('#biglwaSkeletonHub .skeleton-quick-actions');
  if(quick&&!$('#lwaAddClipboard')){const clipboard=button('+ Clipboard',()=>{if(!owner()||!parent)return;edit({name:'Clipboard',kind:'portfolio',standalone:crypto.randomUUID(),members:[],links:[],color:'auto'})},'sv-clipboard-add');clipboard.id='lwaAddClipboard';quick.append(clipboard);}
@@ -415,7 +425,7 @@ const watch=new MutationObserver(records=>{
   r.target===parent||[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&(n.matches('.masonry,#lwaStudioView,#biglwaSkeletonHub,#lwaAddBodyWidget,#sidebarCollapse')||n.querySelector('.masonry,#lwaStudioView,#biglwaSkeletonHub,#lwaAddBodyWidget,#sidebarCollapse')))))schedule();
 });
 watch.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['data-widget-id','class','hidden']});
-for(const event of ['biglwa:account-storage-status','biglwa:customization-remote','pageshow','biglwa:studio-collapse-applied'])window.addEventListener(event,schedule);
+for(const event of ['biglwa:account-storage-status','biglwa:customization-remote','pageshow','biglwa:studio-collapse-applied','biglwa:desktop-toolbar-side','resize'])window.addEventListener(event,schedule);
 document.addEventListener('biglwa:module-close',schedule);
 const palette=new MutationObserver(schedule);
 for(const node of [document.documentElement,document.body,$('#studioApp')])if(node)palette.observe(node,{attributes:true,attributeFilter:['style']});

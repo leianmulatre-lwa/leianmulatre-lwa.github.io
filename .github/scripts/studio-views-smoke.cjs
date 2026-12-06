@@ -38,5 +38,17 @@ await $('.sv-media-picker').setInputFiles({name:'art.png',mimeType:'image/png',b
 await $('.sv-primary').click();await page.getByText('Uploaded portfolio',{exact:true}).waitFor();await page.reload();
 await page.getByText('Uploaded portfolio',{exact:true}).click();await $('.sv-contents .sv-media-preview').waitFor();assert.equal(await $('.sv-contents .sv-media-name').innerText(),'art.png');await $('.sv-close').click();
 for(const width of [960,390]){await page.setViewportSize({width,height:660});const hide=await $('#sidebarCollapse').boundingBox(),plus=await $('#lwaSidebarAdd').boundingBox();assert(plus.x>=hide.x+hide.width-1);await $('#lwaSidebarAdd').click();await page.getByRole('button',{name:'Folder',exact:true}).waitFor();await $('.sv-close').click()}
+// The left rail mirrors the creation row; mobile uses its normal dock order.
+await page.setViewportSize({width:960,height:660});
+await page.evaluate(()=>{document.getElementById('studioApp').dataset.lwaToolbarSide='left';window.dispatchEvent(new Event('biglwa:desktop-toolbar-side'))});
+await page.waitForFunction(()=>document.querySelector('#lwaSidebarCreationRow').firstElementChild.id==='lwaSidebarAdd');
+assert((await $('#lwaSidebarAdd').boundingBox()).x<(await $('#sidebarCollapse').boundingBox()).x);
+await page.setViewportSize({width:390,height:660});
+await page.waitForFunction(()=>document.querySelector('#lwaSidebarCreationRow').firstElementChild.id==='sidebarCollapse');
+await page.setViewportSize({width:960,height:660});
+await page.waitForFunction(()=>document.querySelector('#lwaSidebarCreationRow').firstElementChild.id==='lwaSidebarAdd');
+await page.evaluate(()=>{document.getElementById('studioApp').dataset.lwaToolbarSide='right';window.dispatchEvent(new Event('biglwa:desktop-toolbar-side'))});
+await page.waitForFunction(()=>document.querySelector('#lwaSidebarCreationRow').firstElementChild.id==='sidebarCollapse');
+assert((await $('#lwaSidebarAdd').boundingBox()).x>(await $('#sidebarCollapse').boundingBox()).x);
 await page.evaluate(()=>{window.__biglwaIdentity.uid='second';window.dispatchEvent(new Event('biglwa:account-storage-status'))});await $('.sv-cover').waitFor({state:'detached'});console.log('PASS hold, release, color, reload, slide, icons, ungroup, keyboard creation, account change');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
