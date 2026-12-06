@@ -699,7 +699,7 @@ function lawReview(place,mini=false){
   card.append(el('small','','National Law Review'+(row.date?' · '+row.date:'')),link('Read analysis ↗',url.href));box.append(card);
  }}else box.append(el('p','',lawPending?'Checking source…':'No verified articles available for this edition.'));
  box.append(el('small','','Legal commentary, not an official ruling or personal legal advice.'));
- if(!mini){const slug=state&&String(stateNames[state]||'').toLowerCase().replace(/\s+/g,'-');box.append(link('Browse source ↗',scope==='national'?'https://natlawreview.com/':slug?'https://natlawreview.com/jurisdiction/all-states/'+slug:'https://natlawreview.com/State-Law-News'));}
+ if(!mini){const slug=state&&String(stateNames.find(row=>row.startsWith(state+' '))?.slice(3)||'').toLowerCase().replace(/\s+/g,'-');box.append(link('Browse source ↗',scope==='national'?'https://natlawreview.com/':slug?'https://natlawreview.com/jurisdiction/all-states/'+slug:'https://natlawreview.com/State-Law-News'));}
  return box;
 }
 function renderBriefing(host,place,city,enabled,active){
