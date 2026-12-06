@@ -344,7 +344,7 @@
  }
  function sync(){
   queued=false;
-  const desired=selectors.map(([selector,kind,count])=>[document.querySelector(selector),kind,count]);
+  const desired=selectors.map(([selector,kind,count])=>[document.querySelector(selector),kind,count]).filter(([node,kind])=>kind!=='page'||node?.dataset.realmBackdrop!=='active');
   const allowed=new Set(desired.map(([target])=>target).filter(Boolean));
   for(const [target,layer] of layers){
    if(target.isConnected&&allowed.has(target))continue;
@@ -374,7 +374,7 @@
  // Studio replaces its module workspace on navigation; remount without
  // changing the underlying OAuth and account-link state.
  new MutationObserver(schedule).observe(document.documentElement,{
-  childList:true,subtree:true,attributes:true,attributeFilter:['data-module-key','hidden']
+  childList:true,subtree:true,attributes:true,attributeFilter:['data-module-key','hidden','data-realm-backdrop']
  });
  document.addEventListener('biglwa:module-open',schedule);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
