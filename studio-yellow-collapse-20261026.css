@@ -1,5 +1,5 @@
 /* Yellow Studio dot: collapse in place to the same title/icon + handle + window dots.
-   Red dock retains .widget-is-minimized; green continues to open the full module. */
+   Red dock retains .widget-is-minimized; green restores or enlarges the widget. */
 #studioApp .studio-header-only:not(.widget-is-minimized){
  position:relative!important;display:block!important;
  height:auto!important;min-height:0!important;max-height:none!important;
@@ -28,7 +28,7 @@
  display:none!important;
 }
 #studioApp .studio-header-only:not(.widget-is-minimized) .window-light.yellow{
- cursor:pointer!important;
+ cursor:default!important;
 }
 #studioApp .studio-header-only:not(.widget-is-minimized) .window-light.yellow:focus-visible{
  outline:2px solid #292124!important;outline-offset:3px!important;
@@ -36,3 +36,17 @@
 @media(max-width:680px){
  #studioApp .studio-header-only:not(.widget-is-minimized){padding:10px 12px!important}
 }
+/* Directional traffic lights: ARIA-disabled remains hoverable for its hint. */
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .window-light[aria-disabled="true"],
+html body #studioApp#studioApp#studioApp#studioApp#studioApp [data-scoreboard-action][aria-disabled="true"]{
+ opacity:.32!important;filter:saturate(.45)!important;cursor:not-allowed!important;
+}
+#studioApp .masonry .studio-widget-page-target{cursor:pointer}
+#studioApp .masonry .studio-widget-page-target :is(button,a,input,textarea,select,summary,[contenteditable],video,audio,iframe){cursor:auto}
+#studioApp .masonry .studio-widget-page-target :is(button,a,summary,[role="button"]){cursor:pointer}
+html body #studioApp#studioApp#studioApp .masonry .studio-redundant-open{display:none!important}
+html body #studioApp#studioApp#studioApp .masonry .studio-compact-open{
+ width:auto!important;min-width:0!important;max-width:100%!important;min-height:25px!important;height:auto!important;
+ padding:4px 9px!important;margin:5px auto 0!important;font:600 11px/1.25 system-ui!important;align-self:center!important;
+}
+#studioApp .studio-widget-page-target [data-widget-page-heading]:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
