@@ -29,13 +29,13 @@
  #studioApp :is(.shop-panel,.shop-keys,[data-profile-share]) [hidden],#studioApp [data-profile-share][hidden]{display:none!important}
  #studioApp .biglwa-feed-photo-picker{padding:10px 14px!important;border-radius:10px!important}
  #studioApp .biglwa-feed-photo-picker span{color:inherit!important}
- #studioApp .manifesto-card.is-skeleton-open,#studioApp #biglwaSkeletonHub{
+ #studioApp .manifesto-card.is-skeleton-open{
   background:radial-gradient(ellipse at 22% 0%,#c1ffff63,transparent 45%),linear-gradient(150deg,#275368f7,#143545fa 58%,#09252dfa)!important;
   color:#f4ffff!important;border:1px solid #c4f9ffb3!important;box-shadow:inset 0 2px 3px #fff9,inset 0 -3px 7px #062738aa,0 14px 35px #041e3555!important;border-radius:22px!important
  }
  #studioApp #biglwaSkeletonHub>details>summary,#studioApp #biglwaSkeletonHub>.biglwa-skeleton-title{
-  background:linear-gradient(#ffffff60,#ffffff13 48%,#001f3724 51%,#63e0f12b),#17465c!important;
-  border:1px solid #c6faff83!important;border-radius:13px!important;box-shadow:inset 0 1px 1px #fff9,0 2px 4px #001c3355!important;
+  background:transparent!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;
   color:white!important;-webkit-text-fill-color:white!important;text-shadow:0 1px 3px #032633!important;padding:11px 14px!important
  }
  #studioApp #biglwaSkeletonHub>.biglwa-skeleton-title h2{color:white!important;-webkit-text-fill-color:white!important}
@@ -120,12 +120,12 @@
  }
  body:not(.night-mode) #studioApp #moduleWorkspace :is(.module-heading-versions,.diary-section-nav,.politique-section-tabs,.visualz-tabs,.calendar-modes,.booth-tabs,.room-mode-tabs,.bookiniz-tabs,.stream-channels,.shop-switch) button:not([aria-pressed=true],[aria-selected=true],.is-active),
  body:not(.night-mode) #studioApp .biglwa-feed-compose-card :is(h2,.biglwa-feed-field){color:var(--market-ink)!important;-webkit-text-fill-color:currentColor!important}
- body:not(.night-mode) #studioApp :is(.manifesto-card.is-skeleton-open,#biglwaSkeletonHub){
+ body:not(.night-mode) #studioApp .manifesto-card.is-skeleton-open{
   background:radial-gradient(ellipse at 20% 0%,white,transparent 48%),linear-gradient(145deg,#d8f9fffa,#a8def2fa 62%,#d2fff7fa)!important;color:#123a49!important;
   box-shadow:inset 0 2px 3px white,inset 0 -3px 7px #47798c33,0 14px 35px #041e3533!important
  }
  body:not(.night-mode) #studioApp #biglwaSkeletonHub>details>summary,body:not(.night-mode) #studioApp #biglwaSkeletonHub>.biglwa-skeleton-title{
-  background:linear-gradient(#fff,#dff8ff 48%,#b2dfef 51%,#e6feff)!important;border-color:#699aaa!important
+  background:transparent!important;border-color:transparent!important
  }
  body:not(.night-mode) #studioApp #biglwaSkeletonHub :is(.biglwa-skeleton-title,.biglwa-skeleton-title h2,details,summary,.shop-keys>div>div,.shop-keys>div>div span){
   color:#103646!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;border-color:#5d91a6!important
@@ -148,3 +148,49 @@
 /* Explicit account-backed profile banner stitch; does not alter the scoreboard. */
 html body #studioApp#studioApp#studioApp[data-profile-banner-stitch="off"] .hero>.profile-card{outline:none!important;outline-offset:0!important}
 html body #studioApp#studioApp#studioApp[data-profile-banner-stitch="on"] .hero>.profile-card:not(.profile-is-editing){outline:3px dashed rgb(var(--aura-rgb,216,95,109))!important;outline-offset:-6px!important}
+
+/* Skeleton Key: one Frutiger Aero shell, not nested glossy buttons. */
+@layer studioControls {
+ html body #studioApp#studioApp#studioApp .manifesto-card.is-skeleton-open{
+  box-sizing:border-box!important;display:flex!important;flex-direction:column!important;
+  padding:29px 12px 12px!important;min-width:0!important;min-height:0!important;
+  height:auto!important;max-height:min(700px,78vh)!important;max-height:min(700px,78dvh)!important;overflow:hidden!important;
+ }
+ html body #studioApp#studioApp#studioApp .manifesto-card.is-skeleton-open>#biglwaSkeletonHub{
+  --sk-ink:#103646;--sk-line:#10364630;--sk-control:#ffffff32;
+  display:flex!important;flex-direction:column!important;gap:9px!important;flex:1 1 auto!important;
+  min-width:0!important;min-height:0!important;width:100%!important;max-width:100%!important;height:auto!important;
+  max-height:calc(min(700px,78vh) - 43px)!important;max-height:calc(min(700px,78dvh) - 43px)!important;
+  overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable;
+  box-sizing:border-box!important;padding:2px 5px 12px!important;margin:0!important;background:transparent!important;background-image:none!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;color:var(--sk-ink)!important;
+ }
+ html body.night-mode #studioApp#studioApp#studioApp .manifesto-card.is-skeleton-open>#biglwaSkeletonHub{--sk-ink:#f4ffff;--sk-line:#e8ffff38;--sk-control:#e8ffff12}
+ html body #studioApp#studioApp#studioApp #biglwaSkeletonHub>*{flex:0 0 auto!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+ html body #studioApp#studioApp#studioApp #biglwaSkeletonHub>.biglwa-skeleton-title{
+  display:grid!important;grid-template-columns:28px minmax(0,1fr)!important;align-items:center!important;gap:9px!important;
+  height:auto!important;min-height:46px!important;max-height:none!important;overflow:visible!important;
+  padding:5px 0 10px!important;margin:0!important;background:transparent!important;border:0!important;border-bottom:1px solid var(--sk-line)!important;box-shadow:none!important;border-radius:0!important;
+ }
+ html body #studioApp#studioApp#studioApp #biglwaSkeletonHub .biglwa-skeleton-title h2{font:400 clamp(20px,2vw,29px)/1.25 "CS Bergamot Stitched",Georgia,serif!important;white-space:normal!important;overflow-wrap:anywhere!important;color:var(--sk-ink)!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important}
+ html body.night-mode #studioApp#studioApp#studioApp #biglwaSkeletonHub .skeleton-title-mark img{filter:brightness(0) invert(1)!important}
+ html body #studioApp#studioApp#studioApp #biglwaSkeletonHub .skeleton-quick-actions{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr))!important;gap:6px!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible!important}
+ html body #studioApp#studioApp#studioApp #biglwaSkeletonHub :is(.skeleton-quick-actions>button,.skeleton-quick-actions>a,.skeleton-stats-sync){display:inline-flex!important;align-items:center!important;justify-content:center!important;width:auto!important;min-width:0!important;max-width:100%!important;height:auto!important;min-height:34px!important;max-height:none!important;padding:6px 8px!important;margin:0!important;box-sizing:border-box!important;white-space:normal!important;overflow-wrap:anywhere!important;text-align:center!important;font:650 12px/1.35 system-ui!important;background:var(--sk-control)!important;border:0!important;border-radius:9px!important;box-shadow:none!important;text-shadow:none!important;color:var(--sk-ink)!important;-webkit-text-fill-color:currentColor!important}
+ html body #studioApp#studioApp#studioApp #biglwaSkeletonHub :is(.skeleton-quick-actions>button,.skeleton-quick-actions>a,.skeleton-stats-sync)[hidden]{display:none!important}
+ html body #studioApp#studioApp#studioApp #biglwaSkeletonHub>details{height:auto!important;max-height:none!important;overflow:visible!important;padding:0!important;margin:0!important;border:0!important;border-bottom:1px solid var(--sk-line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+ html body #studioApp#studioApp#studioApp #biglwaSkeletonHub>details>summary{height:auto!important;min-height:35px!important;max-height:none!important;white-space:normal!important;overflow:visible!important;padding:9px 3px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-shadow:none!important;color:var(--sk-ink)!important;-webkit-text-fill-color:currentColor!important;font:700 13px/1.4 system-ui!important}
+ html body #studioApp#studioApp#studioApp #biglwaSkeletonHub>details>summary::before{color:inherit!important}
+ html body #studioApp#studioApp#studioApp #biglwaSkeletonHub :is(.skeleton-quick-actions>button,.skeleton-quick-actions>a,.skeleton-stats-sync,summary):focus-visible{outline:2px solid currentColor!important;outline-offset:-2px!important}
+ html body #studioApp#studioApp#studioApp #biglwaSkeletonHub #skeletonAnalytics{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:2px 2px 10px!important;box-sizing:border-box!important}
+ html body #studioApp#studioApp#studioApp #biglwaSkeletonHub #skeletonAnalytics>label{display:flex!important;flex:1 1 155px!important;flex-wrap:wrap!important;align-items:center!important;gap:5px!important;min-width:0!important;font:650 12px/1.4 system-ui!important}
+ html body #studioApp#studioApp#studioApp #biglwaSkeletonHub #skeletonAnalytics select{max-width:100%!important;min-width:0!important;width:auto!important;height:auto!important;background:#f3fcfd!important;color:#123a49!important;-webkit-text-fill-color:#123a49!important;border:1px solid #7595a0!important;border-radius:6px!important;font:600 12px/1.4 system-ui!important;padding:5px 7px!important}
+ html body #studioApp#studioApp#studioApp #biglwaSkeletonHub #skeletonAnalytics>:not(label):not(button){flex:1 0 100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;overflow-wrap:anywhere!important;color:var(--sk-ink)!important}
+ html body #studioApp#studioApp#studioApp #biglwaSkeletonHub .skeleton-analytics-grid{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,115px),1fr))!important;gap:6px!important;margin:0!important}
+ html body #studioApp#studioApp#studioApp #biglwaSkeletonHub .skeleton-analytics-grid>div{min-width:0!important;padding:8px!important;border:1px solid var(--sk-line)!important;background:transparent!important;border-radius:7px!important;box-shadow:none!important;color:var(--sk-ink)!important;font:500 11px/1.4 system-ui!important;overflow-wrap:anywhere!important}
+ html body #studioApp#studioApp#studioApp #biglwaSkeletonHub .skeleton-analytics-grid strong{font:750 clamp(15px,1.6vw,21px)/1.2 system-ui!important;overflow-wrap:anywhere!important}
+ html body #studioApp#studioApp#studioApp #biglwaSkeletonHub a:not(.widget-audience-lock){color:var(--sk-ink)!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important}
+ html body #studioApp#studioApp#studioApp #biglwaSkeletonHub> a,html body #studioApp#studioApp#studioApp #biglwaSkeletonHub :is(.skeleton-discord,.skeleton-discord-link){background:transparent!important;border-color:var(--sk-line)!important;box-shadow:none!important;overflow-wrap:anywhere!important}
+ html body #studioApp#studioApp#studioApp .manifesto-card.is-skeleton-collapsed>#biglwaSkeletonHub{max-height:none!important;overflow:visible!important;padding:0!important}
+ html body #studioApp#studioApp#studioApp .manifesto-card.is-skeleton-collapsed>#biglwaSkeletonHub>:not(.biglwa-skeleton-title){display:none!important}
+ html body #studioApp#studioApp#studioApp .manifesto-card.is-skeleton-open>#biglwaSkeletonHub[hidden]{display:none!important}
+}

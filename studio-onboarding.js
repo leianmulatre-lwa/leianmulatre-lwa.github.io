@@ -545,7 +545,7 @@ background:#52ae71!important;box-shadow:none!important;pointer-events:none!impor
 
 #studioApp .masonry > .manifesto-card.is-skeleton-open{padding:19px 13px 12px!important}
 #studioApp .manifesto-card.is-skeleton-open > #biglwaSkeletonHub{
-max-height:calc(min(620px,76vh) - 34px)!important;overflow-y:auto!important;
+max-height:calc(min(620px,76vh) - 34px)!important;overflow-y:auto!important;min-height:0!important;
 }
 #studioApp .manifesto-card.is-skeleton-open .biglwa-skeleton-title{
 margin:0!important;padding:0 0 10px!important;min-height:46px!important;align-items:start!important;

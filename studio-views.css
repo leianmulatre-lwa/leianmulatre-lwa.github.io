@@ -163,4 +163,4 @@ html.biglwa-preview-mode #studioApp .biglwa-visitor-shortcuts .sv-shortcut .sv-f
 #studioApp .sv-standalone-tile{position:relative;min-width:0;width:100%;box-sizing:border-box;align-self:start;break-inside:avoid;container-type:inline-size}
 .sv-add-body .sv-add-choice{display:flex;align-items:center;gap:14px;width:100%;padding:14px;margin:8px 0;text-align:left}
 .sv-add-body .sv-add-choice :is(.sv-folder,.sv-clipboard),.sv-fields .sv-clipboard,.sv-contents h3 .sv-clipboard{font-size:32px}
-#lwaAddBodyWidget{display:inline-grid;place-items:center;min-width:30px;height:30px;border:1px solid currentColor;border-radius:7px;font:700 22px/1 system-ui;background:transparent;color:inherit;cursor:pointer}
+#lwaAddBodyWidget{display:inline-grid;place-items:center;min-width:30px;height:auto;min-height:30px;border:1px solid currentColor;border-radius:7px;font:650 12px/1.35 system-ui;background:transparent;color:inherit;cursor:pointer}
