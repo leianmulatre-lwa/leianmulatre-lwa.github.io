@@ -254,3 +254,16 @@ test('Mayor portraits belong to distinct city and state records',()=>{
   assert.ok(row.credit.startsWith('https://'));
  }
 });
+
+test('Studio civic thumbnail uses compact layered styles without changing full desk',()=>{
+ const css=read('politc-werk-20261114.css'),desk=read('politc-research-desk-20261113.js');
+ const compact=css.slice(css.indexOf('/* Studio-only civic thumbnail.'));
+ assert.match(compact,/@layer studioControls\s*\{/);
+ assert.match(compact,/\.politique-thumbnail-location select\{width:100%!important/);
+ assert.match(compact,/color:var\(--civic-ink\)!important;-webkit-text-fill-color:var\(--civic-ink\)!important/);
+ assert.match(compact,/\.politique-leaders-compact \.politique-mayor\{[\s\S]*?background:transparent!important;border:0!important/);
+ assert.match(compact,/width:40px!important;height:48px!important/);
+ assert.match(desk,/locationPicker\(true\)/);
+ assert.match(desk,/trackers\.open=wasNationalOpen/);
+ assert.match(desk,/open\.dataset\.open='politc'/);
+});
