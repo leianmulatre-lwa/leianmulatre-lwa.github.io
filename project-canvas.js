@@ -128,7 +128,7 @@ function card(item){
   content='<label class="lwa-note-text-kind">Text format <select data-field="textKind" aria-label="Note text formatting">'+kinds.map(v=>'<option'+(kind===v?' selected':'')+'>'+v+'</option>').join('')+'</select></label><textarea data-field="text" placeholder="Write an idea…">'+esc(item.text)+'</textarea>';
  }
  else content='<textarea data-field="text" placeholder="Write an idea…">'+esc(item.text)+'</textarea>';
- return '<article class="lwa-project-item '+esc(item.type)+(item.type==='note'?' lwa-note-'+esc(String(item.textKind||'Normal').toLowerCase().replace(/[^a-z]+/g,'-')):'')+(item.reconstructed?' lwa-reconstructed-region':'')+'" data-card="'+esc(item.id)+'" style="left:'+Number(item.x||0)+'px;top:'+Number(item.y||0)+'px;'+(item.reconstructed?'width:'+Math.max(12,Number(item.w)||12)+'px;height:'+Math.max(12,Number(item.h)||12)+'px;':'')+'"><header data-drag><span>⠿ '+esc(item.type)+'</span><button data-delete="'+esc(item.id)+'" aria-label="Delete card" title="Delete card">×</button></header>'+content+'</article>';
+ return '<article class="lwa-project-item '+esc(item.type)+(item.type==='note'?' lwa-note-'+esc(String(item.textKind||'Normal').toLowerCase().replace(/[^a-z]+/g,'-')):'')+(item.reconstructed?' lwa-reconstructed-region':'')+'" data-card="'+esc(item.id)+'" style="left:'+Number(item.x||0)+'px;top:'+Number(item.y||0)+'px;'+(item.reconstructed||item.sourceLayout?'width:'+Math.max(12,Number(item.w)||12)+'px;min-height:'+Math.max(12,Number(item.h)||12)+'px;'+(item.reconstructed?'height:'+Math.max(12,Number(item.h)||12)+'px;':''):'')+'"><header data-drag><span>⠿ '+esc(item.type)+'</span><button data-delete="'+esc(item.id)+'" aria-label="Delete card" title="Delete card">×</button></header>'+content+'</article>';
 }
 function render(){
  const root=$('#lwaProjects');if(!root)return;
@@ -170,7 +170,7 @@ function openMilanoteImport(){
  if(window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return;
  const d=document.getElementById('lwaImportLinkPanel');if(!d)return;
  d.hidden=!d.hidden;if(d.hidden)return;
- d.innerHTML='<div><header><h3>Import project link</h3><button type="button" data-import-link-close aria-label="Close">×</button></header><p>Import a shared project you have permission to use. Public metadata and preview artwork become canvas cards. For private or complete editable content, use an export.</p><label>Public board or export link<input id="lwaMilanoteUrl" type="url" placeholder="https://app.milanote.com/…" autocomplete="off"></label><button type="button" data-milanote-preview>Preview link</button><div id="lwaMilanotePreview" aria-live="polite"></div><button type="button" data-milanote-create hidden>Import available contents</button><hr><button type="button" data-milanote-file>Import exported file</button><p>PDF or image: visual layout. Word, Markdown or text: editable notes. ZIP: asset images. PowerPoint: visual·slidez. Importing a file preserves only the information included in that export.</p><label>Or paste exported Markdown<textarea id="lwaMilanoteText" rows="5" placeholder="Paste your own exported board text"></textarea></label><button type="button" data-milanote-text>Import text as editable cards</button><p id="lwaMilanoteImportStatus" role="status"></p></div>';
+ d.innerHTML='<div><header><h3>Import project link</h3><button type="button" data-import-link-close aria-label="Close">×</button></header><p>Import a shared project you have permission to use. Public board cards and their positions are imported when the provider exposes them. A link preview alone does not contain the full layout. For private or unavailable board data, use an export.</p><label>Public board or export link<input id="lwaMilanoteUrl" type="url" placeholder="https://app.milanote.com/…" autocomplete="off"></label><button type="button" data-milanote-preview>Preview link</button><div id="lwaMilanotePreview" aria-live="polite"></div><button type="button" data-milanote-create hidden>Import available contents</button><hr><button type="button" data-milanote-file>Import exported file</button><p>PDF or image: visual layout. Word, Markdown or text: editable notes. ZIP: asset images. PowerPoint: visual·slidez. Importing a file preserves only the information included in that export.</p><label>Or paste exported Markdown<textarea id="lwaMilanoteText" rows="5" placeholder="Paste your own exported board text"></textarea></label><button type="button" data-milanote-text>Import text as editable cards</button><p id="lwaMilanoteImportStatus" role="status"></p></div>';
  let preview=null;const owner=uid(),status=t=>{const e=d.querySelector('#lwaMilanoteImportStatus');if(e)e.textContent=t};
  const input=d.querySelector('#lwaMilanoteUrl');
  d.onkeydown=event=>{if(event.key==='Enter'&&event.target===input){event.preventDefault();d.querySelector('[data-milanote-preview]').click()}};
@@ -190,25 +190,27 @@ input.addEventListener('input',()=>{preview=null;d.querySelector('[data-milanote
      else{
        const pub=window.__biglwaCollectivePublish||await import('/collective-publish.js').then(()=>window.__biglwaCollectivePublish);
        if(!pub?.linkPreview)throw Error('Link preview is unavailable.');
-       data=await pub.linkPreview(u);
-       if(data.previewUnavailable)throw Error('The provider did not return public metadata.');
-       if(new URL(u).hostname==='app.milanote.com'&&!data.description&&!data.imageUrl){
-         try{const token=await getProjectImageToken();const res=await fetch('https://biglwa-milanote-import.leianmulatre-284.workers.dev/preview',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({url:u})});if(res.ok){const extra=await res.json();data={...data,...extra}}}catch{}
+       try{data=await pub.linkPreview(u)||{}}catch{data={previewUnavailable:true}}
+       if(new URL(u).hostname==='app.milanote.com'){
+         // Try the dedicated reader even when generic metadata is present or unavailable.
+         try{const token=await getProjectImageToken();const res=await fetch('https://biglwa-milanote-import.leianmulatre-284.workers.dev/preview',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({url:u}),signal:AbortSignal.timeout(15000)});if(res.ok){const extra=await res.json();if(extra&&typeof extra==='object')data={...data,...extra,previewUnavailable:extra.previewUnavailable===true&&data.previewUnavailable===true}}}catch{}
        }
+       if(data.previewUnavailable&&!normalizeProjectLayout(data.layout).length)throw Error('The provider did not return public board data.');
      }
      if(!d.isConnected||uid()!==owner||projectImportUrl(input.value)!==u)return;
-     preview={url:u,title:String(data.title||'Imported project').slice(0,120),description:String(data.description||'').slice(0,1200),imageUrl:/^https:\/\//i.test(data.imageUrl||'')?data.imageUrl:'',author:String(data.author||'').slice(0,120),provider:String(data.provider||data.siteName||new URL(u).hostname).slice(0,120),file:!!data.file,contentType:data.contentType||''};
+     preview={url:u,title:String(data.title||'Imported project').slice(0,120),description:String(data.description||'').slice(0,1200),imageUrl:/^https:\/\//i.test(data.imageUrl||'')?data.imageUrl:'',author:String(data.author||'').slice(0,120),provider:String(data.provider||data.siteName||new URL(u).hostname).slice(0,120),file:!!data.file,contentType:data.contentType||'',layout:normalizeProjectLayout(data.layout)};
      const target=d.querySelector('#lwaMilanotePreview');target.replaceChildren();const title=document.createElement('strong');title.textContent=preview.title;target.append(title);
      if(preview.imageUrl){const image=document.createElement('img');image.src=preview.imageUrl;image.alt='Public project preview';image.referrerPolicy='no-referrer';image.style.cssText='display:block;max-width:100%;max-height:210px;object-fit:contain;margin:8px 0';target.append(image)}
      if(preview.description){const desc=document.createElement('p');desc.textContent=preview.description;target.append(desc)}
-     d.querySelector('[data-milanote-create]').hidden=false;status(publicFile?'Ready to download the public export (the host must allow cross-origin access).':'Public preview available. Only the contents shown can be copied; private board cards require an export.');
+     const create=d.querySelector('[data-milanote-create]');create.hidden=false;create.textContent=preview.layout.length?'Import editable layout ('+preview.layout.length+' cards)':publicFile?'Import export':'Import link preview only';
+     status(publicFile?'Ready to download the public export (the host must allow cross-origin access).':preview.layout.length?'Found '+preview.layout.length+' structured cards with source coordinates.':'Only link metadata was returned. Full deck geometry is unavailable; use an export to rebuild it.');
     }catch(error){if(d.isConnected&&uid()===owner){preview=null;d.querySelector('[data-milanote-create]').hidden=true;status(error.message+' Try a public read-only link or use Import file. No empty project was created.');}}
     finally{button.disabled=false}
    }
    if(button.hasAttribute('data-milanote-create')&&preview){
     if(owner!==uid()||preview.url!==projectImportUrl(input.value))throw Error('Link or account changed. Preview again.');
     if(preview.file){button.disabled=true;try{status('Downloading public export…');const response=await fetch(preview.url,{credentials:'omit',referrerPolicy:'no-referrer'});if(!response.ok)throw Error('The public export could not be downloaded.');const limit=/\.zip$/i.test(preview.title)?200*1024*1024:40*1024*1024;if(Number(response.headers.get('Content-Length'))>limit)throw Error('Export exceeds import limit.');const reader=response.body.getReader();let size=0;const parts=[];for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit){await reader.cancel();throw Error('Export exceeds import limit.')}parts.push(value)}if(owner!==uid())throw Error('Account changed.');await importMilanote(new File(parts,preview.title,{type:response.headers.get('Content-Type')||''}),preview.url);closeImport()}finally{button.disabled=false}return;}
-    const next=projectFromPreview(preview);commitImportedBoard(next,owner);closeImport();setStatus('Imported '+next.items.length+' available metadata cards. Original source retained; private board content was not copied.');return;
+    const next=projectFromPreview(preview);commitImportedBoard(next,owner);closeImport();setStatus(preview.layout.length?'Imported '+next.items.length+' editable cards with source positions.':'Imported '+next.items.length+' link metadata cards only; deck layout was not available.');return;
    }
    if(button.hasAttribute('data-milanote-text')){
     const content=d.querySelector('#lwaMilanoteText').value;const items=parseMilanoteMarkdown(content);
@@ -220,10 +222,28 @@ input.addEventListener('input',()=>{preview=null;d.querySelector('[data-milanote
  input.focus();
 }
 function projectImportUrl(value){const u=new URL(String(value||'').trim());if(u.protocol!=='https:'||u.username||u.password||u.port||u.href.length>2048)throw Error('Use a public HTTPS link without credentials.');if(u.hostname==='app.milanote.com')return milanoteShareUrl(value);u.hash='';return u.href}
-function projectFromPreview(p){const items=[],put=(item)=>{const i=items.length;items.push({...item,id:id(),x:35+(i%5)*345,y:65+Math.floor(i/5)*320})};if(p.imageUrl)put({type:'image',url:p.imageUrl,text:p.title+' · public preview'});if(p.description)put({type:'note',text:p.description,url:''});put({type:'board',text:p.title,url:p.url,meta:{author:p.author,provider:p.provider,siteName:p.provider,description:'',imageUrl:''}});return {id:id(),title:p.title,sourceUrl:p.url,items}}
+function normalizeProjectLayout(layout){
+ const rows=Array.isArray(layout)?layout:Array.isArray(layout?.cards)?layout.cards:[];
+ if(!rows.length||rows.length>250)return [];
+ const validUrl=value=>{try{const u=new URL(String(value||''));return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}};
+ const out=[];
+ for(const r of rows){
+  if(!r||!['note','text','image','link','tasks','board'].includes(r.type)||!Number.isFinite(r.x)||!Number.isFinite(r.y)||Math.abs(r.x)>50000||Math.abs(r.y)>50000)continue;
+  const type=r.type==='text'?'note':r.type,url=validUrl(r.url||r.imageUrl);
+  if(['image','link','board'].includes(type)&&!url)continue;
+  const text=String(r.text??r.title??'').slice(0,4000);
+  if(['note','tasks'].includes(type)&&!text.trim())continue;
+  const size=(v,defaultValue)=>Number.isFinite(v)?Math.max(80,Math.min(3000,v)):defaultValue;
+  out.push({type,text,url,x:r.x,y:r.y,w:size(r.w??r.width,240),h:size(r.h??r.height,220),sourceLayout:true});
+ }
+ if(!out.length)return [];
+ const minX=Math.min(0,...out.map(r=>r.x)),minY=Math.min(0,...out.map(r=>r.y));
+ return out.map(r=>({...r,x:r.x-minX,y:r.y-minY}));
+}
+function projectFromPreview(p){const layout=normalizeProjectLayout(p.layout);if(layout.length)return {id:id(),title:p.title,sourceUrl:p.url,items:layout.map(r=>({...r,id:id()}))};const items=[],put=(item)=>{const i=items.length;items.push({...item,id:id(),x:35+(i%5)*345,y:65+Math.floor(i/5)*320})};if(p.imageUrl)put({type:'image',url:p.imageUrl,text:p.title+' · public preview'});if(p.description)put({type:'note',text:p.description,url:''});put({type:'board',text:p.title,url:p.url,meta:{author:p.author,provider:p.provider,siteName:p.provider,description:'',imageUrl:''}});return {id:id(),title:p.title,sourceUrl:p.url,items}}
 function milanoteShareUrl(value){
  const u=new URL(String(value||'').trim());
- if(u.protocol!=='https:'||u.hostname!=='app.milanote.com'||u.username||u.password||u.port||!/^\/[A-Za-z0-9]{6,}(?:\/[^\s]*)?$/.test(u.pathname)||u.href.length>2048)throw Error('Enter a valid Milanote read-only board link.');
+ if(u.protocol!=='https:'||u.hostname!=='app.milanote.com'||u.username||u.password||u.port||!/^\/(?:publish-preview\/[A-Za-z0-9]{6,}\/?|[A-Za-z0-9]{6,}(?:\/[^\s]*)?)$/.test(u.pathname)||u.href.length>2048)throw Error('Enter a valid Milanote read-only board link.');
  u.hash='';return u.href;
 }
 function parseMilanoteMarkdown(content){
