@@ -456,14 +456,14 @@ let governors=new Map(),governorAttempt=0,governorLoading=false;
  const governorSnapshotDate='2026-12-05',governorSnapshotExpiry='2027-01-01';
  const governorSnapshot=new Map("AL:Kay Ivey|AK:Mike Dunleavy|AS:Pula’ali’i Nikolao Pula|AZ:Katie Hobbs|AR:Sarah Huckabee Sanders|CA:Gavin Newsom|CO:Jared Polis|CT:Ned Lamont|DE:Matt Meyer|FL:Ron DeSantis|GA:Brian Kemp|GU:Lou Leon Guerrero|HI:Josh Green|ID:Brad Little|IL:JB Pritzker|IN:Mike Braun|IA:Kim Reynolds|KS:Laura Kelly|KY:Andy Beshear|LA:Jeff Landry|ME:Janet Mills|MD:Wes Moore|MA:Maura Healey|MI:Gretchen Whitmer|MN:Tim Walz|MS:Tate Reeves|MO:Mike Kehoe|MT:Greg Gianforte|NE:Jim Pillen|NV:Joe Lombardo|NH:Kelly Ayotte|NJ:Mikie Sherrill|NM:Michelle Lujan Grisham|NY:Kathy Hochul|NC:Josh Stein|ND:Kelly Armstrong|MP:David M. Apatang|OH:Mike DeWine|OK:Kevin Stitt|OR:Tina Kotek|PA:Josh Shapiro|PR:Jenniffer González-Colón|RI:Dan McKee|SC:Henry McMaster|SD:Larry Rhoden|TN:Bill Lee|TX:Greg Abbott|UT:Spencer Cox|VT:Phil Scott|VI:Albert Bryan|VA:Abigail Spanberger|WA:Bob Ferguson|WV:Patrick Morrisey|WI:Tony Evers|WY:Mark Gordon".split('|').map(entry=>{const [code,name]=entry.split(':');return [code,{name,checked:governorSnapshotDate,source:'https://www.nga.org/governors/'}]}));
  const verifiedGovernorPhotos={
- CA:{source:'https://www.gov.ca.gov/about/',credit:'https://commons.wikimedia.org/wiki/File:Governor_of_California_Gavin_Newsom.jpg',image:'https://commons.wikimedia.org/wiki/Special:FilePath/Governor_of_California_Gavin_Newsom.jpg?width=180'},
+ CA:{source:'https://www.gov.ca.gov/about/',fallbackImage:'https://www.gov.ca.gov/wp-content/uploads/2026/03/OFFICIAL-PORTRAIT.jpg',credit:'https://commons.wikimedia.org/wiki/File:Governor_of_California_Gavin_Newsom.jpg',image:'https://commons.wikimedia.org/wiki/Special:FilePath/Governor_of_California_Gavin_Newsom.jpg?width=180'},
  MN:{source:'https://mn.gov/governor/',credit:'https://commons.wikimedia.org/wiki/File:Governor_Tim_Walz_2026.jpg',image:'https://commons.wikimedia.org/wiki/Special:FilePath/Governor_Tim_Walz_2026.jpg?width=180'}
  };
  function governorRecord(state){
   const live=governors.get(state),dated=new Date().toISOString().slice(0,10)<governorSnapshotExpiry?governorSnapshot.get(state):null;
   const row=live||dated;if(!row)return null;
   const photo=dated?.name===row.name?verifiedGovernorPhotos[state]:null;
-  return {...row,...(photo&&!row.image?photo:{})};
+  return {...row,...(photo||{})};
  }
 
 async function refreshGovernors(){
@@ -478,6 +478,8 @@ async function refreshGovernors(){
   for(const row of data.results.bindings){
    const code=row.code?.value?.match(/^US-([A-Z]{2})$/)?.[1],id=row.holder?.value?.match(/\/Q\d+$/)?.[0]?.slice(1),name=row.holderLabel?.value;
    if(!code||!id||!name||name===id)continue;
+   const dated=new Date().toISOString().slice(0,10)<governorSnapshotExpiry?governorSnapshot.get(code):null;
+   if(dated&&name.toLowerCase()!==dated.name.toLowerCase())continue;
    if(next.has(code)&&next.get(code).id!==id){ambiguous.add(code);continue;}
    let image='';try{const url=new URL(row.image?.value);if(url.hostname==='commons.wikimedia.org'&&url.pathname.startsWith('/wiki/Special:FilePath/')){url.protocol='https:';url.searchParams.set('width','180');image=url.href;}}catch{}
    next.set(code,{id,name,image,checked:new Date().toISOString()});
@@ -489,7 +491,7 @@ function governorCard(place,compact=false){
  const state=federalState(place);if(!state||state==='DC')return null;
  const card=el('section','politique-mayor politique-governor'),row=governorRecord(state),copy=el('div','politique-mayor-copy');
  if(!row){copy.append(el('small','','Governor · '+state),governorLoading?el('small','','Looking up governor…'):link('Find governor’s office','https://www.usa.gov/state-governor'));card.append(copy);return card;}
- if(row.image){const img=el('img','politique-mayor-photo');img.src=row.image;img.alt='Portrait of '+row.name;img.width=72;img.height=88;img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();card.append(img);}
+ if(row.image){const img=el('img','politique-mayor-photo');img.src=row.image;img.alt='Portrait of '+row.name;img.width=72;img.height=88;img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>{if(row.fallbackImage&&img.src!==row.fallbackImage){img.src=row.fallbackImage;return}img.remove()};if(row.credit){const photoLink=link('',row.credit);photoLink.setAttribute('aria-label','Photo source for '+row.name);photoLink.append(img);card.append(photoLink)}else card.append(img);}
  const source=row.source||'https://www.wikidata.org/wiki/'+row.id;
  copy.append(el('small','','Governor · '+state),link(row.name,source));
  const credit=el('small');credit.append(link((row.source?'Roster':'Wikidata')+' · '+row.checked.slice(0,10),source),' · ',link('Official office directory','https://www.usa.gov/state-governor'));
@@ -549,7 +551,7 @@ function mayorCard(place,compact=false){
  const text=el('div','politique-mayor-copy');
  const election=electionFor(place);
  const previous=election&&localElectionDay()>=election.termStarts&&row.name.toLowerCase()===election.incumbent.toLowerCase();
- text.append(el('small','',compact?'Mayor':(previous?'Previous mayor · roster awaiting update':'Mayor')+' · '+row.city+', '+state),link(row.name,row.official||row.source));
+ text.append(el('small','',compact?(previous?'Previous mayor':'Mayor'):(previous?'Previous mayor · roster awaiting update':'Mayor')+' · '+row.city+', '+state),link(row.name,row.official||row.source));
  const credit=el('small','');
  credit.append(link('Roster · '+date,row.local?row.source:mayors.source));
  if(row.portrait||row.image){
@@ -758,11 +760,12 @@ function render(){
   if(host.dataset.renderKey!==key){
    host.dataset.renderKey=key;
    if(expanded){renderBriefing(host,place,city,enabled,active)}else{
+   const wasFederalOpen=host.querySelector('.politique-thumbnail-federal')?.open===true;
    const federalDetails=el('details','politique-thumbnail-federal');
    federalDetails.append(el('summary','','Federal officeholders'+(federalState(place)?' · '+federalState(place):'')));
    federalDetails.addEventListener('toggle',()=>{if(federalDetails.open&&!federalDetails.querySelector('.politique-officials'))federalDetails.append(federalOfficials(place));});
-   host.replaceChildren(federalDetails);
-   const leaders=localLeaders(place,true);if(leaders)host.prepend(leaders);const picker=locationPicker();if(picker)host.prepend(picker);
+   host.replaceChildren(federalDetails);if(wasFederalOpen){federalDetails.open=true;federalDetails.append(federalOfficials(place));}
+   const leaders=localLeaders(place,true);if(leaders)host.prepend(leaders);const picker=locationPicker();if(picker)host.prepend(picker);else if(city)host.prepend(el('small','politique-thumbnail-place',place));
    const trackers=el('details','politique-national');
    trackers.append(el('summary','','Political Pendulum & national updates'));appendNational(trackers);host.append(trackers);
    if(active&&local.rows.length){const row=local.rows[0];host.append(el('small','','Local · '+city),link(row.title,row.url));}
