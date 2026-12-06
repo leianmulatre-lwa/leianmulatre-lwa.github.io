@@ -51,8 +51,22 @@ const experience=fs.readFileSync(root+'studio-experience.js','utf8');
 const icons=experience.slice(experience.indexOf('  const STUDIO_ICONS='),experience.indexOf('  let musicUrl='));
 const loader=experience.slice(experience.indexOf('  function ensureDirectoryIcons(){'),experience.indexOf('  function currentProfileUsername(){'));
 const beforeRow=q('[data-sidebar-route-row="diary"]');
+const stableIconRows=['connect','camera'].map(key=>[key,q('[data-sidebar-route-row="'+key+'"]')]);
+for(const [key,row] of stableIconRows){
+ assert(row,'Skeleton Key has '+key);
+ const svg=row.querySelector('.sidebar-route-icon svg.biglwa-stable-nav-symbol');
+ assert(svg&&svg.getAttribute('viewBox')==='0 0 24 24','Stable vector for '+key);
+ assert.equal(svg.querySelectorAll('text,image,rect').length,0,'No clipped font or opaque image for '+key);
+ assert(w.BigLWAWidgetSymbols.markup(key).includes('biglwa-stable-nav-symbol'));
+}
+
 w.eval(`(()=>{const $=(s,r=document)=>r.querySelector(s);${icons}${loader}ensureDirectoryIcons()})()`);
 assert.equal(q('[data-sidebar-route-row="diary"]'),beforeRow,'Symbol refresh preserves draggable rows');
+for(const [key,row] of stableIconRows){
+ assert.equal(q('[data-sidebar-route-row="'+key+'"]'),row,'Refresh retains '+key+' row');
+ assert(row.querySelector('.sidebar-route-icon svg.biglwa-stable-nav-symbol'),'Late artwork cannot replace stable '+key+' vector');
+}
+
 for(const route of ['diary','notes','feed','closet']){
  const image=q('[data-sidebar-route-row="'+route+'"] .sidebar-route-icon img');
  assert(image,'Late symbol reaches toolbar: '+route);
