@@ -451,12 +451,27 @@ async function refreshMayors(){
  finally{mayorLoading=false;if(own())render()}
 }
 let governors=new Map(),governorAttempt=0,governorLoading=false;
+ // Dated NGA incumbent roster, not the November election winners. Expire before
+ // January term changes; a live, date-filtered roster remains the primary source.
+ const governorSnapshotDate='2026-12-05',governorSnapshotExpiry='2027-01-01';
+ const governorSnapshot=new Map("AL:Kay Ivey|AK:Mike Dunleavy|AS:Pula’ali’i Nikolao Pula|AZ:Katie Hobbs|AR:Sarah Huckabee Sanders|CA:Gavin Newsom|CO:Jared Polis|CT:Ned Lamont|DE:Matt Meyer|FL:Ron DeSantis|GA:Brian Kemp|GU:Lou Leon Guerrero|HI:Josh Green|ID:Brad Little|IL:JB Pritzker|IN:Mike Braun|IA:Kim Reynolds|KS:Laura Kelly|KY:Andy Beshear|LA:Jeff Landry|ME:Janet Mills|MD:Wes Moore|MA:Maura Healey|MI:Gretchen Whitmer|MN:Tim Walz|MS:Tate Reeves|MO:Mike Kehoe|MT:Greg Gianforte|NE:Jim Pillen|NV:Joe Lombardo|NH:Kelly Ayotte|NJ:Mikie Sherrill|NM:Michelle Lujan Grisham|NY:Kathy Hochul|NC:Josh Stein|ND:Kelly Armstrong|MP:David M. Apatang|OH:Mike DeWine|OK:Kevin Stitt|OR:Tina Kotek|PA:Josh Shapiro|PR:Jenniffer González-Colón|RI:Dan McKee|SC:Henry McMaster|SD:Larry Rhoden|TN:Bill Lee|TX:Greg Abbott|UT:Spencer Cox|VT:Phil Scott|VI:Albert Bryan|VA:Abigail Spanberger|WA:Bob Ferguson|WV:Patrick Morrisey|WI:Tony Evers|WY:Mark Gordon".split('|').map(entry=>{const [code,name]=entry.split(':');return [code,{name,checked:governorSnapshotDate,source:'https://www.nga.org/governors/'}]}));
+ const verifiedGovernorPhotos={
+ CA:{source:'https://www.gov.ca.gov/about/',credit:'https://commons.wikimedia.org/wiki/File:Governor_of_California_Gavin_Newsom.jpg',image:'https://commons.wikimedia.org/wiki/Special:FilePath/Governor_of_California_Gavin_Newsom.jpg?width=180'},
+ MN:{source:'https://mn.gov/governor/',credit:'https://commons.wikimedia.org/wiki/File:Governor_Tim_Walz_2026.jpg',image:'https://commons.wikimedia.org/wiki/Special:FilePath/Governor_Tim_Walz_2026.jpg?width=180'}
+ };
+ function governorRecord(state){
+  const live=governors.get(state),dated=new Date().toISOString().slice(0,10)<governorSnapshotExpiry?governorSnapshot.get(state):null;
+  const row=live||dated;if(!row)return null;
+  const photo=dated?.name===row.name?verifiedGovernorPhotos[state]:null;
+  return {...row,...(photo&&!row.image?photo:{})};
+ }
+
 async function refreshGovernors(){
  if(governorLoading||Date.now()-governorAttempt<(governors.size?21600000:300000))return;
  governorLoading=true;governorAttempt=Date.now();
  try{
   // National roster request contains no user's location.
-  const query='SELECT ?code ?holder ?holderLabel (SAMPLE(?photo) AS ?image) WHERE { ?state wdt:P31 wd:Q35657; wdt:P300 ?code; p:P6 ?statement. ?statement ps:P6 ?holder; wikibase:rank wikibase:PreferredRank. OPTIONAL { ?statement pq:P580 ?start. } OPTIONAL { ?statement pq:P582 ?end. } FILTER(!BOUND(?start) || ?start <= NOW()) FILTER(!BOUND(?end) || ?end > NOW()) OPTIONAL { ?holder wdt:P18 ?photo. } SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } } GROUP BY ?code ?holder ?holderLabel';
+  const query='SELECT ?code ?holder ?holderLabel (SAMPLE(?photo) AS ?image) WHERE { ?state wdt:P31 wd:Q35657; wdt:P300 ?code; p:P6 ?statement. ?statement ps:P6 ?holder; wikibase:rank ?rank. FILTER(?rank != wikibase:DeprecatedRank) OPTIONAL { ?statement pq:P580 ?start. } OPTIONAL { ?statement pq:P582 ?end. } FILTER(!BOUND(?start) || ?start <= NOW()) FILTER(!BOUND(?end) || ?end > NOW()) OPTIONAL { ?holder wdt:P18 ?photo. } SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } } GROUP BY ?code ?holder ?holderLabel';
   const u=new URL('https://query.wikidata.org/sparql');u.search=new URLSearchParams({query,format:'json'});
   const data=await timeoutFetch(u);if(!Array.isArray(data?.results?.bindings))throw Error('Governor roster unavailable');
   const next=new Map(),ambiguous=new Set();
@@ -470,20 +485,20 @@ async function refreshGovernors(){
   for(const code of ambiguous)next.delete(code);if(next.size)governors=next;
  }catch{}finally{governorLoading=false;if(own())render();}
 }
-function governorCard(place){
+function governorCard(place,compact=false){
  const state=federalState(place);if(!state||state==='DC')return null;
- const card=el('section','politique-mayor politique-governor'),row=governors.get(state),copy=el('div','politique-mayor-copy');
+ const card=el('section','politique-mayor politique-governor'),row=governorRecord(state),copy=el('div','politique-mayor-copy');
  if(!row){copy.append(el('small','','Governor · '+state),governorLoading?el('small','','Looking up governor…'):link('Find governor’s office','https://www.usa.gov/state-governor'));card.append(copy);return card;}
  if(row.image){const img=el('img','politique-mayor-photo');img.src=row.image;img.alt='Portrait of '+row.name;img.width=72;img.height=88;img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();card.append(img);}
- const source='https://www.wikidata.org/wiki/'+row.id;
+ const source=row.source||'https://www.wikidata.org/wiki/'+row.id;
  copy.append(el('small','','Governor · '+state),link(row.name,source));
- const credit=el('small');credit.append(link('Wikidata · '+row.checked.slice(0,10),source),' · ',link('Official office directory','https://www.usa.gov/state-governor'));
- if(row.image){const photo=new URL(row.image);photo.search='';credit.append(' · ',link('Photo / licensing',photo.href.replace('/wiki/Special:FilePath/','/wiki/File:')));}
- copy.append(credit);card.append(copy);return card;
+ const credit=el('small');credit.append(link((row.source?'Roster':'Wikidata')+' · '+row.checked.slice(0,10),source),' · ',link('Official office directory','https://www.usa.gov/state-governor'));
+ if(row.image){const photo=new URL(row.image);photo.search='';credit.append(' · ',link('Photo / licensing',row.credit||photo.href.replace('/wiki/Special:FilePath/','/wiki/File:')));}
+ if(!compact)copy.append(credit);card.append(copy);return card;
 }
 function localLeaders(place,compact=false){
- const pair=el('div','politique-local-leaders');pair.style.display='grid';pair.style.gridTemplateColumns='repeat(auto-fit,minmax(min(100%, 145px),1fr))';pair.style.gap='6px';
- const mayor=mayorCard(place,compact),governor=governorCard(place);if(mayor)pair.append(mayor);if(governor)pair.append(governor);return pair.childElementCount?pair:null;
+ const pair=el('div','politique-local-leaders'+(compact?' politique-leaders-compact':''));pair.style.display='grid';pair.style.gridTemplateColumns='repeat(auto-fit,minmax(min(100%, 145px),1fr))';pair.style.gap='6px';
+ const mayor=mayorCard(place,compact),governor=governorCard(place,compact);if(mayor)pair.append(mayor);if(governor)pair.append(governor);return pair.childElementCount?pair:null;
 }
 // Certified municipal results are distinct from the current-officeholder roster.
 // Date the record and scope it to the city, not a user's voting address.
@@ -534,7 +549,7 @@ function mayorCard(place,compact=false){
  const text=el('div','politique-mayor-copy');
  const election=electionFor(place);
  const previous=election&&localElectionDay()>=election.termStarts&&row.name.toLowerCase()===election.incumbent.toLowerCase();
- text.append(el('small','',(previous?'Previous mayor · roster awaiting update':'Mayor')+' · '+row.city+', '+state),link(row.name,row.official||row.source));
+ text.append(el('small','',compact?'Mayor':(previous?'Previous mayor · roster awaiting update':'Mayor')+' · '+row.city+', '+state),link(row.name,row.official||row.source));
  const credit=el('small','');
  credit.append(link('Roster · '+date,row.local?row.source:mayors.source));
  if(row.portrait||row.image){
@@ -545,7 +560,7 @@ function mayorCard(place,compact=false){
   card.append(img);
   if(row.credit)credit.append(' · ',link('Photo',row.credit));
  }
- text.append(credit);card.append(text);
+ if(!compact)text.append(credit);card.append(text);
  return card;
 }
 const districtChoices=new Map();
@@ -660,7 +675,7 @@ function renderBriefing(host,place,city,enabled,active){
  const meta=el('div','politique-brief-meta');
  meta.append(el('strong','','CIVIC BRIEFING'),el('small','',briefing?.checkedAt?'Sources checked · '+stamp(briefing.checkedAt):briefingPending?'Checking sources…':'Source update unavailable'));
  const upper=el('div','politique-brief-upper'),localPanel=briefingPanel('Local politics'),federalPanel=briefingPanel('Federal officeholders');
- const picker=locationPicker();if(picker)localPanel.append(picker);const leaders=localLeaders(place,true);if(leaders)localPanel.append(leaders);else localPanel.append(el('p','','Set a profile city or add a ZIP code to see local officials.'));
+ const picker=locationPicker();if(picker)localPanel.append(picker);const leaders=localLeaders(place);if(leaders)localPanel.append(leaders);else localPanel.append(el('p','','Set a profile city or add a ZIP code to see local officials.'));
  const election=mayorElectionCard(place,true);if(election)localPanel.append(election);
  if(city)localPanel.append(link('City & council records','https://www.google.com/search?q='+encodeURIComponent(place+' city council official government')));
  localPanel.append(link('Voter information','https://www.eac.gov/voters'));
@@ -735,7 +750,7 @@ function render(){
  const uid=own();if(!uid)return;
  const place=location(),city=cityOf(place),enabled=uid&&read(optKey(uid),false)===true,active=enabled&&local.key===uid+'|'+place;
  const host=pulseCard();
- const rosterKey=[uid,place,JSON.stringify(savedZips()),read(selectedZipKey(uid),''),governorLoading,governors.get(federalState(place))?.checked||'',mayors?.checked||'',mayorLoading,federal?.asOf||'',!!federalAttempt&&!federalLoading,new Date().toISOString().slice(0,10),localElectionDay()].join('|');
+ const rosterKey=[uid,place,JSON.stringify(savedZips()),read(selectedZipKey(uid),''),governorLoading,governorRecord(federalState(place))?.checked||'',mayors?.checked||'',mayorLoading,federal?.asOf||'',!!federalAttempt&&!federalLoading,new Date().toISOString().slice(0,10),localElectionDay()].join('|');
  const tile=$('#studioApp #politc');if(tile)tile.classList.toggle('has-civic-location',Boolean(city));
  if(host){
   const expanded=tile?.classList.contains('widget-is-expanded');
@@ -743,7 +758,10 @@ function render(){
   if(host.dataset.renderKey!==key){
    host.dataset.renderKey=key;
    if(expanded){renderBriefing(host,place,city,enabled,active)}else{
-   host.replaceChildren(federalOfficials(place));
+   const federalDetails=el('details','politique-thumbnail-federal');
+   federalDetails.append(el('summary','','Federal officeholders'+(federalState(place)?' · '+federalState(place):'')));
+   federalDetails.addEventListener('toggle',()=>{if(federalDetails.open&&!federalDetails.querySelector('.politique-officials'))federalDetails.append(federalOfficials(place));});
+   host.replaceChildren(federalDetails);
    const leaders=localLeaders(place,true);if(leaders)host.prepend(leaders);const picker=locationPicker();if(picker)host.prepend(picker);
    const trackers=el('details','politique-national');
    trackers.append(el('summary','','Political Pendulum & national updates'));appendNational(trackers);host.append(trackers);
