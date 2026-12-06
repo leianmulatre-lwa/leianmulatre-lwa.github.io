@@ -115,7 +115,7 @@ async function loadShelf(box,uid,area){
 function shelf(host,area){
  if(!host||host.parentElement.querySelector('[data-vault-area="'+area+'"]'))return;
  const uid=owner();if(!uid)return;
- const box=el('details'),summary=el('summary',area==='booth'?'My private Booth photos':'My private project files'),list=el('div'),msg=el('p');
+ const box=el('details'),summary=el('summary',area==='booth'?'My private Booth photos':'Saved workshop exports'),list=el('div'),msg=el('p');
  box.className='vault-panel';box.dataset.vaultOwner=uid;box.dataset.vaultArea=area;list.className='vault-grid';list.dataset.privateFiles='';msg.setAttribute('role','status');
  box.append(summary);
  if(area==='tools'){

@@ -681,7 +681,7 @@
         '<a id="vevePreviewOriginal" class="veve-source-credit" target="_blank" rel="noopener noreferrer" hidden>View original ↗</a>'+
         '<section id="vevePreviewActions" hidden><span id="vevePreviewUsage"></span><div class="veve-viewer-action-buttons"><button type="button" id="vevePreviewSave">Save to board</button><button type="button" id="vevePreviewReport">Flag suspected AI</button></div><p id="vevePreviewStatus" role="status" aria-live="polite"></p></section></div>';
       d.addEventListener('click',ev=>{if(ev.target===d||ev.target.closest('[data-veve-close]'))d.close()});
-      d.addEventListener('close',()=>{d.querySelector('#vevePreviewStage').replaceChildren();d.querySelector('.biglwa-viewer-comments')?.remove();d.classList.remove('biglwa-comment-view');d.querySelector('#vevePreviewActions').hidden=true;d.querySelector('#vevePreviewCaption').hidden=true;d.querySelector('#vevePreviewOriginal').hidden=true;d.querySelector('#vevePreviewOriginal').textContent='View original ↗';d.querySelector('#vevePreviewStatus').textContent=''});
+      d.addEventListener('close',()=>{delete d.dataset.privateBoardPreview;d.querySelector('#vevePreviewStage').replaceChildren();d.querySelector('.biglwa-viewer-comments')?.remove();d.classList.remove('biglwa-comment-view');d.querySelector('#vevePreviewActions').hidden=true;d.querySelector('#vevePreviewCaption').hidden=true;d.querySelector('#vevePreviewOriginal').hidden=true;d.querySelector('#vevePreviewOriginal').textContent='View original ↗';d.querySelector('#vevePreviewStatus').textContent=''});
       document.body.append(d);
     }
     return d;
@@ -948,8 +948,25 @@
     }
     const open=document.createElement('button');open.type='button';open.textContent='Open Veve';open.onclick=()=>window.BigLWAOpenModule?.('veve');panel.append(open);
   }
+  for(const event of ['biglwa:public-profile-ready','biglwa:identity-updated','biglwa:account-storage-status'])window.addEventListener(event,()=>{const d=document.querySelector('#biglwaVevePreview[data-private-board-preview]');if(d?.open)d.close()});
   window.BigLWAVeve=Object.freeze({mount,refresh,searchMedia,previewBelow,
     deviantArtDaily,
+    async inspirationPhotos(limit=24){
+      await restorePrefs();await load();
+      return rank(state.items).filter(p=>picture(p)&&!video(p)&&!videoEmbed(p)).slice(0,Math.min(48,Math.max(1,Number(limit)||24))).map(p=>({id:String(p.id),title:String(p.title||p.caption||'Veve image').slice(0,180),image:picture(p),source:String(p.source||'BIG LWA')}));
+    },
+    openDailyArtwork(id){const post=daCache.find(p=>p.id===id);if(post)openMedia({id:post.id,source:'deviantart',title:post.title,author:post.author,imageUrl:post.image,sourceUrl:post.url,dailyDeviation:true});},
+    openPrivateBoardPhoto(id){
+      const row=window.__biglwaPinterest?.workshopPhotos?.().find(p=>p.id===id);
+      if(!row||window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return;
+      const d=viewDialog(),target=d.querySelector('#vevePreviewStage'),img=document.createElement('img');
+      d.dataset.privateBoardPreview='1';img.src=row.image;img.alt=row.title||'Saved board image';img.referrerPolicy='no-referrer';target.replaceChildren(img);
+      d.querySelector('.biglwa-viewer-comments')?.remove();d.classList.remove('biglwa-comment-view');
+      d.querySelector('#vevePreviewCaption').hidden=false;d.querySelector('#vevePreviewProvider').textContent='Pinterest · your private boards';
+      d.querySelector('#vevePreviewCaptionText').textContent=row.title||'Saved Pin';
+      const link=d.querySelector('#vevePreviewOriginal');link.hidden=!safeUrl(row.url);if(!link.hidden)link.href=safeUrl(row.url);else link.removeAttribute('href');link.textContent='View original ↗';
+      d.querySelector('#vevePreviewActions').hidden=true;if(!d.open)d.showModal();
+    },
     interests:()=>state.interests.slice(),
     loadInterests:async()=>{await restorePrefs();return state.interests.slice()},
     openPost(id){const post=findPhoto(id);if(post&&allowedPost(post))openMedia(post)},

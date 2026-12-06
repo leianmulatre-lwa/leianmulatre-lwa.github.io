@@ -104,8 +104,8 @@ test('DeviantArt daily pictures are public, credited and separated from the priv
   assert.match(veveCss,/data-veve-origin="deviantart"\]\{--veve-rim:#45ad47\}/);
   assert.match(veveCss,/veve-deviantart-daily/);
   assert.match(craft,/craftDeviantArtDaily/);
-  assert.match(craft,/deviantArtDailyMarkup\(rows\)/);
-  assert.match(craft,/window\.BigLWAVeve\?\.deviantArtDaily\?\.\(4\)/);
+  assert.match(craft,/from Big LWA/);assert.match(craft,/craftDailyMode/);assert.match(craft,/openPrivateBoardPhoto/);
+  assert.match(craft,/veve\?\.deviantArtDaily\?\.\(12,force\)/);assert.match(craft,/workshopImages\(owner\)/);
   assert.match(craft,/const vaultKey='biglwaWorkshopSnapshotsV1'/);
   assert.doesNotMatch(craft,/vaultKey[\s\S]{0,120}deviantArtDaily/i);
   assert.match(craftCss,/craft-deviantart-daily/);

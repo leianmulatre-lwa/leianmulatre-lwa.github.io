@@ -445,7 +445,7 @@
    convert.addEventListener('click',async()=>{
     if(convert.disabled)return;convert.disabled=true;
     try{verdict.textContent='Preparing your file…';let output=file;
-     if(format.value&&format.value!=='original'){const mod=await import('/tools-studio.js?v=20261128-download-transfer-2&deviantart=20261128-1&quickconvert=20261201-1&universal=20261203-1');output=await mod.convertLinkedMedia(file,localKind,format.value)}
+     if(format.value&&format.value!=='original'){const mod=await import('/tools-studio.js?v=20261128-download-transfer-2&deviantart=20261128-1&quickconvert=20261201-1&universal=20261203-1&daily=20261206-1');output=await mod.convertLinkedMedia(file,localKind,format.value)}
      if(card.isConnected){offerReady(output);verdict.textContent='File ready · '+output.name}
     }catch(error){verdict.textContent=String(error?.message||'Conversion failed.')}finally{convert.disabled=false}
    });
@@ -580,7 +580,7 @@
     let file=new File(parts,responseName(response,target,filename),{type:mime});
     if(mime==='application/octet-stream'&&!/\.(mp3|wav|m4a|aac|flac|ogg|aiff|opus)$/i.test(file.name))throw Error('Audio file type unavailable.');
     if(/^\s*(?:<!doctype\s+html|<html\b|<head\b|\{)/i.test(await file.slice(0,256).text()))throw Error('No audio file returned.');
-    if(format==='mp3'&&mime!=='audio/mpeg'){verdict.textContent='Converting to MP3…';const mod=await import('/tools-studio.js?v=20261128-download-transfer-2&quickconvert=20261201-2&universal=20261203-1');file=await mod.convertLinkedMedia(file,'audio','mp3')}
+    if(format==='mp3'&&mime!=='audio/mpeg'){verdict.textContent='Converting to MP3…';const mod=await import('/tools-studio.js?v=20261128-download-transfer-2&quickconvert=20261201-2&universal=20261203-1&daily=20261206-1');file=await mod.convertLinkedMedia(file,'audio','mp3')}
     if(!card.isConnected||controller.signal.aborted)return;
     if(format==='mp3'&&mime==='audio/mpeg')file=new File([file],safeName(filename.replace(/\.mp3$/i,''))+'.mp3',{type:mime});
     offerReady(file);verdict.textContent='Ready · '+file.name;
@@ -703,7 +703,7 @@
       }
       if(format!=='original'){
        verdict.textContent='Converting to '+format.toUpperCase()+'…';progress.removeAttribute('value');
-       const converter=await import('/tools-studio.js?v=20261128-download-transfer-2&deviantart=20261128-1&quickconvert=20261201-1&universal=20261203-1');
+       const converter=await import('/tools-studio.js?v=20261128-download-transfer-2&deviantart=20261128-1&quickconvert=20261201-1&universal=20261203-1&daily=20261206-1');
        file=await converter.convertLinkedMedia(file,kind,format);
       }
       if(controller.signal.aborted){verdict.textContent='Download canceled. You can try again.';return}

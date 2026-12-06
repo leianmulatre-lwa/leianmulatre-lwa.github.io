@@ -599,7 +599,26 @@ function addFeedImage(url,label=''){
  localStorage.setItem(key(),JSON.stringify(boards));
  return true;
 }
-window.__biglwaProjectCanvas={mount,openImagePicker,loadOrbitImagePicker,addFeedImage};
+const workshopOwner=()=>!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')&&uid()!=='guest'&&uid();
+function workshopRows(owner){
+ if(!owner||workshopOwner()!==owner)return [];
+ let rows=[];try{rows=JSON.parse(localStorage.getItem('biglwaProjectCanvas:v1:'+owner)||'[]')}catch{}
+ return Array.isArray(rows)?rows:[];
+}
+function workshopImages(owner){
+ return workshopRows(owner).flatMap(board=>(Array.isArray(board.items)?board.items:[]).filter(item=>item.type==='image'&&(item.localImageId||/^https:\/\//i.test(item.url||''))).map(item=>({projectId:String(board.id),id:String(item.id),project:String(board.title||'Project'),name:String(item.text||item.sourceMeta?.name||'Image'),local:!!item.localImageId}))).slice(0,60);
+}
+async function workshopImage(owner,projectId,itemId){
+ const item=workshopRows(owner).find(b=>String(b.id)===projectId)?.items?.find(i=>String(i.id)===itemId&&i.type==='image');
+ if(!item)return null;
+ if(item.localImageId){const blob=await projectImageStore(owner,item.localImageId);return workshopOwner()===owner&&blob instanceof Blob&&/^image\/(jpeg|png|webp|gif|avif)$/.test(blob.type)?{blob}:null;}
+ try{const url=new URL(item.url);return url.protocol==='https:'&&!url.username&&!url.password?{url:url.href}:null}catch{return null}
+}
+function workshopOpenProject(owner,projectId){
+ if(!workshopRows(owner).some(b=>String(b.id)===projectId))return false;
+ current=projectId;canvasMode='visualeyez';window.openBIGLWAModule?.('projects');return true;
+}
+window.__biglwaProjectCanvas={mount,openImagePicker,loadOrbitImagePicker,addFeedImage,workshopImages,workshopImage,workshopOpenProject};
  // Deep links and lazy script loading can fire biglwa:module-open before this script is ready.
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{
    if(document.querySelector('#moduleWorkspace:not([hidden])[data-module-key="projects"]'))mount();

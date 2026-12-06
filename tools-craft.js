@@ -29,16 +29,10 @@ const WEB_FRIENDLY=[
 ];
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DA_DAILY_PAGE='https://www.deviantart.com/dailydeviations';
-function deviantArtDailyMarkup(rows){
-  if(!rows?.length)return '<p class="craft-daily-empty">Daily deviations are unavailable right now. The public DeviantArt daily edit is still linked above.</p>';
-  return rows.map(item=>{
-    const ratio=Number(item.ratio)||0;
-    return '<a class="craft-daily-card" data-veve-origin="deviantart" href="'+escapeHtml(item.url)+'" target="_blank" rel="noopener noreferrer" aria-label="Open '+escapeHtml(item.title)+' by '+escapeHtml(item.author)+' on DeviantArt">'+
-      '<img src="'+escapeHtml(item.image)+'" loading="lazy" decoding="async" alt="'+escapeHtml(item.title)+' by '+escapeHtml(item.author)+'"'+(ratio?' style="--craft-daily-aspect:'+ratio+'"':'')+'>'+
-      '<span class="craft-daily-provider">DeviantArt</span>'+
-      '<strong>'+escapeHtml(item.title)+'</strong><small>by '+escapeHtml(item.author)+' · view original ↗</small></a>';
-  }).join('');
-}
+const dailyOwner=()=>!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')&&(window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid||'');
+const dailyPreferenceKey=uid=>'biglwaDailyShelf:v1:'+uid;
+const dailyModes=['mix','veve','boards','deviantart'];
+function dailyPreference(uid){try{const p=JSON.parse(localStorage.getItem(dailyPreferenceKey(uid))||'{}');return {mode:dailyModes.includes(p.mode)?p.mode:'mix',compact:p.compact!==false}}catch{return {mode:'mix',compact:true}}}
 const safeId=id=>id===LOCAL.id||ENGINES.some(item=>item.id===id);
 /* Use the ORIGINAL embroidered block art produced for the Workshop.
    The alternate generated SVG interpretations are not these app icons. */
@@ -83,7 +77,7 @@ function installStyle(){
  if(stylesReady||document.getElementById('biglwaCraftCss'))return;
  stylesReady=true;
  const css=document.createElement('link');css.rel='stylesheet';css.id='biglwaCraftCss';
- css.href='/tools-craft.css?v=20261116-symbol-blocks-1&tour=20261117-1&deviantart=20261128-1';document.head.append(css);
+ css.href='/tools-craft.css?v=20261116-symbol-blocks-1&tour=20261117-1&deviantart=20261128-1&daily=20261206-1';document.head.append(css);
 }
 function card(item,local=false){
  const title=local?'Made by BIG LWA':'Advanced · '+item.type;
@@ -132,10 +126,10 @@ export async function mountCraftSuite(root){
     '<section class="craft-account-vault craft-vault-inline" id="craftAccountVault" aria-label="Private workshop image snapshots">'+
      '<div class="craft-vault-actions"><label class="craft-vault-file">Save a snapshot<input id="craftVaultFile" type="file" accept="image/png,image/jpeg,image/webp"></label><span class="craft-vault-status" id="craftVaultStatus" role="status" aria-live="polite">Sign in to save across devices.</span></div>'+
      '<div class="craft-vault-gallery" id="craftVaultGallery" aria-label="Saved private previews"></div></section>'+
-    '<section class="craft-deviantart-daily" id="craftDeviantArtDaily" aria-label="Public DeviantArt daily deviations">'+
-     '<div class="craft-daily-head"><span>from DeviantArt</span><strong>daily deviations</strong>'+
-      '<a href="'+DA_DAILY_PAGE+'" target="_blank" rel="noopener noreferrer">See the daily edit ↗</a></div>'+
-     '<div class="craft-daily-grid" id="craftDeviantArtGrid"><p class="craft-daily-status">Loading public daily deviations…</p></div></section>'+
+    '<details class="craft-project-shelf" id="craftProjectShelf" open><summary>My private project files</summary><p>Images from your Projects workspace · open the original project or edit a copy in sqwibblR.</p><div class="craft-project-grid" id="craftProjectImages"></div><p id="craftProjectMessage" role="status"></p><button type="button" data-craft-route="projects">Open Projects ↗</button></details>'+
+    '<section class="craft-deviantart-daily" id="craftDeviantArtDaily" aria-label="The Daily inspiration">'+
+     '<div class="craft-daily-head"><span>from Big LWA</span><strong>the daily</strong><div class="craft-daily-controls"><label>Source <select id="craftDailyMode"><option value="mix">Mixed inspiration</option><option value="veve">Veve</option><option value="boards">My boards</option><option value="deviantart">Daily Deviations</option></select></label><label><input type="checkbox" id="craftDailyCompact" checked> Compact</label><button type="button" id="craftDailyRefresh">↻</button><button type="button" id="craftDailyCollapse" aria-expanded="true">Collapse</button></div></div>'+
+     '<div class="craft-daily-grid" id="craftDeviantArtGrid"><p class="craft-daily-status">Loading inspiration…</p></div><p class="craft-daily-status" id="craftDailyStatus" role="status"></p></section>'+
    '</div>'+
   '</header>'+
   '<section class="craft-smallprint" aria-label="Privacy tools"><h2>Privacy tools</h2><p>Find official data removal options, draft opt-out requests and track progress without entering identifying data here.</p><a href="/privacy-tools/" target="_blank" rel="noopener noreferrer">Open privacy removal desk ↗</a></section>'+
@@ -156,14 +150,64 @@ export async function mountCraftSuite(root){
     '<p><strong>Your work stays yours.</strong> Editing and exports normally run in your browser. Save an image snapshot privately to your account only when you choose to; layered projects require their own export/download. Some advanced tools need WebGL or WebGPU.</p>'+
     '<details><summary>Technology, source & copyright notices</summary><p>Some advanced editions contain or derive from separately licensed technology. Required original copyright, license and source notices remain available with each advanced editor. BIG LWA branding and product features do not transfer ownership of underlying third-party code.</p><a href="https://github.com/leianmulatre-lwa/leianmulatre-lwa.github.io/blob/main/TOOLS-WORKSHOP-SOURCES.md" target="_blank" rel="noopener noreferrer">Read workshop source information ↗</a></details>'+
   '</footer>';
- const dailyGrid=root.querySelector('#craftDeviantArtGrid');
- if(dailyGrid){
-  Promise.resolve(window.BigLWAVeve?.deviantArtDaily?.(4)).then(rows=>{
-   if(dailyGrid.isConnected)dailyGrid.innerHTML=deviantArtDailyMarkup(rows);
-  }).catch(()=>{
-   if(dailyGrid.isConnected)dailyGrid.innerHTML=deviantArtDailyMarkup([]);
-  });
+ const dailyGrid=root.querySelector('#craftDeviantArtGrid'),mode=root.querySelector('#craftDailyMode'),compact=root.querySelector('#craftDailyCompact'),dailyStatus=root.querySelector('#craftDailyStatus'),collapse=root.querySelector('#craftDailyCollapse');
+ let generation=0,preferenceOwner=null,collapsed=false;
+ function loadPreferences(){const uid=dailyOwner()||'';if(uid===preferenceOwner)return;preferenceOwner=uid;const pref=dailyPreference(uid);mode.value=pref.mode;compact.checked=pref.compact;dailyGrid.dataset.compact=String(compact.checked);}
+ function savePreferences(){const uid=dailyOwner()||'';if(uid)try{localStorage.setItem(dailyPreferenceKey(uid),JSON.stringify({mode:mode.value,compact:compact.checked}))}catch{}}
+ async function renderDaily(force=false){
+  loadPreferences();const uid=dailyOwner()||'',turn=++generation,selected=mode.value,veve=window.BigLWAVeve,boards=window.__biglwaPinterest;
+  dailyGrid.replaceChildren();dailyStatus.textContent='Loading inspiration…';
+  const fetchBoards=async()=>{if(!uid||!boards)return [];await boards.loadSaved?.();return boards.workshopPhotos?.()||[]};
+  const jobs=[selected==='mix'||selected==='veve'?Promise.resolve(veve?.inspirationPhotos?.(32)).then(r=>(r||[]).map(x=>({...x,kind:'veve'}))):Promise.resolve([]),
+   selected==='mix'||selected==='boards'?fetchBoards().then(r=>r.map(x=>({...x,kind:'boards'}))):Promise.resolve([]),
+   selected==='mix'||selected==='deviantart'?Promise.resolve(veve?.deviantArtDaily?.(12,force)).then(r=>(r||[]).map(x=>({...x,kind:'deviantart'}))):Promise.resolve([])];
+  const settled=await Promise.allSettled(jobs);
+  if(turn!==generation||!root.isConnected||(dailyOwner()||'')!==uid)return;
+  const groups=settled.map(x=>x.status==='fulfilled'?x.value:[]),items=[],seen=new Set();
+  for(let i=0;i<60&&items.length<30;i++)for(const group of groups){const item=group[i];if(item?.image&&!seen.has(item.image)&&items.length<30){seen.add(item.image);items.push(item)}}
+  for(const item of items){
+   const button=document.createElement('button'),img=document.createElement('img');button.type='button';button.className='craft-daily-card';button.setAttribute('aria-label','Open '+(item.title||'Inspiration'));button.dataset.veveOrigin=item.source||item.kind;
+   img.src=item.image;img.alt=item.title||'Inspiration';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';img.onerror=()=>{button.remove();dailyStatus.textContent='Some source images could not load.'};
+   button.append(img);button.onclick=()=>{if(!root.isConnected||(dailyOwner()||'')!==uid)return;if(item.kind==='boards')veve?.openPrivateBoardPhoto?.(item.id);else if(item.kind==='deviantart')veve?.openDailyArtwork?.(item.id);else veve?.openPost?.(item.id)};
+   dailyGrid.append(button);
+  }
+  dailyStatus.textContent=items.length?(settled.some(x=>x.status==='rejected')?'Some sources unavailable · ':'')+items.length+' images · open any image for its credits and source':selected==='boards'?'No saved board images available. Add Pins in Boards first.':'No images available from this selection. Try refreshing or changing the source.';
  }
+ mode.onchange=()=>{savePreferences();void renderDaily()};compact.onchange=()=>{dailyGrid.dataset.compact=String(compact.checked);savePreferences()};
+ root.querySelector('#craftDailyRefresh').onclick=()=>renderDaily(true);
+ collapse.onclick=()=>{collapsed=!collapsed;dailyGrid.hidden=collapsed;dailyStatus.hidden=collapsed;collapse.textContent=collapsed?'Expand':'Collapse';collapse.setAttribute('aria-expanded',String(!collapsed))};
+ void renderDaily();
+ const projectShelf=root.querySelector('#craftProjectShelf'),projectGrid=root.querySelector('#craftProjectImages'),projectStatus=root.querySelector('#craftProjectMessage');
+ let projectTurn=0,projectUrls=[],lastProjectOwner='';
+ function clearProjectShelf(){projectTurn++;for(const url of projectUrls)URL.revokeObjectURL(url);projectUrls=[];projectGrid.replaceChildren()}
+ async function renderProjects(){
+  clearProjectShelf();const owner=dailyOwner(),turn=projectTurn,api=window.__biglwaProjectCanvas;lastProjectOwner=owner||'';
+  const valid=()=>root.isConnected&&turn===projectTurn&&dailyOwner()===owner;
+  projectShelf.hidden=!owner;if(!owner)return;
+  if(!api?.workshopImages){projectStatus.textContent='Projects is not ready. Open Projects to load your workspace.';return;}
+  const rows=api.workshopImages(owner);projectStatus.textContent=rows.length?'Loading your project images…':'No images in your projects yet. Add one in Projects.';
+  for(const row of rows){
+   const card=document.createElement('article'),img=document.createElement('img'),caption=document.createElement('small'),edit=document.createElement('button'),original=document.createElement('button');
+   card.className='craft-project-image';img.alt=row.name;img.loading='lazy';img.referrerPolicy='no-referrer';caption.textContent=row.project+' · '+row.name;edit.type=original.type='button';edit.textContent='Edit copy';original.textContent='Open project ↗';edit.disabled=true;
+   original.onclick=()=>{if(valid())api.workshopOpenProject(owner,row.projectId)};
+   card.append(img,caption,edit,original);projectGrid.append(card);
+   Promise.resolve(api.workshopImage(owner,row.projectId,row.id)).then(media=>{
+    if(!valid())return;if(!media){img.alt='Image not available on this device';return}
+    if(media.blob){const url=URL.createObjectURL(media.blob);projectUrls.push(url);img.src=url}else img.src=media.url;
+    edit.disabled=false;edit.onclick=async()=>{if(!valid())return;edit.disabled=true;try{
+      const blob=media.blob||await fetch(media.url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw Error('Source unavailable');return r.blob()});
+      if(!valid())return;if(!/^image\/(png|jpeg|webp|gif|avif)$/.test(blob.type)||blob.size>40*1024*1024)throw Error('Unsupported or oversized image');
+      if(!editFile(new File([blob],row.name,{type:blob.type})))throw Error('Editor unavailable');projectStatus.textContent='Opened a copy. The original project is unchanged.';
+     }catch(e){if(valid())projectStatus.textContent='Could not import image: '+e.message+'. Open the project or download the image first.'}finally{if(valid())edit.disabled=false}};
+   }).catch(()=>{if(valid())img.alt='Image unavailable'});
+  }
+  projectStatus.textContent=rows.length?rows.length+' project images · private originals stay unchanged.':projectStatus.textContent;
+ }
+ void renderProjects();
+ const boundary=()=>{if(!root.isConnected){clearProjectShelf();observer.disconnect();for(const e of boundaryEvents)window.removeEventListener(e,boundary);return;}if((dailyOwner()||'')!==lastProjectOwner){void renderProjects();void renderDaily()}};
+ const boundaryEvents=['biglwa:account-storage-status','biglwa:identity-updated','biglwa:public-profile-ready','biglwa:public-profile-ended'];
+ for(const e of boundaryEvents)window.addEventListener(e,boundary);
+ const observer=new MutationObserver(boundary);observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
  const ready=new Set([LOCAL.id]),viewer=root.querySelector('#craftViewer'),panel=root.querySelector('#craftPanel');
  const vaultKey='biglwaWorkshopSnapshotsV1',vaultStatus=root.querySelector('#craftVaultStatus'),vaultFile=root.querySelector('#craftVaultFile');
  const vaultGallery=root.querySelector('#craftVaultGallery'),panelSaveFile=root.querySelector('#craftPanelSaveFile');

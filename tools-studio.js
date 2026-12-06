@@ -367,7 +367,7 @@ const redraw=()=>{const q=query.value.trim(),ranked=directory.rank(q,{all:true})
 query.addEventListener('input',redraw);redraw();
 // Independently load creative editors; file conversions and video trim still
 // work even when the external ArtCraft release build is unavailable.
-import('./tools-craft.js?v=20261116-symbol-workshop-1&tour=20261117-1&sections=20261117-1&faceicon=20261117-1&deviantart=20261128-1&compact=20261202-2')
+import('./tools-craft.js?v=20261116-symbol-workshop-1&tour=20261117-1&sections=20261117-1&faceicon=20261117-1&deviantart=20261128-1&compact=20261202-2&daily=20261206-1')
 .then(mod=>mod.mountCraftSuite(root.querySelector('#craftSuite')))
 .then(api=>{craftApi=api})
 .catch(error=>{

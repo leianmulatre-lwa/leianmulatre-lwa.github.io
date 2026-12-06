@@ -1292,6 +1292,23 @@ modeObserver.observe(document.documentElement,{attributes:true,attributeFilter:[
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',scheduleStudioBoardPreview,{once:true});
 else scheduleStudioBoardPreview();
 window.__biglwaPinterest={connect,restore,syncAllBoards,disconnect,render,saveVevePin,createVeveBoard,veveSavedBoards,loadSaved,
+workshopPhotos(){
+ const owner=window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid||'';
+ if(!owner||owner!==authUid||window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return [];
+ const result=[],seen=new Set();
+ const add=pin=>{
+  const id=String(pin?.id||pin?.pinId||''),src=(hostedPinUrls.get(id)||[])[0]||image(pin);
+  if(!id||!src||seen.has(src))return;
+  try{if(new URL(src).protocol!=='https:')return}catch{return}
+  seen.add(src);let url='';
+  try{const u=new URL(pin.link||pin.url||'');if(u.protocol==='https:')url=u.href}catch{}
+  if(!url&&/^\d+$/.test(id))url='https://www.pinterest.com/pin/'+id+'/';
+  result.push({id:'board:'+id,title:String(pin.title||pin.description||'Saved Pin').slice(0,180),image:src,url,source:'Pinterest'});
+ };
+ if(savedUid===owner)for(const board of savedLibrary.boards)for(const pin of board.pins||[])add(pin);
+ if(connected)for(const pin of pins)add(pin);
+ return result.slice(0,60);
+},
 getPreview(){
 const seen=new Set(),out=[];
 const include=(id,url)=>{
