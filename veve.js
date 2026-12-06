@@ -9,7 +9,7 @@
   const route={rooms:'rooms',politc:'politc',mcm:'calendar',games:'games',books:'library',cinema:'stream',closet:'closet',pinterest:'boards',photos:'feed',sqwibs:'notes'};
   const e=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const safeUrl=v=>{try{const p=new URL(String(v||''));return p.protocol==='https:'?p.href:''}catch{return ''}};
-  const time=x=>x?.toMillis?.()||Date.parse(x||'')||0;
+  const time=x=>typeof x==='number'?x:(x?.toMillis?.()||Date.parse(x||'')||0);
   const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
   const order=arr=>[...new Set(arr.filter(x=>groups.includes(x)))].concat(groups.filter(x=>!arr.includes(x)));
   const defaults={sections:groups,enabled:groups.filter(x=>x!=='ads'),sort:'latest'};
@@ -60,18 +60,20 @@
     }
     return rows;
   }
-  let daCache=[],daCachedAt=0,daPending=null;
+  let daCache=[],daCachedAt=0,daPending=null,daLastAttempt=0;
   async function deviantArtDaily(limit=8,force=false){
     const count=clamp(Number(limit)||8,0,12);
     if(!force&&daCache.length&&Date.now()-daCachedAt<300000)return daCache.slice(0,count);
     if(daPending)return (await daPending).slice(0,count);
-    daPending=(async()=>{
+    daLastAttempt=Date.now();daPending=(async()=>{
       const controller=new AbortController();
       const timer=setTimeout(()=>controller.abort(),9000);
       try{
         const response=await fetch(DA_FEED,{signal:controller.signal,mode:'cors',credentials:'omit',cache:'no-store'});
         if(!response.ok)throw Error('DeviantArt feed '+response.status);
-        daCache=parseDeviantArtDaily(await response.text());
+        const parsed=parseDeviantArtDaily(await response.text());
+        if(!parsed.length)throw Error('No eligible Daily Deviations returned');
+        daCache=parsed;
         daCachedAt=Date.now();
         return daCache;
       }finally{clearTimeout(timer)}
@@ -265,7 +267,8 @@
       }else{state.sqwibs=[];state.resqwibs=[]}
     }catch(err){state.sqwibs=[];state.resqwibs=[];state.loadError+=(state.loadError?' ':'')+'Sqwib discovery is not available until its security rules are published.';}
     loadProgress('Loading DeviantArt daily deviations…');
-    try{state.daily=await deviantArtDaily(8,force)}catch{state.daily=[]}
+    try{state.daily=await deviantArtDaily(8,force)}catch{state.daily=daCache.slice(0,8);state.loadError+=(state.loadError?' ':'')+'Daily Deviations source unavailable'+(state.daily.length?' · showing last fetched art.':'.');}
+    state.lastCheckedAt=Date.now();
     state.loading=false;
     loadProgress('Arranging your Veve…');
     })();
@@ -590,7 +593,7 @@
       '<div class="veve-message" id="veveMessage" role="status">'+e(state.loadError||
         (state.prefs.sort==='popular'&&!state.items.some(p=>score(p)>0)
           ?'No verified engagement counts yet — showing the most recent published posts instead.'
-          :'Public content only · no inferred follower activity or fabricated trends'))+'</div>'+
+          :'Public content only · no inferred follower activity or fabricated trends'))+'</div><small class="veve-source-status">Feed checked '+(state.lastCheckedAt?e(new Date(state.lastCheckedAt).toLocaleString()):'not yet')+' · Daily Deviations '+(daCachedAt?e(new Date(daCachedAt).toLocaleString()):'not yet available')+' · '+state.items.length+' public posts · '+state.daily.length+' daily artworks</small>'+
       settingsMarkup()+
       (sectionHtml||'<div class="veve-empty">Nothing is selected. Open Customize to bring back sections.</div>');
   }
@@ -735,11 +738,12 @@
     });
     document.addEventListener('visibilitychange',()=>{
       if(document.visibilityState!=='visible'||state.loading||!state.mounted?.isConnected)return;
-      if(daCache.length&&Date.now()-daCachedAt<300000)return;
-      // A tab left open overnight should not keep yesterday's picks.
-      deviantArtDaily(8,true).then(rows=>{state.daily=rows;if(state.mounted?.isConnected)draw()}).catch(()=>{});
+      if(Date.now()-(state.lastCheckedAt||0)<300000)return;
+      refresh(true).catch(()=>{});
     });
   }
+  // Refresh visible discovery every five minutes, not just after navigation.
+  setInterval(()=>{if(document.visibilityState==='visible'&&state.mounted?.isConnected&&!state.loading&&!state.mounted.closest('[hidden]')&&!document.querySelector('dialog[open]')&&Date.now()-(state.lastCheckedAt||0)>=300000)refresh(true).catch(()=>{});},60000);
   async function refresh(force=false){
     const generation=++state.renderGen;
     say('Refreshing public discovery…');

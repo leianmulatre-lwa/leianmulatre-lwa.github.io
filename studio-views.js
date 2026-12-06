@@ -287,7 +287,11 @@ function render(){
   for(const b of document.querySelectorAll('.sv-shortcut')){const group=b.dataset.folderMembers.split(',');shortcut(b,group,b.dataset.svDefault||'Folder')}
  }
  if(visitor()){state={mode:'grid',groups:(publicLayout().widgetFolders||[]).map(g=>({...g,links:[]})),shortcuts:publicLayout().folderStyles||{}};}
- const select=$('#lwaStudioView'),create=$('#lwaNewFolder'),add=$('#lwaAddBodyWidget');if(add)add.disabled=!uid||!current;
+ const select=$('#lwaStudioView'),create=$('#lwaNewFolder'),add=$('#lwaAddBodyWidget');
+ if(add){add.disabled=!uid||!current;add.textContent='+ Folder / Clipboard';add.title='Add folder or clipboard portfolio to Body';add.setAttribute('aria-label','Add folder or clipboard portfolio to Body');}
+ const quick=$('#biglwaSkeletonHub .skeleton-quick-actions');
+ if(quick&&!$('#lwaAddClipboard')){const clipboard=button('+ Clipboard',()=>{if(!owner()||!parent)return;edit({name:'Clipboard',kind:'portfolio',standalone:crypto.randomUUID(),members:[],links:[],color:'auto'})},'sv-clipboard-add');clipboard.id='lwaAddClipboard';quick.append(clipboard);}
+ const clipboard=$('#lwaAddClipboard');if(clipboard)clipboard.disabled=!uid||!current;
  if(select){select.value=state.mode;select.disabled=!uid}
  if(create){
   create.disabled=!uid||!current;
@@ -345,7 +349,7 @@ document.addEventListener('click',e=>{
 });
 const watch=new MutationObserver(records=>{
  if(uid!==(owner()||'')||records.some(r=>r.type==='attributes'?r.target===document.documentElement||r.target.parentElement===parent:
-  r.target===parent||[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&(n.matches('.masonry,#lwaStudioView')||n.querySelector('.masonry,#lwaStudioView')))))schedule();
+  r.target===parent||[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&(n.matches('.masonry,#lwaStudioView,#biglwaSkeletonHub,#lwaAddBodyWidget')||n.querySelector('.masonry,#lwaStudioView,#biglwaSkeletonHub,#lwaAddBodyWidget')))))schedule();
 });
 watch.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['data-widget-id','class','hidden']});
 for(const event of ['biglwa:account-storage-status','biglwa:customization-remote','pageshow','biglwa:studio-collapse-applied'])window.addEventListener(event,schedule);

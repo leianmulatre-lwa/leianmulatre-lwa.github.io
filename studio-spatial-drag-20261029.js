@@ -7,7 +7,7 @@
  if(window.__biglwaSpatialDragV3)return;
  window.__biglwaSpatialDragV3=true;
  const APP='#studioApp',GAP=14,MIN_HEIGHT=46;
- const own=()=>String(window.__biglwaIdentity?.uid||'').trim();
+ const own=()=>String(window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid||'').trim();
  const isPreview=()=>document.documentElement.classList.contains('biglwa-preview-mode');
  const mayEdit=()=>isPreview()?!!window.BigLWAPreviewArrangement?.mayArrange?.():!!own()&&window.__biglwaPublicStorageView!==true;
  const mayLayout=()=>mayEdit()||(isPreview()&&!!window.BigLWAPreviewArrangement?.active?.());
@@ -61,13 +61,14 @@
  const bucketsFor=(parent,count)=>{
   if(planOwner!==own()){planOwner=own();plans=new WeakMap()}
   const visible=cards(parent);
+  // Rebuild the same plan from saved slots and stable DOM order on every pass.
+  // Do not let a widget's early mount order become its permanent column.
   let parentPlans=plans.get(parent);if(!parentPlans){parentPlans=new Map();plans.set(parent,parentPlans)}
   const previous=parentPlans.get(count)||new Map(),next=new Map(previous);
   const buckets=Array.from({length:count},()=>[]),unassigned=[];
   visible.forEach((el,index)=>{
    const pos=slot(el),key=el.dataset.widgetId,raw=el.dataset.biglwaGridPosition||'',cached=previous.get(key);
    const item={el,index,row:pos?.row??1000000+index,raw,key};
-   if(cached?.raw===raw){buckets[cached.col].push(item);return}
    if(pos){buckets[(pos.col-1)%count].push(item);return}
    unassigned.push(item);
   });
