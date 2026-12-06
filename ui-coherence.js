@@ -924,12 +924,8 @@
 
   const fullWidgetRoutes=new Set(['veve','create','calendar','orbit','feed','connect','camera','diary','stream','library','archive','closet','trophies','rooms','room','boards','notes','projects','games','learn','didyouknow','map','tools','politc','politic']);
   function greenControlAction(route,id){
-    if(route==='politc'||route==='politic'||id==='politc')return {attribute:'data-expand-widget="'+id+'"',label:'Expand Politique in Studio'};
-    if(route==='music'||id==='music'||id==='music-card')return {attribute:'data-expand-widget="'+id+'"',label:'Enlarge Music Box'};
-    if(route==='aura'||id==='aura'||id==='aura-card')return {attribute:'data-expand-widget="'+id+'"',label:'Enlarge Aura widget'};
-    if(route==='guest-check'||id==='guest-check')return {attribute:'data-expand-widget="'+id+'"',label:'Enlarge Guest Check in Studio'};
-    if(fullWidgetRoutes.has(route))return {attribute:`data-open="${route}"`,label:`Open full ${route.replace(/[-_]/g,' ')} interface`};
-    return {attribute:`data-open-widget-settings="${id}"`,label:'Open full widget customization interface'};
+    // Legacy label:'Enlarge Aura widget' is now a universal size action.
+    return {attribute:'data-expand-widget="'+id+'"',label:'Maximize widget'};
   }
   const greenSidebarWidgetIds=new Set(['music','aura','guest-check','music-card','aura-card']);
   const widgetFallbackIcons={music:'♫',aura:'<img src="/Sunsum.webp" alt="">',avatar:'<img src="/sesa-wo-suban-medium.png" alt="">','guest-check':'✓'};
@@ -1171,6 +1167,58 @@
     setTimeout(()=>{$('[data-profile-editor-tab="widgets"]',app)?.click();setSidebarCurrent(app,destination==='aura'||destination==='music'?destination:'profile')},0);
     }
   }
+  const widgetNavigationExceptions=new Set(['orbit','calendar','boards','library','shop','marketplace','market']);
+  const widgetPageRoute=widget=>{
+    const route=(widget.dataset.widgetRoute||widget.dataset.widgetId||widget.id||'').toLowerCase();
+    return ({room:'rooms',politic:'politc',didyouknow:'learn',desk:'create'})[route]||route;
+  };
+  const isWidgetPage=route=>fullWidgetRoutes.has(route)||['shop','marketplace','market','reviews'].includes(route);
+  function configureWidgetNavigation(widget){
+    if(!widget.closest('.masonry')||widget.closest('#moduleWorkspace'))return;
+    const route=widgetPageRoute(widget);if(!isWidgetPage(route))return;
+    widget.classList.add('studio-widget-page-target');
+    const heading=$(':scope > .biglwa-card-heading-row,:scope > .card-head,:scope > .widget-heading,:scope > .card-header',widget);
+    if(heading){const title=$('h2,h3',heading);if(title&&!title.closest('button,a')){title.dataset.widgetPageHeading='1';title.tabIndex=0;title.setAttribute('role','link');title.setAttribute('aria-label','Open '+(widget.dataset.widgetLabel||route));}}
+    for(const button of $('button.card-cta,a.card-cta,button.politique-thumbnail-open,button.politique-brief-open',widget)){
+      const destination=button.dataset.open||button.dataset.moduleLaunch||((button.getAttribute('href')||'').replace(/^#/,''));
+      const equivalent=({room:'rooms',politic:'politc',didyouknow:'learn',desk:'create'})[destination]||destination;
+      if(equivalent!==route)continue;
+      // Do not hide pins, game launchers, consent, settings, links, or other actions.
+      if(!/^(?:open|enter|go to|view|learn more|shop all)\b/i.test(button.textContent.trim()))continue;
+      button.classList.toggle('studio-redundant-open',!widgetNavigationExceptions.has(route));
+      button.classList.toggle('studio-compact-open',route==='orbit');
+    }
+    if(route==='orbit')for(const button of $('[data-open="orbit"],#orbitPlanetaryToggle',widget)){
+      if(!button.closest('#orbitGrid')&&!button.matches('.window-light')&&/^(?:open|view|go to)\b/i.test(button.textContent.trim()))button.classList.add('studio-compact-open');
+    }
+  }
+  function bindWidgetSurfaceNavigation(){
+    if(document.documentElement.dataset.widgetSurfaceNavigation==='1')return;
+    document.documentElement.dataset.widgetSurfaceNavigation='1';
+    const interactive='button,a,input,textarea,select,option,label,summary,details,video,audio,iframe,canvas,[contenteditable],[role="button"],[role="slider"],[role="tab"],[role="checkbox"],[data-studio-drag-handle],.widget-window-controls,.widget-drag-handle,.orbit-grid,.arcade-library-viewport,.stereo-shell,.biglwa-avatar-media,[data-no-widget-navigation]';
+    let down=null;
+    document.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};},{passive:true,capture:true});
+    const navigate=(event,keyboard=false)=>{
+      const target=event.target;if(!target?.closest||event.defaultPrevented)return;
+      if(window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return;
+      const widget=target.closest('#studioApp .masonry .studio-widget-page-target');
+      if(!widget||widget.closest('#moduleWorkspace')||widget.classList.contains('widget-is-minimized')||widget.classList.contains('widget-is-expanded'))return;
+      if(keyboard){if(!target.matches('[data-widget-page-heading]')||!['Enter',' '].includes(event.key))return;}
+      else{
+        if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||target.closest(interactive))return;
+        if(down&&Math.hypot(event.clientX-down.x,event.clientY-down.y)>8&&event.detail!==0)return;
+        if(String(window.getSelection?.()||'').trim())return;
+      }
+      const route=widgetPageRoute(widget);if(!isWidgetPage(route))return;
+      if(typeof window.openBIGLWAModule!=='function')return;
+      event.preventDefault();event.stopPropagation();
+      // Shop owns its own storefront action rather than the generic module router.
+      if(['shop','market','marketplace'].includes(route)){const open=$('button.card-cta,a.card-cta,[data-open-shop]',widget);if(open){open.click();return;}return;}
+      window.openBIGLWAModule(route);setSidebarCurrent($('#studioApp'),route);
+    };
+    document.addEventListener('click',e=>navigate(e));
+    document.addEventListener('keydown',e=>navigate(e,true));
+  }
   function ensureControls(){
     const widgets=$$('#studioApp .profile-card,#studioApp .customizable-widget,#studioApp .masonry .card:not(.manifesto-card)');
     widgets.forEach((el,index)=>{
@@ -1181,7 +1229,8 @@
     const green=greenControlAction(route,id);
       const controlMarkup=`<button class="window-light green" type="button" ${green.attribute} aria-label="${green.label}" title="${green.label}"></button><button class="window-light yellow" type="button" data-minimize-widget="${id}" aria-label="Minimize ${label}" title="Minimize ${label}"></button><button class="window-light red" type="button" data-dock-widget="${id}" aria-label="Move ${label} to Skeleton Key" title="Move to Skeleton Key"></button>`;
     if(controls.dataset.controlMarkup!==controlMarkup){controls.innerHTML=controlMarkup;controls.dataset.controlMarkup=controlMarkup}
-    $$('.arrow-btn',el).forEach(b=>b.style.display='none');
+    $('.arrow-btn',el).forEach(b=>b.style.display='none');
+    configureWidgetNavigation(el);
     let handle=$('[data-studio-drag-handle]',el);
     if(!handle){
     handle=document.createElement('button');handle.type='button';handle.className='widget-drag-handle';handle.dataset.studioDragHandle='1';handle.setAttribute('aria-label','Move '+label);handle.title='Drag to reorder';handle.innerHTML='<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="3" cy="3" r="1" fill="currentColor"/><circle cx="9" cy="3" r="1" fill="currentColor"/><circle cx="3" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="9" r="1" fill="currentColor"/></svg>';
@@ -2256,7 +2305,7 @@
   }
   function run(){
     try{ensureStyles();synchronizeWidgetDockAnchor();ensureSidebar()}catch(error){console.warn('[BIGLWA] Early widget dock hydration',error)}
-    for(const update of [ensureArcadeMachineLink,ensureProfileEditor,bindStableStudioInteractions,ensureTopLogo,ensurePolicyBrands,ensureLoginSnake,syncVeveLauncher]){try{update()}catch(error){console.warn('[BIGLWA] Studio component mount:',update.name,error)}}
+    for(const update of [ensureArcadeMachineLink,ensureProfileEditor,bindStableStudioInteractions,bindWidgetSurfaceNavigation,ensureTopLogo,ensurePolicyBrands,ensureLoginSnake,syncVeveLauncher]){try{update()}catch(error){console.warn('[BIGLWA] Studio component mount:',update.name,error)}}
     for(const update of [syncQwikyNoteWidget,syncBoothWidget,syncSmallWidgetLabels]){try{update()}catch(error){console.warn('[BIGLWA] Widget caption update',error)}}
     try{ensureSidebar()}catch(error){console.warn('[BIGLWA] Widget dock setup retry',error)}
     for(const update of [ensureControls,()=>restoreLocalStudioOrder($('#studioApp')),syncSidebarShortcutSystem]){try{update()}catch(error){console.warn('[BIGLWA] Widget hydration:',error)}}
