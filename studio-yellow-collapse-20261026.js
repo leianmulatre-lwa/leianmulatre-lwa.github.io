@@ -79,7 +79,7 @@
 
  // The upper row has SIX square-width units. Full cards span two,
  // square cards span one; no resizing can exceed that capacity.
- // Yellow is a local size toggle, NEVER a Skeleton Key removal.
+ // Yellow shrinks locally, green enlarges; neither is a Skeleton Key removal.
  const upperWidgets={
   music:'#studioApp .music-card',aura:'#studioApp .aura-card',
   avatar:'#studioApp #studioAvatarCard','guest-check':'#studioApp .guest-check-card'
@@ -219,7 +219,7 @@
  function minimizeUpper(id){
   const widget=upperElement(id);
   if(!widget||upperRemoved(id,widget))return false;
-  if(upperView(id,widget)==='square')return restoreUpper(id);
+  if(upperView(id,widget)==='square'){announce('Widget already minimized.');return true;}
   if(id==='music'&&upperView(id,widget)==='wide')return setUpperView(id,'long');
   setUpperView(id,'square');
   announce(upperLabel[id]+' minimized to square.');
@@ -273,27 +273,27 @@
   const compact=upper?upperView(upper,widget)==='square':
   widget.classList.contains('studio-upper-square');
   const collapsed=upper?compact:widget.classList.contains('studio-header-only');
-  if(['music','aura','guest-check'].includes(upper)){
-   const name=upperLabel[upper];
-   widget.querySelectorAll('.widget-window-controls .window-light.green').forEach(button=>{
-    const title='Enlarge '+name+' in Studio';
-    if(button.title!==title)button.title=title;
-    if(button.getAttribute('aria-label')!==title)button.setAttribute('aria-label',title);
-    button.removeAttribute('aria-haspopup');button.removeAttribute('aria-expanded');
-   });
-  }
   if(widget.classList.contains('music-card')){
-  widget.classList.toggle('studio-music-square',compact);
-  widget.dataset.musicVariant=upperView('music',widget);
-  widget.querySelectorAll('.widget-window-controls .window-light.green').forEach(button=>{button.title='Enlarge Music Box';button.setAttribute('aria-label','Enlarge Music Box');button.removeAttribute('aria-haspopup');button.removeAttribute('aria-expanded')});
-
+   widget.classList.toggle('studio-music-square',compact);
+   widget.dataset.musicVariant=upperView('music',widget);
   }
+  const expanded=widget.classList.contains('widget-is-expanded');
+  const maximum=upper?(upper==='music'?upperView(upper,widget)==='wide':upperView(upper,widget)==='long'):expanded;
+  widget.querySelectorAll('.widget-window-controls .window-light.green').forEach(button=>{
+   const title=maximum?'Widget already maximized':'Maximize widget';
+   if(button.title!==title)button.title=title;
+   if(button.getAttribute('aria-label')!==title)button.setAttribute('aria-label',title);
+   button.setAttribute('aria-disabled',String(maximum));
+   button.setAttribute('aria-pressed',String(maximum));
+   button.removeAttribute('aria-haspopup');button.removeAttribute('aria-expanded');
+  });
   widget.querySelectorAll('.widget-window-controls .window-light.yellow').forEach(button=>{
-  const name=upper?upperLabel[upper]:label(widget);
-  const title=upper?(compact?(upperTotal()+1<=UPPER_CAPACITY?name+' minimized · restore to full width':name+' already minimized · row full'):'Minimize '+name+' to square'):(collapsed?'Restore '+name:'Minimize '+name);
-  button.title=title;button.setAttribute('aria-label',title);
-  button.setAttribute('aria-expanded',String(!collapsed));
-  button.setAttribute('aria-pressed',String(collapsed));
+   const title=collapsed?'Widget already minimized':'Minimize widget';
+   if(button.title!==title)button.title=title;
+   if(button.getAttribute('aria-label')!==title)button.setAttribute('aria-label',title);
+   button.setAttribute('aria-disabled',String(collapsed));
+   button.setAttribute('aria-expanded',String(!collapsed));
+   button.setAttribute('aria-pressed',String(collapsed));
   });
  }
  function updateAll(){
@@ -334,22 +334,33 @@
  window.addEventListener('click',event=>{
   if(isVisitor()||!(event.target instanceof Element))return;
   const green=event.target.closest('.widget-window-controls .window-light.green');
-  const card=green?.closest('#studioApp .music-card,#studioApp .aura-card,#studioApp .guest-check-card');
+  const card=green?.closest(widgetSelector);
   if(card){
    event.preventDefault();event.stopImmediatePropagation();
    const id=upperId(card);
-   if(upperRemoved(id,card))return;
-   if(card.hasAttribute('popover')){
-    if(card.matches(':popover-open'))card.hidePopover?.();
-    card.removeAttribute('popover');
+   if(id){
+    if(upperRemoved(id,card))return;
+    if(card.hasAttribute('popover')){
+     if(card.matches(':popover-open'))card.hidePopover?.();
+     card.removeAttribute('popover');
+    }
+    card.classList.remove('widget-is-expanded','studio-header-only');
+    if(card.closest('.hero')?.classList.contains('lwa-score-in-upper-rail')){
+     announce('This row uses three equal blocks while the scoreboard is here.');return;
+    }
+    if(id==='music')enlargeMusic();else restoreUpper(id);
+    return;
    }
-   card.classList.remove('widget-is-expanded','studio-header-only');
-   if(card.closest('.hero')?.classList.contains('lwa-score-in-upper-rail')){
-    announce('This row uses three equal blocks while the scoreboard is here.');return;
+   if(card.classList.contains('widget-is-expanded'))return;
+   if(card.classList.contains('studio-header-only')){
+    card.classList.remove('studio-header-only');
+    window.dispatchEvent(new CustomEvent('biglwa:widget-restored',{detail:{widget:card}}));
+   }else{
+    for(const other of document.querySelectorAll('#studioApp .widget-is-expanded')){if(other!==card){other.classList.remove('widget-is-expanded');sync(other)}}
+    card.classList.add('widget-is-expanded');
    }
-   if(id==='music')enlargeMusic();
-   else restoreUpper(id);
-   return;
+   card.dataset.yellowCollapseTouched='1';card.dataset.yellowCollapseOwner=uid()||'';
+   sync(card);persist();return;
   }
   // Red restore keeps the saved size when it fits. It may return as the
   // square minimum, but never displaces another visible widget or adds slot 7.
@@ -384,8 +395,9 @@
   event.preventDefault();event.stopImmediatePropagation();
   const upper=upperId(widget);
   if(upper){minimizeUpper(upper);return}
-  widget.classList.remove('widget-is-expanded');
-  widget.classList.toggle('studio-header-only');
+  if(widget.classList.contains('studio-header-only'))return;
+  if(widget.classList.contains('widget-is-expanded'))widget.classList.remove('widget-is-expanded');
+  else widget.classList.add('studio-header-only');
   if(widget.closest('.masonry')){
    const type=widget.classList.contains('studio-header-only')?'biglwa:widget-minimized':'biglwa:widget-restored';
    window.dispatchEvent(new CustomEvent(type,{detail:{widget}}));
