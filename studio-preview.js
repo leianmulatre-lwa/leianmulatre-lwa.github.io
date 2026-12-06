@@ -283,6 +283,7 @@ overlay:settings.overlay==null?0:settings.overlay
 };
 const scoreApp=document.querySelector('#studioApp');
 if(scoreApp){
+scoreApp.dataset.profileBannerStitch=['on','off'].includes(mirror.profileBannerStitch)?mirror.profileBannerStitch:'auto';
 const ink=String(mirror.scoreboardTextColor||'').toLowerCase()==='#ffffff'?'#ffffff':'';
 scoreApp.dataset.scoreboardInkMode=ink==='#ffffff'?'white':'aura';
 scoreApp.dataset.scoreboardView=['compact','hidden'].includes(mirror.scoreboardView)?mirror.scoreboardView:'full';

@@ -9,9 +9,33 @@ const aliases={profile:'.profile-card',scoreboard:'.biglwa-profile-scoreboard,.p
 const looks={neck:['pencil','pen'],head:['pearl','velvet'],widget:['chrome','stitch']};
 const names={pencil:'No. 2 pencil',pen:'Midnight pen',pearl:'Pearl glass',velvet:'Red velvet',chrome:'Liquid chrome',stitch:'Aura stitch'};
 const read=()=>{try{return owner()?JSON.parse(localStorage.getItem(storageKey()))||{}:{}}catch{return {}}};
+let bannerPending=null;
+const validBanner=v=>['on','off'].includes(v)?v:'auto';
+function bannerPreference(){
+ const uid=owner(),remote=window.__biglwaRemoteCustomization;
+ if(!uid)return 'auto';
+ if(bannerPending?.uid===uid)return bannerPending.value;
+ const account=remote?.uid===uid?remote.customization?.appearance:null;
+ return validBanner(account?.profileBannerStitch);
+}
+async function saveBannerPreference(value,status){
+ const uid=owner();if(!uid||!window.BigLWAUserDirectory?.saveCustomizations)return false;
+ const item={uid,value:validBanner(value)};bannerPending=item;apply();
+ if(status)status.textContent='Saving banner stitch to your account…';
+ window.dispatchEvent(new CustomEvent('biglwa:save-status',{detail:{source:'banner stitch',state:'saving'}}));
+ let ok=false;try{ok=await window.BigLWAUserDirectory.saveCustomizations({appearance:{profileBannerStitch:item.value}})===true}catch{}
+ if(owner()!==uid||bannerPending!==item)return false;
+ bannerPending=null;apply();
+ if(status?.isConnected)status.textContent=ok?'Banner stitch saved to your account':'Banner stitch not saved · please retry';
+ window.dispatchEvent(new CustomEvent('biglwa:save-status',{detail:{source:'banner stitch',state:ok?'saved':'retry'}}));
+ return ok;
+}
 function apply(){
  const app=document.querySelector('#studioApp');if(!app)return;
  const state=read(),targets=new Map();
+ if(owner())app.dataset.profileBannerStitch=bannerPreference();
+ else if(!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode'))delete app.dataset.profileBannerStitch;
+ const picker=app.querySelector('#lwaProfileBannerStitch');if(picker&&document.activeElement!==picker)picker.value=bannerPreference();
  for(const button of app.querySelectorAll('#moduleWorkspace button:not(.studio-import-action)')){
   if(/^import (?:framed )?image$/i.test(button.textContent.trim()))button.classList.add('studio-import-action');
  }
@@ -129,13 +153,14 @@ function mount(body,catalog,progress){
    preview.dataset.sample=style;const badge=el('span',label(id),'shop-preview-name');badge.prepend(widgetMark(id));preview.append(badge);
    const action=el('button',worn?'Remove':owned.includes(code)?'Apply':'Get free & apply','module-action');
    action.disabled=!owner();
-   action.onclick=()=>{
+   action.onclick=async()=>{
     if(!owner())return;
     const next=read(),a={...next.active};
     if(worn)delete a[id];else a[id]=style;
     try{
      localStorage.setItem(storageKey(),JSON.stringify({owned:[...new Set([...(next.owned||[]),code])],active:a}));
      apply();render();status.textContent=names[style]+(worn?' removed from ':' applied to ')+label(id)+'.';
+     if(id==='profile'&&(style==='stitch'||!worn))await saveBannerPreference(style==='stitch'&&!worn?'on':'off',status);
     }catch{status.textContent='Could not save this design. Check account storage and try again.'}
    };
    card.append(preview,el('strong',names[style]),action);grid.append(card);
@@ -185,10 +210,12 @@ function shortcuts(hub){
 window.BigLWAStore={mount,shortcuts,apply,refreshMarks};
 let queued=false;
 function sync(){
+ const prefs=document.querySelector('#biglwaSkeletonHub .lwa-ui-prefs');
+ if(prefs&&!prefs.querySelector('#lwaProfileBannerStitch')){const label=el('label','Profile banner stitch'),select=el('select'),status=el('small','');select.id='lwaProfileBannerStitch';status.setAttribute('role','status');for(const [v,t] of [['auto','Use shop design'],['on','On'],['off','Off']]){const o=el('option',t);o.value=v;select.append(o)}select.value=bannerPreference();select.onchange=async()=>{select.disabled=true;try{await saveBannerPreference(select.value,status)}finally{select.disabled=false;select.value=bannerPreference()}};label.append(select,status);prefs.append(label);}
  if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;apply()});
 }
 new MutationObserver(records=>{
- if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches('#studioApp,.hero-action-bar,[data-widget-id],.masonry,.biglwa-profile-scoreboard,.module-heading')||n.querySelector('[data-widget-id],.hero-action-bar')||n.matches('#feedComposer button')))))sync();
+ if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches('#studioApp,.hero-action-bar,[data-widget-id],.masonry,.biglwa-profile-scoreboard,.module-heading,#biglwaSkeletonHub,.lwa-ui-prefs')||n.querySelector('[data-widget-id],.hero-action-bar,#biglwaSkeletonHub,.lwa-ui-prefs')||n.matches('#feedComposer button')))))sync();
 }).observe(document.documentElement,{childList:true,subtree:true});
 for(const e of ['biglwa:session-verified','biglwa:customization-remote','pageshow','biglwa:account-storage-status'])window.addEventListener(e,sync);
 sync();

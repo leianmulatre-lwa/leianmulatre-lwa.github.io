@@ -144,3 +144,7 @@
 @container (max-width:439px){
  .trophy-widget-grid .trophy-widget-entry[data-trophy-widget="stream"]{grid-column:1/-1}
 }
+
+/* Explicit account-backed profile banner stitch; does not alter the scoreboard. */
+html body #studioApp#studioApp#studioApp[data-profile-banner-stitch="off"] .hero>.profile-card{outline:none!important;outline-offset:0!important}
+html body #studioApp#studioApp#studioApp[data-profile-banner-stitch="on"] .hero>.profile-card:not(.profile-is-editing){outline:3px dashed rgb(var(--aura-rgb,216,95,109))!important;outline-offset:-6px!important}
