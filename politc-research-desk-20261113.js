@@ -392,9 +392,10 @@ const selectedZipKey=uid=>'biglwaPolitiqueSelectedZipLocation:'+uid;
 const savedZips=()=>{const uid=own(),rows=uid?read(zipKey(uid),[]):[];return Array.isArray(rows)?rows.filter(r=>r&&/^\d{5}$/.test(r.zip)&&typeof r.place==='string'&&cityOf(r.place)&&federalState(r.place)).slice(0,20):[];};
 const zipId=r=>r.zip+'|'+r.place;
 const location=()=>{const uid=own(),selected=uid?read(selectedZipKey(uid),''):'';return savedZips().find(r=>zipId(r)===selected)?.place||profileLocation();};
-function locationPicker(){
+function locationPicker(compact=false){
  const rows=savedZips();if(!rows.length)return null;
- const label=el('label','politique-location-picker','Local politics location'),select=el('select');
+ const label=el('label','politique-location-picker'+(compact?' politique-thumbnail-location':'')),select=el('select');
+ label.append(el('span','politique-location-label',compact?'Location':'Local politics location'));select.setAttribute('aria-label','Local politics location');
  const initial=el('option','','Profile location'+(profileLocation()?' · '+profileLocation():''));initial.value='';select.append(initial);
  for(const row of rows){const option=el('option','',row.zip+' · '+row.place);option.value=zipId(row);select.append(option)}
  const uid=own();select.value=read(selectedZipKey(uid),'');if(select.selectedIndex<0)select.value='';
@@ -760,17 +761,17 @@ function render(){
   if(host.dataset.renderKey!==key){
    host.dataset.renderKey=key;
    if(expanded){renderBriefing(host,place,city,enabled,active)}else{
-   const wasFederalOpen=host.querySelector('.politique-thumbnail-federal')?.open===true;
+   const wasFederalOpen=host.querySelector('.politique-thumbnail-federal')?.open===true,wasNationalOpen=host.querySelector('.politique-national')?.open===true;
    const federalDetails=el('details','politique-thumbnail-federal');
    federalDetails.append(el('summary','','Federal officeholders'+(federalState(place)?' · '+federalState(place):'')));
    federalDetails.addEventListener('toggle',()=>{if(federalDetails.open&&!federalDetails.querySelector('.politique-officials'))federalDetails.append(federalOfficials(place));});
    host.replaceChildren(federalDetails);if(wasFederalOpen){federalDetails.open=true;federalDetails.append(federalOfficials(place));}
-   const leaders=localLeaders(place,true);if(leaders)host.prepend(leaders);const picker=locationPicker();if(picker)host.prepend(picker);else if(city)host.prepend(el('small','politique-thumbnail-place',place));
+   const leaders=localLeaders(place,true);if(leaders)host.prepend(leaders);const picker=locationPicker(true);if(picker)host.prepend(picker);else if(city)host.prepend(el('small','politique-thumbnail-place',place));
    const trackers=el('details','politique-national');
-   trackers.append(el('summary','','Political Pendulum & national updates'));appendNational(trackers);host.append(trackers);
+   trackers.append(el('summary','','National updates & Pendulum'));appendNational(trackers);trackers.open=wasNationalOpen;host.append(trackers);
    if(active&&local.rows.length){const row=local.rows[0];host.append(el('small','','Local · '+city),link(row.title,row.url));}
    else if(city&&enabled)host.append(el('small','',active?local.status:'Local coverage is being checked.'));
-   else host.append(el('small','',place?'Open Politique for local updates.':'Set a profile location in Politique.'));
+   const open=el('button','politique-thumbnail-open',place?'Open Politique →':'Set your location →');open.type='button';open.dataset.open='politc';host.append(open);
    }
   }
  }
