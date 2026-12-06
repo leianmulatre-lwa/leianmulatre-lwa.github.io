@@ -35,6 +35,6 @@ export function installRealmMedia(root,destination,{maxBytes=25*1024*1024}={}){
   entries.push({type,url:'/'+published.split('/').map(encodeURIComponent).join('/'),name:path.basename(relative,path.extname(relative))});
  }
  fs.writeFileSync(path.join(destination,'realm-media.json'),JSON.stringify({version:1,media:entries},null,2)+'\n');
- console.log('Realm gallery:',entries.length,'media assets');
+ console.warn('Realm gallery:',entries.length,'media assets');
  return entries;
 }
