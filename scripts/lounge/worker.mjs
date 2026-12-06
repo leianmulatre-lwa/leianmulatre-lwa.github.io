@@ -14,13 +14,19 @@ async function identity(request,admin){
  return user.localId;
 }
 async function inbox(env,uid,thread){
- const kv=env.OAUTH_SESSIONS, sid=await kv.get('firebase:'+uid);
+ const kv=env.OAUTH_SESSIONS;
+ if(!kv)deny('Instagram inbox is not configured yet. Try again later.',503);
+ const sid=await kv.get('firebase:'+uid);
  const session=sid&&await kv.get('session:'+sid,'json');
- if(session?.firebaseUid!==uid||!(session.expiresAt>Date.now())||!session.accessToken)deny('Connect Instagram in Orbit and allow messaging access.',403);
+ if(session?.firebaseUid!==uid||!(session.expiresAt>Date.now())||!session.accessToken)deny('Instagram access expired. Reconnect Instagram in Orbit.',403);
  async function graph(route){
-  const r=await fetch('https://graph.instagram.com/'+route,{headers:{Authorization:'Bearer '+session.accessToken},redirect:'error',signal:AbortSignal.timeout(8000)});
+  let r;
+  try{r=await fetch('https://graph.instagram.com/'+route,{headers:{Authorization:'Bearer '+session.accessToken},redirect:'manual',signal:AbortSignal.timeout(8000)})}
+  catch{deny('Instagram is not responding. Try again in a moment.',503)}
+  if(r.status>=300&&r.status<400)deny('Instagram needs you to reconnect in Orbit.',403);
   if(!r.ok)deny('Instagram did not grant inbox access. Check professional account and messaging permissions in Orbit.',403);
-  return r.json();
+  try{return await r.json()}
+  catch{deny('Instagram sent an unreadable response. Try again.',502)}
  }
  const me=await graph('me?fields=id,username');
  if(!me.id)deny('Reconnect Instagram in Orbit.',403);
