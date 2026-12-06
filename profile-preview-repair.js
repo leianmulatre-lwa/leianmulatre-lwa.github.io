@@ -40,15 +40,39 @@ async function resolveGrant(owner,profile){
 const boothPreviewHidden=new Map();
 function hideBoothChild(child){if(!boothPreviewHidden.has(child))boothPreviewHidden.set(child,{hidden:child.hidden,display:child.style.getPropertyValue('display'),priority:child.style.getPropertyPriority('display')});child.hidden=true;child.dataset.privatePreviewHidden='1';if(child.style.getPropertyValue('display')!=='none'||child.style.getPropertyPriority('display')!=='important')child.style.setProperty('display','none','important')}
 function restoreBoothChildren(){for(const [child,prior] of boothPreviewHidden){child.hidden=prior.hidden;delete child.dataset.privatePreviewHidden;if(prior.display)child.style.setProperty('display',prior.display,prior.priority);else child.style.removeProperty('display')}boothPreviewHidden.clear()}
-function paintPublicBooth(card,restricted,access){
+const publicBoothLoads=new WeakMap();
+function paintPublicBooth(card,restricted,access,profile){
  const head=$('.card-head',card);if(!head)return;
  let face=$('.public-widget-safe-face',card);
  for(const child of [...card.children]){if(child===head||child===face||child.matches('.widget-window-controls,[data-studio-drag-handle],.sv-shell,.preview-owner-audience'))continue;hideBoothChild(child)}
  if(!face){face=document.createElement('div');face.className='public-widget-safe-face';card.append(face)}
- face.hidden=false;face.classList.toggle('public-booth-face',!restricted);
- if(restricted){const label='🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget');paintSafeArtwork(face,'camera',label);}
- else if(!face.querySelector('.public-booth-image')){
-  face.replaceChildren();const image=document.createElement('img');image.className='public-booth-image';image.src='/assets/biglwa-booth-light-20261110.webp';image.alt='Booth filmstrip and curtains';image.decoding='async';face.append(image);
+ face.hidden=false;face.classList.add('public-booth-face');
+ const owner=String(profile?.uid||''),label=restricted?'🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget'):'Booth';
+ // Only independently published public Booth photos are eligible; never read the
+ // signed-in viewer's captures or grant private media access via a thumbnail.
+ const allowed=()=>visitor()&&face.isConnected&&String(publicProfile?.uid||'')===owner&&publicProfile?.accountVisibility!=='private'&&!card.classList.contains('public-widget-locked')&&audienceLevel(publicProfile?.widgetAudience,'camera')==='everyone'&&audienceLevel(publicProfile?.widgetAudience,'feed')==='everyone';
+ const eligible=!!owner&&!restricted&&access==='everyone'&&allowed();
+ const signature=owner+'|'+access+'|'+label+'|'+eligible;
+ let state=publicBoothLoads.get(face);
+ if(!state||state.signature!==signature||!face.querySelector('.public-booth-image')){
+  face.replaceChildren();
+  const stage=document.createElement('div');stage.className='public-booth-stage';
+  const image=document.createElement('img');image.className='public-booth-image';image.src='/assets/biglwa-booth-light-20261110.webp';image.alt='Booth filmstrip and curtains';image.decoding='async';
+  const strip=document.createElement('div');strip.className='public-booth-strip';strip.setAttribute('aria-label','Four Booth photo frames');
+  for(let i=0;i<4;i++){const frame=document.createElement('span');frame.className='public-booth-slot';frame.setAttribute('aria-label','No signal');strip.append(frame)}
+  stage.append(strip,image);face.append(stage);
+  if(restricted){const caption=document.createElement('span');caption.className='public-widget-stock-caption';caption.textContent=label;face.append(caption)}
+  state={signature,strip,requested:false,aligned:false};publicBoothLoads.set(face,state);
+ }
+ if(!state.aligned&&window.BigLWABoothPreview?.alignApertures){state.aligned=true;window.BigLWABoothPreview.alignApertures(state.strip)}
+ const load=window.BigLWAUserDirectory?.loadPublicFeedPhotos;
+ if(eligible&&!state.requested&&load){
+  state.requested=true;const current=()=>publicBoothLoads.get(face)===state&&allowed();
+  Promise.resolve().then(()=>current()?load(profile):[]).then(rows=>{
+   if(!current())return;
+   const urls=[...new Set((Array.isArray(rows)?rows:[]).filter(row=>String(row?.source||'').toLowerCase()==='photobooth').map(row=>{try{const u=new URL(row.src);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}}).filter(Boolean))].slice(0,4);
+   urls.forEach((src,i)=>{const frame=state.strip.children[i],img=document.createElement('img');img.alt='Published Booth photo '+(i+1);img.referrerPolicy='no-referrer';img.decoding='async';img.addEventListener('error',()=>{img.remove();frame.setAttribute('aria-label','No signal')},{once:true});frame.setAttribute('aria-label',img.alt);frame.append(img);img.src=src});
+  }).catch(()=>{});
  }
  card.dataset.publicFaceSanitized='1';
 }
@@ -137,7 +161,7 @@ function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=prof
   const head=ensurePreviewHeading(card,key);
   // Journal and trophy artwork are decorative and should never collapse into anonymous strips.
   card.classList.toggle('preview-artwork-expanded',card.classList.contains('studio-header-only')&&(['diary','trophies'].includes(key)||['feed','boards'].includes(key)));
-  if(key==='camera'){paintPublicBooth(card,restricted,access);continue}
+  if(key==='camera'){paintPublicBooth(card,restricted,access,profile);continue}
   if(['diary','feed','boards'].includes(key)||card.classList.contains('preview-artwork-expanded')||(personalized.has(key)&&!['boards','orbit','diary'].includes(key))||restricted||$('.public-widget-safe-face',card)?.textContent.startsWith('🔒')){
   if(['diary','feed','boards'].includes(key)||card.classList.contains('preview-artwork-expanded')||!['boards','orbit','diary'].includes(key)||restricted){
   for(const child of [...card.children]){if(child===head||child.matches('.widget-window-controls,[data-studio-drag-handle],.sv-shell,.public-widget-safe-face,.preview-owner-audience'))continue;child.hidden=true;child.dataset.privatePreviewHidden='1'}

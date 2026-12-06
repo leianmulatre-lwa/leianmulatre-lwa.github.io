@@ -262,3 +262,16 @@ html.biglwa-preview-mode body #studioApp#studioApp#studioApp .masonry :is(#camer
 html.biglwa-preview-mode body #studioApp#studioApp#studioApp .masonry #camera>.public-widget-safe-face :is(.public-widget-stock-art,.public-booth-image){object-fit:contain!important;aspect-ratio:auto!important}
 html.biglwa-preview-mode body #studioApp#studioApp#studioApp .masonry :is(#camera,#archive) .public-widget-stock-caption{color:var(--widget-ink,#3a2527)!important;text-align:center;min-width:0;overflow-wrap:anywhere}
 #biglwaLayoutSaveState{display:block;font:600 11px/1.4 system-ui;opacity:.95;padding:4px 0;overflow-wrap:anywhere}
+
+/* Preview Booth mirrors the four apertures without ever revealing the live capture sheet. */
+html.biglwa-preview-mode body #studioApp#studioApp#studioApp .masonry #camera>.public-booth-face{display:block!important;padding:0!important;min-height:0!important;background:transparent!important;border:0!important;overflow:hidden!important}
+html.biglwa-preview-mode body #studioApp#studioApp#studioApp #camera .public-booth-stage{position:relative;isolation:isolate;width:100%;aspect-ratio:1200 / 903;overflow:hidden;border-radius:12px;background:#191617}
+html.biglwa-preview-mode body #studioApp#studioApp#studioApp .masonry #camera .public-booth-stage>.public-booth-image{position:absolute!important;inset:0!important;z-index:2;width:100%!important;height:100%!important;max-height:none!important;object-fit:fill!important;aspect-ratio:auto!important;margin:0!important;padding:0!important;border:0!important;pointer-events:none}
+html.biglwa-preview-mode #studioApp #camera .public-booth-strip{position:absolute;inset:0;z-index:1}
+html.biglwa-preview-mode #studioApp #camera .public-booth-slot{position:absolute;left:var(--booth-day-x,6.7%);top:var(--booth-day-y,var(--booth-fallback-y));width:var(--booth-day-w,17.7%);height:var(--booth-day-h,18.1%);overflow:hidden;background:#17131c url('/assets/tv-no-signal.svg') center / cover no-repeat}
+html.biglwa-preview-mode body.night-mode #studioApp #camera .public-booth-slot{left:var(--booth-night-x,var(--booth-day-x,6.7%));top:var(--booth-night-y,var(--booth-day-y,var(--booth-fallback-y)));width:var(--booth-night-w,var(--booth-day-w,17.7%));height:var(--booth-night-h,var(--booth-day-h,18.1%))}
+#studioApp #camera .public-booth-slot:nth-child(1){--booth-fallback-y:9.9%}
+#studioApp #camera .public-booth-slot:nth-child(2){--booth-fallback-y:30.88%}
+#studioApp #camera .public-booth-slot:nth-child(3){--booth-fallback-y:51.86%}
+#studioApp #camera .public-booth-slot:nth-child(4){--booth-fallback-y:72.84%}
+html.biglwa-preview-mode #studioApp #camera .public-booth-slot>img{display:block!important;position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important;border:0!important;margin:0!important;padding:0!important}

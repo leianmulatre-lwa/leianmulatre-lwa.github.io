@@ -159,7 +159,7 @@
   }catch(error){console.warn('Booth preview could not refresh:',error?.code||'unavailable');}
   finally{loading=false;}
  }
- window.BigLWABoothPreview=Object.freeze({capture,refresh});
+ window.BigLWABoothPreview=Object.freeze({capture,refresh,alignApertures});
  for(const event of ['biglwa:session-verified','biglwa:public-profile-ended','biglwa:orbit-imported'])window.addEventListener(event,refresh);
  window.addEventListener('biglwa:public-profile-ready',paint);
  document.addEventListener('biglwa:pinterest-preview-updated',paint);
