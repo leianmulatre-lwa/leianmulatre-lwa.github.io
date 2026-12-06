@@ -293,8 +293,6 @@
 #biglwaVeve .veve-case-face{grid-column:2;grid-row:2;grid-template-rows:minmax(0,1fr) auto auto;padding:3px 4px 4px}
 
 /* Artwork metadata overlays the image instead of extending the card. */
-#biglwaVeve .veve-photo[data-veve-origin="deviantart"] .veve-deviantart-caption{position:absolute!important;inset:52px 8px auto!important;z-index:5;background:linear-gradient(180deg,rgba(0,0,0,.8),rgba(0,0,0,.45))!important;color:white!important;border-radius:8px;padding:8px!important;text-shadow:0 1px 2px #000;max-width:calc(100% - 16px);box-sizing:border-box}
-#biglwaVeve .veve-photo[data-veve-origin="deviantart"] .veve-deviantart-caption a{color:white!important}
 #biglwaVeveSaveBoard #veveBoardUsage:empty,#biglwaVeveSaveBoard #veveBoardAlready:empty{display:none}
 
 #biglwaVeve .veve-photo>.veve-photo-details,#biglwaVeve .veve-photo>.veve-ai-report{display:none!important}
@@ -359,3 +357,8 @@ body.night-mode #biglwaVevePreview #vevePreviewProvider{color:#d5b8b4}
  #biglwaVevePreview #vevePreviewStage .veve-embed-shell.veve-embed-portrait{width:min(100%,32.625dvh)!important}
  #biglwaVevePreview #vevePreviewStage .veve-embed-shell.veve-embed-square{width:min(100%,58dvh)!important}
 }
+
+/* Veve media tiles remain image-first; all artwork credits live in the opened viewer. */
+#biglwaVeve .veve-photo .veve-deviantart-caption{display:none!important}
+#biglwaVeve .veve-photo[data-veve-origin="deviantart"] .veve-photo-frame{cursor:zoom-in}
+#biglwaVevePreview #vevePreviewCaptionText{white-space:pre-line}

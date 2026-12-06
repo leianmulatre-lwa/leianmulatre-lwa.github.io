@@ -11,6 +11,8 @@ for(const [name,code] of [['veve.js',veve],['pinterest-orbit.js',pinterest],
  assert.doesNotThrow(()=>new Script(code,{filename:name}),name+' must parse');
 const checks=[
  ['Veve tiles omit visible photo captions',!veve.includes("'<p class=\"veve-caption\">'")&&veveCss.includes('.veve-photo .veve-caption{display:none')],
+ ['DeviantArt tiles omit the black credit overlay',!veve.includes('class="veve-deviantart-caption"')&&veveCss.includes('.veve-photo .veve-deviantart-caption{display:none!important}')],
+ ['Daily Deviations retain artist credit in the viewer',veve.includes("const caption=post.dailyDeviation?")&&veve.includes("post.author?'by '")&&veve.includes("original.href=link")],
  ['Veve previews retain captions',veve.includes("d.querySelector('#vevePreviewCaptionText').textContent=caption")],
  ['Pinterest attribution appears without account names',veve.includes('Original Pinterest Pin ↗')&&veve.includes('veve-source-credit')],
  ['Boards offer explicit private Archive and selected public destinations',pinterest.includes('Keep private in Archive')&&pinterest.includes('Post to MyFeed')&&pinterest.includes('Post to Veve')],

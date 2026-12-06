@@ -352,7 +352,7 @@
     if(!url&&!direct&&!embed)return '';
     if(post.aiGenerated===true||/\b(?:ai[- ]generated|ai[- ]art|made with midjourney)\b/i.test(String(post.caption||post.title||'')))return '';
     const label=src==='deviantart'?'DeviantArt':src==='pinterest'?'Pinterest':src==='instagram'?'Instagram':src==='tiktok'?'TikTok':src==='facebook'?'Facebook':src==='youtube'?'YouTube':'Big LWA';
-    const caption=String(post.caption||post.title||'').slice(0,240),link=safeUrl(post.sourceUrl||post.permalink);
+    const caption=String(post.caption||post.title||'').slice(0,240);
     const clip=Boolean(direct||embed),single=(Array.isArray(post.mediaItems)?post.mediaItems.length<=1:true);
     const ratio=Number(post.aspectRatio||post.videoAspectRatio||0);
     const match=single&&(!ratio||ratio>.15&&ratio<5);
@@ -374,7 +374,6 @@
       '</div>'+
       (url&&boardPin(post)?
        '<button type="button" class="veve-pin-board-action" data-veve-save-board="'+e(post.id)+'" aria-label="Save to board" title="Save to board">⊞</button>':'')+
-      (post.dailyDeviation?'<div class="veve-deviantart-caption"><strong>'+e(post.title)+'</strong><span>by '+e(post.author)+'</span>'+(link?'<a href="'+e(link)+'" target="_blank" rel="noopener noreferrer">View original ↗</a>':'')+'</div>':'')+
       '</article>';
   }
   function sqwibMarkup(p,reshared=false){
@@ -701,7 +700,7 @@
       shell.className='veve-embed-shell '+el.className;
       shell.appendChild(el);target.append(shell);
     }else target.append(el);
-    const caption=String(post.caption??post.title??post.description??'').trim();
+    const caption=post.dailyDeviation?[String(post.title||'').trim(),post.author?'by '+String(post.author).trim():''].filter(Boolean).join('\n'):String(post.caption??post.title??post.description??'').trim();
     const panel=d.querySelector('#vevePreviewCaption');
     panel.hidden=!caption;
     d.querySelector('#vevePreviewCaptionText').textContent=caption;
@@ -785,7 +784,7 @@
       }
     });
     root.addEventListener('click',async ev=>{
-      const previewImage=ev.target.closest('.veve-photo-frame img,.veve-video-fallback');
+      const previewImage=ev.target.closest('.veve-photo-frame img,.veve-video-fallback,.veve-photo[data-veve-origin="deviantart"] .veve-photo-frame');
       if(previewImage){
         const id=previewImage.closest('[data-veve-post]')?.dataset.vevePost;
         const p=findPhoto(id);
