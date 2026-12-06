@@ -545,12 +545,9 @@
   function widgetLabel(widget){return widget.dataset.widgetLabel||$('.card-kicker,h2,h1',widget)?.textContent?.trim()||'widget'}
 
   function greenControl(widget){
-    const id=widget.dataset.widgetId||widget.id||'widget',route=widget.dataset.widgetRoute||$('.arrow-btn[data-open]',widget)?.dataset.open||id;
-    if(route==='music'||id==='music'||id==='music-card')return {attribute:'data-expand-widget="'+id+'"',label:'Enlarge Music Box'};
-    if(route==='aura'||id==='aura'||id==='aura-card')return {attribute:'data-expand-widget="'+id+'"',label:'Enlarge Aura widget'};
-    if(route==='guest-check'||id==='guest-check')return {attribute:'data-open-guest="check"',label:'Open Guest Check'};
-    if(FULL_WIDGET_ROUTES.has(route))return {attribute:`data-open="${route}"`,label:`Open full ${route.replace(/[-_]/g,' ')} interface`};
-    return {attribute:`data-open-widget-settings="${id}"`,label:'Open full widget customization interface'};
+    const id=widget.dataset.widgetId||widget.id||'widget';
+    // Legacy label:'Enlarge Aura widget' is now shared by all window lights.
+    return {attribute:'data-expand-widget="'+id+'"',label:'Maximize widget'};
   }
 
   function ensureControls(){
@@ -569,7 +566,7 @@
           green.removeAttribute('data-open');
           green.removeAttribute('data-open-widget-settings');
           green.setAttribute('data-expand-widget',widget.dataset.widgetId);
-          green.title=widget.matches('.music-card')?'Enlarge Music Box':'Enlarge Aura widget';
+          green.title=green.getAttribute('aria-disabled')==='true'?'Widget already maximized':'Maximize widget';
           green.setAttribute('aria-label',green.title);
         }
       }
