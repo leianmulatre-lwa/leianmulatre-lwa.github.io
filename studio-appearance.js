@@ -11,7 +11,7 @@
   const readOwned=base=>{const k=ownedKey(base);if(!k)return null;try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}};
   const WALLPAPER_SETTINGS_KEY='biglwaWallpaperSettings';
   const WIDGET_SELECTOR='#studioApp .profile-card,#studioApp .music-card,#studioApp .aura-card,#studioApp .guest-check-card,#studioApp .mobile-dock.hero-action-bar,#studioApp .masonry .card:not(.manifesto-card),#studioApp .module-workspace .module-card,#studioApp .module-workspace .calendar-board,#studioApp .module-workspace .module-launcher';
-  let appearanceDraft=null;
+  let appearanceDraft=null,previewAppearance=null;
   let activeObjectUrl='',activeWallpaperSource='',activeWallpaperKind='image';
 
   function ensureStyles(){
@@ -191,6 +191,7 @@
   paintDirection(input.value);
   }
   function readAppearance(){
+  if(viewing()&&previewAppearance)return {...previewAppearance};
   return {
   color:$('#widgetColor')?.value||'#faf7f1',
   radius:$('#widgetRadius')?.value||'16',
@@ -230,7 +231,7 @@
   app.dataset.widgetFinish=values.finish;app.dataset.widgetDepth=values.depth;
   const depth=Number(values.depth),vector=shadowVector(depth,values.shadowAngle);for(const [k,v] of Object.entries({'--widget-depth-x':vector.x,'--widget-depth-y':vector.y,'--widget-depth-edge-x':vector.edgeX,'--widget-depth-edge-y':vector.edgeY,'--widget-depth-blur':Math.round(depth*.32)}))app.style.setProperty(k,v+'px');app.style.setProperty('--widget-depth-alpha',String(depth*.004));paintDirection(values.shadowAngle);
   const dv=$('#widgetDepthValue');if(dv)dv.textContent=values.depth+'%';
-  const [r,g,b]=parseHex(values.color,'#faf7f1'),alpha=Math.min(1,Math.max(.20,(Number(values.opacity)||84)/100));
+  const [r,g,b]=parseHex(values.color,'#faf7f1'),alpha=Math.min(1,Math.max(0,(Number.isFinite(Number(values.opacity))?Number(values.opacity):84)/100));
   // Account for the actual *translucent* card surface. The old logic read
   // only the solid swatch, producing white letters on light wallpaper at 35%.
   const pageBackdrop=document.body.classList.contains('night-mode')?[33,29,38]:[199,183,168];
@@ -264,6 +265,7 @@
   }
 
   function restoreAppearance(){
+  if(viewing()){if(previewAppearance)applyAppearance(false);return;}
   let values=readOwned(APPEARANCE_KEY)
   if($('#widgetFinish'))$('#widgetFinish').value=finishValue(values?.finish);if($('#widgetDepth'))$('#widgetDepth').value=depthValue(values?.depth);if($('#widgetShadowAngle'))$('#widgetShadowAngle').value=String(directionValue(values?.shadowAngle));
   if(values){
@@ -487,7 +489,7 @@
   [video,previewVideo].forEach(media=>{media.style.objectFit=settings.fit;media.style.objectPosition=settings.position});
   paintZoom();
     const labels={blurValue:`${settings.blur}%`,overlayValue:`${settings.overlay}%`};Object.entries(labels).forEach(([id,value])=>{const el=$('#'+id);if(el)el.textContent=value});
-  if(save&&!appearanceDraft)saveOwned(WALLPAPER_SETTINGS_KEY,settings)
+  if(save&&!appearanceDraft&&!viewing())saveOwned(WALLPAPER_SETTINGS_KEY,settings)
   }
 
   function removeWallpaperAuraControl(){
@@ -722,13 +724,26 @@
   syncColorChoices('widgetColor');syncColorChoices('auraColor');
   },
   save(){appearanceDraft=null;applyAppearance(true);applyWallpaperSettings(true);return true},
-  restoreOwner(){if(!viewing()){restoreAppearance();restoreWallpaperSettings();refreshMedia()}},
+  restoreOwner(){if(!viewing()){previewAppearance=null;restoreAppearance();restoreWallpaperSettings();refreshMedia()}},
+  setPreviewAppearance(ap={}){
+   if(!viewing())return;
+   const hex=(v,fallback)=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v:fallback;
+   const number=(v,fallback,min,max)=>v==null||v===''||!Number.isFinite(Number(v))?fallback:Math.max(min,Math.min(max,Number(v)));
+   const next={color:hex(ap.color,'#faf7f1'),aura:hex(ap.aura,'#d85f6d'),radius:number(ap.radius,16,0,100),opacity:number(ap.opacity,84,0,100),blur:number(ap.blur,18,0,100),finish:finishValue(ap.finish),depth:depthValue(ap.depth),shadowAngle:directionValue(ap.shadowAngle)};
+   const app=$('#studioApp'),root=document.documentElement;
+   const aura=parseHex(next.aura,'#d85f6d').join(','),rgb=parseHex(next.color,'#faf7f1').join(',');
+   const correct=node=>node?.style.getPropertyValue('--aura-rgb')===aura&&node.style.getPropertyValue('--widget-bg')===`rgba(${rgb},${next.opacity/100})`&&node.style.getPropertyValue('--widget-radius')===next.radius+'px'&&node.style.getPropertyValue('--widget-blur')===next.blur+'px';
+   if(JSON.stringify(next)===JSON.stringify(previewAppearance)&&correct(app)&&correct(root)&&app.dataset.widgetFinish===next.finish&&app.dataset.widgetDepth===next.depth)return;
+   previewAppearance=next;applyAppearance(false);
+  },
+  clearPreviewAppearance(){previewAppearance=null;},
   refreshMedia,
   apply(values={}){
-  if($('#studioApp .profile-card.profile-is-editing'))return;
+  if(viewing()){if(values.appearance)this.setPreviewAppearance(values.appearance);else if(previewAppearance)applyAppearance(false);}
+  if($('#studioApp .profile-card.profile-is-editing')&&!viewing())return;
   if(!values.appearance&&!values.wallpaper&&!values.media&&!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')){restoreAppearance();restoreWallpaperSettings();return;}
   try{
-  if(values&&typeof values.appearance==='object'){
+  if(!viewing()&&values&&typeof values.appearance==='object'){
   const ap=values.appearance;
   if($('#widgetFinish'))$('#widgetFinish').value=finishValue(ap.finish);
   if($('#widgetDepth'))$('#widgetDepth').value=depthValue(ap.depth);
@@ -751,7 +766,7 @@
   /* A signed-out preview passes the approved public media URL straight through. */
   if(viewing()&&values?.media?.url)paintWallpaper(values.media);
   // Viewing a public profile must never overwrite the viewer's theme or wallpaper.
-  if(!document.documentElement.classList.contains('biglwa-preview-mode')){
+  if(!viewing()){
   try{if(values.appearance)applyAppearance(true);if(values.wallpaper)applyWallpaperSettings(true)}catch{}
   }
   },

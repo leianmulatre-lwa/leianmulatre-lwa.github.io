@@ -195,7 +195,7 @@ async function privatePreset(user,key,changes){
   if((await getFirebase()).auth.currentUser?.uid!==user.uid)throw Error('Account changed. Reopen Studio.');
   return response.json();
 }
-let lookWriteQueue=Promise.resolve(),lookEpoch=0;const confirmedLooks=new Map(),repairedPublicLayouts=new Set();
+let lookWriteQueue=Promise.resolve(),lookEpoch=0;const confirmedLooks=new Map(),repairedPublicLayouts=new Set(),repairedPublicStyles=new Set();
 async function saveCustomizations(custom={}){
   if(document.documentElement.classList.contains('biglwa-preview-mode')||window.__biglwaPublicStorageView)return false;
   try{
@@ -212,7 +212,7 @@ async function saveCustomizations(custom={}){
   lookEpoch++;confirmedLooks.set(user.uid,next);
   const remote=window.__biglwaRemoteCustomization;
   window.__biglwaRemoteCustomization={...(remote?.uid===user.uid?remote:{}),uid:user.uid,customization:{...(remote?.uid===user.uid?remote.customization:{}),...next}};
-  void savePublicLook(next).catch(()=>{});
+  await savePublicLook(next);
   return true;
   }
   throw Error('Account settings changed repeatedly. Please retry.');
@@ -334,6 +334,26 @@ async function refreshPublicLayout(layout){
   const user=auth.currentUser;if(!user)return false;
   return await repairPublicLayout(user,layout);
  }catch(error){console.warn('[BIGLWA] Public layout refresh:',error.message);return false}
+}
+async function repairPublicStyle(user,appearance){
+ try{
+  const {db,auth}=await getFirebase();if(auth.currentUser?.uid!==user.uid||window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return false;
+  const sdk=await import("https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js");
+  const account=(await sdk.getDoc(sdk.doc(db,'users',user.uid))).data()||{};
+  const username=normalize(account.usernameLower||account.username);if(!username||account.accountVisibility==='private')return false;
+  const patch={},hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
+  for(const [source,target] of [['color','widgetColor'],['aura','auraColor']])if(hex(appearance[source]))patch[target]=appearance[source];
+  for(const [source,target] of [['radius','widgetRadius'],['opacity','widgetOpacity'],['blur','widgetBlur'],['depth','widgetDepth']])if(appearance[source]!=null&&appearance[source]!==''&&Number.isFinite(Number(appearance[source])))patch[target]=Math.max(0,Math.min(100,Number(appearance[source])));
+  if(['classic','liquid','frosted','frutiger','block'].includes(appearance.finish))patch.widgetFinish=appearance.finish;
+  if(appearance.shadowAngle!=null&&Number.isFinite(Number(appearance.shadowAngle)))patch.widgetShadowAngle=((Math.round(Number(appearance.shadowAngle))%360)+360)%360;
+  return await sdk.runTransaction(db,async tx=>{
+   const ref=sdk.doc(db,'usernames',username),existing=(await tx.get(ref)).data();
+   if(auth.currentUser?.uid!==user.uid||existing?.uid!==user.uid||existing.accountVisibility==='private'||window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return false;
+   const changed=Object.entries(patch).filter(([key,value])=>existing.look?.[key]!==value);
+   if(changed.length)tx.update(ref,{...Object.fromEntries(changed.map(([key,value])=>['look.'+key,value])),updatedAt:sdk.serverTimestamp()});
+   return true;
+  });
+ }catch(error){console.warn('[BIGLWA] Public style backfill:',error.message);return false}
 }
 async function savePublicLook(custom={}){
   try{
@@ -625,6 +645,15 @@ async function downloadAccountToDevice(){
   window.dispatchEvent(new CustomEvent("biglwa:customization-remote",{detail:remote}));
   }
   window.__biglwaAccountHydrated=true;
+  if(backup.status==='fulfilled'&&backup.value?.value?.appearance&&remote?.customization?.appearance&&auth.currentUser?.uid===owner&&!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')){
+   const style=remote.customization.appearance,stamp=owner+':'+JSON.stringify(style);
+   if(!repairedPublicStyles.has(stamp)){
+    repairedPublicStyles.add(stamp);
+    const repairEpoch=lookEpoch;
+    const task=lookWriteQueue.catch(()=>{}).then(()=>repairEpoch===lookEpoch?repairPublicStyle(user,style):false);
+    lookWriteQueue=task;void task.then(ok=>{if(!ok)repairedPublicStyles.delete(stamp)}).catch(()=>repairedPublicStyles.delete(stamp));
+   }
+  }
   // Repair the old truncated public layout from the confirmed owner-only preset.
   // Never publish during another member's preview or from an anonymous session.
   if(backup.status==='fulfilled'&&backup.value?.value?.layout&&remote?.customization?.layout&&auth.currentUser?.uid===owner&&!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')){

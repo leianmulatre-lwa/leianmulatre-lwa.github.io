@@ -261,26 +261,28 @@ else localStorage.setItem(ownerAppearanceKey(key),snap[key]);
 });
 preview.snapshot=null;
 preview.paintedMedia=false;
+window.BIGLWAStudioAppearance?.clearPreviewAppearance?.();
 window.BIGLWAStudioAppearance?.apply?.();
 window.BIGLWAStudioAppearance?.clearMedia?.();
+}
+function previewStyle(look){
+ const mirror=look?.appearance||{};
+ const style={color:mirror.widgetColor||'#faf7f1',radius:mirror.widgetRadius??16,opacity:mirror.widgetOpacity??84,blur:mirror.widgetBlur??18,finish:mirror.widgetFinish||'classic',depth:mirror.widgetDepth??0,shadowAngle:mirror.widgetShadowAngle??90,aura:mirror.auraColor||'#d85f6d'};
+ // Owner preview may use their own confirmed account style when the public mirror is stale.
+ // A visitor never uses their own cache to style another profile.
+ if(isOwnerPreview()){
+  const uid=preview.profile.uid,remote=window.__biglwaRemoteCustomization;
+  let local=null;try{local=JSON.parse(localStorage.getItem('biglwaWidgetStyle:'+uid)||'null')}catch{}
+  const saved=remote?.uid===uid?remote.customization?.appearance:null;
+  for(const key of Object.keys(style)){if(local?.[key]!=null)style[key]=local[key];if(saved?.[key]!=null)style[key]=saved[key]}
+ }
+ return style;
 }
 function applyLook(look){
 const published=look&&typeof look==='object'?look:{};
 const mirror=published.appearance||{},settings=published.wallpaper||{},media=published.wallpaperMedia||null;
-const appearance={
-color:mirror.widgetColor||'#faf7f1',
-radius:mirror.widgetRadius||16,
-opacity:mirror.widgetOpacity==null?84:mirror.widgetOpacity,
-blur:mirror.widgetBlur==null?18:mirror.widgetBlur,
-finish:mirror.widgetFinish||'classic',depth:mirror.widgetDepth||0,shadowAngle:mirror.widgetShadowAngle??90,
-aura:mirror.auraColor||'#d85f6d'
-};
-const wallpaper={
-fit:settings.fit||'cover',
-position:settings.position||'center',
-blur:settings.blur==null?0:settings.blur,
-overlay:settings.overlay==null?0:settings.overlay
-};
+const appearance=previewStyle(published);
+const wallpaper={zoom:settings.zoom??1,fit:settings.fit||'cover',position:settings.position||'center',blur:settings.blur??0,overlay:settings.overlay??0};
 const scoreApp=document.querySelector('#studioApp');
 if(scoreApp){
 scoreApp.dataset.profileBannerStitch=['on','off'].includes(mirror.profileBannerStitch)?mirror.profileBannerStitch:'auto';
@@ -366,7 +368,7 @@ if(!profile.look||typeof profile.look!=='object')profile.look={};
 profile.look.layout={...(profile.look.layout||{}),...layout};
 return profile.look.layout;
 }
-let ownerAppearanceApplied=false;
+
 onIdentityChange(()=>{preview.signedIn=!!identity()?.uid;synchronizeOwnerPreview();syncPreviewBannerMember();});
 window.addEventListener('biglwa:session-verified',synchronizeOwnerPreview);
 const PREVIEW_CSS = `
@@ -934,13 +936,14 @@ if(JSON.stringify(preview.profile?.look?.layout||{})!==before){
 window.BigLWAStudioLayout?.applyPublic?.(effectivePublicLayout());
 window.dispatchEvent(new CustomEvent('biglwa:public-mirror-ready',{detail:{profile:preview.profile}}));
 }
-if(!ownerAppearanceApplied){ownerAppearanceApplied=true;applyLook(preview.profile.look);}
+
 }
 // A read-only widget page remains open until its Back control is used.
 if($('#moduleWorkspace')?.hidden)studioApp()?.querySelector('.main')?.classList.remove('module-view');
 if(!document.getElementById('biglwaPreviewBanner'))buildBanner();
 const app=studioApp();
 if(!app) return;
+window.BIGLWAStudioAppearance?.setPreviewAppearance?.(previewStyle(preview.profile?.look));
 const live=pathUsername(location.pathname);
 if(live && live!==preview.username){ standDown(); return; }
 if(!live && location.pathname==="/studio"){
