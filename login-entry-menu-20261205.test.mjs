@@ -11,7 +11,7 @@ test('existing login shell has exactly three entries and preserves the credentia
   w.eval(read('login-entry-menu-20261205.js'));
   const entries=[...d.querySelectorAll('#biglwaEntryMenu [data-entry]')];
   assert.deepEqual(entries.map(n=>n.textContent),['Studio','femsculin','About']);
-  assert.equal(d.getElementById('loginCard'),form);
+  assert.equal(d.getElementById('loginCard'),form);assert.equal(d.getElementById('biglwaEntryBack').parentElement,form);
   assert(!page.classList.contains('lwa-entry-auth'));
   const logo=d.querySelector('.lwa-entry-brand img');assert.equal(logo.alt,'BIG LWA');assert.equal(logo.getAttribute('src'),'/assets/brand/entry-logo-20261205.webp');
   const warm=d.querySelector('#biglwaEntryScene iframe');assert(warm,'public preview starts before hover');assert.equal(warm.loading,'eager');
@@ -190,3 +190,5 @@ test('curtain parallax moves only the decorative layer and resets for touch, lea
   assert.equal(d.getElementById('biglwaEntryCurtain').getAttribute('aria-hidden'),'true');
  }finally{dom.window.close()}
 });
+
+test('entry controls use rounded shapes and bounded softer curtain motion',()=>{const js=read('login-entry-menu-20261205.js');assert.match(js,/curtainX\*20/);assert.match(js,/curtainY\*13/);assert.match(js,/\.lwa-entry-choice\{[^}]*border-radius:999px/);assert.match(js,/form\.append\(back\)/);assert.match(read('lwazi-header-series-20261026.css'),/Soft section switches/);});
