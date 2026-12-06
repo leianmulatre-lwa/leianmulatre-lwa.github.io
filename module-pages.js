@@ -2888,6 +2888,18 @@ say('That connection is still loading. Try again in a moment.');return;}
     const catalog=window.BigLWAPolitcPosterCatalog;
     if(catalog&&Array.isArray(catalog.hunting)&&Array.isArray(catalog.cunting))
       curated.push(...catalog.hunting,...catalog.cunting);
+    // Historical source archive: 78 recovered graphics, not a current accusation or ranking.
+    const archive=[{"district":"NY-16","name":"George Latimer"},{"district":"MO-01","name":"Wesley Bell"},{"district":"MD-04","name":"Glenn Ivey"},{"district":"MI-11","name":"Haley Stevens"},{"district":"NC-01","name":"Don Davis"},{"district":"NY-15","name":"Ritchie Torres"},{"district":"NV-SEN","name":"Jacky Rosen"},{"district":"NJ-05","name":"Josh Gottheimer"},{"district":"MD-05","name":"Steny Hoyer"},{"district":"NY-08","name":"Hakeem Jeffries"},{"district":"IN-08","name":"Mark Messmer"},{"district":"IL-10","name":"Brad Schneider"},{"district":"CA-33","name":"Pete Aguilar"},{"district":"CA-41","name":"Ken Calvert"},{"district":"LA-01","name":"Steve Scalise"},{"district":"LA-04","name":"Mike Johnson"},{"district":"ME-02","name":"Jared Golden"},{"district":"FL-25","name":"Debbie Wasserman Schultz"},{"district":"TX-10","name":"Michael McCaul"},{"district":"AZ-06","name":"Juan Ciscomani"},{"district":"NY-05","name":"Gregory Meeks"},{"district":"NY-06","name":"Grace Meng"},{"district":"MA-04","name":"Jake Auchincloss"},{"district":"FL-26","name":"Mario Diaz-Balart"},{"district":"NH-01","name":"Chris Pappas"},{"district":"NY-17","name":"Mike Lawler"},{"district":"FL-21","name":"Brian Mast"},{"district":"FL-23","name":"Jared Moskowitz"},{"district":"MS-SEN","name":"Roger Wicker"},{"district":"FL-22","name":"Lois Frankel"},{"district":"OH-01","name":"Greg Landsman"},{"district":"MA-05","name":"Katherine Clark"},{"district":"OK-04","name":"Tom Cole"},{"district":"NE-SEN","name":"Deb Fischer"},{"district":"NJ-07","name":"Tom Kean"},{"district":"TN-SEN","name":"Marsha Blackburn"},{"district":"MN-06","name":"Tom Emmer"},{"district":"CA-40","name":"Young Kim"},{"district":"NY-10","name":"Dan Goldman"},{"district":"PA-02","name":"Brendan Boyle"},{"district":"NJ-08","name":"Rob Menendez"},{"district":"WA-03","name":"Marie Gluesenkamp Perez"},{"district":"CT-SEN","name":"Richard Blumenthal"},{"district":"ND-SEN","name":"Kevin Cramer"},{"district":"NY-18","name":"Pat Ryan"},{"district":"PA-14","name":"Guy Reschenthaler"},{"district":"SC-02","name":"Joe Wilson"},{"district":"CO-02","name":"Joe Neguse"},{"district":"NY-13","name":"Adriano Espaillat"},{"district":"WA-10","name":"Marilyn Strickland"},{"district":"CA-52","name":"Juan Vargas"},{"district":"ND-SEN","name":"John Hoeven"},{"district":"NE-SEN","name":"Pete Ricketts"},{"district":"FL-09","name":"Darren Soto"},{"district":"FL-20","name":"Sheila Cherfilus-McCormick"},{"district":"NY-25","name":"Joe Morelle"},{"district":"MI-13","name":"Shri Thanedar"},{"district":"NC-09","name":"Richard Hudson"},{"district":"GA-03","name":"Brian Jack"},{"district":"WA-04","name":"Dan Newhouse"},{"district":"TX-06","name":"Jake Ellzey"},{"district":"GA-05","name":"Nikema Williams"},{"district":"TX-15","name":"Monica De La Cruz"},{"district":"LA-05","name":"Julie Letlow"},{"district":"RI-01","name":"Gabe Amo"},{"district":"VA-04","name":"Jennifer McClellan"},{"district":"SC-04","name":"William Timmons"},{"district":"UT-04","name":"Burgess Owens"},{"district":"SC-07","name":"Russell Fry"},{"district":"UT-02","name":"Celeste Maloy"},{"district":"FL-18","name":"Scott Franklin"},{"district":"NC-11","name":"Chuck Edwards"},{"district":"TX-32","name":"Julie Johnson"},{"district":"NY-26","name":"Tim Kennedy"},{"district":"OH-02","name":"David Taylor"},{"district":"FL-07","name":"Cory Mills"},{"district":"MD-06","name":"April McClain Delaney"},{"district":"NC-08","name":"Mark Harris"}];
+    const personKey=name=>String(name||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+    for(const row of archive){
+      const source='https://www.trackaipac.com/tracker/shame';
+      const note='Track AIPAC historical Hall of Shame archive · '+row.district+'. The publisher stopped updating this list in 2026.';
+      const details='This is a record of inclusion in an advocacy organization’s historical campaign-finance collection, not a finding of illegality or proof of a person’s motives. Its reported totals may combine PAC and bundler spending; consult current disclosures for dates and categories.';
+      const existing=curated.find(item=>item.category==='hunting'&&personKey(item.name)===personKey(row.name))||nominations.find(item=>item.category==='hunting'&&personKey(item.name)===personKey(row.name));
+      const more=[['Historical tracker record · '+row.district,source],['Current tracker','https://www.trackaipac.com/tracker'],['Original campaign filings','https://www.fec.gov/data/']];
+      if(existing){existing.moreSources=[...new Map([...(existing.moreSources||[]),...more].map(x=>[x[1],x])).values()];existing.trackerDistrict=row.district;continue;}
+      curated.push({id:'trackaipac-'+row.district.toLowerCase()+'-'+personKey(row.name),category:'hunting',name:row.name,note,detail:details,kind:'campaign-record',source,moreSources:more,trackerDistrict:row.district,curated:true,photo:''});
+    }
     const visibleNominations=[...curated.filter(item=>!curatedHidden.has(item.id)),...nominations];
 
     // Never attach an automatically sourced image by approximate name search.
@@ -2950,7 +2962,7 @@ say('That connection is still loading. Try again in a moment.');return;}
       })[item.id]||'unknown';
       const recordLabel={
         convicted:'COURT CONVICTION',indicted:'INDICTED · NO FINAL VERDICT',
-        historical:'HISTORICAL RECORD',scrutiny:'PUBLIC POLICY SCRUTINY',allegations:'ALLEGATIONS · NO VERDICT'
+        historical:'HISTORICAL RECORD','campaign-record':'CAMPAIGN FINANCE · ARCHIVE',scrutiny:'PUBLIC POLICY SCRUTINY',allegations:'ALLEGATIONS · NO VERDICT'
       }[item.kind]||'ACCOUNTABILITY CONTEXT';
       const iconCaption={
         arts:'Wanted for stealing the whole scene.',
@@ -2965,7 +2977,7 @@ say('That connection is still loading. Try again in a moment.');return;}
          (item.photo?'<img src="'+esc(item.photo)+'" alt="Portrait of '+esc(item.name)+'" loading="lazy" decoding="async">':
           '<span class="politc-poster-monogram" aria-hidden="true">'+esc(monogram)+'</span>')+
         '</div>'+
-        '<strong>'+esc(item.name)+'</strong>'+
+        '<strong'+(item.trackerDistrict?' data-tracker-district="'+esc(item.trackerDistrict)+'"':'')+'>'+esc(item.name)+'</strong>'+
         (!record?'<p class="politc-poster-wanted">'+esc(iconCaption)+'</p>':'')+
         '<details class="politc-poster-context"><summary>'+(record?'What the records document':'Achievements & source')+' ↗</summary>'+
          (item.note?'<p>'+esc(item.note)+'</p>':'')+

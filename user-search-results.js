@@ -357,20 +357,27 @@
         }
       }catch{status.textContent='GitHub could not load this resource. Try the original link.'}
     }
-    document.addEventListener('toggle',event=>{
+    let civicSocialRequest;
+    document.addEventListener('toggle',async event=>{
       const details=event.target;
       if(!details.open||!details.matches?.('.politc-poster.is-record > details.politc-poster-context')||details.querySelector('.bl-poster-links'))return;
-      const subject=details.parentElement.querySelector(':scope > strong')?.textContent.trim();
-      if(!subject)return;
-      const links=document.createElement('div');links.className='bl-poster-links';
-      for(const kind of ['reddit','github']){
-        const label=kind==='reddit'?'Reddit':'GitHub';
-        const b=document.createElement('button');b.type='button';b.title='Search '+label+' for '+subject;
-        b.innerHTML=directoryLogo(kind)+label;
-        b.onclick=()=>{const q=kind+': '+subject;const input=document.getElementById('globalSearch');if(input)input.value=q;openPanel(q)};
-        links.append(b);
-      }
-      details.append(links);
+      const heading=details.parentElement.querySelector(':scope > strong'),subject=heading?.textContent.trim();if(!subject)return;
+      const links=document.createElement('div');links.className='bl-poster-links';links.setAttribute('aria-label','Published social profiles');
+      const status=document.createElement('small');status.textContent='Checking published social profiles…';links.append(status);details.append(links);
+      const allowed={'instagram.com':'Instagram','facebook.com':'Facebook','x.com':'X','twitter.com':'X','youtube.com':'YouTube','tiktok.com':'TikTok','threads.net':'Threads','bsky.app':'Bluesky'};
+      const found=new Map();
+      function add(raw){try{const u=new URL(raw),label=allowed[u.hostname.replace(/^www\./,'')];if(label&&u.protocol==='https:'&&!u.username&&!u.password&&!found.has(label)&&u.pathname.length>1)found.set(label,u.href)}catch{}}
+      for(const a of details.querySelectorAll('a[href]'))add(a.href);
+      try{
+       civicSocialRequest ||= fetch('/assets/discovery/civic-law.json',{credentials:'omit'}).then(r=>{if(!r.ok)throw Error('unavailable');return r.json()}).catch(()=>({}));
+       const data=await civicSocialRequest;
+       const key=subject.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+       const record=data.social?.[key],district=heading.dataset.trackerDistrict;
+       if(record&&(!district||record.district===district))for(const url of record.urls||[])add(url);
+      }catch{}
+      if(!details.isConnected)return;
+      status.textContent=found.size?'Published public profiles':'No verified social profiles available for this record.';
+      for(const [label,url] of found){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label+' ↗';links.append(a)}
     },true);
     document.addEventListener('click',event=>{
       const b=event.target.closest?.('[data-bl-reader]');if(!b)return;

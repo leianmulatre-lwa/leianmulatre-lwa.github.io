@@ -106,27 +106,15 @@ test('county map shows geographic outlines only with no guessed county-level vot
  assert.match(pjs,/e\.key==='Enter'/);
  assert.match(pcss,/\.politc-county-svg path\.is-selected/);
 });
-test('Live trackers appear above the matching accordion and retain order when rotated',()=>{
- assert.match(pjs,/politc-independent-deck/);
- assert.match(pjs,/topRow\.replaceWith\(deck\)/);
- assert.match(pjs,/trackers=\[\.\.\.live\.children\]/);
- assert.match(pjs,/lane\.append\(card,topCard\)/);
- assert.match(pjs,/lanes\.forEach\(\(lane,i\)=>lane\.prepend\(trackerPool\[\(first\+i\)%trackerPool\.length\]\)\)/);
+test('All six research cards are visible without a rotation control',()=>{
  assert.match(pjs,/const trackerPool=\[\.\.\.trackers,archiveCard,moneyCard\]/);
- assert.match(pjs,/first=\(first\+direction\+trackerPool\.length\)%trackerPool\.length/);
- assert.match(pjs,/politc-live-card-cache/);
- assert.match(pjs,/archiveCard\.append/);
- assert.match(pjs,/moneyCard\.append/);
- assert.match(pjs,/openInRoom\('archivegenocide'\)/);
- assert.match(pjs,/openInRoom\('whofundedgenocide'\)/);
- assert.doesNotMatch(pjs,/lane\.append\(topCard\)/);
- assert.match(pjs,/prev\.addEventListener\('click',\(\)=>rotate\(-1\)\)/);
- assert.match(pjs,/next\.addEventListener\('click',\(\)=>rotate\(1\)\)/);
- assert.match(pjs,/live\.remove\(\)/);
- assert.match(pcss,/grid-template-columns:132px repeat\(3,minmax\(0,1fr\)\)/);
- assert.doesNotMatch(pcss,/height:(?:305|270)px!important/);
- assert.match(pcss,/height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important/);
- assert.match(pcss,/\.politc-live-rail/);
+ assert.match(pjs,/\.\.\.trackerPool,funding,\.\.\.topRow.children/);
+ assert.doesNotMatch(pjs,/Rotate live trackers|politc-live-card-cache/);
+ assert.match(pcss,/min\(100%,300px\)/);
+ assert.match(pjs,/topRow.replaceWith\(deck\)/);
+ const source=read('module-pages.js');assert.match(source,/campaign-record/);assert.match(source,/trackerDistrict/);
+ const law=read('politc-research-desk-20261113.js');assert.match(law,/function lawReview/);assert.match(law,/lawReview\(place,true\)/);
+ assert.doesNotMatch(read('user-search-results.js').split('let civicSocialRequest;')[1].split('function directoryCard')[0],/Search Reddit|Search GitHub/);
 });
 
 test('Go uses a real route with explicit GPS consent and voice controls',()=>{

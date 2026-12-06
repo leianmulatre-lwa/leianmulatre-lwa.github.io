@@ -1,0 +1,43 @@
+{
+  "checkedAt": "2026-12-06",
+  "scopes": {
+    "US": {
+      "checkedAt": "2026-12-06",
+      "rows": [
+        {
+          "title": "2026 video privacy litigation trends",
+          "url": "https://natlawreview.com/article/2026-year-review-video-privacy-protection-act-litigation-trends",
+          "summary": "Review of litigation over video-viewing data and website tracking tools."
+        },
+        {
+          "title": "Congressional oversight of government contractors",
+          "url": "https://natlawreview.com/article/government-contractors-after-midterms-preparing-new-era-congressional-oversight",
+          "date": "2026-11-12",
+          "summary": "Legal analysis of congressional investigations and potential effects on federal contracts."
+        }
+      ]
+    },
+    "MN": {
+      "checkedAt": "2026-12-06",
+      "rows": [
+        {
+          "title": "Minnesota PFAS reporting requirements",
+          "url": "https://natlawreview.com/article/schools-out-summer-minnesotas-amaras-law-still-assigns-pfas-reporting-homework",
+          "date": "2026-06-16",
+          "summary": "Analysis of product reporting duties under Amara’s Law; check the current deadline before relying on it."
+        }
+      ]
+    },
+    "CA": {
+      "checkedAt": "2026-12-06",
+      "rows": [
+        {
+          "title": "California campaign finance and political law changes",
+          "url": "https://natlawreview.com/article/2026-california-campaign-and-political-law-update",
+          "summary": "Changes to campaign advertising, payments, expenditures and reporting rules."
+        }
+      ]
+    }
+  },
+  "social": {}
+}

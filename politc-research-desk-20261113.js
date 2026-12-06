@@ -674,6 +674,34 @@ function appendBriefRows(panel,rows,empty){
   }catch{}
  }
 }
+let lawData=null,lawAttempt=0,lawPending=false,lawScope='local';
+function fetchLaw(){
+ if(lawPending||Date.now()-lawAttempt<(lawData?900000:60000))return;
+ lawPending=true;lawAttempt=Date.now();
+ timeoutFetch('/assets/discovery/civic-law.json').then(data=>{if(data?.scopes)lawData=data;}).catch(()=>{}).finally(()=>{lawPending=false;render();});
+}
+function lawReview(place,mini=false){
+ const box=el('section','politique-law-review'+(mini?' politique-law-review--mini':''));
+ const state=federalState(place),scope=mini?'local':lawScope,code=scope==='national'?'US':state;
+ box.append(el('h3','','Law Review'));
+ if(!mini){
+  const label=el('label','','Edition'),select=el('select');
+  for(const [value,title] of [['local','Local / state'+(state?' · '+state:'')],['national','National']]){const option=el('option','',title);option.value=value;select.append(option);}
+  select.value=lawScope;select.addEventListener('change',()=>{lawScope=select.value;render();});label.append(select);box.append(label);
+ }
+ const data=code&&lawData?.scopes?.[code],rows=Array.isArray(data?.rows)?data.rows:[];
+ box.append(el('small','',scope==='national'?'National legal analysis':state?'State legal analysis · '+state+' · not municipal ordinances':'Set a US location to see state law analysis'));
+ if(data?.checkedAt)box.append(el('small','',' · Source checked '+String(data.checkedAt).slice(0,10)));
+ if(rows.length){for(const row of rows.slice(0,mini?1:6)){
+  let url;try{url=new URL(row.url);if(url.protocol!=='https:'||url.hostname!=='natlawreview.com'||!url.pathname.startsWith('/article/'))continue;}catch{continue;}
+  const card=el('article');card.append(el('strong','',String(row.title||'Legal analysis').slice(0,240)));
+  if(row.summary&&!mini)card.append(el('p','',String(row.summary).slice(0,360)));
+  card.append(el('small','','National Law Review'+(row.date?' · '+row.date:'')),link('Read analysis ↗',url.href));box.append(card);
+ }}else box.append(el('p','',lawPending?'Checking source…':'No verified articles available for this edition.'));
+ box.append(el('small','','Legal commentary, not an official ruling or personal legal advice.'));
+ if(!mini){const slug=state&&String(stateNames[state]||'').toLowerCase().replace(/\s+/g,'-');box.append(link('Browse source ↗',scope==='national'?'https://natlawreview.com/':slug?'https://natlawreview.com/jurisdiction/all-states/'+slug:'https://natlawreview.com/State-Law-News'));}
+ return box;
+}
 function renderBriefing(host,place,city,enabled,active){
  const meta=el('div','politique-brief-meta');
  meta.append(el('strong','','CIVIC BRIEFING'),el('small','',briefing?.checkedAt?'Sources checked · '+stamp(briefing.checkedAt):briefingPending?'Checking sources…':'Source update unavailable'));
@@ -695,7 +723,7 @@ function renderBriefing(host,place,city,enabled,active){
  const tracker=el('details','politique-national');tracker.append(el('summary','','Political Pendulum & national data'));appendNational(tracker);civic.append(tracker);
  lower.append(news,bills,records,civic);
  const open=el('button','politique-brief-open','Open full Politique →');open.type='button';open.dataset.open='politc';
- host.replaceChildren(meta,upper,lower,open);
+ host.replaceChildren(meta,upper,lawReview(place),lower,open);
 }
 function pulseCard(){
  const card=$('#studioApp #politc');if(!card||!own())return null;
@@ -757,7 +785,7 @@ function render(){
  const tile=$('#studioApp #politc');if(tile)tile.classList.toggle('has-civic-location',Boolean(city));
  if(host){
   const expanded=tile?.classList.contains('widget-is-expanded');
-  const key=JSON.stringify([expanded,expanded?briefing?.checkedAt:null,expanded?briefingPending:null,rosterKey,national?.checkedAt,national?.congress?.state,national?.project2025?.state,nationalPending,nationalAttempt>0,national?Date.now()-Date.parse(national.checkedAt)>900000:false,place,enabled,active?(expanded?local.rows:local.rows[0]):null,active?local.status:'']);
+  const key=JSON.stringify([lawData?.checkedAt,lawPending,lawScope,expanded,expanded?briefing?.checkedAt:null,expanded?briefingPending:null,rosterKey,national?.checkedAt,national?.congress?.state,national?.project2025?.state,nationalPending,nationalAttempt>0,national?Date.now()-Date.parse(national.checkedAt)>900000:false,place,enabled,active?(expanded?local.rows:local.rows[0]):null,active?local.status:'']);
   if(host.dataset.renderKey!==key){
    host.dataset.renderKey=key;
    if(expanded){renderBriefing(host,place,city,enabled,active)}else{
@@ -771,11 +799,13 @@ function render(){
    trackers.append(el('summary','','National updates & Pendulum'));appendNational(trackers);trackers.open=wasNationalOpen;host.append(trackers);
    if(active&&local.rows.length){const row=local.rows[0];host.append(el('small','','Local · '+city),link(row.title,row.url));}
    else if(city&&enabled)host.append(el('small','',active?local.status:'Local coverage is being checked.'));
-   const open=el('button','politique-thumbnail-open',place?'Open Politique →':'Set your location →');open.type='button';open.dataset.open='politc';host.append(open);
+   const open=el('button','politique-thumbnail-open',place?'Open Politique →':'Set your location →');open.type='button';open.dataset.open='politc';host.append(lawReview(place,true),open);
    }
   }
  }
  const desk=localDesk();if(!desk)return;
+ const lawKey=JSON.stringify([place,lawScope,lawData?.checkedAt,lawPending]);
+ if(desk.dataset.lawKey!==lawKey){desk.dataset.lawKey=lawKey;desk.querySelector('.politique-law-review')?.remove();desk.querySelector('.politique-local-controls')?.after(lawReview(place));}
  if(desk.dataset.roster!==rosterKey){
   desk.dataset.roster=rosterKey;
   desk.querySelector('.politique-local-leaders')?.remove();
@@ -817,6 +847,7 @@ function tick(){
  }
  if(!visible(card)&&!visible(module))return;
  if(visible(card)&&card.classList.contains('widget-is-expanded'))void refreshBriefing();
+ fetchLaw();
  void refreshFederal();
  if(cityOf(place)&&federalState(place)&&place.includes(','))void refreshMayors();
  if(federalState(place))void refreshGovernors();

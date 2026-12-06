@@ -275,6 +275,9 @@ jobs:
           node .github/scripts/studio-map-single-preview-smoke.cjs
       - name: Refresh original-source discovery feeds
         run: python3 scripts/refresh-discovery.py
+      - name: Refresh civic law metadata and published official profiles
+        run: python3 scripts/refresh-civic-law.py
+        continue-on-error: true
       - name: Download previously verified native builds
         if: needs.native-release-check.outputs.reuse == 'true'
         uses: actions/download-artifact@v4

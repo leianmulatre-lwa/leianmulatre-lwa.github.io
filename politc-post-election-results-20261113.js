@@ -231,59 +231,14 @@ moneyAction.addEventListener('click',()=>openInRoom('whofundedgenocide'));
 const deck=tag('section','politc-independent-deck');
 deck.setAttribute('aria-label','Political research and live trackers');
 const rail=tag('div','politc-live-rail');
-rail.append(tag('span','politc-result-kicker','POLITIC · LIVE DATA'),
-tag('h2','','Live trackers'),
-tag('p','','Five sourced research collections. Rotate the cards; claims remain linked to their original records.'));
-const controls=tag('div','politc-live-arrows');
-const prev=tag('button','','←');prev.type='button';
-prev.setAttribute('aria-label','Rotate live trackers left');
-const next=tag('button','','→');next.type='button';
-next.setAttribute('aria-label','Rotate live trackers right');
-const order=tag('span','politc-live-order','1–3 of 5');
-order.setAttribute('aria-live','polite');
-controls.append(prev,order,next);
-rail.append(controls);
+rail.append(tag('span','politc-result-kicker','POLITIQUE · PUBLIC RECORD'),tag('h2','','Live trackers & research'),tag('p','','All sources at a glance. Open a source for its evidence and methodology.'));
 const refresh=live.querySelector('#politcLiveRefresh');
-if(refresh){
-refresh.classList.add('politc-deck-refresh');
-rail.append(refresh);
-}
+if(refresh){refresh.classList.add('politc-deck-refresh');rail.append(refresh);}
 deck.append(rail);
-const lanes=[...topRow.children].map((topCard,i)=>{
-const lane=tag('div','politc-deck-lane politc-three-up');
-const card=trackers[i];
-card.classList.add('politc-deck-tracker');
-card.dataset.politcTrack=String(i+1);
-// Live tracker first; its research/election panel stays directly below.
-lane.append(card,topCard);
-deck.append(lane);
-return lane;
-});
 const trackerPool=[...trackers,archiveCard,moneyCard];
-[archiveCard,moneyCard].forEach(card=>card.classList.add('politc-deck-tracker'));
-const cache=tag('div','politc-live-card-cache');
-cache.hidden=true;cache.setAttribute('aria-hidden','true');deck.append(cache);
-[archiveCard,moneyCard].forEach(card=>cache.append(card));
-let first=0;
-const showTrackers=()=>{
-// The hidden cache retains detached cards and their listeners, keeping
-// the existing live data queries and refresh buttons functional.
-lanes.forEach(lane=>{
-const visible=lane.querySelector('.politc-deck-tracker');
-if(visible)cache.append(visible);
-});
-lanes.forEach((lane,i)=>lane.prepend(trackerPool[(first+i)%trackerPool.length]));
-const indexes=lanes.map((_,i)=>(first+i)%trackerPool.length+1);
-order.textContent=indexes.join(' · ')+' / '+trackerPool.length;
-order.title=lanes.map(lane=>lane.querySelector('h3')?.textContent?.trim()||'Tracker').join(' · ');
-};
-const rotate=direction=>{
-first=(first+direction+trackerPool.length)%trackerPool.length;
-showTrackers();
-};
-prev.addEventListener('click',()=>rotate(-1));
-next.addEventListener('click',()=>rotate(1));
-showTrackers();
+const funding=tag('section','politc-panel politc-accountability-card');
+funding.append(tag('h3','','Track AIPAC'),tag('p','politc-sub','Campaign-finance research from an advocacy organization. Its historical Hall of Shame stopped updating in 2026.'),link('https://www.trackaipac.com/tracker','Current tracker'),link('https://www.trackaipac.com/about/faq','Methodology & scope'),link('https://www.fec.gov/data/','Original FEC filings'));
+for(const card of [...trackerPool,funding,...topRow.children]){card.classList.add('politc-deck-tracker');deck.append(card);}
 topRow.replaceWith(deck);
 // The Reading Room is a separate tab, not an invisible card taking deck space.
 body.insertBefore(reader,board);
