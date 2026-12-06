@@ -305,9 +305,41 @@ const self=isOwnerPreview();
 const old=document.documentElement.classList.contains('biglwa-owner-self-preview');
 document.documentElement.classList.toggle('biglwa-owner-self-preview',self);
 if(old!==self){
+window.dispatchEvent(new Event('biglwa:preview-arrangement-mode'));
 window.dispatchEvent(new CustomEvent('biglwa:preview-owner-state',{detail:{active:true,owner:self}}));
 }
 }
+// Public positions are independent; Studio still controls membership and docking.
+function mergePreviewArrangement(base={},custom={}){
+ const removed=new Set([...(base.docked||[]),...(base.redDocked||[])]);
+ const members=new Set([...(base.order?.biglwaStudioMasonry||[]),...Object.keys(base.positions||{})]);
+ const positions={...base.positions};
+ for(const [id,pos] of Object.entries(custom.positions||{})){
+  if(removed.has(id)||(members.size&&!members.has(id))||!/^[A-Za-z0-9_-]{1,80}$/.test(id)||!/^\d+:\d+$/.test(String(pos)))continue;
+  const [r,col]=String(pos).split(':').map(Number);if(r>=1&&r<=60&&col>=1&&col<=6)positions[id]=pos;
+ }
+ for(const id of removed)delete positions[id];
+ const source=Array.isArray(base.navigation)?base.navigation:[];
+ const navigation=Array.isArray(custom.navigation)&&source.length?[...new Set([...custom.navigation.filter(k=>source.includes(k)),...source])]:base.navigation;
+ return {...base,positions,docked:[...removed],...(Array.isArray(navigation)?{navigation}:{})};
+}
+const effectivePublicLayout=()=>mergePreviewArrangement(preview.profile?.look?.layout||{},preview.profile?.previewArrangement||{});
+const mayArrange=()=>preview.active&&isOwnerPreview()&&preview.profile?.accountVisibility!=='private'&&!document.documentElement.classList.contains('biglwa-preview-owner-guest')&&window.top===window.self;
+let arrangementQueue=Promise.resolve();
+function saveArrangement(patch){
+ if(!mayArrange())return false;
+ const profile=preview.profile,uid=profile.uid;
+ profile.previewArrangement={...profile.previewArrangement,...patch};
+ const status=document.querySelector('#previewArrangementStatus');if(status)status.textContent='Saving preview layout…';
+ arrangementQueue=arrangementQueue.catch(()=>{}).then(async()=>{
+  if(!preview.active||!isOwnerPreview()||preview.profile?.uid!==uid)return;
+  const ok=await window.BigLWAUserDirectory?.savePreviewArrangement?.(uid,patch);
+  if(preview.profile?.uid!==uid)return;
+  if(status?.isConnected)status.textContent=ok?'Preview layout saved':'Preview layout not saved · retry by moving again';
+ });
+ return true;
+}
+window.BigLWAPreviewArrangement={mayArrange,save:saveArrangement,active:()=>preview.active&&!!preview.profile?.previewArrangement?.positions};
 function ownerSelfLayout(){
 if(!isOwnerPreview())return null;
 const local=window.BigLWAStudioLayout?.snapshot?.();
@@ -321,7 +353,7 @@ let publishedOwnerLayout='';
 function publishOwnerLayout(){
 if(!isOwnerPreview())return;
 const layout=ownerSelfLayout();if(!layout)return;
-const signature=JSON.stringify([layout.navigation||[],layout.widgetFolders||[],layout.shortcutFolders||[],layout.folderStyles||{}]);
+const signature=JSON.stringify([layout.navigation||[],layout.widgetFolders||[],layout.shortcutFolders||[],layout.folderStyles||{},layout.order||{},layout.positions||{},layout.docked||[],layout.redDocked||[],layout.collapsed||[]]);
 if(signature===publishedOwnerLayout)return;
 publishedOwnerLayout=signature;
 Promise.resolve(window.BigLWAUserDirectory?.refreshPublicLayout?.(layout)).then(ok=>{if(!ok)publishedOwnerLayout='';}).catch(()=>{publishedOwnerLayout='';});
@@ -419,7 +451,7 @@ html.biglwa-preview-mode:not(.biglwa-preview-private) #studioApp .hero .mobile-d
 }
 html.biglwa-preview-mode #studioApp .hero .mobile-dock.hero-action-bar > :not(.biglwa-visitor-shortcuts){display:none!important}
 html.biglwa-preview-mode #studioApp .biglwa-visitor-shortcuts{
- display:flex!important;gap:5px!important;align-items:center;justify-content:space-evenly!important;
+ display:grid!important;grid-template-columns:repeat(var(--preview-shortcut-count,9),minmax(0,1fr));gap:4px!important;align-items:center;
  width:100%;min-width:0;overflow-x:auto;scrollbar-width:none
 }
 html.biglwa-preview-mode #studioApp .hero .mobile-dock.hero-action-bar{
@@ -427,17 +459,26 @@ html.biglwa-preview-mode #studioApp .hero .mobile-dock.hero-action-bar{
  min-height:60px!important;height:60px!important;
  padding:5px 9px!important
 }
-html.biglwa-preview-mode #studioApp .biglwa-visitor-shortcuts button{
- flex:1 0 auto!important;min-width:50px;min-height:43px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 7px;
- border:1px solid #aa8b8d;border-radius:9px;
- background:#fff8f0;color:#553b46;
- font:700 11px/1.2 system-ui;white-space:nowrap
+html.biglwa-preview-mode body #studioApp#studioApp .hero .biglwa-visitor-shortcuts button{
+ box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;
+ min-width:0!important;width:100%!important;height:44px!important;min-height:0!important;padding:3px 5px!important;cursor:pointer;
+ border:0!important;border-radius:9px!important;background:transparent!important;box-shadow:none!important;color:inherit!important;
+ font:500 10px/1.15 system-ui!important;white-space:nowrap;overflow:hidden
 }
+html.biglwa-preview-mode body #studioApp#studioApp .hero .biglwa-visitor-shortcuts .studio-veve-launcher{
+ background:rgb(var(--aura-rgb,216,95,109))!important;color:#fff!important
+}
+@media(max-width:580px){html.biglwa-preview-mode #studioApp .biglwa-visitor-shortcuts{grid-template-columns:repeat(var(--preview-shortcut-count,9),minmax(44px,1fr))}}
 html.biglwa-preview-mode #studioApp .biglwa-visitor-shortcuts .hero-shortcut-icon{width:20px;height:20px;display:grid;place-items:center;flex:none}
 html.biglwa-preview-mode #studioApp .biglwa-visitor-shortcuts .hero-shortcut-icon :is(img,svg){max-width:20px;max-height:20px}
-html.biglwa-preview-mode #studioApp .biglwa-visitor-shortcuts button:is(:hover,:focus-visible){
- background:#f4d7cc;outline:2px solid #ce6b80;outline-offset:1px
+html.biglwa-preview-mode body #studioApp#studioApp .hero .biglwa-visitor-shortcuts button:not(.studio-veve-launcher):is(:hover,:focus-visible){
+ background:#ffffff18!important;outline:1px solid currentColor;outline-offset:-2px
 }
+html.biglwa-preview-mode.biglwa-owner-self-preview:not(.biglwa-preview-owner-guest):not(.biglwa-preview-private) body #studioApp#studioApp .masonry [data-studio-drag-handle]{display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;z-index:8;cursor:grab;touch-action:none}
+html.biglwa-preview-mode.biglwa-owner-self-preview:not(.biglwa-preview-owner-guest) #studioApp .biglwa-visitor-shortcuts button:not(.studio-veve-launcher){cursor:grab;touch-action:none}
+#studioApp .preview-neck-dragging{opacity:.55!important}
+#studioApp .preview-neck-target{outline:2px dashed currentColor!important;outline-offset:-2px}
+html.biglwa-preview-mode body #studioApp#studioApp .masonry>.widget-is-docked{display:none!important}
 html.biglwa-preview-mode #studioApp #connect{display:none!important}
 html.biglwa-preview-mode #studioApp .profile-card .biglwa-social-row{display:none!important}
 html.biglwa-preview-mode #studioApp .profile-card{overflow:visible!important}
@@ -506,7 +547,8 @@ function syncPreviewBannerMember(){
  banner.dataset.viewerMember=String(member);
  for(const el of banner.querySelectorAll('[data-preview-guest]'))el.hidden=member;
  const own=isOwnerPreview();const toggle=banner.querySelector('[data-preview-owner-toggle]');if(toggle){toggle.hidden=!own;const guest=document.documentElement.classList.contains('biglwa-preview-owner-guest');toggle.textContent=guest?'Edit visibility':'View as guest';toggle.setAttribute('aria-pressed',String(guest));}
- const note=banner.querySelector('[data-preview-owner-note]');if(note){note.hidden=!own;note.textContent=document.documentElement.classList.contains('biglwa-preview-owner-guest')?'Guest view · your editing controls are hidden.':'Owner preview · change a widget’s visibility here.';}
+ const status=banner.querySelector('#previewArrangementStatus');if(status)status.hidden=!own||document.documentElement.classList.contains('biglwa-preview-owner-guest');
+ const note=banner.querySelector('[data-preview-owner-note]');if(note){note.hidden=!own;note.textContent=document.documentElement.classList.contains('biglwa-preview-owner-guest')?'Guest view · your editing controls are hidden.':'Owner preview · drag widgets or Neck shortcuts to arrange this public page.';}
  measureBanner();
 }
 function buildBanner(){
@@ -519,7 +561,7 @@ banner.id="biglwaPreviewBanner";
 banner.className="biglwa-preview-banner";
 banner.setAttribute("role","status");
 banner.innerHTML='<span class="biglwa-preview-dot" aria-hidden="true"></span>'+
-"<p><strong>Previewing "+handle+"'s studio</strong><span data-preview-guest>Look around. Making it yours takes a free BIGLWA account.</span><span data-preview-owner-note hidden></span></p>"+
+"<p><strong>Previewing "+handle+"'s studio</strong><span data-preview-guest>Look around. Making it yours takes a free BIGLWA account.</span><span data-preview-owner-note hidden></span><span id='previewArrangementStatus' hidden role='status'></span></p>"+
 '<div class="biglwa-preview-actions">'+
 '<button type="button" data-preview-owner-toggle hidden>View as guest</button>'+
 '<button type="button" class="biglwa-preview-join" data-preview-join data-preview-guest>Create account</button>'+
@@ -540,7 +582,7 @@ close?.setAttribute('title','Exit owner preview');
 banner.addEventListener("click",event=>{
 const button=event.target.closest("button");
 if(!button) return;
-if(button.hasAttribute('data-preview-owner-toggle')&&isOwnerPreview()){document.documentElement.classList.toggle('biglwa-preview-owner-guest');window.BigLWAProfileRepair?.previewFaces?.(window.__biglwaViewedProfile);syncPreviewBannerMember();window.BigLWAProfileRepair?.paintOwnerPreviewControls?.();return;}
+if(button.hasAttribute('data-preview-owner-toggle')&&isOwnerPreview()){document.documentElement.classList.toggle('biglwa-preview-owner-guest');syncPreviewBannerMember();window.BigLWAProfileRepair?.paintOwnerPreviewControls?.();window.dispatchEvent(new Event('biglwa:preview-arrangement-mode'));return;}
 if(button.hasAttribute("data-preview-leave")&&(!!identity()?.uid||preview.signedIn||new URLSearchParams(location.search).has('preview'))){
 location.assign('/studio');return;
 }
@@ -603,6 +645,7 @@ if(silent) return;
 function gateReason(target,kind){
 if(!target || !target.closest) return "";
 if(target.closest("#biglwaPreviewBanner,#biglwaPrompt,#widgetAudienceDialog,#previewVisibilityList,.preview-owner-audience")) return "";
+if(mayArrange()&&target.closest('#studioApp .masonry [data-studio-drag-handle]'))return '';
 if(target.closest(".music-card,.music-file-actions,#studioTrackInput,#studioCoverInput")) return "";
 if(target.closest('#orbitGrid [data-public-orbit-href]'))return "";
 if(target.closest("[data-orbit-save],[data-orbit-open],[data-orbit-path],[data-orbit-auth],[data-orbit-app],#calOrbit,.module-orbit")) return "connect accounts";
@@ -778,8 +821,8 @@ const rail=$('#studioApp .hero .mobile-dock.hero-action-bar');
 if(!rail||preview.profile?.accountVisibility==='private')return;
 let nav=$('.biglwa-visitor-shortcuts',rail);
 if(!nav){nav=document.createElement('nav');nav.className='biglwa-visitor-shortcuts';nav.setAttribute('aria-label','Explore this member’s public BIG LWA Studio');rail.append(nav);}
-const labels={politc:'Politique',politic:'Politique',tools:"L’wazi",calendar:'Calendar',map:'Map',projects:'Projects',diary:'Journal',notes:'Sqwidz',feed:'MyFeed',archive:'Archive',boards:'Boards',library:'Library',games:'Games',music:'Tunes',aura:'Aura',avatar:'Avatar',camera:'Booth',stream:'Stream',orbit:'Orbit',closet:'Shop',trophies:'Trophies',room:'Lounge',veve:'Veve'};
-const layout=preview.profile?.look?.layout||{};
+const labels={studio:'Studio',home:'Studio',politc:'Politique',politic:'Politique',tools:"L’wazi",calendar:'Calendar',map:'Map',projects:'Projects',diary:'Journal',notes:'Sqwidz',feed:'MyFeed',archive:'Archive',boards:'Boards',library:'Library',games:'Games',music:'Tunes',aura:'Aura',avatar:'Avatar',camera:'Booth',stream:'Stream',orbit:'Orbit',closet:'Shop',trophies:'Trophies',room:'Lounge',veve:'Veve'};
+const layout=effectivePublicLayout();
 const saved=Array.isArray(layout.navigation)?layout.navigation:[];
 let keys=saved.filter(key=>Object.hasOwn(labels,key)&&key!=='veve').slice(0,8);
 if(!keys.length){
@@ -793,11 +836,11 @@ const groups=Array.isArray(layout.shortcutFolders)?layout.shortcutFolders:[],sty
 const signature=JSON.stringify([keys,groups,styles]);if(nav.dataset.routes===signature)return;
 nav.dataset.routes=signature;nav.replaceChildren();
 function makeShortcut(key){
- const button=document.createElement('button');button.type='button';button.dataset.visitorRoute=key;
- const symbol=window.BigLWAWidgetSymbols?.markup?.(key);if(symbol){const mark=document.createElement('span');mark.className='hero-shortcut-icon';mark.setAttribute('aria-hidden','true');mark.innerHTML=symbol;button.append(mark);}
- const label=document.createElement('span');label.textContent=labels[key];button.append(label);
+ const button=document.createElement('button');button.type='button';button.dataset.visitorRoute=key;button.dataset.shortcutRoute=key;if(key==='veve')button.classList.add('studio-veve-launcher');
+ const symbol=(key==='studio'||key==='home')?'<img src="/assets/studio-tipi-symbol.svg?v=20261026-1" alt="">':window.BigLWAWidgetSymbols?.markup?.(key);if(symbol){const mark=document.createElement('span');mark.className='hero-shortcut-icon';mark.setAttribute('aria-hidden','true');mark.innerHTML=symbol;button.append(mark);}
+ const label=document.createElement('span');label.className='hero-shortcut-label';label.textContent=key==='veve'?'veve':labels[key];button.append(label);
  button.setAttribute('aria-label','Explore '+labels[key]);
- button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(key==='veve'){window.openBIGLWAModule?.('veve');return;}const card=$('#studioApp [data-widget-route="'+key+'"]')||$('#studioApp #'+key);if(card){card.scrollIntoView({block:'center',behavior:'smooth'});return;}openPrompt('open this read-only widget');});
+ button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(key==='veve'){window.openBIGLWAModule?.('veve');return;}if(key==='studio'||key==='home'){window.scrollTo({top:0,behavior:'smooth'});return;}const card=$('#studioApp [data-widget-route="'+key+'"]')||$('#studioApp #'+key);if(card){card.scrollIntoView({block:'center',behavior:'smooth'});return;}openPrompt('open this read-only widget');});
  return button;
 }
 const used=new Set(),items=[];
@@ -806,12 +849,40 @@ for(const key of keys){
  const group=groups.find(g=>g.includes(key))?.filter(k=>keys.includes(k));
  if(!group||group.length<2){items.push(makeShortcut(key));continue}
  group.forEach(k=>used.add(k));const style=styles[group[0]]||{},name=style.name||group.map(k=>labels[k]).slice(0,2).join(' + ');
- const b=document.createElement('button');b.type='button';b.className='sv-shortcut';b.dataset.visitorFolder='1';b.setAttribute('aria-label','Open folder '+name);
+ const b=document.createElement('button');b.type='button';b.className='sv-shortcut';b.dataset.visitorFolder='1';b.dataset.previewFolderMembers=JSON.stringify(group);b.setAttribute('aria-label','Open folder '+name);
  const icon=window.BigLWAViews?.folder?.(style.color);if(icon)b.append(icon);const label=document.createElement('span');label.textContent=name;b.append(label);
  b.onclick=()=>{const dialog=document.createElement('dialog');dialog.className='sv-dialog sv-contents';dialog.setAttribute('aria-label',name);const title=document.createElement('h3');title.textContent=name;const list=document.createElement('div');list.className='sv-list';for(const k of group){const item=makeShortcut(k);item.addEventListener('click',()=>dialog.close(),true);list.append(item)}const close=document.createElement('button');close.type='button';close.textContent='Close';close.onclick=()=>dialog.close();dialog.append(title,list,close);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();};
  items.push(b);
 }
-items.push(makeShortcut('veve'));nav.append(...items);
+items.splice(Math.ceil(items.length/2),0,makeShortcut('veve'));nav.append(...items);nav.style.setProperty('--preview-shortcut-count',String(items.length));
+bindPreviewNeckDrag(nav);
+}
+function bindPreviewNeckDrag(nav){
+ if(nav.dataset.previewDragBound)return;nav.dataset.previewDragBound='1';
+ let drag=null,swallow=false;
+ const eligible=b=>b&&b.parentElement===nav&&b.dataset.visitorRoute!=='veve';
+ const keyList=b=>b.dataset.previewFolderMembers?JSON.parse(b.dataset.previewFolderMembers):[b.dataset.visitorRoute];
+ nav.addEventListener('pointerdown',e=>{
+  if(!mayArrange()||e.button!==0)return;const b=e.target.closest('button');if(!eligible(b))return;
+  drag={b,id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,target:null};try{b.setPointerCapture(e.pointerId)}catch{}
+ });
+ nav.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)return;
+  drag.moved=true;e.preventDefault();drag.b.classList.add('preview-neck-dragging');
+  const target=[...nav.children].filter(eligible).filter(b=>b!==drag.b).find(b=>{const r=b.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom});
+  drag.target?.classList.remove('preview-neck-target');drag.target=target||null;target?.classList.add('preview-neck-target');
+ });
+ function finish(e,cancel){
+  if(!drag||e.pointerId!==drag.id)return;const a=drag;drag=null;a.b.classList.remove('preview-neck-dragging');a.target?.classList.remove('preview-neck-target');
+  if(!a.moved)return;swallow=true;setTimeout(()=>swallow=false,350);
+  if(cancel||!mayArrange()||!a.target)return;
+  const items=[...nav.children].filter(eligible),from=items.indexOf(a.b),to=items.indexOf(a.target);if(from<0||to<0)return;
+  items.splice(from,1);items.splice(to,0,a.b);
+  if(saveArrangement({navigation:items.flatMap(keyList).filter(Boolean)})){delete nav.dataset.routes;decorateVisitorShortcuts();}
+ }
+ nav.addEventListener('pointerup',e=>finish(e,false));nav.addEventListener('pointercancel',e=>finish(e,true));
+ nav.addEventListener('click',e=>{if(swallow){e.preventDefault();e.stopImmediatePropagation();swallow=false;}},true);
 }
 function decorateArchiveAccess(){
 const app=studioApp();
@@ -838,7 +909,7 @@ function syncPublicWidgets(){
 const app=studioApp(),profile=preview.profile;
 if(!preview.active||!app||!profile)return;
 const cards=app.querySelectorAll('.masonry > .card,.masonry > article,.masonry > [data-widget-id]');
-if(isOwnerPreview()){cards.forEach(node=>{node.dataset.biglwaPublicVisible='1';delete node.dataset.widgetAudience;});return;}
+if(isOwnerPreview()){cards.forEach(node=>{node.dataset.biglwaPublicVisible='1';});return;}
 const visible=new Set();
 if(profile.accountVisibility!=='private'){
 if(profile.journalVisibility==='public')visible.add('diary');
@@ -859,10 +930,10 @@ const before=JSON.stringify(preview.profile?.look?.layout||{});
 syncOwnerLayout(preview.profile);
 publishOwnerLayout();
 if(JSON.stringify(preview.profile?.look?.layout||{})!==before){
-window.BigLWAStudioLayout?.applyPublic?.(preview.profile?.look?.layout);
+window.BigLWAStudioLayout?.applyPublic?.(effectivePublicLayout());
 window.dispatchEvent(new CustomEvent('biglwa:public-mirror-ready',{detail:{profile:preview.profile}}));
 }
-if(!ownerAppearanceApplied){ownerAppearanceApplied=true;window.BIGLWAStudioAppearance?.apply?.();}
+if(!ownerAppearanceApplied){ownerAppearanceApplied=true;applyLook(preview.profile.look);}
 }
 // A read-only widget page remains open until its Back control is used.
 if($('#moduleWorkspace')?.hidden)studioApp()?.querySelector('.main')?.classList.remove('module-view');
@@ -921,13 +992,13 @@ showStudioScreen();
 applyIdentity(profile);
 window.dispatchEvent(new CustomEvent('biglwa:public-profile-ready',{detail:{uid:profile.uid,username:profile.username,profile}}));
 renderSocials(profile);
-if(selfPreview)window.BIGLWAStudioAppearance?.apply?.();else applyLook(profile.look);
-window.BigLWAStudioLayout?.applyPublic?.(profile.look?.layout);
+applyLook(profile.look);
+window.BigLWAStudioLayout?.applyPublic?.(effectivePublicLayout());
 syncPublicWidgets();
 window.BigLWAProfileRepair?.previewFaces?.(preview.profile);
 buildBanner();
 synchronizeOwnerPreview();
-setTimeout(()=>{if(preview.active&&preview.profile===profile){if(isOwnerPreview()){syncOwnerLayout(profile);window.BIGLWAStudioAppearance?.apply?.();}else applyLook(profile.look);syncPublicWidgets();}},900);
+setTimeout(()=>{if(preview.active&&preview.profile===profile){if(isOwnerPreview()){syncOwnerLayout(profile);if(!document.querySelector('.biglwa-spatial-dragging'))window.BigLWAStudioLayout?.applyPublic?.(effectivePublicLayout());}applyLook(profile.look);syncPublicWidgets();}},900);
 bindGate();
 window.addEventListener("pagehide",restoreAppearance,{once:true});
 document.title=preview.title;

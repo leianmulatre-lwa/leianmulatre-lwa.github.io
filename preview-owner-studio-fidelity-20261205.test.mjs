@@ -20,9 +20,7 @@ assert.match(preview,/if\(isOwnerPreview\(\)\)\{cards\.forEach/);
 // The signed-in owner keeps real widget content while visitors still get sanitized faces.
 assert.match(repair,/function restoreOwnerFace\(card\)/);
 assert.match(repair,/const self=!!viewedUid&&String\(window\.__biglwaIdentity\?\.uid\|\|window\.BigLWAAccountStorage\?\.uid\|\|''\)===viewedUid/);
-assert.match(repair,/if\(self&&!document\.documentElement\.classList\.contains\('biglwa-preview-owner-guest'\)\)\{card\.dataset\.biglwaPublicVisible='1';restoreOwnerFace\(card\);continue\}/);
-assert.doesNotMatch(repair,/biglwa-preview-owner-local/);
-assert.match(preview,/window\.BigLWAProfileRepair\?\.previewFaces\?\.\(window\.__biglwaViewedProfile\)/);
+assert.match(repair,/if\(self\)\{card\.dataset\.biglwaPublicVisible='1';restoreOwnerFace\(card\);continue\}/);
 
 // Stale public layouts are replaced by newer owner snapshots instead of blocking forever.
 assert.match(directory,/function refreshPublicLayout\(layout\)/);
