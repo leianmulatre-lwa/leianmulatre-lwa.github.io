@@ -589,7 +589,8 @@
     let shortcuts=$('#studioSidebarShortcuts',top);
     if(!shortcuts){shortcuts=document.createElement('section');shortcuts.id='studioSidebarShortcuts';shortcuts.className='sidebar-section sidebar-shortcuts';shortcuts.setAttribute('aria-label','Shortcut bar, maximum eight');shortcuts.innerHTML='<nav id="studioSidebarShortcutDock" aria-label="Shortcut bar destinations"></nav><p class="sidebar-shortcut-status" role="status" aria-live="polite"></p><button class="sidebar-shortcut-save" id="saveSidebarShortcuts" type="button">Save shortcuts</button>'}
     if(!$('#saveSidebarShortcuts',shortcuts)){const save=document.createElement('button');save.id='saveSidebarShortcuts';save.className='sidebar-shortcut-save';save.type='button';save.textContent='Save shortcuts';shortcuts.appendChild(save)}
-    if(primary.previousElementSibling!==toggle)toggle.insertAdjacentElement('afterend',primary);
+    const collapseRow=toggle.closest('#lwaSidebarCreationRow')||toggle;
+    if(primary.previousElementSibling!==collapseRow)collapseRow.insertAdjacentElement('afterend',primary);
     if(shortcuts.previousElementSibling!==primary)primary.insertAdjacentElement('afterend',shortcuts);
     let rest=$('#studioSidebarRest',top);
     if(!rest){rest=document.createElement('section');rest.id='studioSidebarRest';rest.className='sidebar-section sidebar-rest-tools';top.appendChild(rest)}
