@@ -192,7 +192,7 @@ body.night-mode #studioApp .profile-card .biglwa-profile-role-statline>.biglwa-p
 }
 
 /* Direct account sync is an independent control, never a sixth metric tile. */
-#studioApp#studioApp#studioApp .biglwa-profile-scoreboard .biglwa-score-sync{position:absolute!important;left:27px!important;top:0!important;z-index:6!important;border:1px solid currentColor!important;border-radius:3px!important;padding:2px 5px!important;background:#29060e!important;color:#fff0d9!important;font:700 9px/1.25 system-ui!important;cursor:pointer!important;white-space:nowrap!important;min-width:0!important;min-height:20px!important;box-shadow:none!important}
+#studioApp#studioApp#studioApp .biglwa-profile-scoreboard .biglwa-score-sync{position:absolute!important;left:27px!important;top:0!important;z-index:6!important;border:0!important;border-radius:0!important;padding:2px 5px!important;background:transparent!important;color:#fff0d9!important;font:700 9px/1.25 system-ui!important;cursor:pointer!important;white-space:nowrap!important;min-width:0!important;min-height:20px!important;box-shadow:none!important}
 #studioApp .biglwa-score-sync::before{content:"↻ Sync"}
 #studioApp .biglwa-score-sync[aria-busy="true"]::before{content:"↻ …"}
 #studioApp .biglwa-score-sync[hidden]{display:none!important}
@@ -209,3 +209,5 @@ body.night-mode #biglwaScoreSyncDialog{background:#32080f;color:#fff7eb}
 #biglwaScoreSyncDialog .score-sync-row{display:grid;gap:3px;padding:8px;border-bottom:1px solid #bda1a366;font:12px/1.5 system-ui}
 #biglwaScoreSyncDialog .score-sync-result,#biglwaScoreSyncDialog [data-sync-status]{font:12px/1.5 system-ui;margin:4px 0;overflow-wrap:anywhere}
 #biglwaScoreSyncDialog>small{display:block;margin-top:10px;font:11px/1.5 system-ui}
+
+#studioApp#studioApp#studioApp .biglwa-profile-scoreboard .biglwa-score-sync:hover{color:rgb(var(--aura-rgb,240,174,105))!important;text-decoration:underline;text-underline-offset:2px}

@@ -106,14 +106,26 @@ html body #studioApp#studioApp#studioApp .topbar.topbar .top-actions .profile-av
 }
 @media(min-width:901px) and (pointer:fine){
  html body #studioApp#studioApp#studioApp#studioApp#studioApp .topbar.topbar>.search-wrap{
-  background:rgba(255,255,255,.65)!important;border:1px solid #b3a49a!important;border-radius:8px!important;
-  box-shadow:inset 0 1px 3px #3d152015!important;max-height:39px!important;height:39px!important;
+  background:rgba(255,255,255,.78)!important;border:0!important;border-radius:999px!important;
+  box-shadow:none!important;max-height:39px!important;height:39px!important;
  }
  html body.night-mode #studioApp#studioApp#studioApp#studioApp#studioApp .topbar.topbar>.search-wrap{
-  background:#21090f!important;background-image:none!important;border:1px solid #9a626b!important;
-  box-shadow:inset 0 1px 5px #08010580,0 1px 0 #e8b5ad16!important;color:#fff5ec!important;
+  background:#21090f!important;background-image:none!important;border:0!important;
+  box-shadow:none!important;color:#fff5ec!important;
  }
  html body #studioApp#studioApp#studioApp#studioApp#studioApp .topbar.topbar #globalSearch{background:transparent!important;border:0!important;max-height:37px!important;height:37px!important}
  html body.night-mode #studioApp#studioApp#studioApp#studioApp#studioApp .topbar.topbar #globalSearch::placeholder{color:#f4dce0!important;opacity:1}
- html body #studioApp#studioApp#studioApp#studioApp#studioApp .topbar.topbar>.search-wrap:focus-within{outline:1px solid rgb(var(--aura-rgb,180,130,140))!important;outline-offset:1px}
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp .topbar.topbar>.search-wrap:focus-within{outline:0!important;box-shadow:none!important;background:#fff8f5!important}
+}
+
+/* 2026-12-05: single soft pill, no decorative search ring; retain keyboard focus cues. */
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .topbar.topbar .search-wrap{
+ border-radius:999px!important;border:0!important;outline:0!important;box-shadow:none!important;background-clip:padding-box!important;
+}
+html body.night-mode #studioApp#studioApp#studioApp#studioApp#studioApp .topbar.topbar .search-wrap:focus-within{background:#321019!important;outline:0!important;box-shadow:none!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .topbar.topbar #globalSearch{outline:0!important;box-shadow:none!important;border:0!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp .topbar.topbar #globalSearch:focus-visible{ text-decoration:underline;text-decoration-color:currentColor;text-underline-offset:3px; }
+@media(max-width:900px){
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp .topbar.topbar .search-wrap{background:rgba(255,255,255,.82)!important}
+ html body.night-mode #studioApp#studioApp#studioApp#studioApp#studioApp .topbar.topbar .search-wrap{background:#21090f!important}
 }
