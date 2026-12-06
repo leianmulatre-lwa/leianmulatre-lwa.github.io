@@ -1218,6 +1218,15 @@
     };
     document.addEventListener('click',e=>navigate(e));
     document.addEventListener('keydown',e=>navigate(e,true));
+    // Late-loaded thumbnail content can insert another redundant CTA.
+    if(typeof MutationObserver==='function')new MutationObserver(records=>{
+      const widgets=new Set();
+      for(const r of records){
+        const widget=r.target.closest?.('#studioApp .masonry .studio-widget-page-target');
+        if(widget)widgets.add(widget);
+      }
+      for(const widget of widgets)configureWidgetNavigation(widget);
+    }).observe(document.documentElement,{childList:true,subtree:true});
   }
   function ensureControls(){
     const widgets=$$('#studioApp .profile-card,#studioApp .customizable-widget,#studioApp .masonry .card:not(.manifesto-card)');
