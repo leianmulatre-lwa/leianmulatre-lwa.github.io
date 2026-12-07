@@ -198,7 +198,7 @@ body.sidebar-collapsed #studioApp #lwaSidebarCreationRow>#sidebarCollapse,#studi
 #studioApp .sv-portfolio.is-folded>.sv-cover{aspect-ratio:auto!important;padding:35px 12% 12px!important}
 .sv-portfolio>.sv-cover>.sv-clipboard:before{background:none;box-shadow:none}
 .sv-portfolio>.sv-cover>.sv-clipboard:after{left:28%;width:35%;z-index:2;height:10%}
-.sv-paper-stack{position:absolute;inset:14% 13% 10% 9%;z-index:-1;pointer-events:none}
+.sv-paper-stack{position:absolute;inset:14% 13% 10% 9%;z-index:0;pointer-events:none}
 .sv-portfolio-sheet{position:absolute;inset:0;background:linear-gradient(155deg,#fffdf4,#f3f1e9);border:1px solid #d6d3ca;box-shadow:1px 3px 4px #0002;transform:translate(calc(var(--sheet)*1px),calc(var(--sheet)*1px)) rotate(var(--tilt));transform-origin:50% 45%;border-radius:2px}
 #studioApp .sv-portfolio .sv-lights{height:clamp(35px,16cqi,62px);right:4%;top:3px;gap:3px;align-items:flex-start}
 #studioApp .sv-portfolio .sv-lights .sv-marker{position:relative;width:clamp(8px,4cqi,15px)!important;height:100%!important;border-radius:3px!important;display:block!important;transform:rotate(4deg);filter:drop-shadow(1px 2px 1px #0005)}
@@ -215,3 +215,5 @@ body.sidebar-collapsed #studioApp #lwaSidebarCreationRow>#sidebarCollapse,#studi
 #studioApp .sv-portfolio.has-page-media .sv-cover-page{font-size:9px}
 .sv-page-editor{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:10px 0}.sv-page-editor input{flex:1;min-width:90px}.sv-page-editor select,.sv-page-assignment{min-width:0;max-width:100%;border:1px solid #ad9e93;border-radius:5px;padding:5px;font:12px system-ui}.sv-page-heading{margin:10px 0}.sv-page-add{border-radius:5px!important}.sv-row:has(.sv-page-assignment){flex-wrap:wrap}
 #studioApp .sv-portfolio.is-folded .sv-paper-stack{display:none}
+#studioApp .sv-portfolio.is-folded>.sv-cover>.sv-clipboard:before{background:linear-gradient(#fffcf2,#ede8de);box-shadow:0 1px 2px #0003}
+#studioApp .sv-portfolio .sv-cover>strong,#studioApp .sv-portfolio .sv-cover>small{z-index:1}
