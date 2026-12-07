@@ -18,7 +18,7 @@ test('existing login shell has exactly three entries and preserves the credentia
   entries[0].dispatchEvent(new w.Event('pointerenter'));assert.equal(page.dataset.entryScene,'studio');assert.equal(d.querySelector('#biglwaEntryScene iframe'),warm);
   assert.equal(d.querySelector('.lwa-entry-studio').dataset.ready,'0','unverified iframe remains hidden');
   entries[0].dispatchEvent(new w.Event('pointerleave'));assert.equal(page.dataset.entryScene,'curtain');assert.equal(d.querySelector('#biglwaEntryScene iframe'),warm);
-  entries[1].click();assert.equal(page.dataset.entryScene,'femsculin');assert.match(d.getElementById('biglwaEntryScene').textContent,/magazine coming soon/);
+  entries[1].click();assert.equal(page.dataset.entryScene,'femsculin');assert.match(d.getElementById('biglwaEntryScene').textContent,/magazine coming soon/);entries[1].dispatchEvent(new w.Event('pointerleave'));assert.equal(page.dataset.entryScene,'curtain');
   entries[0].click();assert(page.classList.contains('lwa-entry-auth'));assert.equal(d.querySelector('#biglwaEntryScene iframe'),null);
   d.getElementById('biglwaEntryBack').click();assert(!page.classList.contains('lwa-entry-auth'));assert.equal(page.dataset.entryScene,'curtain');assert(d.querySelector('#biglwaEntryScene iframe'),'returning from auth warms preview');
   assert.equal(d.getElementById('loginCard'),form);
@@ -191,4 +191,6 @@ test('curtain parallax moves only the decorative layer and resets for touch, lea
  }finally{dom.window.close()}
 });
 
-test('entry controls use rounded shapes and bounded softer curtain motion',()=>{const js=read('login-entry-menu-20261205.js');assert.match(js,/curtainX\*20/);assert.match(js,/curtainY\*13/);assert.match(js,/\.lwa-entry-choice\{[^}]*border-radius:999px/);assert.match(js,/form\.append\(back\)/);assert.match(read('lwazi-header-series-20261026.css'),/Soft section switches/);});
+test('entry controls use rounded shapes and bounded softer curtain motion',()=>{const js=read('login-entry-menu-20261205.js');assert.match(js,/curtainX\*6/);assert.match(js,/curtainY\*4/);assert.match(js,/\.lwa-entry-choice\{[^}]*border-radius:7px/);assert.match(js,/--biglwa-stitched-crest-mask/);assert.match(js,/data-entry-scene=studio/);assert.match(js,/form\.append\(back\)/);assert.match(read('lwazi-header-series-20261026.css'),/BIG LWA control contract/);});
+
+test('new module updates are public unless explicitly selected, and privacy choice is not reset',()=>{const s=read('module-pages.js');assert.match(s,/localStorage\.getItem\(quietUpdateKey\(key\)\)==='1'\?'checked':''/);assert.match(s,/control\.checked\?'1':'0'/);});
