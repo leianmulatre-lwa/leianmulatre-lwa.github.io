@@ -226,6 +226,7 @@
   return true;
  }
  window.BigLWAUpperWidgets={
+  applyPublic(layout={}){if(!isVisitor())return;for(const id of Object.keys(upperWidgets)){const widget=upperElement(id),view=layout.upperVariants?.[id];if(widget&&['square','long','wide'].includes(view))applyUpperView(id,widget,view);}syncUpperRail();},
   minimize:minimizeUpper,restore:restoreUpper,refresh:()=>{
   syncUpperRail();syncUpperPanel();
   },status:()=>{
@@ -298,7 +299,7 @@
  }
  function updateAll(){
   installFixStyles();installSymbolKnockout();applyIdentitySymbols();
-  if(isVisitor())return;
+  if(isVisitor()){window.BigLWAUpperWidgets?.applyPublic?.(window.BigLWAStudioLayout?.snapshot?.()||{});return;}
   const snapshot=window.BigLWAStudioLayout?.snapshot?.()||{};
   const variants=snapshot.upperVariants||{};
   const legacy=getSaved();

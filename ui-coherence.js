@@ -27,7 +27,10 @@
   const layoutBaseKey=()=>LAYOUT_LOCAL_PREFIX+layoutUid();
   const scopedLayoutKey=()=>layoutBaseKey()+(mobileLayout()?':mobile':'');
   const mobileFallback=layout=>{if(!layout)return null;const {mobile,...desktop}=layout;return {...desktop,positions:{},updatedAtMs:0}};
-  const scopedLayout=()=>readJson(scopedLayoutKey(),null)||(mobileLayout()?mobileFallback(readJson(layoutBaseKey(),null)):null);
+  const ownerLayout=()=>readJson(scopedLayoutKey(),null)||(mobileLayout()?mobileFallback(readJson(layoutBaseKey(),null)):null);
+  let publicLayoutSnapshot=null;
+  const isPublicLayout=()=>window.__biglwaPublicStorageView===true||document.documentElement.classList.contains('biglwa-preview-mode');
+  const scopedLayout=()=>isPublicLayout()?(publicLayoutSnapshot||{}):ownerLayout();
   const deviceQuery=window.matchMedia?.('(max-width:900px), (pointer:coarse)');deviceQuery?.addEventListener?.('change',()=>{if(!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')){restoreLocalStudioOrder($('#studioApp'));syncSidebarShortcutSystem();}});
   const ownUid=()=>String(window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid||'').trim();
   const ownProfileKey=()=>ownUid()?'biglwaOwnProfileV1:'+ownUid():'';
@@ -186,10 +189,11 @@
   }
   window.BigLWAStudioLayout={
     snapshot:()=>scopedLayout(),
+    ownerSnapshot:()=>ownerLayout(),
     save:()=>syncLayoutToAccount(),
     status:()=>({state:layoutSaveState,time:layoutSaveTime}),
     retry:()=>flushLayout(),
-    applyPublic:layout=>{applyRemoteLayout(layout||{});applyStudioOrder($('#studioApp'),layout?.order||{});},
+    applyPublic:layout=>{publicLayoutSnapshot=layout||{};applyRemoteLayout(publicLayoutSnapshot);applyStudioOrder($('#studioApp'),publicLayoutSnapshot.order||{});window.BigLWAUpperWidgets?.applyPublic?.(publicLayoutSnapshot);},
     apply:()=>{const app=$('#studioApp');if(app)applyStudioOrder(app,scopedLayout()?.order)}
   };
 
@@ -1395,7 +1399,7 @@
     const selector='.profile-card,.customizable-widget,.masonry .card:not(.manifesto-card)';
     const widgets=$$(selector,app);
     const scoped=scopedLayout();
-    const minimized=Array.isArray(scoped?.docked)?scoped.docked:readWidgetShortcuts();
+    const minimized=Array.isArray(scoped?.docked)?scoped.docked:isPublicLayout()?[]:readWidgetShortcuts();
     const redDocked=new Set(Array.isArray(scoped?.redDocked)?scoped.redDocked:[]);
     const collapsed=new Set(Array.isArray(scoped?.collapsed)?scoped.collapsed.map(String):[]);
     const saveMinimized=()=>writeWidgetShortcuts($$(selector,app).filter(widget=>widget.classList.contains('widget-is-minimized')).map(widget=>widget.dataset.widgetId).filter(Boolean));

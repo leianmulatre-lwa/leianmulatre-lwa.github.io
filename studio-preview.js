@@ -265,6 +265,10 @@ window.BIGLWAStudioAppearance?.clearPreviewAppearance?.();
 window.BIGLWAStudioAppearance?.apply?.();
 window.BIGLWAStudioAppearance?.clearMedia?.();
 }
+function confirmedOwnerStyle(){
+ const remote=window.__biglwaRemoteCustomization;
+ return isOwnerPreview()&&remote?.uid===preview.profile?.uid?remote.customization?.appearance:null;
+}
 function previewStyle(look){
  const mirror=look?.appearance||{};
  const style={color:mirror.widgetColor||'#faf7f1',radius:mirror.widgetRadius??16,opacity:mirror.widgetOpacity??84,blur:mirror.widgetBlur??0,finish:mirror.widgetFinish||'classic',depth:mirror.widgetDepth??0,shadowAngle:mirror.widgetShadowAngle??90,aura:mirror.auraColor||'#d85f6d'};
@@ -284,7 +288,7 @@ const mirror=published.appearance||{},settings=published.wallpaper||{},media=pub
 const appearance=previewStyle(published);
 snapshotAppearance();
 const ownStyle=isOwnerPreview()&&window.__biglwaRemoteCustomization?.uid===preview.profile?.uid?window.__biglwaRemoteCustomization.customization?.appearance:null;
-const theme=ownStyle?.theme||mirror.theme;if(['dark','light'].includes(theme))document.body.classList.toggle('night-mode',theme==='dark');
+const theme=ownStyle?.theme||mirror.theme;document.body.classList.toggle('night-mode',theme==='dark');
 const wallpaper={zoom:settings.zoom??1,fit:settings.fit||'cover',position:settings.position||'center',blur:settings.blur??0,overlay:settings.overlay??0};
 const scoreApp=document.querySelector('#studioApp');
 if(scoreApp){
@@ -348,9 +352,12 @@ function saveArrangement(patch){
 window.BigLWAPreviewArrangement={mayArrange,save:saveArrangement,active:()=>preview.active&&!!preview.profile?.previewArrangement?.positions};
 function ownerSelfLayout(){
 if(!isOwnerPreview())return null;
-const local=window.BigLWAStudioLayout?.snapshot?.();
-const remote=window.__biglwaRemoteCustomization?.customization?.layout;
+const local=window.BigLWAStudioLayout?.ownerSnapshot?.()??window.BigLWAStudioLayout?.snapshot?.();
+const remoteSource=window.__biglwaRemoteCustomization;
+const remoteLayout=remoteSource?.uid===preview.profile?.uid?remoteSource.customization?.layout:null;
+const remote=window.matchMedia?.('(max-width:900px), (pointer:coarse)').matches?(remoteLayout?.mobile||null):remoteLayout;
 const usable=value=>!!value&&typeof value==='object'&&((Array.isArray(value.navigation)&&value.navigation.length>0)||(Array.isArray(value.widgetFolders)&&value.widgetFolders.length>0));
+if(usable(local)&&usable(remote))return Number(local.updatedAtMs||0)>=Number(remote.updatedAtMs||0)?local:remote;
 if(usable(local))return local;
 if(usable(remote))return remote;
 return local&&typeof local==='object'?local:(remote&&typeof remote==='object'?remote:null);
@@ -534,7 +541,7 @@ html.biglwa-preview-mode #studioApp #boards .pn-orbit-connect{display:none!impor
 html.biglwa-preview-mode #studioApp .masonry > :is(.card,article,[data-widget-id]):not([data-biglwa-public-visible="1"]){display:none!important}
 html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp .masonry > .manifesto-card,html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp #biglwaSkeletonHub{display:none!important;visibility:hidden!important;pointer-events:none!important}
 html.biglwa-preview-mode #studioApp :is(#moduleWorkspace,.module-workspace){display:none!important}
-html.biglwa-preview-mode #studioApp .real-rank :is(.rank-label,strong,.rank-next){color:#000!important;opacity:1!important}
+html.biglwa-preview-mode #studioApp .real-rank :is(.rank-label,strong,.rank-next){color:var(--widget-ink,#272321)!important;opacity:1!important}
 `;
 function ensureStyles(){
 if($("#biglwaPreviewStyles")) return;
@@ -940,7 +947,7 @@ function paintVisitorAdd(){
  const social=window.BigLWASocial,state=social?.friendStatus(profile.username,profile.uid)||'none';
  if(button.dataset.sending!=='1'){const label=state==='accepted'?'Boo ✓':state==='outgoing'?'Request sent':state==='incoming'?'Respond to Boo Request':'Add Boo';if(button.textContent!==label)button.textContent=label;button.disabled=['accepted','outgoing'].includes(state)}
  if(!preview.signedIn){delete button.dataset.blBoo;button.onclick=()=>openPrompt('add this member as a Boo')}else{button.dataset.blBoo=profile.username;button.onclick=null}
- if(rail&&button.parentElement!==edit.parentElement)edit.after(button);
+ if(rail){const avatar=$('.profile-avatar',rail);if(avatar&&(button.parentElement!==rail||avatar.nextElementSibling!==button))avatar.after(button);const note=$('#biglwaVisitorAddStatus');if(note&&button.nextElementSibling!==note)button.after(note);}
 }
 function enforce(){
 if(!preview.active) return;
@@ -961,9 +968,10 @@ if(!document.getElementById('biglwaPreviewBanner'))buildBanner();
 const app=studioApp();
 if(!app) return;
 const look=preview.profile?.look||{},mirror=look.appearance||{},ownerStyle=isOwnerPreview()&&window.__biglwaRemoteCustomization?.uid===preview.profile?.uid?window.__biglwaRemoteCustomization.customization?.appearance:null;
-const theme=ownerStyle?.theme||mirror.theme;if(['dark','light'].includes(theme))document.body.classList.toggle('night-mode',theme==='dark');
+const theme=ownerStyle?.theme||mirror.theme;document.body.classList.toggle('night-mode',theme==='dark');
 const stitch=ownerStyle?.profileBannerStitch??mirror.profileBannerStitch;app.dataset.profileBannerStitch=['on','off'].includes(stitch)?stitch:'auto';
 window.BIGLWAStudioAppearance?.setPreviewAppearance?.(previewStyle(look));
+window.BigLWAUpperWidgets?.applyPublic?.(effectivePublicLayout());
 const live=pathUsername(location.pathname);
 if(live && live!==preview.username){ standDown(); return; }
 if(!live && location.pathname==="/studio"){

@@ -322,12 +322,12 @@ async function repairPublicLayout(user,layout){
    // Replace a legacy or older public layout. Only patch missing folders when the
    // published copy is already at least as new as the owner's device snapshot.
    const latest=Number(next.updatedAtMs)||0,prior=Number(published?.updatedAtMs)||0;
-   const replace=!Array.isArray(published?.navigation)||latest>prior;
+   const replace=!Array.isArray(published?.navigation)||latest>prior||((latest===prior)&&JSON.stringify(sanitizeLayout(published))!==JSON.stringify(next)&&Object.keys(next.order||{}).length>0);
    if(!replace){
     const patch={...published};let changed=false;if(next.mobile&&Number(next.mobile.updatedAtMs||0)>Number(published?.mobile?.updatedAtMs||0)){patch.mobile=next.mobile;changed=true;}for(const key of ['widgetFolders','shortcutFolders','folderStyles'])if(!Object.hasOwn(published,key)&&Object.hasOwn(next,key)){patch[key]=next[key];changed=true;}
     if(!changed)return true;tx.update(ref,{'look.layout':patch,updatedAt:sdk.serverTimestamp()});return true;
    }
-   tx.update(ref,{'look.layout':next,updatedAt:sdk.serverTimestamp()});return true;
+   const merged={...next};if(published?.mobile&&Number(published.mobile.updatedAtMs||0)>Number(next.mobile?.updatedAtMs||0))merged.mobile=sanitizeLayout(published.mobile,false);tx.update(ref,{'look.layout':merged,updatedAt:sdk.serverTimestamp()});return true;
   });
  }catch(error){console.warn('[BIGLWA] Public layout backfill:',error.message);return false;}
 }
@@ -652,7 +652,7 @@ async function downloadAccountToDevice(){
   window.dispatchEvent(new CustomEvent("biglwa:customization-remote",{detail:remote}));
   }
   window.__biglwaAccountHydrated=true;
-  if(backup.status==='fulfilled'&&backup.value?.value?.appearance&&remote?.customization?.appearance&&auth.currentUser?.uid===owner&&!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')){
+  if(backup.status==='fulfilled'&&remote?.customization?.appearance&&auth.currentUser?.uid===owner&&!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')){
    const style=remote.customization.appearance,stamp=owner+':'+JSON.stringify(style);
    if(!repairedPublicStyles.has(stamp)){
     repairedPublicStyles.add(stamp);
@@ -663,7 +663,7 @@ async function downloadAccountToDevice(){
   }
   // Repair the old truncated public layout from the confirmed owner-only preset.
   // Never publish during another member's preview or from an anonymous session.
-  if(backup.status==='fulfilled'&&backup.value?.value?.layout&&remote?.customization?.layout&&auth.currentUser?.uid===owner&&!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')){
+  if(backup.status==='fulfilled'&&remote?.customization?.layout&&auth.currentUser?.uid===owner&&!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')){
    const repairKey=owner+':'+JSON.stringify(sanitizeLayout(remote.customization.layout));
    if(!repairedPublicLayouts.has(repairKey)){repairedPublicLayouts.add(repairKey);void repairPublicLayout(user,remote.customization.layout).then(ok=>{if(!ok)repairedPublicLayouts.delete(repairKey)}).catch(()=>repairedPublicLayouts.delete(repairKey));}
   }

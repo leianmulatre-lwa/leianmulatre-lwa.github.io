@@ -19,8 +19,8 @@ test('existing login shell has exactly three entries and preserves the credentia
   assert.equal(d.querySelector('.lwa-entry-studio').dataset.ready,'0','unverified iframe remains hidden');
   entries[0].dispatchEvent(new w.Event('pointerleave'));assert.equal(page.dataset.entryScene,'curtain');assert.equal(d.querySelector('#biglwaEntryScene iframe'),warm);
   entries[1].click();assert.equal(page.dataset.entryScene,'femsculin');assert.match(d.getElementById('biglwaEntryScene').textContent,/magazine coming soon/);entries[1].dispatchEvent(new w.Event('pointerleave'));assert.equal(page.dataset.entryScene,'curtain');
-  entries[0].click();assert(page.classList.contains('lwa-entry-auth'));assert.equal(d.querySelector('#biglwaEntryScene iframe'),null);
-  d.getElementById('biglwaEntryBack').click();assert(!page.classList.contains('lwa-entry-auth'));assert.equal(page.dataset.entryScene,'curtain');assert(d.querySelector('#biglwaEntryScene iframe'),'returning from auth warms preview');
+  entries[0].click();assert(page.classList.contains('lwa-entry-auth'));assert.equal(d.querySelector('#biglwaEntryScene iframe'),null);assert.equal(form.closest('.login-panel-wrap').getAttribute('aria-hidden'),'false');assert(d.getElementById('biglwaEntryMenu').hasAttribute('inert'));assert.match(read('login-entry-menu-20261205.js'),/transform:translateX\(101%\)/);assert.match(read('login-entry-menu-20261205.js'),/assets\/tv-no-signal\.svg/);
+  d.getElementById('biglwaEntryBack').click();assert(!page.classList.contains('lwa-entry-auth'));assert.equal(page.dataset.entryScene,'curtain');assert(d.querySelector('#biglwaEntryScene iframe'),'returning from auth warms preview');assert(form.closest('.login-panel-wrap').hasAttribute('inert'));
   assert.equal(d.getElementById('loginCard'),form);
  }finally{dom.window.close()}
 });

@@ -11,7 +11,7 @@
   const readOwned=base=>{const k=ownedKey(base);if(!k)return null;try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}};
   const WALLPAPER_SETTINGS_KEY='biglwaWallpaperSettings';
   const WIDGET_SELECTOR='#studioApp .profile-card,#studioApp .music-card,#studioApp .aura-card,#studioApp .guest-check-card,#studioApp .mobile-dock.hero-action-bar,#studioApp .masonry .card:not(.manifesto-card),#studioApp .module-workspace .module-card,#studioApp .module-workspace .calendar-board,#studioApp .module-workspace .module-launcher';
-  let appearanceDraft=null,previewAppearance=null;
+  let appearanceDraft=null,previewAppearance=null,previewWallpaper=null;
   let activeObjectUrl='',activeWallpaperSource='',activeWallpaperKind='image';
 
   function ensureStyles(){
@@ -478,6 +478,7 @@
   for(const element of [video,previewVideo]){element.style.transform='scale('+wallpaperZoom+')';element.style.transformOrigin=position}
   }
   function currentWallpaperSettings(){
+  if(viewing()&&previewWallpaper)return {...previewWallpaper};
   return {zoom:wallpaperZoom,fit:$('#fitSelect')?.value||'cover',position:$('#positionSelect')?.value||'center',blur:$('#blurRange')?.value||'0',overlay:$('#overlayRange')?.value||'18'};
   }
 
@@ -729,7 +730,7 @@
    if(!viewing())return;
    const hex=(v,fallback)=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v:fallback;
    const number=(v,fallback,min,max)=>v==null||v===''||!Number.isFinite(Number(v))?fallback:Math.max(min,Math.min(max,Number(v)));
-   const next={color:hex(ap.color,'#faf7f1'),aura:hex(ap.aura,'#d85f6d'),radius:number(ap.radius,16,0,100),opacity:number(ap.opacity,84,0,100),blur:number(ap.blur,18,0,100),finish:finishValue(ap.finish),depth:depthValue(ap.depth),shadowAngle:directionValue(ap.shadowAngle)};
+   const next={color:hex(ap.color,'#faf7f1'),aura:hex(ap.aura,'#d85f6d'),radius:number(ap.radius,16,0,100),opacity:number(ap.opacity,84,0,100),blur:number(ap.blur,0,0,100),finish:finishValue(ap.finish),depth:depthValue(ap.depth),shadowAngle:directionValue(ap.shadowAngle)};
    const app=$('#studioApp'),root=document.documentElement;
    const aura=parseHex(next.aura,'#d85f6d').join(','),rgb=parseHex(next.color,'#faf7f1').join(',');
    const correct=node=>node?.style.getPropertyValue('--aura-rgb')===aura&&node.style.getPropertyValue('--widget-bg')===`rgba(${rgb},${next.opacity/100})`&&node.style.getPropertyValue('--widget-radius')===next.radius+'px'&&node.style.getPropertyValue('--widget-blur')===next.blur+'px';
@@ -737,10 +738,10 @@
    app.dataset.previewInkTheme=String(document.body.classList.contains('night-mode'));
    previewAppearance=next;applyAppearance(false);
   },
-  clearPreviewAppearance(){previewAppearance=null;},
+  clearPreviewAppearance(){previewAppearance=null;previewWallpaper=null;},
   refreshMedia,
   apply(values={}){
-  if(viewing()){if(values.appearance&&values.wallpaper)this.setPreviewAppearance(values.appearance);else if(previewAppearance)applyAppearance(false);}
+  if(viewing()){if(values.appearance&&values.wallpaper){this.setPreviewAppearance(values.appearance);const ws=values.wallpaper;previewWallpaper={zoom:validZoom(ws.zoom),fit:['cover','contain','fill','auto'].includes(ws.fit)?ws.fit:'cover',position:String(ws.position||'center'),blur:Number(ws.blur)||0,overlay:Number(ws.overlay)||0};}else if(previewAppearance)applyAppearance(false);}
   if($('#studioApp .profile-card.profile-is-editing')&&!viewing())return;
   if(!values.appearance&&!values.wallpaper&&!values.media&&!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')){restoreAppearance();restoreWallpaperSettings();return;}
   try{
@@ -755,7 +756,7 @@
   const blurInput=$('#widgetBlur');if(blurInput&&ap.blur!=null)blurInput.value=String(ap.blur);
   const auraInput=$('#auraColor');if(auraInput&&ap.aura!=null)auraInput.value=ap.aura;
   }
-  if(values&&typeof values.wallpaper==='object'){
+  if(!viewing()&&values&&typeof values.wallpaper==='object'){
   const ws=values.wallpaper;wallpaperZoom=validZoom(ws.zoom);
   const fit=$('#fitSelect');if(fit&&ws.fit!=null)fit.value=ws.fit;
   if(ws.position!=null)setWallpaperPosition(ws.position);
