@@ -259,3 +259,10 @@ if(process.env.UPDATE_NAV_SPECIMEN==='1'){
 }
 console.log('PASS original toolbar: VEVE, green/red docking and restore, yellow/red drag, Save shortcuts, banner connection, account reload and delayed recovery');
 await new Promise(resolve=>setImmediate(resolve));dom.window.close();
+
+// Regression guard: delegated widget navigation must not iterate a single querySelector result.
+const navigationSource=read('ui-coherence.js');
+assert.ok(navigationSource.includes("for(const button of $$('button.card-cta"));
+assert.ok(navigationSource.includes("$$('.arrow-btn',el).forEach"));
+assert.ok(navigationSource.includes("['orbit','calendar'].includes(route)"));
+assert.ok(navigationSource.includes("item.mobile?{mobile:snapshot}:snapshot"));

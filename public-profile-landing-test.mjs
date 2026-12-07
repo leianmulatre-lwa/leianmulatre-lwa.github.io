@@ -17,7 +17,7 @@ const rankCss=readFileSync(new URL('./profile-highlight-editor.css',import.meta.
 const appearance=readFileSync(new URL('./studio-appearance.js',import.meta.url),'utf8');
 const menu=readFileSync(new URL('./account-menu.js',import.meta.url),'utf8');
 assert.ok(preview.includes("function syncPublicWidgets()"),'Public preview has explicit shared-widget visibility');
-assert.ok(preview.includes("visible.has(key)?'1':'0'"),'Unshared widgets do not become public automatically');
+assert.ok(preview.includes("visible.has(key)&&!node.matches('.manifesto-card')?'1':'0'"),'Unshared widgets and Skeleton Key do not become public automatically');
 assert.ok(preview.includes('biglwa-preview-mode #studioApp .masonry >'),'Public grid is filtered');
 assert.ok(preview.includes("if(!document.getElementById('biglwaPreviewBanner'))buildBanner()"),'Preview notice restores after late Studio hydration');
 assert.ok(preview.includes('function isPublicProfilePath')&&preview.includes('PREVIEW_FILE')&&!preview.includes('segment.includes(".")'),'Dotted public usernames stay addresses while file-like paths are rejected');

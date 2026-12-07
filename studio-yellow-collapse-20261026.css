@@ -41,11 +41,11 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp .window-light[aria-
 html body #studioApp#studioApp#studioApp#studioApp#studioApp [data-scoreboard-action][aria-disabled="true"]{
  opacity:.32!important;filter:saturate(.45)!important;cursor:not-allowed!important;
 }
-#studioApp .masonry .studio-widget-page-target{cursor:pointer}
-#studioApp .masonry .studio-widget-page-target :is(button,a,input,textarea,select,summary,[contenteditable],video,audio,iframe){cursor:auto}
-#studioApp .masonry .studio-widget-page-target :is(button,a,summary,[role="button"]){cursor:pointer}
-html body #studioApp#studioApp#studioApp .masonry .studio-redundant-open{display:none!important}
-html body #studioApp#studioApp#studioApp .masonry .studio-compact-open{
+#studioApp .studio-widget-page-target{cursor:pointer}
+#studioApp .studio-widget-page-target :is(button,a,input,textarea,select,summary,[contenteditable],video,audio,iframe){cursor:auto}
+#studioApp .studio-widget-page-target :is(button,a,summary,[role="button"]){cursor:pointer}
+html body #studioApp#studioApp#studioApp .studio-redundant-open{display:none!important}
+html body #studioApp#studioApp#studioApp .studio-compact-open{
  width:auto!important;min-width:0!important;max-width:100%!important;min-height:25px!important;height:auto!important;
  padding:4px 9px!important;margin:5px auto 0!important;font:600 11px/1.25 system-ui!important;align-self:center!important;
 }

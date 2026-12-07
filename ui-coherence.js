@@ -26,8 +26,9 @@
   const mobileLayout=()=>window.matchMedia?.('(max-width:900px), (pointer:coarse)').matches===true;
   const layoutBaseKey=()=>LAYOUT_LOCAL_PREFIX+layoutUid();
   const scopedLayoutKey=()=>layoutBaseKey()+(mobileLayout()?':mobile':'');
-  const mobileFallback=layout=>layout?{...layout,positions:{},updatedAtMs:0}:null;
+  const mobileFallback=layout=>{if(!layout)return null;const {mobile,...desktop}=layout;return {...desktop,positions:{},updatedAtMs:0}};
   const scopedLayout=()=>readJson(scopedLayoutKey(),null)||(mobileLayout()?mobileFallback(readJson(layoutBaseKey(),null)):null);
+  const deviceQuery=window.matchMedia?.('(max-width:900px), (pointer:coarse)');deviceQuery?.addEventListener?.('change',()=>{if(!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')){restoreLocalStudioOrder($('#studioApp'));syncSidebarShortcutSystem();}});
   const ownUid=()=>String(window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid||'').trim();
   const ownProfileKey=()=>ownUid()?'biglwaOwnProfileV1:'+ownUid():'';
   const readOwnProfile=()=>ownProfileKey()?readJson(ownProfileKey(),{}):{};
@@ -121,7 +122,7 @@
     const signature=studioParents(app).map(parent=>parent.id+':'+[...parent.children]
     .map(x=>x.dataset.widgetId||'').filter(Boolean).sort().join('|')).join(';');
     if(app.dataset.biglwaLayoutAppliedUid!==uid||app.dataset.biglwaLayoutMembership!==signature||app.dataset.biglwaLayoutDevice!==String(mobileLayout())){
-    if(saved&&app.dataset.biglwaLayoutDevice!==String(mobileLayout())){applyRemoteLayout(saved);}
+    if(saved&&app.dataset.biglwaLayoutDevice!==String(mobileLayout())){try{localStorage.setItem(DOCKED_WIDGET_KEY,JSON.stringify(saved.docked||[]));if(Array.isArray(saved.navigation))localStorage.setItem(NAV_SHORTCUT_KEY,JSON.stringify(saved.navigation));}catch{}applyRemoteLayout(saved);}
     applyStudioOrder(app,order&&Object.keys(order).length?order:null);
     const slots=saved?.positions&&typeof saved.positions==='object'?saved.positions:{};
     $$('.masonry [data-widget-id]',app).forEach(el=>{
@@ -1174,7 +1175,7 @@
   }
   const widgetNavigationExceptions=new Set(['orbit','calendar','boards','library','shop','marketplace','market']);
   const widgetPageRoute=widget=>{
-    const route=(widget.dataset.widgetRoute||widget.dataset.widgetId||widget.id||'').toLowerCase();
+    const route=(widget.dataset.widgetRoute||widget.dataset.widgetId||(widget.matches('.music-card')?'music':widget.matches('.aura-card')?'aura':widget.matches('.guest-check-card')?'guest-check':widget.matches('#studioAvatarCard')?'avatar':widget.id)||'').toLowerCase();
     return ({room:'rooms',politic:'politc',didyouknow:'learn',desk:'create'})[route]||route;
   };
   const isWidgetPage=route=>fullWidgetRoutes.has(route)||['shop','marketplace','market','reviews','guest-check','aura','avatar','music'].includes(route);
@@ -1235,7 +1236,8 @@
     }).observe(document.documentElement,{childList:true,subtree:true});
   }
   function ensureControls(){
-    const widgets=$$('#studioApp .profile-card,#studioApp .customizable-widget,#studioApp .masonry .card:not(.manifesto-card),#studioApp .hero-widget-rail .hero-widget,#studioApp #studioAvatarCard');
+    const widgets=$$('#studioApp .profile-card,#studioApp .customizable-widget,#studioApp .masonry .card:not(.manifesto-card)');
+    $$('#studioApp .hero-widget-rail .hero-widget,#studioApp #studioAvatarCard,#studioApp .music-card,#studioApp .aura-card,#studioApp .guest-check-card').forEach(configureWidgetNavigation);
     widgets.forEach((el,index)=>{
     const id=widgetId(el,index),label=widgetLabel(el,id),route=widgetRoute(el,id);
     el.dataset.widgetId=id;el.dataset.widgetLabel=label;el.dataset.widgetRoute=route;
@@ -1244,7 +1246,7 @@
     const green=greenControlAction(route,id);
       const controlMarkup=`<button class="window-light green" type="button" ${green.attribute} aria-label="${green.label}" title="${green.label}"></button><button class="window-light yellow" type="button" data-minimize-widget="${id}" aria-label="Minimize ${label}" title="Minimize ${label}"></button><button class="window-light red" type="button" data-dock-widget="${id}" aria-label="Move ${label} to Skeleton Key" title="Move to Skeleton Key"></button>`;
     if(controls.dataset.controlMarkup!==controlMarkup){controls.innerHTML=controlMarkup;controls.dataset.controlMarkup=controlMarkup}
-    $('.arrow-btn',el).forEach(b=>b.style.display='none');
+    $$('.arrow-btn',el).forEach(b=>{const destination=b.dataset.open;if(destination&&isWidgetPage(destination)&&!widgetNavigationExceptions.has(destination))b.classList.add('studio-redundant-open');});
     configureWidgetNavigation(el);
     let handle=$('[data-studio-drag-handle]',el);
     if(!handle){
@@ -1694,7 +1696,7 @@
     if(custom.wallpaper&&typeof custom.wallpaper==='object'){try{localStorage.setItem('biglwaWallpaperSettings:'+ownUid(),JSON.stringify(custom.wallpaper))}catch{}}
     if(custom.layout&&typeof custom.layout==='object'){
     const desktop=custom.layout;const cachedDesktop=readJson(layoutBaseKey(),null);if(!cachedDesktop||Number(desktop.updatedAtMs||0)>Number(cachedDesktop.updatedAtMs||0)){const {mobile,...desktopOnly}=desktop;try{localStorage.setItem(layoutBaseKey(),JSON.stringify(desktopOnly))}catch{}}
-    const remoteLayout=mobileLayout()?(desktop.mobile||mobileFallback(desktop)):desktop,local=scopedLayout();
+    const {mobile:remoteMobile,...desktopOnly}=desktop;const remoteLayout=mobileLayout()?(remoteMobile||mobileFallback(desktopOnly)):desktopOnly,local=scopedLayout();
     const localTime=Number(local?.updatedAtMs)||0;
     const remoteTime=Number(remoteLayout?.updatedAtMs)||0;
     const chosen=localTime>=remoteTime&&local?local:remoteLayout;
@@ -1874,7 +1876,7 @@
     const snapshot=window.BIGLWAStudioAppearance?.snapshot?.();
     if(!snapshot?.wallpaper||!snapshot?.appearance)throw Error('Appearance editor is still loading. Try Save changes again.');
     if(window.BIGLWAStudioAppearance?.wallpaperBusy)throw Error('Wallpaper upload is still running. Save after it finishes.');
-    const lookSaved=await window.BigLWAUserDirectory?.saveCustomizations?.({appearance:snapshot.appearance,wallpaper:snapshot.wallpaper});
+    const lookSaved=await window.BigLWAUserDirectory?.saveCustomizations?.({appearance:{...snapshot.appearance,theme:document.body.classList.contains('night-mode')?'dark':'light'},wallpaper:snapshot.wallpaper});
     if(!lookSaved)throw Error('Appearance could not be saved to your account. Please retry.');
     window.BIGLWAStudioAppearance?.save?.();
     if(changed){applyProfilePayload(details);window.dispatchEvent(new CustomEvent('biglwa:chosen-name-updated'))}moodBeforeEdit=null;$('#saveStudioMusicMeta',panel)?.click();

@@ -330,7 +330,7 @@ function mergePreviewArrangement(base={},custom={}){
  return {...base,positions,docked:[...removed],...(Array.isArray(navigation)?{navigation}:{})};
 }
 const effectivePublicLayout=()=>{const layout=preview.profile?.look?.layout||{};const mobile=window.matchMedia?.('(max-width:900px), (pointer:coarse)').matches;return mergePreviewArrangement(mobile?(layout.mobile||{...layout,positions:{}}):layout,mobile?{}:preview.profile?.previewArrangement||{});};
-const mayArrange=()=>preview.active&&isOwnerPreview()&&preview.profile?.accountVisibility!=='private'&&!document.documentElement.classList.contains('biglwa-preview-owner-guest')&&window.top===window.self;
+const mayArrange=()=>!window.matchMedia?.('(max-width:900px), (pointer:coarse)').matches&&preview.active&&isOwnerPreview()&&preview.profile?.accountVisibility!=='private'&&!document.documentElement.classList.contains('biglwa-preview-owner-guest')&&window.top===window.self;
 let arrangementQueue=Promise.resolve();
 function saveArrangement(patch){
  if(!mayArrange())return false;
@@ -964,7 +964,6 @@ const look=preview.profile?.look||{},mirror=look.appearance||{},ownerStyle=isOwn
 const theme=ownerStyle?.theme||mirror.theme;if(['dark','light'].includes(theme))document.body.classList.toggle('night-mode',theme==='dark');
 const stitch=ownerStyle?.profileBannerStitch??mirror.profileBannerStitch;app.dataset.profileBannerStitch=['on','off'].includes(stitch)?stitch:'auto';
 window.BIGLWAStudioAppearance?.setPreviewAppearance?.(previewStyle(look));
-syncPublicWidgets();
 const live=pathUsername(location.pathname);
 if(live && live!==preview.username){ standDown(); return; }
 if(!live && location.pathname==="/studio"){

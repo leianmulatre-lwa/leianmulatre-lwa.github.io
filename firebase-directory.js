@@ -213,7 +213,8 @@ async function saveCustomizations(custom={}){
   lookEpoch++;confirmedLooks.set(user.uid,next);
   const remote=window.__biglwaRemoteCustomization;
   window.__biglwaRemoteCustomization={...(remote?.uid===user.uid?remote:{}),uid:user.uid,customization:{...(remote?.uid===user.uid?remote.customization:{}),...next}};
-  await savePublicLook(next);
+  const publicSaved=await savePublicLook(next);
+  if(!publicSaved)console.warn('[BIGLWA] Private settings saved; public appearance mirror requires retry.');
   return true;
   }
   throw Error('Account settings changed repeatedly. Please retry.');
