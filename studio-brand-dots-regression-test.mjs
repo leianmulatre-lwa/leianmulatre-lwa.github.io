@@ -8,6 +8,10 @@ assert.match(index,/studio-loading-dots-20261021\.js\?v=20261026-curtain-sync-7/
 assert.match(dots,/#lwaProfileLoading\{display:inline-flex!important/,'Loading dots share one consistent DOM node in both modes');
 assert.match(dots,/if\(!profile\|\|!profile\.isConnected\)/,'Brand dots reattach after toolbar hydration');
 
+const mobileCSS=readFileSync(new URL('./biglwa-pwa.css',import.meta.url),'utf8');
+assert.match(mobileCSS,/Mobile masthead: one bounded crest square/);
+assert.match(mobileCSS,/mask-size:contain!important;-webkit-mask-size:contain!important/);
+assert.match(mobileCSS,/>#lwaProfileLoading\[hidden\]\{display:none!important\}/);
 async function verify(preview){
  const mode=preview?'biglwa-preview-mode':'';
  const dom=new JSDOM('<!doctype html><html class="'+mode+'"><head></head><body><main id="studioApp" class="is-active"><div class="topbar"><div class="studio-brand-row"><a class="brand biglwa-block-brand" href="/studio"><span class="biglwa-topbar-crest">LOGO</span></a></div></div><div class="main"></div></main></body></html>',{

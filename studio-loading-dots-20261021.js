@@ -95,7 +95,9 @@
  let profile=null,profileLoading=false,moduleLoading=false,transition=null,transitionTimer=null,transitionShownAt=0;
  function ensure(){
   if(!document.getElementById('studioApp'))return;
-  const mark=document.querySelector('#studioApp .topbar.profile-header-repaired')||document.querySelector('#studioApp .studio-brand-row')||document.querySelector('#studioApp .topbar');
+  const mobile=window.matchMedia?.('(pointer: coarse), (max-width: 720px)').matches;
+  const brand=document.querySelector('#studioApp .studio-brand-row');
+  const mark=(mobile&&brand)||document.querySelector('#studioApp .topbar.profile-header-repaired')||brand||document.querySelector('#studioApp .topbar');
   if(!mark)return;
   // This top-left indicator mirrors BOTH profile hydration and the active
   // module's own curtain; it disappears whenever the actual work finishes.
@@ -278,6 +280,7 @@
   if(!now&&wasStudio)hideTransition();
   wasStudio=now;
  });
+ window.matchMedia?.('(pointer: coarse), (max-width: 720px)').addEventListener?.('change',ensure);
  function start(){ensure();scan();loadingState();observe.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','src','aria-busy','data-module-key']});document.addEventListener('load',schedule,true);document.addEventListener('error',schedule,true);document.addEventListener('biglwa:veve-load-state',schedule);}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
  window.BigLWALoadingDots={
