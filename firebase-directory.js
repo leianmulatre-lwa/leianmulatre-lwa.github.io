@@ -207,7 +207,8 @@ async function saveCustomizations(custom={}){
   for(let attempt=0;attempt<3;attempt++){
   const prior=await privatePreset(user,'look'),next={...prior.value};
   for(const key of Object.keys(patch))next[key]={...next[key],...patch[key]};
-  if(patch.layout?.updatedAtMs && prior.value?.layout?.updatedAtMs>patch.layout.updatedAtMs)throw Error('A newer layout was saved on another device.');
+  if(patch.layout?.updatedAtMs && prior.value?.layout?.updatedAtMs>patch.layout.updatedAtMs)throw Error('A newer desktop layout was saved on another device.');
+  if(patch.layout?.mobile?.updatedAtMs && prior.value?.layout?.mobile?.updatedAtMs>patch.layout.mobile.updatedAtMs)throw Error('A newer mobile layout was saved on another device.');
   try{await privatePreset(user,'look',{revision:prior.revision,value:next})}catch(error){if(attempt<2&&/preset changed on another device/i.test(error.message))continue;throw error}
   lookEpoch++;confirmedLooks.set(user.uid,next);
   const remote=window.__biglwaRemoteCustomization;
@@ -226,13 +227,14 @@ async function saveCustomizations(custom={}){
   for(const key of ['appearance','wallpaper','layout','session'])if(custom[key]&&typeof custom[key]==='object')next[key]={...(existing[key]||{}),...custom[key]};
   tx.set(ref,{customization:next,updatedAt:serverTimestamp()},{merge:true});return next;
   });
-  await savePublicLook(customization);return true;
+  // Session-only legacy writes must not replace the newer private appearance/layout preset.
+  const mirrorTask=lookWriteQueue.catch(()=>{}).then(async()=>{if(auth.currentUser?.uid!==user.uid)return false;const privateLook=await privatePreset(user,'look');return savePublicLook({...customization,...privateLook.value,session:customization.session});});lookWriteQueue=mirrorTask;await mirrorTask;return true;
   }catch(err){console.warn('[BIGLWA] Customization sync unavailable:',err);return false;}
 }
 
-function sanitizeLayout(raw){
+function sanitizeLayout(raw,includeMobile=true){
  const value=raw&&typeof raw==='object'?raw:{},order={};
- const cleanIds=items=>Array.isArray(items)?[...new Set(items.filter(x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(x)))].slice(0,80):[];
+ const cleanIds=items=>Array.isArray(items)?[...new Set(items.filter(x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(x)&&!['manifesto','skeleton','skeleton-key','skeletonKey'].includes(x)))].slice(0,80):[];
  for(const key of ['heroWidgetRail','biglwaStudioMasonry'])if(value.order?.[key])order[key]=cleanIds(value.order[key]);
  const positions={},upperVariants={};
  for(const [id,pos] of Object.entries(value.positions||{})){
@@ -252,7 +254,7 @@ function sanitizeLayout(raw){
   const members=cleanIds(g).filter(k=>navigation.includes(k)&&!shortcutUsed.has(k));if(members.length<2)return [];members.forEach(k=>shortcutUsed.add(k));return [members];
  }):[];
  const folderStyles={};for(const group of shortcutFolders){const k=group[0],style=value.folderStyles?.[k];if(style&&typeof style==='object')folderStyles[k]={name:folderName(style.name),color:folderColor(style.color)};}
- return {order,positions,docked:cleanIds(value.docked),redDocked:cleanIds(value.redDocked),collapsed:cleanIds(value.collapsed),upperVariants,...(Array.isArray(value.navigation)?{navigation}:{}),...(Array.isArray(value.widgetFolders)?{widgetFolders}:{}),...(Array.isArray(value.shortcutFolders)?{shortcutFolders}:{}),...(value.folderStyles?{folderStyles}:{}),...(Number.isFinite(Number(value.updatedAtMs))?{updatedAtMs:Number(value.updatedAtMs)}:{})};
+ return {...(includeMobile&&value.mobile&&typeof value.mobile==='object'?{mobile:sanitizeLayout(value.mobile,false)}:{}),order,positions,docked:cleanIds(value.docked),redDocked:cleanIds(value.redDocked),collapsed:cleanIds(value.collapsed),upperVariants,...(Array.isArray(value.navigation)?{navigation}:{}),...(Array.isArray(value.widgetFolders)?{widgetFolders}:{}),...(Array.isArray(value.shortcutFolders)?{shortcutFolders}:{}),...(value.folderStyles?{folderStyles}:{}),...(Number.isFinite(Number(value.updatedAtMs))?{updatedAtMs:Number(value.updatedAtMs)}:{})};
 }
 function sanitizeHighlightEdits(raw){
   if(!raw||typeof raw!=="object")return {version:1,imported:{},custom:[]};
@@ -321,7 +323,7 @@ async function repairPublicLayout(user,layout){
    const latest=Number(next.updatedAtMs)||0,prior=Number(published?.updatedAtMs)||0;
    const replace=!Array.isArray(published?.navigation)||latest>prior;
    if(!replace){
-    const patch={...published};let changed=false;for(const key of ['widgetFolders','shortcutFolders','folderStyles'])if(!Object.hasOwn(published,key)&&Object.hasOwn(next,key)){patch[key]=next[key];changed=true;}
+    const patch={...published};let changed=false;if(next.mobile&&Number(next.mobile.updatedAtMs||0)>Number(published?.mobile?.updatedAtMs||0)){patch.mobile=next.mobile;changed=true;}for(const key of ['widgetFolders','shortcutFolders','folderStyles'])if(!Object.hasOwn(published,key)&&Object.hasOwn(next,key)){patch[key]=next[key];changed=true;}
     if(!changed)return true;tx.update(ref,{'look.layout':patch,updatedAt:sdk.serverTimestamp()});return true;
    }
    tx.update(ref,{'look.layout':next,updatedAt:sdk.serverTimestamp()});return true;
@@ -345,6 +347,8 @@ async function repairPublicStyle(user,appearance){
   for(const [source,target] of [['color','widgetColor'],['aura','auraColor']])if(hex(appearance[source]))patch[target]=appearance[source];
   for(const [source,target] of [['radius','widgetRadius'],['opacity','widgetOpacity'],['blur','widgetBlur'],['depth','widgetDepth']])if(appearance[source]!=null&&appearance[source]!==''&&Number.isFinite(Number(appearance[source])))patch[target]=Math.max(0,Math.min(100,Number(appearance[source])));
   if(['classic','liquid','frosted','frutiger','block'].includes(appearance.finish))patch.widgetFinish=appearance.finish;
+  if(['on','off','auto'].includes(appearance.profileBannerStitch))patch.profileBannerStitch=appearance.profileBannerStitch;
+  if(['dark','light'].includes(appearance.theme))patch.theme=appearance.theme;
   if(appearance.shadowAngle!=null&&Number.isFinite(Number(appearance.shadowAngle)))patch.widgetShadowAngle=((Math.round(Number(appearance.shadowAngle))%360)+360)%360;
   return await sdk.runTransaction(db,async tx=>{
    const ref=sdk.doc(db,'usernames',username),existing=(await tx.get(ref)).data();
@@ -381,6 +385,7 @@ async function savePublicLook(custom={}){
   scoreboardTextColor:String(appearance.scoreboardTextColor||'').toLowerCase()==='#ffffff'?'#ffffff':'',
   scoreboardPlate:appearance.scoreboardPlate==='clear'?'clear':'maroon',
   profileBannerStitch:['on','off'].includes(appearance.profileBannerStitch)?appearance.profileBannerStitch:'auto',
+  ...(['dark','light'].includes(appearance.theme)?{theme:appearance.theme}:{}),
   scoreboardView:['compact','hidden'].includes(appearance.scoreboardView)?appearance.scoreboardView:'full',
   layout:account.accountVisibility==='private'?{}:sanitizeLayout(custom.layout),
   highlights:account.accountVisibility==='private'?{version:1,imported:{},custom:[]}:sanitizeHighlightEdits(custom.session?.highlightEdits),
@@ -564,6 +569,7 @@ async function loadPublicProfile(rawUsername){
   scoreboardTextColor:String(look.scoreboardTextColor||'').toLowerCase()==='#ffffff'?'#ffffff':'',
   scoreboardPlate:look.scoreboardPlate==='clear'?'clear':'maroon',
   profileBannerStitch:['on','off'].includes(look.profileBannerStitch)?look.profileBannerStitch:'auto',
+  theme:['dark','light'].includes(look.theme)?look.theme:'',
   scoreboardView:['compact','hidden'].includes(look.scoreboardView)?look.scoreboardView:'full'
   },
   wallpaper:{

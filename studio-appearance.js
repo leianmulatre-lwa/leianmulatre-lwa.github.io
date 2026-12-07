@@ -733,13 +733,14 @@
    const app=$('#studioApp'),root=document.documentElement;
    const aura=parseHex(next.aura,'#d85f6d').join(','),rgb=parseHex(next.color,'#faf7f1').join(',');
    const correct=node=>node?.style.getPropertyValue('--aura-rgb')===aura&&node.style.getPropertyValue('--widget-bg')===`rgba(${rgb},${next.opacity/100})`&&node.style.getPropertyValue('--widget-radius')===next.radius+'px'&&node.style.getPropertyValue('--widget-blur')===next.blur+'px';
-   if(JSON.stringify(next)===JSON.stringify(previewAppearance)&&correct(app)&&correct(root)&&app.dataset.widgetFinish===next.finish&&app.dataset.widgetDepth===next.depth)return;
+   if(JSON.stringify(next)===JSON.stringify(previewAppearance)&&correct(app)&&correct(root)&&app.dataset.widgetFinish===next.finish&&app.dataset.widgetDepth===String(next.depth)&&app.dataset.previewInkTheme===String(document.body.classList.contains('night-mode')))return;
+   app.dataset.previewInkTheme=String(document.body.classList.contains('night-mode'));
    previewAppearance=next;applyAppearance(false);
   },
   clearPreviewAppearance(){previewAppearance=null;},
   refreshMedia,
   apply(values={}){
-  if(viewing()){if(values.appearance)this.setPreviewAppearance(values.appearance);else if(previewAppearance)applyAppearance(false);}
+  if(viewing()){if(values.appearance&&values.wallpaper)this.setPreviewAppearance(values.appearance);else if(previewAppearance)applyAppearance(false);}
   if($('#studioApp .profile-card.profile-is-editing')&&!viewing())return;
   if(!values.appearance&&!values.wallpaper&&!values.media&&!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')){restoreAppearance();restoreWallpaperSettings();return;}
   try{

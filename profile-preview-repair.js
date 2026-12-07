@@ -152,6 +152,7 @@ function ensurePreviewHeading(card,key){
 }
 function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=profile;const viewedUid=String(profile.uid||'');const self=!!viewedUid&&String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'')===viewedUid;if(!self&&viewedUid&&viewerGrant.owner!==viewedUid&&loadingGrant!==viewedUid)resolveGrant(viewedUid,profile);const grid=$('#studioApp .masonry');if(!grid)return;if(self)restoreBoothChildren();const personalized=new Set(['boards','orbit','diary','archive','projects','library','closet','trophies','notes','calendar','map','camera','stream']);
  for(const card of grid.querySelectorAll(':scope > .card,:scope > article,:scope > [data-widget-id]')){
+  if(card.matches('.manifesto-card')){card.dataset.biglwaPublicVisible='0';card.hidden=true;card.inert=true;continue;}
   const key=String(card.dataset.widgetId||card.id||'');if(!key)continue;
   if(self){card.dataset.biglwaPublicVisible='1';restoreOwnerFace(card);continue}
   card.dataset.biglwaPublicVisible='1';card.classList.add('public-widget-face');

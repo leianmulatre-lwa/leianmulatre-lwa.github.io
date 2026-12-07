@@ -248,7 +248,7 @@ function snapshotAppearance(){
 if(preview.snapshot)return; // Do not overwrite the owner's original snapshot on late repaint.
 const snap={};
 APPEARANCE_KEYS.forEach(key=>{ try{snap[key]=localStorage.getItem(ownerAppearanceKey(key))}catch{} });
-preview.snapshot=snap;
+snap.nightMode=document.body.classList.contains('night-mode');preview.snapshot=snap;
 }
 function restoreAppearance(){
 const snap=preview.snapshot;
@@ -259,7 +259,7 @@ if(snap[key]==null) localStorage.removeItem(ownerAppearanceKey(key));
 else localStorage.setItem(ownerAppearanceKey(key),snap[key]);
 }catch{}
 });
-preview.snapshot=null;
+document.body.classList.toggle('night-mode',!!snap.nightMode);preview.snapshot=null;
 preview.paintedMedia=false;
 window.BIGLWAStudioAppearance?.clearPreviewAppearance?.();
 window.BIGLWAStudioAppearance?.apply?.();
@@ -267,7 +267,7 @@ window.BIGLWAStudioAppearance?.clearMedia?.();
 }
 function previewStyle(look){
  const mirror=look?.appearance||{};
- const style={color:mirror.widgetColor||'#faf7f1',radius:mirror.widgetRadius??16,opacity:mirror.widgetOpacity??84,blur:mirror.widgetBlur??18,finish:mirror.widgetFinish||'classic',depth:mirror.widgetDepth??0,shadowAngle:mirror.widgetShadowAngle??90,aura:mirror.auraColor||'#d85f6d'};
+ const style={color:mirror.widgetColor||'#faf7f1',radius:mirror.widgetRadius??16,opacity:mirror.widgetOpacity??84,blur:mirror.widgetBlur??0,finish:mirror.widgetFinish||'classic',depth:mirror.widgetDepth??0,shadowAngle:mirror.widgetShadowAngle??90,aura:mirror.auraColor||'#d85f6d'};
  // Owner preview may use their own confirmed account style when the public mirror is stale.
  // A visitor never uses their own cache to style another profile.
  if(isOwnerPreview()){
@@ -282,10 +282,13 @@ function applyLook(look){
 const published=look&&typeof look==='object'?look:{};
 const mirror=published.appearance||{},settings=published.wallpaper||{},media=published.wallpaperMedia||null;
 const appearance=previewStyle(published);
+snapshotAppearance();
+const ownStyle=isOwnerPreview()&&window.__biglwaRemoteCustomization?.uid===preview.profile?.uid?window.__biglwaRemoteCustomization.customization?.appearance:null;
+const theme=ownStyle?.theme||mirror.theme;if(['dark','light'].includes(theme))document.body.classList.toggle('night-mode',theme==='dark');
 const wallpaper={zoom:settings.zoom??1,fit:settings.fit||'cover',position:settings.position||'center',blur:settings.blur??0,overlay:settings.overlay??0};
 const scoreApp=document.querySelector('#studioApp');
 if(scoreApp){
-scoreApp.dataset.profileBannerStitch=['on','off'].includes(mirror.profileBannerStitch)?mirror.profileBannerStitch:'auto';
+const stitch=ownStyle?.profileBannerStitch??mirror.profileBannerStitch;scoreApp.dataset.profileBannerStitch=['on','off'].includes(stitch)?stitch:'auto';
 const ink=String(mirror.scoreboardTextColor||'').toLowerCase()==='#ffffff'?'#ffffff':'';
 scoreApp.dataset.scoreboardInkMode=ink==='#ffffff'?'white':'aura';
 scoreApp.dataset.scoreboardView=['compact','hidden'].includes(mirror.scoreboardView)?mirror.scoreboardView:'full';
@@ -326,7 +329,7 @@ function mergePreviewArrangement(base={},custom={}){
  const navigation=Array.isArray(custom.navigation)&&source.length?[...new Set([...custom.navigation.filter(k=>source.includes(k)),...source])]:base.navigation;
  return {...base,positions,docked:[...removed],...(Array.isArray(navigation)?{navigation}:{})};
 }
-const effectivePublicLayout=()=>mergePreviewArrangement(preview.profile?.look?.layout||{},preview.profile?.previewArrangement||{});
+const effectivePublicLayout=()=>{const layout=preview.profile?.look?.layout||{};const mobile=window.matchMedia?.('(max-width:900px), (pointer:coarse)').matches;return mergePreviewArrangement(mobile?(layout.mobile||{...layout,positions:{}}):layout,mobile?{}:preview.profile?.previewArrangement||{});};
 const mayArrange=()=>preview.active&&isOwnerPreview()&&preview.profile?.accountVisibility!=='private'&&!document.documentElement.classList.contains('biglwa-preview-owner-guest')&&window.top===window.self;
 let arrangementQueue=Promise.resolve();
 function saveArrangement(patch){
@@ -354,7 +357,7 @@ return local&&typeof local==='object'?local:(remote&&typeof remote==='object'?re
 }
 let publishedOwnerLayout='';
 function publishOwnerLayout(){
-if(!isOwnerPreview())return;
+if(!isOwnerPreview()||window.matchMedia?.('(max-width:900px), (pointer:coarse)').matches)return;
 const layout=ownerSelfLayout();if(!layout)return;
 const signature=JSON.stringify([layout.navigation||[],layout.widgetFolders||[],layout.shortcutFolders||[],layout.folderStyles||{},layout.order||{},layout.positions||{},layout.docked||[],layout.redDocked||[],layout.collapsed||[]]);
 if(signature===publishedOwnerLayout)return;
@@ -365,7 +368,8 @@ function syncOwnerLayout(profile){
 if(!profile)return null;
 const layout=ownerSelfLayout();if(!layout)return null;
 if(!profile.look||typeof profile.look!=='object')profile.look={};
-profile.look.layout={...(profile.look.layout||{}),...layout};
+const mobile=window.matchMedia?.('(max-width:900px), (pointer:coarse)').matches;
+profile.look.layout=mobile?{...(profile.look.layout||{}),mobile:layout}:{...(profile.look.layout||{}),...layout};
 return profile.look.layout;
 }
 
@@ -528,6 +532,7 @@ html.biglwa-preview-mode #studioApp #boards .pn-orbit-connect{display:none!impor
 .biglwa-social small{font:500 11px/1.3 system-ui;color:#8a7a6c;max-width:180px;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}
 html.biglwa-preview-mode #studioApp .masonry > :is(.card,article,[data-widget-id]):not([data-biglwa-public-visible="1"]){display:none!important}
+html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp .masonry > .manifesto-card,html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp #biglwaSkeletonHub{display:none!important;visibility:hidden!important;pointer-events:none!important}
 html.biglwa-preview-mode #studioApp :is(#moduleWorkspace,.module-workspace){display:none!important}
 html.biglwa-preview-mode #studioApp .real-rank :is(.rank-label,strong,.rank-next){color:#000!important;opacity:1!important}
 `;
@@ -750,7 +755,7 @@ unbindGate();
 closePrompt(true);
 removeBanner();
 $('#studioApp .biglwa-visitor-shortcuts')?.remove();
-studioApp()?.querySelectorAll('[data-biglwa-public-visible]').forEach(x=>delete x.dataset.biglwaPublicVisible);
+studioApp()?.querySelectorAll('[data-biglwa-public-visible]').forEach(x=>{delete x.dataset.biglwaPublicVisible;if(x.matches('.manifesto-card')){x.hidden=false;x.inert=false;}});
 document.documentElement.classList.remove("biglwa-preview-mode","biglwa-preview-private","biglwa-owner-self-preview","biglwa-preview-owner-guest");
 restoreAppearance();
 clearPreviewIdentity();
@@ -912,7 +917,8 @@ function syncPublicWidgets(){
 const app=studioApp(),profile=preview.profile;
 if(!preview.active||!app||!profile)return;
 const cards=app.querySelectorAll('.masonry > .card,.masonry > article,.masonry > [data-widget-id]');
-if(isOwnerPreview()){cards.forEach(node=>{node.dataset.biglwaPublicVisible='1';});return;}
+cards.forEach(node=>{if(node.matches('.manifesto-card')){node.dataset.biglwaPublicVisible='0';node.inert=true;node.hidden=true;}});
+if(isOwnerPreview()){cards.forEach(node=>{if(!node.matches('.manifesto-card'))node.dataset.biglwaPublicVisible='1';});return;}
 const visible=new Set();
 if(profile.accountVisibility!=='private'){
 if(profile.journalVisibility==='public')visible.add('diary');
@@ -922,7 +928,7 @@ if(profile.archiveVisibility==='public')visible.add('archive');
 }
 cards.forEach(node=>{
 const key=String(node.id||node.dataset.widgetId||'').toLowerCase();
-node.dataset.biglwaPublicVisible=visible.has(key)?'1':'0';
+node.dataset.biglwaPublicVisible=visible.has(key)&&!node.matches('.manifesto-card')?'1':'0';
 });
 }
 function paintVisitorAdd(){
@@ -954,7 +960,11 @@ if($('#moduleWorkspace')?.hidden)studioApp()?.querySelector('.main')?.classList.
 if(!document.getElementById('biglwaPreviewBanner'))buildBanner();
 const app=studioApp();
 if(!app) return;
-window.BIGLWAStudioAppearance?.setPreviewAppearance?.(previewStyle(preview.profile?.look));
+const look=preview.profile?.look||{},mirror=look.appearance||{},ownerStyle=isOwnerPreview()&&window.__biglwaRemoteCustomization?.uid===preview.profile?.uid?window.__biglwaRemoteCustomization.customization?.appearance:null;
+const theme=ownerStyle?.theme||mirror.theme;if(['dark','light'].includes(theme))document.body.classList.toggle('night-mode',theme==='dark');
+const stitch=ownerStyle?.profileBannerStitch??mirror.profileBannerStitch;app.dataset.profileBannerStitch=['on','off'].includes(stitch)?stitch:'auto';
+window.BIGLWAStudioAppearance?.setPreviewAppearance?.(previewStyle(look));
+syncPublicWidgets();
 const live=pathUsername(location.pathname);
 if(live && live!==preview.username){ standDown(); return; }
 if(!live && location.pathname==="/studio"){

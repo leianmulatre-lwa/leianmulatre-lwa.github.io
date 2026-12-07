@@ -23,13 +23,16 @@
   const IMPORTANT_FIRST=['politc','politic','tools','calendar','map','projects','notes','diary','stream','feed','archive','boards','library','games','music','aura'];
   const layoutUid=()=>String(window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid||'guest');
   const readJson=(key,fallback=null)=>{try{return JSON.parse(localStorage.getItem(key)||'null')??fallback}catch{return fallback}};
-  const scopedLayoutKey=()=>LAYOUT_LOCAL_PREFIX+layoutUid();
-  const scopedLayout=()=>readJson(scopedLayoutKey(),null);
+  const mobileLayout=()=>window.matchMedia?.('(max-width:900px), (pointer:coarse)').matches===true;
+  const layoutBaseKey=()=>LAYOUT_LOCAL_PREFIX+layoutUid();
+  const scopedLayoutKey=()=>layoutBaseKey()+(mobileLayout()?':mobile':'');
+  const mobileFallback=layout=>layout?{...layout,positions:{},updatedAtMs:0}:null;
+  const scopedLayout=()=>readJson(scopedLayoutKey(),null)||(mobileLayout()?mobileFallback(readJson(layoutBaseKey(),null)):null);
   const ownUid=()=>String(window.BigLWAAccountStorage?.uid||window.__biglwaIdentity?.uid||'').trim();
   const ownProfileKey=()=>ownUid()?'biglwaOwnProfileV1:'+ownUid():'';
   const readOwnProfile=()=>ownProfileKey()?readJson(ownProfileKey(),{}):{};
   const writeOwnProfile=data=>{const key=ownProfileKey();if(!key)return false;try{localStorage.setItem(key,JSON.stringify(data));return true}catch{return false}};
-  let cloudLayoutTimer=0,pendingLayout=null,layoutSaving=false;
+  let cloudLayoutTimer=0,pendingLayout=null,layoutSaving=false;const pendingDevices=new Map();
   let layoutSaveState='ready',layoutSaveTime=0;
   function layoutStatus(state){
     layoutSaveState=state;if(state==='saved')layoutSaveTime=Date.now();
@@ -38,15 +41,17 @@
     window.dispatchEvent(new CustomEvent('biglwa:save-status',{detail:{source:'layout',state:state==='ready'?'saved':state}}));
   }
   async function flushLayout(){
+    if(!pendingLayout&&pendingDevices.size)pendingLayout=pendingDevices.values().next().value;
     if(!pendingLayout||layoutSaving||window.__biglwaAccountHydrated!==true||window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return;
-    const item=pendingLayout,snapshot=item.snapshot;if(item.uid!==layoutUid()){pendingLayout=null;return}
+    const item=pendingLayout,snapshot=item.snapshot;if(item.uid!==layoutUid()){pendingDevices.clear();pendingLayout=null;return}
     if(!window.BigLWAUserDirectory?.saveCustomizations){layoutStatus('retry');return}
     layoutSaving=true;layoutStatus('saving');
     let saved=false;
-    try{saved=await window.BigLWAUserDirectory.saveCustomizations({layout:snapshot})===true}catch{}
+    try{saved=await window.BigLWAUserDirectory.saveCustomizations({layout:item.mobile?{mobile:snapshot}:snapshot})===true}catch{}
     finally{layoutSaving=false}
     if(item.uid!==layoutUid())return;
-    if(saved&&pendingLayout===item){pendingLayout=null;layoutStatus('saved')}
+    if(saved&&pendingDevices.get(item.mobile)===item)pendingDevices.delete(item.mobile);
+    if(saved&&pendingLayout===item){pendingLayout=pendingDevices.values().next().value||null;layoutStatus(pendingLayout?'saving':'saved');if(pendingLayout)setTimeout(flushLayout,0)}
     else if(saved&&pendingLayout){layoutStatus('saving');setTimeout(flushLayout,0)}
     else {layoutStatus('retry');console.warn('Studio layout remains cached; cloud sync will retry.')}
   }
@@ -115,7 +120,8 @@
     const order=saved?.order&&typeof saved.order==='object'?saved.order:legacy;
     const signature=studioParents(app).map(parent=>parent.id+':'+[...parent.children]
     .map(x=>x.dataset.widgetId||'').filter(Boolean).sort().join('|')).join(';');
-    if(app.dataset.biglwaLayoutAppliedUid!==uid||app.dataset.biglwaLayoutMembership!==signature){
+    if(app.dataset.biglwaLayoutAppliedUid!==uid||app.dataset.biglwaLayoutMembership!==signature||app.dataset.biglwaLayoutDevice!==String(mobileLayout())){
+    if(saved&&app.dataset.biglwaLayoutDevice!==String(mobileLayout())){applyRemoteLayout(saved);}
     applyStudioOrder(app,order&&Object.keys(order).length?order:null);
     const slots=saved?.positions&&typeof saved.positions==='object'?saved.positions:{};
     $$('.masonry [data-widget-id]',app).forEach(el=>{
@@ -131,7 +137,7 @@
     delete el.dataset.biglwaGridPosition;
     el.style.removeProperty('grid-row-start');el.style.removeProperty('grid-column-start');
     });
-    app.dataset.biglwaLayoutAppliedUid=uid;
+    app.dataset.biglwaLayoutAppliedUid=uid;app.dataset.biglwaLayoutDevice=String(mobileLayout());
     app.dataset.biglwaLayoutMembership=signature;
     }
   }
@@ -169,13 +175,11 @@
     localStorage.setItem('biglwaWidgetOrder',JSON.stringify(snapshot.order));
     localStorage.setItem(scopedLayoutKey(),JSON.stringify(snapshot));
     }catch{}
-    pendingLayout={uid:layoutUid(),snapshot};
+    pendingLayout={uid:layoutUid(),snapshot,mobile:mobileLayout()};pendingDevices.set(pendingLayout.mobile,pendingLayout);
     layoutStatus('saving');
     clearTimeout(cloudLayoutTimer);
     cloudLayoutTimer=setTimeout(async()=>{
     if(window.__biglwaAccountHydrated!==true||!window.BigLWAUserDirectory?.saveCustomizations)return;
-    const latest=scopedLayout();
-    if(!latest||latest.updatedAtMs!==snapshot.updatedAtMs)return;
     await flushLayout();
     },650);
   }
@@ -1173,23 +1177,23 @@
     const route=(widget.dataset.widgetRoute||widget.dataset.widgetId||widget.id||'').toLowerCase();
     return ({room:'rooms',politic:'politc',didyouknow:'learn',desk:'create'})[route]||route;
   };
-  const isWidgetPage=route=>fullWidgetRoutes.has(route)||['shop','marketplace','market','reviews'].includes(route);
+  const isWidgetPage=route=>fullWidgetRoutes.has(route)||['shop','marketplace','market','reviews','guest-check','aura','avatar','music'].includes(route);
   function configureWidgetNavigation(widget){
-    if(!widget.closest('.masonry')||widget.closest('#moduleWorkspace'))return;
+    if(!widget.closest('.masonry,.hero-widget-rail')||widget.closest('#moduleWorkspace')||widget.matches('.manifesto-card,.biglwa-aura-avatar-pair,.profile-card'))return;
     const route=widgetPageRoute(widget);if(!isWidgetPage(route))return;
     widget.classList.add('studio-widget-page-target');
     const heading=$(':scope > .biglwa-card-heading-row,:scope > .card-head,:scope > .widget-heading,:scope > .card-header',widget);
     if(heading){const title=$('h2,h3',heading);if(title&&!title.closest('button,a')){title.dataset.widgetPageHeading='1';title.tabIndex=0;title.setAttribute('role','link');title.setAttribute('aria-label','Open '+(widget.dataset.widgetLabel||route));}}
-    for(const button of $('button.card-cta,a.card-cta,button.politique-thumbnail-open,button.politique-brief-open',widget)){
+    for(const button of $$('button.card-cta,a.card-cta,button.politique-thumbnail-open,button.politique-brief-open',widget)){
       const destination=button.dataset.open||button.dataset.moduleLaunch||((button.getAttribute('href')||'').replace(/^#/,''));
       const equivalent=({room:'rooms',politic:'politc',didyouknow:'learn',desk:'create'})[destination]||destination;
       if(equivalent!==route)continue;
       // Do not hide pins, game launchers, consent, settings, links, or other actions.
       if(!/^(?:open|enter|go to|view|learn more|shop all)\b/i.test(button.textContent.trim()))continue;
       button.classList.toggle('studio-redundant-open',!widgetNavigationExceptions.has(route));
-      button.classList.toggle('studio-compact-open',route==='orbit');
+      button.classList.toggle('studio-compact-open',['orbit','calendar'].includes(route));
     }
-    if(route==='orbit')for(const button of $('[data-open="orbit"],#orbitPlanetaryToggle',widget)){
+    if(['orbit','calendar'].includes(route))for(const button of $$('[data-open="orbit"],[data-open="calendar"],#orbitPlanetaryToggle',widget)){
       if(!button.closest('#orbitGrid')&&!button.matches('.window-light')&&/^(?:open|view|go to)\b/i.test(button.textContent.trim()))button.classList.add('studio-compact-open');
     }
   }
@@ -1202,7 +1206,7 @@
     const navigate=(event,keyboard=false)=>{
       const target=event.target;if(!target?.closest||event.defaultPrevented)return;
       if(window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return;
-      const widget=target.closest('#studioApp .masonry .studio-widget-page-target');
+      const widget=target.closest('#studioApp .studio-widget-page-target');
       if(!widget||widget.closest('#moduleWorkspace')||widget.classList.contains('widget-is-minimized')||widget.classList.contains('widget-is-expanded'))return;
       if(keyboard){if(!target.matches('[data-widget-page-heading]')||!['Enter',' '].includes(event.key))return;}
       else{
@@ -1215,6 +1219,7 @@
       event.preventDefault();event.stopPropagation();
       // Shop owns its own storefront action rather than the generic module router.
       if(['shop','market','marketplace'].includes(route)){const open=$('button.card-cta,a.card-cta,[data-open-shop]',widget);if(open){open.click();return;}return;}
+      if(['guest-check','aura','avatar','music'].includes(route)){openWidgetDestination($('#studioApp'),widget.dataset.widgetId||route,route);return;}
       window.openBIGLWAModule(route);setSidebarCurrent($('#studioApp'),route);
     };
     document.addEventListener('click',e=>navigate(e));
@@ -1223,14 +1228,14 @@
     if(typeof MutationObserver==='function')new MutationObserver(records=>{
       const widgets=new Set();
       for(const r of records){
-        const widget=r.target.closest?.('#studioApp .masonry .studio-widget-page-target');
+        const widget=r.target.closest?.('#studioApp .studio-widget-page-target');
         if(widget)widgets.add(widget);
       }
       for(const widget of widgets)configureWidgetNavigation(widget);
     }).observe(document.documentElement,{childList:true,subtree:true});
   }
   function ensureControls(){
-    const widgets=$$('#studioApp .profile-card,#studioApp .customizable-widget,#studioApp .masonry .card:not(.manifesto-card)');
+    const widgets=$$('#studioApp .profile-card,#studioApp .customizable-widget,#studioApp .masonry .card:not(.manifesto-card),#studioApp .hero-widget-rail .hero-widget,#studioApp #studioAvatarCard');
     widgets.forEach((el,index)=>{
     const id=widgetId(el,index),label=widgetLabel(el,id),route=widgetRoute(el,id);
     el.dataset.widgetId=id;el.dataset.widgetLabel=label;el.dataset.widgetRoute=route;
@@ -1278,6 +1283,8 @@
     refreshWidgetRemovalIndicators(app);
     };
     const setTheme=mode=>{
+    if(window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return;
+    if(ownUid())void window.BigLWAUserDirectory?.saveCustomizations?.({appearance:{theme:mode}});
     const isDark=mode==='dark';document.body.classList.toggle('night-mode',isDark);
     const light=$('#lightModeBtn'),dark=$('#darkModeBtn');
     if(light)light.setAttribute('aria-pressed',isDark?'false':'true');
@@ -1683,14 +1690,15 @@
     }
     const custom=remote.customization&&typeof remote.customization==='object'?{...remote.customization}:{};
     if($('#studioApp .profile-card.profile-is-editing')){delete custom.appearance;delete custom.wallpaper}
-    if(custom.appearance&&typeof custom.appearance==='object'){try{localStorage.setItem('biglwaWidgetStyle:'+ownUid(),JSON.stringify(custom.appearance))}catch{}}
+    if(custom.appearance&&typeof custom.appearance==='object'){try{localStorage.setItem('biglwaWidgetStyle:'+ownUid(),JSON.stringify(custom.appearance));if(['dark','light'].includes(custom.appearance.theme)){localStorage.setItem('biglwaTheme',custom.appearance.theme);document.body.classList.toggle('night-mode',custom.appearance.theme==='dark')}}catch{}}
     if(custom.wallpaper&&typeof custom.wallpaper==='object'){try{localStorage.setItem('biglwaWallpaperSettings:'+ownUid(),JSON.stringify(custom.wallpaper))}catch{}}
     if(custom.layout&&typeof custom.layout==='object'){
-    const remoteLayout=custom.layout,local=scopedLayout();
+    const desktop=custom.layout;const cachedDesktop=readJson(layoutBaseKey(),null);if(!cachedDesktop||Number(desktop.updatedAtMs||0)>Number(cachedDesktop.updatedAtMs||0)){const {mobile,...desktopOnly}=desktop;try{localStorage.setItem(layoutBaseKey(),JSON.stringify(desktopOnly))}catch{}}
+    const remoteLayout=mobileLayout()?(desktop.mobile||mobileFallback(desktop)):desktop,local=scopedLayout();
     const localTime=Number(local?.updatedAtMs)||0;
     const remoteTime=Number(remoteLayout?.updatedAtMs)||0;
     const chosen=localTime>=remoteTime&&local?local:remoteLayout;
-    if(localTime>remoteTime){pendingLayout={uid:layoutUid(),snapshot:local};setTimeout(flushLayout,600);}
+    if(localTime>remoteTime){pendingLayout={uid:layoutUid(),snapshot:local,mobile:mobileLayout()};pendingDevices.set(pendingLayout.mobile,pendingLayout);setTimeout(flushLayout,600);}
     if(chosen&&typeof chosen==='object'){
     try{
     localStorage.setItem(scopedLayoutKey(),JSON.stringify(chosen));
@@ -1885,6 +1893,7 @@
   }
 
   function ensureTheme(){
+    if(window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return;
     const light=$('#lightModeBtn');
     const dark=$('#darkModeBtn');
     if(!light||!dark)return;
@@ -1895,8 +1904,8 @@
     dark.setAttribute('aria-pressed',isDark?'true':'false');
     try{localStorage.setItem('biglwaTheme',mode)}catch{}
     };
-    light.onclick=()=>setTheme('light');
-    dark.onclick=()=>setTheme('dark');
+    light.onclick=()=>{setTheme('light');if(ownUid())void window.BigLWAUserDirectory?.saveCustomizations?.({appearance:{theme:'light'}})};
+    dark.onclick=()=>{setTheme('dark');if(ownUid())void window.BigLWAUserDirectory?.saveCustomizations?.({appearance:{theme:'dark'}})};
     try{setTheme(localStorage.getItem('biglwaTheme')==='dark'?'dark':'light')}catch{setTheme('light')}
   }
 

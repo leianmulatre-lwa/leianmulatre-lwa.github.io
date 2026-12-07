@@ -941,6 +941,7 @@ const parent=card?.parentElement;
 if(parent?.matches("#studioApp .masonry")&&card.classList.contains("is-skeleton-open")&&parent.firstElementChild!==card)parent.prepend(card);
 }
 function openSkeleton(){
+if(window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return;
 if(!card?.isConnected)attach();
 if(!card)return;
 const hub=skeletonHub();
@@ -980,6 +981,7 @@ summary?.focus?.({preventScroll:true});
 return true;
 }
 function attach(){
+if(window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return false;
 style();ensureSkeletonToolbar();
 const next=$('#studioApp .manifesto-card');
 if(!next)return false;
