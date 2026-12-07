@@ -220,6 +220,6 @@ test('root bootstrap overlaps network reads without weakening account gate or di
  const root=read('index.html');
  assert(root.includes("const plainRoot=location.pathname==='/'&&!location.search&&!location.hash&&window.top===window.self"));
  assert(root.includes('await Promise.all([accountSources,bootstrapSource])'));
- assert(root.includes('for(const source of sources)(0,eval)(source);\\n    await window.BigLWAAccountStorage.ready;'));
+ assert(root.includes('for(const source of sources)(0,eval)(source);\n    await window.BigLWAAccountStorage.ready;'));
  for(const path of ['studio/index.html','404.html','live-studio-shell.html'])assert(!read(path).includes('accountSources=Promise.all'));
 });
