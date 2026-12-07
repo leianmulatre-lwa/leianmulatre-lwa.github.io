@@ -742,7 +742,7 @@ function standDown(){
 if(!preview.active) return;
 preview.active=false;
 window.__biglwaPublicStorageView=false;
-window.__biglwaViewedProfile=null;$('#biglwaVisitorAdd')?.remove();
+window.__biglwaViewedProfile=null;$('#biglwaVisitorAdd')?.remove();$('#biglwaVisitorAddStatus')?.remove();
 window.dispatchEvent(new CustomEvent('biglwa:public-profile-ended'));
 clearInterval(preview.timer);
 preview.timer=0;
@@ -928,8 +928,8 @@ node.dataset.biglwaPublicVisible=visible.has(key)?'1':'0';
 function paintVisitorAdd(){
  const profile=preview.profile,rail=$('#studioApp .profile-card .profile-identity-rail'),edit=$('#studioApp #editProfileBtn');
  const prior=$('#biglwaVisitorAdd');const own=isOwnerPreview()||!!(identity()?.uid&&identity().uid===profile?.uid);
- if(!preview.active||own||!profile?.username||!edit){prior?.remove();return}
- let button=prior;if(!button){button=document.createElement('button');button.type='button';button.id='biglwaVisitorAdd';button.className='primary-btn biglwa-visitor-add';edit.after(button)}
+ if(!preview.active||own||!profile?.username||!edit){prior?.remove();$('#biglwaVisitorAddStatus')?.remove();return}
+ let button=prior;if(!button){button=document.createElement('button');button.type='button';button.id='biglwaVisitorAdd';button.className='primary-btn biglwa-visitor-add';edit.after(button);const note=document.createElement('small');note.id='biglwaVisitorAddStatus';note.setAttribute('role','status');button.after(note)}
  if(button.dataset.blBoo!==profile.username){button.dataset.blBoo=profile.username;button.dataset.blBooUid=profile.uid||'';button.textContent='Add Boo'}
  const social=window.BigLWASocial,state=social?.friendStatus(profile.username,profile.uid)||'none';
  if(button.dataset.sending!=='1'){const label=state==='accepted'?'Boo ✓':state==='outgoing'?'Request sent':state==='incoming'?'Respond to Boo Request':'Add Boo';if(button.textContent!==label)button.textContent=label;button.disabled=['accepted','outgoing'].includes(state)}

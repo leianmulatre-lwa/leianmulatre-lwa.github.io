@@ -73,7 +73,7 @@ function lounge(root){
  let privateMode=true,privateText=input.value,channelName='',channelVideo=null;
  function modeUI(isPrivate){
   privateMode=isPrivate;box.dataset.chatMode=isPrivate?'private':'public';
-  publicButton.setAttribute('aria-pressed',String(!isPrivate));privateButton.setAttribute('aria-pressed',String(isPrivate));
+  publicButton.setAttribute('aria-pressed',String(!isPrivate));draftButton.setAttribute('aria-pressed',String(isPrivate));
   nav.hidden=events.hidden=stage.hidden=isPrivate;
   log.setAttribute('aria-label',isPrivate?'Private draft messages':'Public Lounge messages');
   if(isPrivate)log.removeAttribute('role');else log.setAttribute('role','log');
