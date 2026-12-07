@@ -65,8 +65,8 @@ function lounge(root){
  const privateSubmit=form.onsubmit,privateTitle=title.textContent,privatePlaceholder=input.placeholder,privateMessages=Array.from(log.childNodes).map(n=>n.cloneNode(true));
  const nav=el('nav',null,'lounge-public-nav'),events=el('details',null,'lounge-live-events'),eventList=el('div'),stage=el('div',null,'lounge-live-stage'),status=el('small',null,'lounge-chat-status'),switcher=el('div',null,'lounge-chat-switch');
  events.append(el('summary','Live rooms & screenings'),eventList);
- const publicButton=btn('Public chat',()=>select(channel||'lounge',channelName||'#Lounge',channelVideo)),privateButton=btn('Private drafts',enterPrivate);
- switcher.append(publicButton,privateButton);bar.replaceChildren(switcher);
+ const publicButton=btn('Public chat',()=>select(channel||'lounge',channelName||'#Lounge',channelVideo)),privateButton=btn('Groupchat',()=>window.BigLWASocial?.openGroupChat?.());
+ switcher.append(publicButton,privateButton);const draftButton=btn('Saved drafts',enterPrivate);draftButton.hidden=true;switcher.append(draftButton);bar.replaceChildren(switcher);
  nav.setAttribute('aria-label','Public Lounge channels');status.setAttribute('role','status');
  bar.after(nav,events,stage);form.after(status);
  box.dataset.communityOwner=uid;box.dataset.loungeUnified='true';box.classList.add('lounge-unified');
@@ -94,8 +94,8 @@ function lounge(root){
   last=key;log.replaceChildren();
   for(const m of items){
    if(muted.has(m.author))continue;
-   const row=el('article'),who=el('strong',m.name),when=el('time',new Date(m.created).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));
-   row.className='lounge-public-message';row.style.setProperty('--sender',/^#[0-9a-f]{6}$/i.test(m.aura||'')?m.aura:'#702940');
+   const row=el('article'),who=el(/^@[a-z0-9._-]{1,40}$/i.test(m.name||'')?'a':'strong',m.name),when=el('time',new Date(m.created).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));
+   if(who.tagName==='A'){who.href='/'+encodeURIComponent(m.name.slice(1));who.className='lounge-profile-link';}row.className='lounge-public-message';row.style.setProperty('--sender',/^#[0-9a-f]{6}$/i.test(m.aura||'')?m.aura:'#702940');
    const actions=el('details');actions.append(el('summary','Options'));
    actions.append(btn(m.mine?'Delete':'Report',async b=>{
     if(m.mine&&!confirm('Delete this message for everyone?'))return;
@@ -175,14 +175,14 @@ function lounge(root){
   }catch(e){status.textContent=e.message}
   finally{busy=false;send.disabled=input.disabled=false;input.focus()}
  };
- if(box.dataset.initialDraft==='true'){modeUI(true);channel='lounge';channelName='#Lounge';}else select('lounge','#Lounge');scan();
+ select('lounge','#Lounge');scan();
  const timer=setInterval(()=>{if(!active()){clearInterval(timer);clearInterval(check);observer.disconnect();box.remove();return}refresh()},10000),check=setInterval(scan,60000);
 }
 function mount(){
  if(!owner())return;
  const room=$('.room-lounge-mode');if(room&&!$('[data-lounge-unified]',room))lounge(room);
  const intro=$('.room-pixel-mode p');
- if(intro?.textContent.includes('Real-time member chat is not enabled'))intro.textContent='Open Lounge for public channels, live broadcasts and private drafts.';
+ if(intro?.textContent.includes('Real-time member chat is not enabled'))intro.textContent='Open Lounge for public channels, live broadcasts and Groupchat.';
  for(const host of document.querySelectorAll('#socialConnect,[data-social-mail] aside,#biglwaMessengerPackages')){
   if($('.cl-actions',host))continue;
   const bar=el('div',null,'cl-actions');

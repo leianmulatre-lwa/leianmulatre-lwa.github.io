@@ -742,7 +742,7 @@ function standDown(){
 if(!preview.active) return;
 preview.active=false;
 window.__biglwaPublicStorageView=false;
-window.__biglwaViewedProfile=null;
+window.__biglwaViewedProfile=null;$('#biglwaVisitorAdd')?.remove();
 window.dispatchEvent(new CustomEvent('biglwa:public-profile-ended'));
 clearInterval(preview.timer);
 preview.timer=0;
@@ -799,7 +799,7 @@ try{
 const profile=await directory()?.loadProfile?.();
 if(profile){
 const sameProfile=clean(profile.profile?.username||profile.username).toLowerCase()===clean(preview.username).toLowerCase();
-preview.signedIn=true;syncPreviewBannerMember();
+preview.signedIn=true;syncPreviewBannerMember();paintVisitorAdd();
 if(sameProfile&&!PREVIEW_REQUESTED) standDown();
 }
 }catch{}
@@ -925,9 +925,20 @@ const key=String(node.id||node.dataset.widgetId||'').toLowerCase();
 node.dataset.biglwaPublicVisible=visible.has(key)?'1':'0';
 });
 }
+function paintVisitorAdd(){
+ const profile=preview.profile,rail=$('#studioApp .profile-card .profile-identity-rail'),edit=$('#studioApp #editProfileBtn');
+ const prior=$('#biglwaVisitorAdd');const own=isOwnerPreview()||!!(identity()?.uid&&identity().uid===profile?.uid);
+ if(!preview.active||own||!profile?.username||!edit){prior?.remove();return}
+ let button=prior;if(!button){button=document.createElement('button');button.type='button';button.id='biglwaVisitorAdd';button.className='primary-btn biglwa-visitor-add';edit.after(button)}
+ if(button.dataset.blBoo!==profile.username){button.dataset.blBoo=profile.username;button.dataset.blBooUid=profile.uid||'';button.textContent='Add Boo'}
+ const social=window.BigLWASocial,state=social?.friendStatus(profile.username,profile.uid)||'none';
+ if(button.dataset.sending!=='1'){const label=state==='accepted'?'Boo ✓':state==='outgoing'?'Request sent':state==='incoming'?'Respond to Boo Request':'Add Boo';if(button.textContent!==label)button.textContent=label;button.disabled=['accepted','outgoing'].includes(state)}
+ if(!preview.signedIn){delete button.dataset.blBoo;button.onclick=()=>openPrompt('add this member as a Boo')}else{button.dataset.blBoo=profile.username;button.onclick=null}
+ if(rail&&button.parentElement!==edit.parentElement)edit.after(button);
+}
 function enforce(){
 if(!preview.active) return;
-synchronizeOwnerPreview();syncPreviewBannerMember();
+synchronizeOwnerPreview();syncPreviewBannerMember();paintVisitorAdd();
 if(isOwnerPreview()){
 const before=JSON.stringify(preview.profile?.look?.layout||{});
 syncOwnerLayout(preview.profile);

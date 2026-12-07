@@ -49,5 +49,12 @@ try{
  assert.equal((await call('kin-sqwibs?owner=alice')).items[0].id,friendsKin.id);
  current='alice';await call('kin-sqwibs/remove',{id:privateKin.id});await call('kin-sqwibs/remove',{id:friendsKin.id});
  assert.equal((await call('kin-sqwibs')).items.length,0);
+ current='alice';await assert.rejects(call('groups',{name:'Not a Boo',members:['bob','eve']}),/accepted Boos/);
+ await call('friends',{username:'eve'});current='eve';await call('friends/respond',{uid:'alice',action:'accept'});current='alice';
+ const group=(await call('groups',{name:'Our IM',members:['bob','eve']})).group;
+ const gp='groups/'+group.id+'/messages';await call(gp,{text:'private group hello'});
+ current='bob';assert.equal((await call('groups')).items[0].id,group.id);assert.equal((await call(gp)).items[0].text,'private group hello');
+ await call('groups/'+group.id+'/leave',{});await assert.rejects(call(gp),/private/);await assert.rejects(call(gp,{text:'not allowed'}),/private/);
+ current='eve';assert.equal((await call(gp)).items.length,1);current='alice';
  console.log('PASS social backend: private DMs and bookmarks, verified authors, votes, legacy replies, withdrawals, presence and input limits');
 }finally{globalThis.fetch=oldFetch}

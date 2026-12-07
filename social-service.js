@@ -220,6 +220,38 @@ export async function socialRoute(request,env,{user,json,preflight,allowed}){
  if(path==='friends/respond'){
   requirePost();const pair=await answerFriend(b,uid,clean(input.uid,128),input.action);return reply({status:pair.status});
  }
+ // Group IM: canonical membership is checked for every read and send.
+ if(path==='groups'){
+  if(request.method==='GET'){
+   const refs=await list(b,own+'group-index/',100);
+   const groups=await Promise.all(refs.items.filter(x=>/^[a-f0-9-]{36}$/.test(x.id||'')).map(x=>get(b,'groups/'+x.id+'/meta.json')));
+   return reply({items:groups.filter(g=>g?.members?.some(p=>p.uid===uid)).sort((a,z)=>z.createdAt-a.createdAt)});
+  }
+  const name=clean(input.name,60),ids=[...new Set(Array.isArray(input.members)?input.members:[])];
+  if(!name||ids.length<2||ids.length>15||ids.some(x=>!validMember(x)||x===uid))fail('Choose a name and 2–15 accepted Boos.');
+  const profile=await meProfile(request,uid),roster=await friendRoster(b,uid,profile),peers=ids.map(id=>roster.people.find(p=>p.uid===id));
+  if(peers.some(p=>!p))fail('Only accepted Boos can be invited.',403);
+  const sender={uid,username:profile.username?.stringValue||'',name:profile.name?.stringValue||''};
+  if(!sender.username)fail('Set your BIG LWA username first.');
+  const id=crypto.randomUUID(),group={id,name,owner:uid,members:[friendPerson(sender),...peers.map(friendPerson)],createdAt:Date.now()};
+  await Promise.all(group.members.map(p=>put(b,'members/'+segment(p.uid)+'/group-index/'+id+'.json',{id})));
+  await put(b,'groups/'+id+'/meta.json',group);return reply({group});
+ }
+ const groupRoute=/^groups\/([a-f0-9-]{36})\/(messages|leave)$/.exec(path);
+ if(groupRoute){
+  const [,id,action]=groupRoute,key='groups/'+id+'/meta.json',record=await b.get(ROOT+key),group=record?await record.json():null;
+  const sender=group?.members?.find(p=>p.uid===uid);if(!sender)fail('This group is private.',403);
+  if(action==='leave'){
+   requirePost();const next={...group,members:group.members.filter(p=>p.uid!==uid)};
+   const saved=await b.put(ROOT+key,JSON.stringify(next),{httpMetadata:{contentType:'application/json',cacheControl:'private, no-store'},onlyIf:{etagMatches:record.etag}});
+   if(!saved)fail('Membership changed. Try again.',409);await b.delete(ROOT+own+'group-index/'+id+'.json');return reply({});
+  }
+  const prefix='groups/'+id+'/messages/';
+  if(request.method==='GET')return reply({group,...await list(b,prefix,60,url.searchParams.get('cursor')||undefined)});
+  const text=clean(input.text);if(!text)fail('Write a message first.');
+  const message={id:reverse(),uid,username:sender.username,text,createdAt:Date.now()};
+  await put(b,prefix+message.id+'.json',message);return reply({message});
+ }
  if(path==='inbox')return reply(await list(b,own+'inbox/',100));
  if(path==='messages'){
   const target=await directory(request,request.method==='POST'?input.to:url.searchParams.get('to'));if(target.uid===uid)fail('Choose another member.');

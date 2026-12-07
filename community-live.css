@@ -46,3 +46,5 @@
 #studioApp .cl-chat input{flex:1 1 140px;min-width:0;width:auto;padding:12px;border:1px solid var(--accent);border-radius:8px;font:500 16px system-ui;caret-color:var(--accent);color:var(--accent)!important;background:#171218!important}
 #studioApp .cl-chat input.cl-light{background:#fff8f1!important}
 #studioApp .cl-chat input::placeholder{color:inherit;opacity:.85}
+
+#studioApp .lounge-public-message>a.lounge-profile-link{color:var(--sender,#174d9d)!important;text-decoration:underline;font-weight:700;cursor:pointer}

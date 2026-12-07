@@ -8,7 +8,7 @@ const status=(node,msg)=>{const x=$('[data-kin-status]',node);if(x)x.textContent
 function button(label,cls){const b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;return b}
 function pane(){const p=document.createElement('section');p.className='bookiniz-pane';p.hidden=true;return p}
 function activate(root,key){
- if(!['boos','bookiniz'].includes(key))key='boos';
+ if(!['im','boos','bookiniz'].includes(key))key='im';
  const workspace=root.closest('#moduleWorkspaceBody')||root.parentElement;
  workspace?.querySelectorAll('.bookiniz-tabs [data-connect-tab]').forEach(b=>{
   const on=b.dataset.connectTab===key;b.setAttribute('aria-selected',String(on));b.setAttribute('aria-pressed',String(on));b.tabIndex=on?0:-1;
@@ -140,15 +140,15 @@ function mount(){
  const heading=workspace?.querySelector('.module-heading');
  if(!heading)return;
  root.dataset.bookinizReady='1';root.classList.add('bookiniz-connect');
- const original=[...root.childNodes],nav=document.createElement('nav'),boos=pane(),kin=pane();
+ const original=[...root.childNodes],nav=document.createElement('nav'),im=pane(),boos=pane(),kin=pane();
  nav.className='bookiniz-tabs';nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Connect sections');
- for(const [key,label] of [['boos','Boos'],['bookiniz','Bookiniz']]){
+ for(const [key,label] of [['im','IM'],['boos','Boos'],['bookiniz','Bookiniz']]){
   const control=button(label);control.dataset.connectTab=key;
   control.setAttribute('role','tab');control.setAttribute('aria-controls','connectPanel-'+key);
   control.onclick=()=>activate(root,key);nav.append(control);
  }
  heading.querySelector('.module-heading-copy')?.after(nav);
- for(const [node,key] of [[boos,'boos'],[kin,'bookiniz']]){
+ for(const [node,key] of [[im,'im'],[boos,'boos'],[kin,'bookiniz']]){
   node.dataset.connectPane=key;node.id='connectPanel-'+key;node.setAttribute('role','tabpanel');
  }
  const copy='Your boos are your friends. Bookiniz are the family you choose from them.';
@@ -192,13 +192,19 @@ function mount(){
  const sharing=document.createElement('section');sharing.className='bookiniz-share-section';
  sharing.append(headingShare,shareIntro,form,mineTitle,posts,incomingTitle,incomingList);kin.append(sharing);
  const live=document.createElement('p');live.className='bookiniz-status';live.dataset.kinStatus='';live.setAttribute('role','status');
- root.append(boos,kin,live);
+ const top=document.createElement('header');top.className='aim-title';top.textContent='BIG LWA · Buddy List';root.prepend(top);
+ const toolbar=document.createElement('div');toolbar.className='aim-toolbar';
+ for(const [label,fn] of [['Send IM',()=>social()?.openMessages()],['Groupchat',()=>social()?.openGroupChat()],['Boo Requests',()=>activate(root,'boos')]]){const b=button(label);b.onclick=fn;toolbar.append(b)}
+ im.append(toolbar);const imList=document.createElement('div');imList.dataset.aimRoster='';im.append(imList);
+ function paintIM(){imList.replaceChildren();for(const p of social()?.people||[]){const row=document.createElement('div');row.className='aim-person';const a=document.createElement('a');a.href='/'+encodeURIComponent(p.username);a.textContent='@'+p.username;const dm=button('IM');dm.onclick=()=>social()?.openMessages('messages',p.username);row.append(a,dm);imList.append(row)}if(!imList.childElementCount)imList.textContent='Your accepted Boos appear here.'}
+ paintIM();const onRoster=()=>{if(!root.isConnected){window.removeEventListener('biglwa:social-roster-updated',onRoster);return}paintIM()};window.addEventListener('biglwa:social-roster-updated',onRoster);
+ root.append(im,boos,kin,live);
  // Keep the real invitation form (and its existing copy/email/CSV handlers).
  // Reparent it to the selected section instead of cloning dead controls.
  const inviteCard=workspace.querySelector('#copyBiglwaInvite')?.closest('section.module-card');
  const contactCard=[...workspace.querySelectorAll('section.module-card')].find(s=>s.querySelector('input[type="file"][accept*="csv"]'));
  root._bookinizInviteParts=[inviteCard,contactCard].filter(Boolean);
- activate(root,'boos');loadBookiniz(root);
+ activate(root,'im');loadBookiniz(root);
 }
 function schedule(){setTimeout(mount,0);setTimeout(mount,350)}
 window.BigLWABookiniz={mount,loadBookiniz};
