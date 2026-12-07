@@ -109,6 +109,8 @@ async function initialize(){
    });
   }catch(error){status('Cloud restore unavailable. Cached account data remains on this device. '+error.message)}
  }
+ // Import old Calendar entries only when the recorded device owner is verified.
+ if(uid&&remoteReady&&!preview()&&disk('biglwaLegacyDataOwnerUid')===uid){const key='biglwaModule_calendar',rawLegacy=json(disk('biglwaCalendarEvents'),[]),current=json(disk(slot(key)),[]);if(Array.isArray(rawLegacy)&&rawLegacy.length&&Array.isArray(current)&&!current.some(r=>r?.recordType==='calendar-legacy-import')){const imported=rawLegacy.filter(r=>r&&typeof r.title==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')).map(r=>({...r,recordType:!r.url&&!r.source&&String(r.meta||'').startsWith(r.date)?'personal-calendar-event':'saved-calendar-link',source:!r.url&&!r.source&&String(r.meta||'').startsWith(r.date)?'member':r.source||'external'}));const next=JSON.stringify([...current,...imported,{recordType:'calendar-legacy-import'}]);if(policy.validValue(next))write(key,next);}}
  ready=true;
  a.onAuthStateChanged(auth,user=>{if((user?.uid||'')!==uid){epoch++;unsubscribe?.();location.reload();}});
  if(uid&&Object.keys(pending).length)setTimeout(flush,0);

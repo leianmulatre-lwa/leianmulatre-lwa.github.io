@@ -416,9 +416,9 @@
    date.style.cssText='margin:3px 5px 7px;padding:4px;border:1px solid #dcb5bf;background:transparent;border-radius:6px;color:#6e3348;font:650 9px system-ui;cursor:pointer';
    date.onclick=()=>{
     try{
-     const k='biglwaCalendarEvents',prev=JSON.parse(localStorage.getItem(k)||'[]');
+     const k='biglwaModule_calendar',prev=JSON.parse(localStorage.getItem(k)||'[]');
      const items=Array.isArray(prev)?prev:[];
-     if(!items.some(x=>x.url===item.url&&x.date===item.date))items.push({date:item.date,title:item.kind+' · shared link',url:item.url,source:item.platform,meta:item.url});
+     if(!items.some(x=>x.url===item.url&&x.date===item.date))items.push({recordType:'saved-calendar-link',date:item.date,title:item.kind+' · shared link',url:item.url,source:item.platform,meta:item.url});
      localStorage.setItem(k,JSON.stringify(items));date.textContent='Added ✓';
     }catch{date.textContent='Could not save'}
    };wrap.append(date);container.append(wrap);

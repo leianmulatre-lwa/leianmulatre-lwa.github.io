@@ -1387,7 +1387,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
     crushSection.className='calendar-crushes';
     body.replaceChildren(calendarContent);
     renderCalendarCrushes(crushSection);
-    const storage='biglwaCalendarEvents';
+    const storage='biglwaModule_calendar';
     let view=readJSON('biglwaCalendarView',null);if(!view||!Number.isInteger(view.year)||!Number.isInteger(view.month))view={year:new Date().getFullYear(),month:new Date().getMonth()};
     let selected=localStorage.getItem('biglwaCalendarSelected')||dayKey(new Date()),remote=[],syncMessage='',loaded='',requestId=0;
     let layout=['day','week','month'].includes(localStorage.getItem('biglwaCalendarLayoutV1'))?localStorage.getItem('biglwaCalendarLayoutV1'):'month',popState=window.BigLWAPopCultureCalendar?.state?.(selected)||'idle';
@@ -1396,7 +1396,10 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
     let calendarMode=geezSupported&&localStorage.getItem('biglwaCalendarSystemV1')==='geez'?'geez':'gregorian';
     let geezAnchor=new Date(selected+'T12:00:00');
     workspace.dataset.calendarMode=calendarMode;
-    const events=()=>readJSON(storage,[]);
+    const records=()=>{const data=readJSON(storage,[]);return Array.isArray(data)?data:[]};
+    const isCalendarEvent=r=>r?.recordType==='personal-calendar-event'||r?.recordType==='saved-calendar-link';
+    const events=()=>records().filter(isCalendarEvent);
+    const saveEvents=items=>writeJSON(storage,[...records().filter(r=>!isCalendarEvent(r)),...items]);
     const active=()=>instance===calendarGeneration&&routeName.textContent==='Calendar'&&!workspace.hidden;
     const onDay=(e,key)=>{if(e.start?.date)return key>=e.start.date&&key<(e.end?.date||e.start.date+'x');const s=new Date(e.start?.dateTime),end=new Date(e.end?.dateTime||e.start?.dateTime),day=new Date(key+'T00:00:00'),next=new Date(day);next.setDate(next.getDate()+1);return s<next&&end>=day&&(end>day||s.getTime()===end.getTime())};
     const googleRows=key=>remote.filter(e=>onDay(e,key)).map(e=>({title:e.summary||'Untitled Google event',meta:'Google · '+(e.start?.date?'All day':new Date(e.start.dateTime).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})),google:true,url:e.htmlLink||''}));
@@ -1543,8 +1546,8 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
       const refresh=$('#calRefresh',body);if(refresh)refresh.onclick=()=>{loaded='';load();loadPop()};
       $$('.calendar-day',body).forEach(btn=>btn.onclick=()=>{selected=btn.dataset.calDate;localStorage.setItem('biglwaCalendarSelected',selected);draw();loadPop()});
       $('[data-hour-date]',calendarContent).forEach(btn=>btn.onclick=()=>{const date=btn.dataset.hourDate,time=btn.dataset.hourTime;selected=date;localStorage.setItem('biglwaCalendarSelected',selected);if(time){const f=$('#calendarEventForm',body);f.elements.time.value=time;f.elements.endTime.value=''}draw();loadPop();if(time)$('#calendarEventForm',body)?.elements.title.focus({preventScroll:true})});
-      $('#calendarEventForm',body).onsubmit=e=>{e.preventDefault();const fd=new FormData(e.currentTarget),title=String(fd.get('title')||'').trim(),time=fd.get('time')||'',endTime=fd.get('endTime')||'';if(!title)return;if(endTime&&(!time||endTime<=time)){e.currentTarget.elements.endTime.setCustomValidity('End must be after start.');e.currentTarget.elements.endTime.reportValidity();e.currentTarget.elements.endTime.oninput=()=>e.currentTarget.elements.endTime.setCustomValidity('');return}const cur=events();cur.push({id:crypto.randomUUID(),source:'member',title,date:selected,time,endTime,meta:[selected,time+(endTime?' – '+endTime:'')].filter(Boolean).join(' · ')});writeJSON(storage,cur);window.dispatchEvent(new Event('biglwa:personal-calendar-changed'));e.currentTarget.reset();formDraft={title:'',time:'',endTime:''};draw()};
-      $('#calendarSelectedEvents',body).onclick=e=>{const b=e.target.closest('[data-remove-item]');if(!b)return;const cur=events(),indexes=cur.map((x,i)=>x.date===selected?i:-1).filter(i=>i>=0),idx=indexes[Number(b.dataset.removeItem)];if(idx!==undefined){cur.splice(idx,1);writeJSON(storage,cur);window.dispatchEvent(new Event('biglwa:personal-calendar-changed'));draw()}};
+      $('#calendarEventForm',body).onsubmit=e=>{e.preventDefault();const fd=new FormData(e.currentTarget),title=String(fd.get('title')||'').trim(),time=fd.get('time')||'',endTime=fd.get('endTime')||'';if(!title)return;if(endTime&&(!time||endTime<=time)){e.currentTarget.elements.endTime.setCustomValidity('End must be after start.');e.currentTarget.elements.endTime.reportValidity();e.currentTarget.elements.endTime.oninput=()=>e.currentTarget.elements.endTime.setCustomValidity('');return}const cur=events();cur.push({id:crypto.randomUUID(),recordType:'personal-calendar-event',source:'member',title,date:selected,time,endTime,meta:[selected,time+(endTime?' – '+endTime:'')].filter(Boolean).join(' · ')});saveEvents(cur);window.dispatchEvent(new Event('biglwa:personal-calendar-changed'));e.currentTarget.reset();formDraft={title:'',time:'',endTime:''};draw()};
+      $('#calendarSelectedEvents',body).onclick=e=>{const b=e.target.closest('[data-remove-item]');if(!b)return;const cur=events(),indexes=cur.map((x,i)=>x.date===selected?i:-1).filter(i=>i>=0),idx=indexes[Number(b.dataset.removeItem)];if(idx!==undefined){cur.splice(idx,1);saveEvents(cur);window.dispatchEvent(new Event('biglwa:personal-calendar-changed'));draw()}};
     };
     async function load(){
       const orbit=window.__biglwaGoogleOrbit;if(!orbit?.state.connected||!orbit.calendarEvents)return;

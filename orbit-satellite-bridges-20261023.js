@@ -92,13 +92,13 @@
    if(parsed.protocol!=='https:'||!ok||parsed.username||parsed.password||parsed.port){
     status.textContent='That public URL does not match the selected platform.';return;
    }
-   const key='biglwaCalendarEvents';
+   const key='biglwaModule_calendar';
    let saved=[];try{saved=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
    if(!Array.isArray(saved))saved=[];
    if(saved.some(x=>x.date===date.value&&x.url===parsed.href)){status.textContent='Already saved for this date.';return}
-   saved.push({title:title.value.trim().slice(0,120),date:date.value,time:'',
+   saved.push({recordType:'saved-calendar-link',title:title.value.trim().slice(0,120),date:date.value,time:'',
     meta:select.options[select.selectedIndex].text+' · '+parsed.href,source:select.value,url:parsed.href});
-   try{localStorage.setItem(key,JSON.stringify(saved));status.textContent='Saved to this browser calendar.';
+   try{localStorage.setItem(key,JSON.stringify(saved));status.textContent='Saved to your Calendar.';
      window.openBIGLWAModule?.('calendar','',false);}
    catch{status.textContent='Calendar storage is unavailable.'}
   });
