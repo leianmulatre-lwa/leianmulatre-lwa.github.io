@@ -5,7 +5,7 @@ if(window.BigLWAViews)return;
 const $=(s,p=document)=>p.querySelector(s), id=w=>w.dataset.widgetId;
 const owner=()=>!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')&&
  String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'');
-const defaults=()=>({mode:'grid',groups:[],shortcuts:{}});
+const defaults=()=>({mode:'grid',groups:[],shortcuts:{},removedStandalone:[]});
 const visitor=()=>document.documentElement.classList.contains('biglwa-preview-mode');
 const publicLayout=()=>window.__biglwaViewedProfile?.accountVisibility==='private'?{}:window.__biglwaViewedProfile?.look?.layout||{};
 let migrated='';
@@ -13,8 +13,13 @@ let uid='',state=defaults(),parent,rail,signature='',queued=false,focus='',dialo
 const label=w=>w.dataset.widgetLabel||id(w).replace(/[-_]/g,' ');
 const widgets=()=>parent?[...parent.children].filter(w=>id(w)&&(!w.hidden||visitor())&&!w.classList.contains('widget-is-minimized')&&!w.classList.contains('widget-is-docked')):[];
 const key=()=> 'biglwaStudioViewsV1:'+uid;
+// A local portfolio is also present in private layout snapshots. Merge by stable identity, never concatenate copies.
+function groupIdentity(g){return g?.standalone?'standalone:'+g.standalone:'members:'+[...(g?.members||[])].sort().join('|');}
+function dedupeGroups(groups,removed=[]){const seen=new Set(),blocked=new Set(removed),out=[];for(const g of groups||[]){if(!g||!Array.isArray(g.members)||!Array.isArray(g.links)||(!g.standalone&&!g.members.length)||blocked.has(g.standalone))continue;const id=groupIdentity(g);if(seen.has(id))continue;seen.add(id);out.push(g);}return out;}
+function mergeGroups(local,remote,removed=[]){const privateGroups=dedupeGroups(local,removed).filter(g=>g.standalone||g.kind==='portfolio'||g.media?.length||g.links?.length);const protectedMembers=new Set(privateGroups.flatMap(g=>g.members));return dedupeGroups([...privateGroups,...(Array.isArray(remote)?remote:[]).filter(g=>Array.isArray(g?.members)&&!g.members.some(k=>protectedMembers.has(k)))],removed);}
 function save(){
  if(!uid||uid!==owner())return false;
+ state.groups=dedupeGroups(state.groups,state.removedStandalone);
  try{localStorage.setItem(key(),JSON.stringify(state))}catch{alert('Storage unavailable. This change could not be saved.');return false}
  signature='';schedule();window.BigLWAStudioLayout?.save?.();return true;
 }
@@ -210,8 +215,8 @@ function edit(group,showMedia=false){
  const actions=el('div','sv-actions');
  if(existing)actions.append(button(group.standalone?'Remove':'Ungroup',()=>{
   if((group.links.length||groupMedia(group).length)&&!confirm('Remove this folder and its saved links and media? Your widgets will return to Studio.'))return;
-  const previous=state.groups;state.groups=state.groups.filter(g=>g!==group);
-  if(save()){for(const m of groupMedia(group))mediaStore(account,m.id,'delete').catch(()=>{});d.close()}else state.groups=previous;
+  const previous=state.groups,removedBefore=state.removedStandalone.slice();state.groups=state.groups.filter(g=>groupIdentity(g)!==groupIdentity(group));if(group.standalone)state.removedStandalone=[...removedBefore,group.standalone].slice(-500);
+  if(save()){const retained=new Set(state.groups.flatMap(g=>groupMedia(g).map(m=>m.id)));for(const m of groupMedia(group))if(!retained.has(m.id))mediaStore(account,m.id,'delete').catch(()=>{});d.close()}else{state.groups=previous;state.removedStandalone=removedBefore;}
  }));
  actions.append(button(group.kind==='portfolio'?'Save portfolio':'Save folder',async submit=>{
   const members=[...unavailable,...[...checked].filter(([,v])=>v.checked).map(([k])=>k)];
@@ -224,11 +229,11 @@ function edit(group,showMedia=false){
    }catch{error.textContent='Use an HTTPS address for each link.';manage.open=true;url.focus();return}
   }
   const staged=[],previous={...group},oldGroups=[...state.groups],next=[...media.values()],removed=groupMedia(group).filter(m=>!media.has(m.id));
-  submit.disabled=true;upload.disabled=true;picker.disabled=true;mediaList.inert=true;error.textContent='Saving media…';
+  if(submit.disabled)return;submit.disabled=true;upload.disabled=true;picker.disabled=true;mediaList.inert=true;error.textContent='Saving media…';
   try{
    for(const entry of next)if(entry.file){await mediaStore(account,entry.meta.id,'put',entry.file);staged.push(entry.meta.id)}
    if(owner()!==account||uid!==account||!d.open)throw Error('Save cancelled because the editor or account changed.');
-   Object.assign(group,values(),{members,links,media:next.map(entry=>entry.meta),...(isPortfolio?{pages,activePage:selectedPage}:{})});if(!existing)state.groups.push(group);
+   Object.assign(group,values(),{members,links,media:next.map(entry=>entry.meta),...(isPortfolio?{pages,activePage:selectedPage}:{})});if(!existing&&!state.groups.some(g=>groupIdentity(g)===groupIdentity(group)))state.groups.push(group);
    if(!save()){Object.assign(group,previous);state.groups=oldGroups;throw Error('Folder could not be saved.')}
    for(const m of removed)mediaStore(account,m.id,'delete').catch(()=>{});d.close();
   }catch(e){for(const id of staged)mediaStore(account,id,'delete').catch(()=>{});error.textContent=e.message||'Unable to save media.'}
@@ -372,7 +377,7 @@ function render(){
    const data=JSON.parse(localStorage.getItem(key()));
    if(data&&['grid','slide','icons'].includes(data.mode)&&Array.isArray(data.groups)){
     state.mode=data.mode;state.shortcuts=data.shortcuts||{};
-    state.groups=data.groups.filter(g=>Array.isArray(g?.members)&&Array.isArray(g.links));
+    state.removedStandalone=Array.isArray(data.removedStandalone)?data.removedStandalone.filter(id=>typeof id==='string').slice(-500):[];state.groups=dedupeGroups(data.groups,state.removedStandalone);if(state.groups.length!==data.groups.length)try{localStorage.setItem(key(),JSON.stringify(state))}catch{}
     for(const g of state.groups)g.links=g.links.filter(l=>/^https:\/\//i.test(l?.href));
    }
   }catch{}
@@ -472,8 +477,8 @@ document.addEventListener('biglwa:module-close',schedule);
 const palette=new MutationObserver(schedule);
 for(const node of [document.documentElement,document.body,$('#studioApp')])if(node)palette.observe(node,{attributes:true,attributeFilter:['style']});
 window.BigLWAViews={aura,folder,hover,drop,cancel,shortcut,shortcutEditor,
- snapshotFolders(){if(!uid||uid!==owner())return {};return {widgetFolders:state.groups,folderStyles:state.shortcuts};},
- restoreFolders(layout){if(!uid||uid!==owner())return;let changed=false;if(Array.isArray(layout.widgetFolders)){const privateGroups=state.groups.filter(g=>g.standalone||g.kind==='portfolio'||groupMedia(g).length||g.links?.length);const protectedMembers=new Set(privateGroups.flatMap(g=>g.members||[]));state.groups=[...privateGroups,...layout.widgetFolders.filter(g=>Array.isArray(g?.members)&&Array.isArray(g.links)&&!g.members.some(k=>protectedMembers.has(k)))];changed=true}if(layout.folderStyles&&typeof layout.folderStyles==='object'){state.shortcuts=layout.folderStyles;changed=true}if(changed){try{localStorage.setItem(key(),JSON.stringify(state))}catch{}signature='';schedule();}}
+ snapshotFolders(){if(!uid||uid!==owner())return {};return {widgetFolders:dedupeGroups(state.groups,state.removedStandalone),folderStyles:state.shortcuts};},
+ restoreFolders(layout){if(!uid||uid!==owner())return;let changed=false;if(Array.isArray(layout.widgetFolders)){const next=mergeGroups(state.groups,layout.widgetFolders,state.removedStandalone);if(JSON.stringify(next)!==JSON.stringify(state.groups)){state.groups=next;changed=true}}if(layout.folderStyles&&typeof layout.folderStyles==='object'){state.shortcuts=layout.folderStyles;changed=true}if(changed){try{localStorage.setItem(key(),JSON.stringify(state))}catch{}signature='';schedule();}}
 };
 window.addEventListener('biglwa:personal-calendar-changed',schedule);window.addEventListener('storage',schedule);setInterval(()=>{if(owner()&&!document.hidden)schedule()},60000);window.addEventListener('biglwa:public-mirror-ready',schedule);window.addEventListener('biglwa:public-profile-ended',schedule);
 // Migrate pre-existing owner-only folder state without copying any visitor storage.
