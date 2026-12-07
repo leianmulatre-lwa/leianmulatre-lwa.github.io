@@ -192,3 +192,26 @@ body.sidebar-collapsed #studioApp #lwaSidebarCreationRow>#sidebarCollapse,#studi
 #studioApp .sv-paper-sticky{background:linear-gradient(160deg,#fff4b8,#ffe58b);border:1px solid #dfc369;border-top:9px solid #e8c968}
 .sv-paper-header{display:flex;align-items:center;gap:5px;margin-bottom:9px}.sv-paper-title{flex:1;min-width:0;width:100%;font:700 16px Georgia,serif;background:transparent;border:0;color:inherit;padding:3px}.sv-paper-remove,.sv-paper-task-remove{background:transparent;border:0;color:inherit;padding:3px;cursor:pointer}.sv-paper-note{display:block;width:100%;box-sizing:border-box;min-height:130px;resize:vertical;border:0;background:transparent;color:#3b3023;font:15px/1.5 Georgia,serif;padding:4px;outline-offset:2px}
 .sv-paper-columns,.sv-paper-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(35px,.55fr) 25px;align-items:center;min-height:25px;border-bottom:1px solid #aac8dc}.sv-paper-columns{border-top:2px solid #83afce;font:700 8px/1.1 system-ui;letter-spacing:.04em}.sv-paper-columns>*+*,.sv-paper-row>*+*{border-left:1px solid #c99abf;padding-left:4px}.sv-paper-row>span{overflow-wrap:anywhere}.sv-paper-row time{font-size:9px;overflow-wrap:anywhere}.sv-paper-row.is-done>span{text-decoration:line-through;opacity:.65}.sv-paper-row input{justify-self:center;margin:3px;accent-color:rgb(var(--aura-rgb,216,95,109))}.sv-paper-list{min-height:76px;max-height:220px;overflow:auto;background:repeating-linear-gradient(transparent 0 24px,#aac8dc 24px 25px)}.sv-paper-add{display:flex;gap:4px;margin-top:7px}.sv-paper-add input{width:0;flex:1;min-width:0;background:#fffdf8;color:#342b2e;border:1px solid #cdbab2;border-radius:4px;padding:5px}.sv-paper-add button{border:1px solid #b68d84;background:#fff7eb;border-radius:4px;padding:3px 9px;cursor:pointer}.sv-paper-settings{display:flex;flex-wrap:wrap;gap:5px 9px;margin-top:8px;font-size:10px}.sv-paper-settings label{display:flex;align-items:center;gap:3px}.sv-paper-private{display:block;margin-top:6px;font-size:9px;opacity:.72}html.biglwa-preview-mode #studioApp [data-sv-paper]{display:none!important}
+
+/* Real clipboard: one visible paper per page, colored index tabs and marker controls. */
+#studioApp .sv-portfolio>.sv-cover{aspect-ratio:1.03;padding:clamp(45px,16cqi,76px) 13% 15%!important;overflow:hidden!important}
+#studioApp .sv-portfolio.is-folded>.sv-cover{aspect-ratio:auto!important;padding:35px 12% 12px!important}
+.sv-portfolio>.sv-cover>.sv-clipboard:before{background:none;box-shadow:none}
+.sv-portfolio>.sv-cover>.sv-clipboard:after{left:28%;width:35%;z-index:2;height:10%}
+.sv-paper-stack{position:absolute;inset:14% 13% 10% 9%;z-index:-1;pointer-events:none}
+.sv-portfolio-sheet{position:absolute;inset:0;background:linear-gradient(155deg,#fffdf4,#f3f1e9);border:1px solid #d6d3ca;box-shadow:1px 3px 4px #0002;transform:translate(calc(var(--sheet)*1px),calc(var(--sheet)*1px)) rotate(var(--tilt));transform-origin:50% 45%;border-radius:2px}
+#studioApp .sv-portfolio .sv-lights{height:clamp(35px,16cqi,62px);right:4%;top:3px;gap:3px;align-items:flex-start}
+#studioApp .sv-portfolio .sv-lights .sv-marker{position:relative;width:clamp(8px,4cqi,15px)!important;height:100%!important;border-radius:3px!important;display:block!important;transform:rotate(4deg);filter:drop-shadow(1px 2px 1px #0005)}
+#studioApp .sv-portfolio .sv-marker:before{width:100%;height:38%;aspect-ratio:auto;border-radius:3px 3px 1px 1px;background:linear-gradient(90deg,#0003,transparent 35%,#fff5 50%,#0002),var(--lamp);box-shadow:inset 0 1px 1px #fff6}
+#studioApp .sv-portfolio .sv-marker:after{content:'';display:block;width:80%;height:62%;margin:auto;border-radius:1px 1px 3px 3px;background:linear-gradient(90deg,#111,#454545 38%,#171717 70%,#090909);box-shadow:inset 0 -2px #0005}
+.sv-page-tabs{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+#studioApp .sv-portfolio>.sv-page-tabs{position:absolute;right:2%;top:27%;flex-direction:column;z-index:4;gap:3px}
+.sv-page-tab{border:1px solid #0002!important;border-radius:3px 5px 5px 3px!important;background:var(--tab)!important;color:#221e20!important;padding:3px 6px!important;min-width:23px!important;min-height:20px!important;font:700 10px/1 system-ui!important;cursor:pointer}
+.sv-page-tab[aria-pressed=true]{outline:1px solid #221e20;outline-offset:1px}
+.sv-portfolio-embed{position:absolute;z-index:2;inset:25% 17% 26% 13%;display:grid;place-items:center;min-width:0;overflow:hidden;pointer-events:none}
+.sv-portfolio-media{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;pointer-events:auto}
+.sv-portfolio-media:is(audio){height:36px}
+#studioApp .sv-portfolio.has-page-media>.sv-cover{justify-content:flex-end;padding-bottom:12%!important;font-size:clamp(13px,4cqi,20px)}
+#studioApp .sv-portfolio.has-page-media .sv-cover-page{font-size:9px}
+.sv-page-editor{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:10px 0}.sv-page-editor input{flex:1;min-width:90px}.sv-page-editor select,.sv-page-assignment{min-width:0;max-width:100%;border:1px solid #ad9e93;border-radius:5px;padding:5px;font:12px system-ui}.sv-page-heading{margin:10px 0}.sv-page-add{border-radius:5px!important}.sv-row:has(.sv-page-assignment){flex-wrap:wrap}
+#studioApp .sv-portfolio.is-folded .sv-paper-stack{display:none}

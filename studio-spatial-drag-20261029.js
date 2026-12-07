@@ -26,11 +26,14 @@
  };
  const widePolitique=el=>el?.id==='politc'&&el.classList.contains('widget-is-expanded');
  const rowMode=count=>count>=2&&document.documentElement.classList.contains('biglwa-ios')&&typeof window.matchMedia==='function'&&window.matchMedia('(orientation:landscape)').matches;
- const isCard=el=>!!el?.dataset?.widgetId&&el.parentElement?.matches(APP+' .masonry');
+ const standalone=el=>el?.matches?.('[data-sv-standalone],[data-sv-paper]');
+ const cardKey=el=>el.dataset.widgetId||'standalone:'+String(el.dataset.svStandalone||el.dataset.svPaper||'');
+ const isCard=el=>!!(el?.dataset?.widgetId||standalone(el))&&el.parentElement?.matches(APP+' .masonry');
  const shown=el=>isCard(el)&&!el.hidden&&!el.classList.contains('widget-is-minimized')
   &&getComputedStyle(el).display!=='none';
  const cards=parent=>[...parent.children].filter(shown);
  const slot=el=>{
+  if(standalone(el))return null;
   const match=/^(\d+):(\d+)$/.exec(el.dataset.biglwaGridPosition||'');
   if(!match)return null;
   const row=Number(match[1]),col=Number(match[2]);
@@ -67,7 +70,7 @@
   const previous=parentPlans.get(count)||new Map(),next=new Map(previous);
   const buckets=Array.from({length:count},()=>[]),unassigned=[];
   visible.forEach((el,index)=>{
-   const pos=slot(el),key=el.dataset.widgetId,raw=el.dataset.biglwaGridPosition||'',cached=previous.get(key);
+   const pos=slot(el),key=cardKey(el),raw=el.dataset.biglwaGridPosition||'',cached=previous.get(key);
    const item={el,index,row:pos?.row??1000000+index,raw,key};
    if(pos){buckets[(pos.col-1)%count].push(item);return}
    unassigned.push(item);
@@ -75,11 +78,17 @@
   buckets.forEach(items=>items.sort((a,b)=>a.row-b.row||a.index-b.index));
   // First-time widgets join the least populated column, not the shortest
   // measured one: changing text, media, or collapse height cannot reshuffle.
-  for(const item of unassigned){
+  const guide=parent.querySelector(':scope > .manifesto-card.is-skeleton-open');
+  const reserve=!!guide&&getComputedStyle(guide).display!=='none'&&count>1;
+  const stationery=reserve?unassigned.filter(item=>standalone(item.el)):[];
+  for(const item of unassigned.filter(item=>!stationery.includes(item))){
    let chosen=0;
    for(let i=1;i<count;i++)if(buckets[i].length<buckets[chosen].length)chosen=i;
    buckets[chosen].push(item);
   }
+  // New stationery begins to the right of the pinned Key. Existing cards in that
+  // column are packed below it, preserving their relative order and saved slots.
+  if(stationery.length)buckets[1].unshift(...stationery.reverse());
   // If four cards are visible on desktop, all four tracks must be occupied.
   // Migrate only what is necessary, taking the bottom card from a donor
   // without reordering the DOM or persisting any automatic movement.
@@ -136,13 +145,15 @@
      getComputedStyle(parent).display==='none')return;
   const count=columns(),rowPacked=rowMode(count);
   const expanded=cards(parent).find(widePolitique);
-  const enabled=!!expanded||count===4||rowPacked||!!parent.querySelector(':scope > [data-widget-id][data-biglwa-grid-position]');
+  const enabled=!!expanded||count===4||rowPacked||!!parent.querySelector(':scope > [data-widget-id][data-biglwa-grid-position],:scope > [data-sv-standalone],:scope > [data-sv-paper]');
   if(!enabled){if(parent.classList.contains('biglwa-free-layout'))resetLayout(parent);return}
   parent.classList.add('biglwa-free-layout');
   parent.dataset.studioBodyColumns=String(count);
   const total=Math.max(1,parent.clientWidth||parent.getBoundingClientRect().width||960);
   const columnWidth=Math.max(90,(total-GAP*(count-1))/count);
-  const groups=rowPacked&&!expanded?rowsFor(parent,count):bucketsFor(parent,count);
+  const hasStationery=cards(parent).some(standalone);
+  const packRows=rowPacked&&!expanded&&!hasStationery;
+  const groups=packRows?rowsFor(parent,count):bucketsFor(parent,count);
   const span=expanded?Math.min(2,count):1;
   // Width must be set BEFORE measuring height. The previous implementation
   // measured from self-referential grid-row spans and caused stacked overlays.
@@ -190,7 +201,7 @@
    for(let col=start;col<start+span;col++)tops[col]=bottom;
    queues.forEach((items,col)=>items.forEach(({el})=>{tops[col]=place(el,col,tops[col])}));
    maxHeight=Math.max(maxHeight,...tops.map(top=>Math.max(0,top-GAP)));
-  }else if(rowPacked){
+  }else if(packRows){
    const tops=Array(count).fill(0);tops[0]=guideHeight;
    groups.forEach(items=>{
     items.forEach(({el},col)=>{
@@ -221,7 +232,7 @@
  const selection=(parent,x,y,moving)=>{
   const count=columns(),bounds=parent.getBoundingClientRect();
   const col=Math.max(0,Math.min(count-1,Math.floor((x-bounds.left)/Math.max(1,bounds.width)*count)));
-  if(rowMode(count)){
+  if(rowMode(count)&&!cards(parent).some(standalone)){
    const rows=rowsFor(parent,count);
    const column=rows.map(items=>items[col]).filter(Boolean);
    let row=column.findIndex(({el})=>{const r=el.getBoundingClientRect();return y<r.top+r.height/2});
@@ -304,7 +315,7 @@
  };
  const commit=a=>{
   const count=columns();
-  if(rowMode(count)){
+  if(rowMode(count)&&!cards(a.parent).some(standalone)){
    const order=rowOrder(a.parent).filter(item=>item.el!==a.widget);
    order.splice(a.selection.index,0,{el:a.widget});
    order.forEach(({el},i)=>{const pos=(Math.floor(i/count)+1)+':'+(i%count+1);if(el.dataset.biglwaGridPosition!==pos)el.dataset.biglwaGridPosition=pos});
@@ -317,6 +328,7 @@
   plans.get(a.parent)?.delete(count);
   groups[a.selection.col].splice(a.selection.index,0,{el:a.widget});
   groups.forEach((list,c)=>list.forEach(({el},index)=>{
+   if(standalone(el))return;
    // Slot migration: old sparse (row,col) values are compacted by column.
    // Each card keeps its node, iframe, player, event handlers and current data.
    const pos=(index+1)+':'+(c+1);
