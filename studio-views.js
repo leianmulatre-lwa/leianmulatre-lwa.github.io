@@ -348,6 +348,10 @@ function render(){
  if(toggle){
   let row=toggle.closest('#lwaSidebarCreationRow');
   if(!row){row=el('div','sv-sidebar-create-row');row.id='lwaSidebarCreationRow';toggle.before(row);row.append(toggle)}
+  const sidebar=toggle.closest('aside.sidebar'),scrollPanel=sidebar?.querySelector(':scope > .sidebar-top');
+  // Keep the attached controls outside the scrolling shortcut/widget list.
+  if(sidebar&&scrollPanel&&row.parentElement!==sidebar)sidebar.insertBefore(row,scrollPanel);
+  row.setAttribute('role','group');row.setAttribute('aria-label','Skeleton Key panel controls');
   let plus=$('#lwaSidebarAdd',row);
   if(!plus){plus=el('button','sv-sidebar-add','+');plus.type='button';plus.id='lwaSidebarAdd';plus.title='Add folder or clipboard';plus.setAttribute('aria-label','Add folder or clipboard');row.append(plus)}
   plus.disabled=!uid||!current;plus.hidden=visitor();
