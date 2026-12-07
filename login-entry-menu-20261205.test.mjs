@@ -202,3 +202,24 @@ test('curtain parallax moves only the decorative layer and resets for touch, lea
 test('entry controls use rounded shapes and bounded softer curtain motion',()=>{const js=read('login-entry-menu-20261205.js');assert.match(js,/curtainX\*6/);assert.match(js,/curtainY\*4/);assert.match(js,/\.lwa-entry-choice\{[^}]*border-radius:7px/);assert.match(js,/--biglwa-stitched-crest-mask/);assert.match(js,/data-entry-scene=studio/);assert.match(js,/form\.append\(back\)/);assert.match(read('lwazi-header-series-20261026.css'),/BIG LWA control contract/);});
 
 test('new module updates are public unless explicitly selected, and privacy choice is not reset',()=>{const s=read('module-pages.js');assert.match(s,/localStorage\.getItem\(quietUpdateKey\(key\)\)==='1'\?'checked':''/);assert.match(s,/control\.checked\?'1':'0'/);});
+
+
+test('plain root paints the entry menu before warming public Studio; explicit hover still loads it',()=>{
+ const dom=new JSDOM('<body><section id="loginPage" class="is-active"><div class="login-shell"><div class="login-panel-wrap"><form id="loginCard"><input id="loginEmail"></form></div></div></section><section id="studioApp"></section></body>',{url:'https://biglwa.com/',runScripts:'outside-only',pretendToBeVisual:true});
+ try{
+  const w=dom.window,d=w.document;w.eval(read('login-entry-menu-20261205.js'));
+  assert(d.getElementById('biglwaEntryMenu'));
+  assert.equal(d.querySelector('#biglwaEntryScene iframe'),null,'no competing iframe during first paint');
+  const studio=d.querySelector('[data-entry=studio]');studio.dispatchEvent(new w.Event('pointerenter'));
+  const iframe=d.querySelector('#biglwaEntryScene iframe');assert(iframe);assert.equal(iframe.getAttribute('src'),'/leian?preview=1&entryBackdrop=1');
+  assert.equal(d.querySelector('.lwa-entry-studio').dataset.ready,'0');
+  studio.click();assert(d.getElementById('loginPage').classList.contains('lwa-entry-auth'));assert.equal(d.querySelector('#biglwaEntryScene iframe'),null);
+ }finally{dom.window.close()}
+});
+test('root bootstrap overlaps network reads without weakening account gate or direct route behavior',()=>{
+ const root=read('index.html');
+ assert(root.includes("const plainRoot=location.pathname==='/'&&!location.search&&!location.hash&&window.top===window.self"));
+ assert(root.includes('await Promise.all([accountSources,bootstrapSource])'));
+ assert(root.includes('for(const source of sources)(0,eval)(source);\\n    await window.BigLWAAccountStorage.ready;'));
+ for(const path of ['studio/index.html','404.html','live-studio-shell.html'])assert(!read(path).includes('accountSources=Promise.all'));
+});

@@ -7,6 +7,7 @@ const form=document.getElementById('loginCard');
 if(!shell||!form||document.getElementById('biglwaEntryMenu'))return;
 const params=new URLSearchParams(location.search);
 if(window.top!==window.self||params.has('preview'))return;
+const plainRoot=location.pathname==='/'&&!location.search&&!location.hash;
 const style=document.createElement('style');
 style.textContent=`
 #loginPage.lwa-entry .login-shell{display:grid!important;grid-template-columns:1fr!important;place-items:center!important;min-height:100vh!important;min-height:100svh!important;padding:0!important;overflow:hidden!important;isolation:isolate!important;background:#27060e url('/assets/login-curtain-film-grain-v2.webp') center/cover no-repeat!important}
@@ -70,7 +71,7 @@ const curtain=document.createElement('div');curtain.id='biglwaEntryCurtain';curt
 const plane=document.createElement('div');plane.className='lwa-curtain-plane';curtain.append(plane);
 shell.append(curtain,scene,menu);
 page.classList.add('lwa-entry');
-let frame=null,check=0,pinned=false,lastPointer='';
+let frame=null,check=0,pinned=false,lastPointer='',warmTimer=0;
 menu.addEventListener('pointerdown',e=>{lastPointer=e.pointerType||'mouse'},{passive:true});
 /* Orbit-style normalized pointer coordinates with eased, bounded depth.
    Never move the controls, capture a scrolling finger or use device sensors. */
@@ -111,7 +112,8 @@ motionPreference?.addEventListener?.('change',stopCurtain);
 new MutationObserver(()=>{if(!curtainVisible())stopCurtain()}).observe(page,{attributes:true,attributeFilter:['class','data-entry-scene']});
 
 const isLogin=()=>page.classList.contains('is-active')&&!document.querySelector('#studioApp.is-active')&&!page.classList.contains('lwa-entry-auth');
-function dispose(){clearInterval(check);check=0;bg.dataset.ready='0';frame?.remove();frame=null}
+function cancelWarm(){if(warmTimer){clearTimeout(warmTimer);warmTimer=0}}
+function dispose(){cancelWarm();clearInterval(check);check=0;bg.dataset.ready='0';frame?.remove();frame=null}
 function inspect(){
  if(!frame||!isLogin()){dispose();return}
  try{
@@ -128,17 +130,25 @@ function inspect(){
  }catch(_){bg.dataset.ready='0'}
 }
 function preload(){
+ cancelWarm();
  if(frame||!isLogin())return;
  frame=document.createElement('iframe');frame.title='Live public Studio preview';frame.tabIndex=-1;frame.setAttribute('aria-hidden','true');frame.setAttribute('inert','');frame.referrerPolicy='same-origin';frame.setAttribute('allow',"autoplay 'none'; camera 'none'; microphone 'none'; geolocation 'none'");
  frame.loading='eager';frame.addEventListener('load',inspect);
  frame.src='/leian?preview=1&entryBackdrop=1';
  bg.append(frame);check=setInterval(inspect,150);
 }
+// Let the root menu paint before warming the public preview. Studio hover/focus
+// still loads it immediately. Never speculatively fetch on constrained links.
+function queuePreload(){
+ if(!plainRoot){preload();return}
+ if(frame||warmTimer||!isLogin()||document.hidden||navigator.connection?.saveData||/^(slow-2g|2g)$/.test(navigator.connection?.effectiveType||''))return;
+ warmTimer=setTimeout(()=>{warmTimer=0;if(!document.hidden)preload()},450);
+}
 function show(kind){
  if(!isLogin())return;
  page.dataset.entryScene=kind||'curtain';mag.setAttribute('aria-pressed',String(kind==='femsculin'&&pinned));
  // Keep one public preview warm until leaving the login menu, not until pointerleave.
- preload();if(kind==='studio')inspect();
+ if(kind==='studio'){preload();inspect()}else queuePreload();
 }
 for(const control of menu.querySelectorAll('[data-entry]')){
  const kind=control.dataset.entry;
@@ -154,9 +164,9 @@ shell.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'){pinned=fal
 window.addEventListener('blur',()=>{pinned=false;show('curtain')});
 back.addEventListener('click',()=>{page.classList.remove('lwa-entry-auth');pinned=false;show('curtain');studio.focus({preventScroll:true});show('curtain')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&isLogin()){pinned=false;show('curtain');mag.blur()}});
-new MutationObserver(()=>{if(!page.classList.contains('is-active')){dispose();pinned=false;page.dataset.entryScene='curtain';if(page.classList.contains('lwa-entry-auth'))page.classList.remove('lwa-entry-auth')}else if(isLogin()){preload()}else{dispose()}}).observe(page,{attributes:true,attributeFilter:['class']});
+new MutationObserver(()=>{if(!page.classList.contains('is-active')){dispose();pinned=false;page.dataset.entryScene='curtain';if(page.classList.contains('lwa-entry-auth'))page.classList.remove('lwa-entry-auth')}else if(isLogin()){queuePreload()}else{dispose()}}).observe(page,{attributes:true,attributeFilter:['class']});
 window.addEventListener('pagehide',dispose);
-window.addEventListener('pageshow',preload);
-// Begin loading before the first pointer movement, including an already-active login shell.
-preload();
+window.addEventListener('pageshow',queuePreload);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelWarm();else queuePreload()});
+queuePreload();
 })();
