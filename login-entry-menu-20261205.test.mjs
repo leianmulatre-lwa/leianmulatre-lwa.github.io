@@ -42,7 +42,15 @@ test('public layout retains owner shortcuts, collapsed cards, sizing and bounded
  const s=read('firebase-directory.js');const sanitize=new Function(s.slice(s.indexOf('function sanitizeLayout('),s.indexOf('function sanitizeHighlightEdits('))+';return sanitizeLayout;')();
  const result=sanitize({navigation:['tools','politc','tools','rights','bad!'],positions:{notes:'2:3',bad:'99:1'},collapsed:['diary'],upperVariants:{music:'wide'},docked:['map'],privateText:'secret'});
  assert.deepEqual(result.navigation,['tools','politc']);assert.deepEqual(result.positions,{notes:'2:3'});assert.deepEqual(result.collapsed,['diary']);assert.equal(result.upperVariants.music,'wide');assert.deepEqual(result.docked,['map']);assert(!Object.hasOwn(result,'privateText'));
- const preview=read('studio-preview.js');assert.match(preview,/const layout=effectivePublicLayout\(\)/);assert.match(preview,/mergePreviewArrangement\(preview\.profile\?\.look\?\.layout\|\|\{\}/);assert.match(preview,/Array\.isArray\(layout\.navigation\)\?layout\.navigation/);
+ const preview=read('studio-preview.js');assert.match(preview,/const layout=effectivePublicLayout\(\)/);const layoutCode=preview.slice(preview.indexOf('function mergePreviewArrangement('),preview.indexOf('const mayArrange='));
+ const effective=new Function('preview','window',layoutCode+';return effectivePublicLayout;');
+ const profile={look:{layout:{navigation:['tools','politc'],positions:{notes:'1:4'},order:{biglwaStudioMasonry:['notes']},mobile:{navigation:['politc','tools'],positions:{notes:'2:1'},order:{biglwaStudioMasonry:['notes']}}}},previewArrangement:{positions:{notes:'3:2'}}};
+ const forDevice=matches=>effective({profile},{matchMedia:()=>({matches})})();
+ assert.deepEqual(forDevice(false).positions,{notes:'3:2'},'desktop preview honors its independent placement');
+ assert.deepEqual(forDevice(true).positions,{notes:'2:1'},'mobile preview uses mobile saved layout');
+ assert.deepEqual(forDevice(true).navigation,['politc','tools']);
+ delete profile.look.layout.mobile;
+ assert.deepEqual(forDevice(true).positions,{},'mobile never inherits desktop grid coordinates');assert.match(preview,/Array\.isArray\(layout\.navigation\)\?layout\.navigation/);
  assert.match(read('profile-preview-repair.js'),/PUBLIC_FACE_ART/);assert.match(read('profile-preview-repair.js'),/child\.dataset\.privatePreviewHidden='1'/);
 });
 
