@@ -37,7 +37,10 @@ await $('.sv-fields input').first().fill('Uploaded portfolio');
 await $('.sv-media-picker').setInputFiles({name:'art.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64')});
 await $('.sv-primary').click();await page.getByText('Uploaded portfolio',{exact:true}).waitFor();await page.reload();
 await page.getByText('Uploaded portfolio',{exact:true}).click();await $('.sv-contents .sv-media-preview').waitFor();assert.equal(await $('.sv-contents .sv-media-name').innerText(),'art.png');await $('.sv-close').click();
-for(const width of [960,390]){await page.setViewportSize({width,height:660});const hide=await $('#sidebarCollapse').boundingBox(),plus=await $('#lwaSidebarAdd').boundingBox();assert(plus.x>=hide.x+hide.width-1);await $('#lwaSidebarAdd').click();await page.getByRole('button',{name:'Folder',exact:true}).waitFor();await $('.sv-close').click()}
+assert.equal(await $('#lwaSidebarCreationRow').evaluate(row=>row.parentElement.matches('aside.sidebar')),true,'creation group is outside scroll viewport');
+await page.evaluate(()=>document.body.classList.add('sidebar-collapsed'));assert.equal(await $('#lwaSidebarAdd').isVisible(),false,'collapsed rail hides creation action');
+await page.evaluate(()=>document.body.classList.remove('sidebar-collapsed'));assert.equal(await $('#lwaSidebarAdd').isVisible(),true,'expanded rail restores creation action');
+for(const width of [960,390]){await page.setViewportSize({width,height:660});const hide=await $('#sidebarCollapse').boundingBox(),plus=await $('#lwaSidebarAdd').boundingBox();assert(Math.abs(plus.x-(hide.x+hide.width))<=1,'hide and add form one attached control');await $('#lwaSidebarAdd').click();await page.getByRole('button',{name:'Folder',exact:true}).waitFor();await $('.sv-close').click()}
 // The left rail mirrors the creation row; mobile uses its normal dock order.
 await page.setViewportSize({width:960,height:660});
 await page.evaluate(()=>{document.getElementById('studioApp').dataset.lwaToolbarSide='left';window.dispatchEvent(new Event('biglwa:desktop-toolbar-side'))});

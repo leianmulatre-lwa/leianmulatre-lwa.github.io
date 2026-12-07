@@ -173,17 +173,14 @@ html.biglwa-preview-mode #studioApp .biglwa-visitor-shortcuts .sv-shortcut .sv-f
 .sv-media-preview{display:block;width:100%;max-width:100%;min-width:0;max-height:190px;object-fit:contain;border-radius:5px}
 .sv-media-name{overflow-wrap:anywhere;font-size:12px}.sv-media-status{font-size:11px}
 .sv-media-item .sv-media-remove{min-height:34px;padding:4px!important}.sv-media-picker[hidden]{display:none!important}
-html body #studioApp#studioApp#studioApp#studioApp .sidebar-top>#lwaSidebarCreationRow{
- display:flex!important;flex:0 0 auto!important;align-items:stretch!important;gap:3px!important;position:sticky!important;top:45px!important;z-index:10!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;margin:0 0 8px!important
-}
-html body.sidebar-collapsed #studioApp#studioApp#studioApp#studioApp .sidebar-top>#lwaSidebarCreationRow{top:91px!important}
-html body #studioApp#studioApp#studioApp#studioApp #lwaSidebarCreationRow>#sidebarCollapse{position:relative!important;inset:auto!important;flex:1 1 0!important;width:auto!important;min-width:0!important;max-width:none!important;margin:0!important;gap:3px!important;padding-inline:2px!important}
-html body #studioApp#studioApp#studioApp#studioApp #lwaSidebarAdd{display:grid!important;place-items:center!important;flex:0 0 36%!important;min-width:0!important;max-width:36%!important;min-height:34px!important;padding:0!important;margin:0!important;border:1px solid currentColor!important;border-radius:9px!important;background:var(--skeleton-rail-surface,rgba(255,255,255,.46))!important;color:inherit!important;font:600 20px/1 system-ui!important;cursor:pointer}
-html body #studioApp#studioApp#studioApp#studioApp #lwaSidebarAdd[hidden]{display:none!important}
-html body #studioApp#studioApp#studioApp#studioApp #lwaSidebarAdd:disabled{opacity:.45!important;cursor:default}
-html body.sidebar-collapsed #studioApp#studioApp#studioApp#studioApp #lwaSidebarCreationRow>#sidebarCollapse>b{display:none!important}
-@media(pointer:coarse),(max-width:700px){html body #studioApp#studioApp#studioApp#studioApp #lwaSidebarCreationRow>#sidebarCollapse>b{display:none!important}}
-html.biglwa-ios:not(.biglwa-ios-bottom-dock) body #studioApp#studioApp#studioApp#studioApp.lwa-ios-hide-protrudes .sidebar-top>#lwaSidebarCreationRow{position:fixed!important;top:var(--lwa-hide-top,110px)!important;right:0!important;left:auto!important;width:var(--lwa-hide-width,76px)!important;height:34px!important;margin:0!important;z-index:1210!important}
-html.biglwa-ios-bottom-dock body #studioApp#studioApp#studioApp#studioApp .sidebar-top>#lwaSidebarCreationRow{display:flex!important;position:static!important;flex:0 0 36px!important;width:36px!important;height:36px!important;margin:0!important;order:0}
-html.biglwa-ios-bottom-dock body #studioApp#studioApp#studioApp#studioApp #lwaSidebarCreationRow>#sidebarCollapse{display:none!important}
-html.biglwa-ios-bottom-dock body #studioApp#studioApp#studioApp#studioApp #lwaSidebarAdd{flex:1 1 36px!important;max-width:100%!important;width:36px!important}
+/* The rail control group is a sibling of the scroll viewport. */
+#studioApp aside.sidebar>#lwaSidebarCreationRow{position:relative;display:flex;align-items:stretch;flex:0 0 auto;gap:0;width:100%;min-width:0;box-sizing:border-box;margin:4px 0 6px}
+#studioApp #lwaSidebarCreationRow>#sidebarCollapse,#studioApp #lwaSidebarCreationRow>#lwaSidebarAdd{position:relative;inset:auto;min-width:0;min-height:34px;margin:0;padding:0 2px;border:1px solid currentColor;background:var(--skeleton-rail-surface,rgba(255,255,255,.46));color:inherit;box-sizing:border-box}
+#studioApp #lwaSidebarCreationRow>#sidebarCollapse{flex:1 1 0;width:auto;max-width:none;border-radius:9px 0 0 9px}
+#studioApp #lwaSidebarCreationRow>#lwaSidebarAdd{display:grid;place-items:center;flex:0 0 36%;max-width:36%;border-left:0;border-radius:0 9px 9px 0;font:600 20px/1 system-ui;cursor:pointer}
+#studioApp #lwaSidebarCreationRow>#lwaSidebarAdd:first-child{border:1px solid currentColor;border-right:0;border-radius:9px 0 0 9px}
+#studioApp #lwaSidebarCreationRow>#sidebarCollapse:last-child{border-radius:0 9px 9px 0}
+#studioApp #lwaSidebarAdd:disabled{opacity:.45;cursor:default}
+body.sidebar-collapsed #studioApp #lwaSidebarAdd,#studioApp #lwaSidebarAdd[hidden],#studioApp #lwaSidebarCreationRow:has(#sidebarCollapse[aria-expanded="false"])>#lwaSidebarAdd{display:none!important}
+body.sidebar-collapsed #studioApp #lwaSidebarCreationRow>#sidebarCollapse,#studioApp #lwaSidebarCreationRow:has(#lwaSidebarAdd[hidden])>#sidebarCollapse{border-radius:9px}
+@media(pointer:coarse),(max-width:700px){#studioApp #lwaSidebarCreationRow>#sidebarCollapse>b{display:none!important}}
