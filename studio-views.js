@@ -326,6 +326,24 @@ function folderTile(g){
  shell.classList.toggle('is-folded',!!g.folded);
  shell.append(cover,controls);return shell;
 }
+
+/* Private Body stationery. Calendar rows are derived, never copied from news or provider feeds. */
+const PAPER_KEY='biglwaBodyPaperV1';
+const dateKey=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+function weekBounds(now=new Date()){const start=new Date(now.getFullYear(),now.getMonth(),now.getDate(),12);start.setDate(start.getDate()-((start.getDay()+6)%7));const end=new Date(start);end.setDate(end.getDate()+7);return [dateKey(start),dateKey(end)]}
+function ownCalendarRows(rows,start,end){return (Array.isArray(rows)?rows:[]).filter(r=>r&&typeof r.title==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')&&r.date>=start&&r.date<end&&!r.url&&!r.google&&!r.provider&&(r.source==='member'||(!r.source&&String(r.meta||'').startsWith(r.date)))).map(r=>({key:'cal:'+String(r.id||JSON.stringify([r.date,r.time||'',r.title])),title:r.title.slice(0,180),date:r.date,time:String(r.time||'').slice(0,10)})).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));}
+function paperStoreKey(){return window.BigLWAStoragePolicy?.accepted?.(PAPER_KEY)?PAPER_KEY:PAPER_KEY+':'+uid}
+function readPaper(){if(!uid||uid!==owner())return [];try{const a=JSON.parse(localStorage.getItem(paperStoreKey())||'[]');return Array.isArray(a)?a.filter(p=>p&&typeof p.id==='string'&&['sticky','check'].includes(p.kind)).slice(0,30):[]}catch{return []}}
+function writePaper(items){if(!uid||uid!==owner())return false;try{localStorage.setItem(paperStoreKey(),JSON.stringify(items));return true}catch(e){alert(e.message||'Could not save your stationery.');return false}}
+function changePaper(id,fn){const all=readPaper(),item=all.find(p=>p.id===id);if(!item)return false;fn(item,all);return writePaper(all)}
+function addPaper(kind){if(readPaper().length>=30){alert('You can add up to 30 paper widgets.');return}const all=readPaper();all.push({id:crypto.randomUUID(),kind,title:kind==='sticky'?'Sticky Note':'Things to do',text:'',tasks:[],syncCalendar:false,weekly:false,week:weekBounds()[0],calendarDone:{}});if(writePaper(all)){signature='';schedule();}}
+function personalCalendar(){if(!uid||uid!==owner()||window.BigLWAStoragePolicy?.accepted?.('biglwaCalendarEvents')!==true||window.BigLWAAccountStorage?.uid!==uid)return [];try{return JSON.parse(localStorage.getItem('biglwaCalendarEvents')||'[]')}catch{return []}}
+function syncPaper(){if(!parent)return;const existing=[...parent.querySelectorAll(':scope > [data-sv-paper]')];if(!uid||uid!==owner()){existing.forEach(n=>n.remove());return}const all=readPaper(),bounds=weekBounds(),calendar=ownCalendarRows(personalCalendar(),...bounds);let rolled=false;for(const p of all){if(p.kind==='check'&&p.weekly&&p.week!==bounds[0]){p.week=bounds[0];p.tasks=(p.tasks||[]).map(t=>({...t,done:false}));p.calendarDone={};rolled=true;}}if(rolled)writePaper(all);for(const n of existing)if(!all.some(p=>p.id===n.dataset.svPaper))n.remove();for(const p of all){let tile=existing.find(n=>n.dataset.svPaper===p.id);const stamp=JSON.stringify([p,p.syncCalendar?calendar:[]]);if(tile?.dataset.paperStamp===stamp)continue;if(tile?.contains(document.activeElement)&&document.activeElement.matches('input[type=text],textarea'))continue;const next=paperTile(p,calendar);next.dataset.paperStamp=stamp;if(tile)tile.replaceWith(next);else parent.append(next);}}
+function paperTile(p,calendar){const tile=el('article','sv-standalone-tile sv-paper sv-paper-'+p.kind);tile.dataset.svPaper=p.id;const title=el('input','sv-paper-title');title.type='text';title.maxLength=80;title.value=p.title||'';title.setAttribute('aria-label','Widget title');const update=fn=>{if(changePaper(p.id,fn)){signature='';schedule();}};title.onchange=()=>update(q=>q.title=title.value.trim()|| (q.kind==='sticky'?'Sticky Note':'Things to do'));const close=button('×',()=>{if(confirm('Remove this '+(p.kind==='sticky'?'sticky note':'check')+'?')){const all=readPaper().filter(q=>q.id!==p.id);if(writePaper(all))schedule();}},'sv-paper-remove');close.setAttribute('aria-label','Remove '+p.title);const head=el('header','sv-paper-header');head.append(title,close);tile.append(head);
+ if(p.kind==='sticky'){const note=el('textarea','sv-paper-note');note.value=p.text||'';note.maxLength=12000;note.placeholder='Leave yourself a little reminder…';note.setAttribute('aria-label','Sticky note text');note.oninput=()=>{changePaper(p.id,q=>q.text=note.value)};tile.append(note);return tile;}
+ const columns=el('div','sv-paper-columns');['THINGS TO DO','DATE','✓'].forEach(s=>columns.append(el('span','',s)));tile.append(columns);const list=el('div','sv-paper-list');const row=(task,derived=false)=>{const line=el('div','sv-paper-row'),copy=el('span','',task.title),date=el('time','',task.date||''),check=el('input','');check.type='checkbox';check.checked=derived?!!p.calendarDone?.[task.key]:!!task.done;check.setAttribute('aria-label','Complete '+task.title);check.onchange=()=>update(q=>{if(derived){q.calendarDone=q.calendarDone||{};q.calendarDone[task.key]=check.checked;}else{const t=q.tasks.find(t=>t.id===task.id);if(t)t.done=check.checked;}});if(check.checked)line.classList.add('is-done');if(!derived){const del=button('×',()=>update(q=>q.tasks=q.tasks.filter(t=>t.id!==task.id)),'sv-paper-task-remove');del.setAttribute('aria-label','Remove task '+task.title);copy.append(del);}line.append(copy,date,check);list.append(line);};for(const task of p.tasks||[])row(task);if(p.syncCalendar)for(const task of calendar)row(task,true);tile.append(list);const form=el('form','sv-paper-add');const task=el('input','');task.type='text';task.placeholder='Add a task';task.maxLength=180;task.required=true;task.setAttribute('aria-label','New task');const add=el('button','','+');add.type='submit';add.setAttribute('aria-label','Add task');form.append(task,add);form.onsubmit=e=>{e.preventDefault();const name=task.value.trim();if(!name)return;update(q=>{q.tasks=q.tasks||[];if(q.tasks.length<100)q.tasks.push({id:crypto.randomUUID(),title:name,date:'',done:false})});task.value='';};tile.append(form);const settings=el('div','sv-paper-settings');for(const [key,label] of [['syncCalendar','Sync my Calendar'],['weekly','Refresh every week']]){const wrap=el('label',''),input=el('input','');input.type='checkbox';input.checked=!!p[key];input.onchange=()=>update(q=>{q[key]=input.checked;if(key==='weekly')q.week=weekBounds()[0];});wrap.append(input,document.createTextNode(label));settings.append(wrap)}tile.append(settings,el('small','sv-paper-private',p.syncCalendar?'Private · '+weekBounds()[0]+' week · your own Calendar only':'Private · only you'));return tile;
+}
+
 function render(){
  queued=false;
  const who=owner()||'',current=$('#studioApp .masonry');
@@ -343,7 +361,7 @@ function render(){
  }
  if(visitor()){state={mode:'grid',groups:(publicLayout().widgetFolders||[]).map(g=>({...g,links:[],media:[]})),shortcuts:publicLayout().folderStyles||{}};}
  const select=$('#lwaStudioView'),create=$('#lwaNewFolder'),add=$('#lwaAddBodyWidget');
- if(add){add.disabled=!uid||!current;add.textContent='+ Folder / Clipboard';add.title='Add folder or clipboard portfolio to Body';add.setAttribute('aria-label','Add folder or clipboard portfolio to Body');}
+ if(add){add.disabled=!uid||!current;add.textContent='+ Add to Body';add.title='Add a folder, clipboard, sticky note or check';add.setAttribute('aria-label','Add to Body');}
  const toggle=$('#studioApp #sidebarCollapse');
  if(toggle){
   let row=toggle.closest('#lwaSidebarCreationRow');
@@ -353,7 +371,7 @@ function render(){
   if(sidebar&&scrollPanel&&row.parentElement!==sidebar)sidebar.insertBefore(row,scrollPanel);
   row.setAttribute('role','group');row.setAttribute('aria-label','Skeleton Key panel controls');
   let plus=$('#lwaSidebarAdd',row);
-  if(!plus){plus=el('button','sv-sidebar-add','+');plus.type='button';plus.id='lwaSidebarAdd';plus.title='Add folder or clipboard';plus.setAttribute('aria-label','Add folder or clipboard');row.append(plus)}
+  if(!plus){plus=el('button','sv-sidebar-add','+');plus.type='button';plus.id='lwaSidebarAdd';plus.title='Add to Body';plus.setAttribute('aria-label','Add to Body');row.append(plus)}
   plus.disabled=!uid||!current;plus.hidden=visitor();
   // Match the effective desktop rail side (mobile retains its native dock).
   // Move the actual control so keyboard traversal matches the visual order.
@@ -382,6 +400,7 @@ function render(){
   }
  }
  if(!current)return;
+ syncPaper();
  const all=widgets(),items=[],seen=new Set();
  if(focus&&!all.some(w=>id(w)===focus))focus='';
  const sig=JSON.stringify([aura(),uid,visitor()?window.__biglwaViewedProfile?.uid:'',state.mode,state.groups,focus,all.map(w=>[id(w),label(w)])]);
@@ -418,9 +437,9 @@ document.addEventListener('click',e=>{
  if(e.target.closest?.('#lwaAddBodyWidget,#lwaSidebarAdd')){
   if(!uid||uid!==owner()||!parent)return;
   dialog?.close();const d=dialog=el('dialog','sv-dialog sv-add-body');d.setAttribute('aria-label','Add Body widget');
-  const make=kind=>{d.close();edit({name:kind==='portfolio'?'Portfolio':'Folder',kind,standalone:crypto.randomUUID(),members:[],links:[],color:'auto'})};
+  const make=kind=>{d.close();if(['sticky','check'].includes(kind)){addPaper(kind);return;}edit({name:kind==='portfolio'?'Portfolio':'Folder',kind,standalone:crypto.randomUUID(),members:[],links:[],color:'auto'})};
   const close=button('×',()=>d.close(),'sv-close');close.setAttribute('aria-label','Close add widget');d.append(close,el('h3','','Add to Body'));
-  for(const kind of ['folder','portfolio']){const b=button(kind==='portfolio'?'Clipboard / Portfolio':'Folder',()=>make(kind),'sv-add-choice');b.prepend(groupMark({kind,color:'auto'}));d.append(b)}
+  for(const [kind,title] of [['folder','Folder'],['portfolio','Clipboard / Portfolio'],['sticky','Sticky Note'],['check','Check']]){const b=button(title,()=>make(kind),'sv-add-choice');b.prepend(['sticky','check'].includes(kind)?el('span','sv-paper-choice sv-paper-choice-'+kind,kind==='sticky'?'▰':'✓'):groupMark({kind,color:'auto'}));d.append(b)}
   document.body.append(d);d.onclose=()=>{d.remove();if(dialog===d)dialog=null};d.showModal();
  }
 });
@@ -437,7 +456,7 @@ window.BigLWAViews={aura,folder,hover,drop,cancel,shortcut,shortcutEditor,
  snapshotFolders(){if(!uid||uid!==owner())return {};return {widgetFolders:state.groups,folderStyles:state.shortcuts};},
  restoreFolders(layout){if(!uid||uid!==owner())return;let changed=false;if(Array.isArray(layout.widgetFolders)){state.groups=layout.widgetFolders.filter(g=>Array.isArray(g?.members)&&Array.isArray(g.links));changed=true}if(layout.folderStyles&&typeof layout.folderStyles==='object'){state.shortcuts=layout.folderStyles;changed=true}if(changed){try{localStorage.setItem(key(),JSON.stringify(state))}catch{}signature='';schedule();}}
 };
-window.addEventListener('biglwa:public-mirror-ready',schedule);window.addEventListener('biglwa:public-profile-ended',schedule);
+window.addEventListener('biglwa:personal-calendar-changed',schedule);window.addEventListener('storage',schedule);setInterval(()=>{if(owner()&&!document.hidden)schedule()},60000);window.addEventListener('biglwa:public-mirror-ready',schedule);window.addEventListener('biglwa:public-profile-ended',schedule);
 // Migrate pre-existing owner-only folder state without copying any visitor storage.
 window.addEventListener('biglwa:customization-remote',e=>{if(!owner()||e.detail?.uid!==owner())return;setTimeout(()=>{const layout=e.detail?.customization?.layout||{};if(!owner()||e.detail?.uid!==owner()||window.__biglwaAccountHydrated!==true)return;const stamp=owner();if(migrated===stamp)return;const local=window.BigLWAViews.snapshotFolders();let shortcutGroups=[];try{shortcutGroups=JSON.parse(localStorage.getItem('biglwaShortcutFoldersV1')||'[]')}catch{}if((!Array.isArray(layout.widgetFolders)&&local.widgetFolders?.length)||(!Array.isArray(layout.shortcutFolders)&&shortcutGroups.length)||(!layout.folderStyles&&Object.keys(local.folderStyles||{}).length)){migrated=stamp;window.BigLWAStudioLayout?.save?.();}},1000)});
 schedule();

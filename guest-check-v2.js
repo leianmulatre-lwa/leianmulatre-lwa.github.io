@@ -42,6 +42,7 @@
  }
  function rows(parent,items){
   parent.replaceChildren();
+  if(parent.classList.contains('biglwa-guest-v2-preview')||parent.classList.contains('biglwa-owner-guest-receipt')){parent.append(el('div','guest-check-receipt-title','Guest Check'),el('div','guest-check-receipt-meta','BIG LWA · VISITOR COPY'));}
   const headings=el('div','biglwa-guest-v2-head');
   ['WHO WUZ HERE?','NOTE','DATE','EMOJI'].forEach(h=>headings.append(el('b','',h)));parent.append(headings);
   if(!items.length){parent.append(el('p','biglwa-guest-v2-empty','No check-ins yet.'));return}

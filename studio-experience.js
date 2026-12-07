@@ -511,9 +511,9 @@
       card.id='guestCheckWidget';card.className='guest-check-card glass small-card customizable-widget';
       card.dataset.widgetId='guest-check';card.dataset.widgetLabel='Guest Check';card.dataset.widgetRoute='guest-check';
     }
-    if(card.dataset.guestGridLayout!=='3'){
-      card.dataset.guestGridLayout='3';
-      card.innerHTML='<div class="guest-check-sheet" data-open-guest="check" role="button" tabindex="0" aria-label="Open Guest Check"><div class="guest-check-sheet-head" aria-hidden="true"><span>who wuz here? · note</span><span>date</span><span>emoji</span></div><div class="guest-check-lines" aria-label="Recent Guest Check signatures"><div class="guest-check-lines-track"></div></div></div>';
+    if(card.dataset.guestGridLayout!=='4'){
+      card.dataset.guestGridLayout='4';
+      card.innerHTML='<div class="guest-check-sheet" data-open-guest="check" role="button" tabindex="0" aria-label="Open Guest Check"><div class="guest-check-receipt-title" aria-hidden="true">Guest Check</div><div class="guest-check-receipt-meta" aria-hidden="true">BIG LWA · VISITOR COPY</div><div class="guest-check-sheet-head" aria-hidden="true"><span>who wuz here? · note</span><span>date</span><span>emoji</span></div><div class="guest-check-lines" aria-label="Recent Guest Check signatures"><div class="guest-check-lines-track"></div></div></div>';
     }
     $(':scope > .card-kicker',card)?.remove();
     $('[data-open-guest="direct"]',card)?.remove();

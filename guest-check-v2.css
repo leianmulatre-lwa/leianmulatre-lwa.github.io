@@ -135,3 +135,16 @@ html.biglwa-preview-mode #studioApp #guestCheckWidget :is(.biglwa-guest-v2-head,
 #biglwaGuestCheckV2[open]{display:flex;flex-direction:column;box-sizing:border-box}
 #biglwaGuestCheckV2 .biglwa-guest-v2-title{flex:none}
 #biglwaGuestCheckV2 .biglwa-guest-v2-content{min-height:0;max-height:none;box-sizing:border-box;overflow-y:auto;padding-bottom:max(25px,env(safe-area-inset-bottom))}
+
+/* Vintage restaurant ticket, inspired by blue-ink Guest Checks. Keep real ledger and controls. */
+#studioApp#studioApp#studioApp#studioApp #guestCheckWidget .guest-check-sheet,#studioApp#studioApp#studioApp#studioApp #guestCheckWidget .biglwa-guest-v2-preview,html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp #guestCheckWidget .biglwa-guest-v2-preview{
+ background:linear-gradient(#fffefa 0 21%,#e1f2f3 21% 94%,#fffefa 94%)!important;color:#213865!important;box-shadow:inset 0 2px 0 #f4f5ec!important;padding:15px 10px 30px!important;border-radius:4px!important;box-sizing:border-box!important
+}
+#studioApp #guestCheckWidget .guest-check-receipt-title{font:900 clamp(17px,5.5cqi,34px)/1 Georgia,'Times New Roman',serif;color:#294c91;text-align:center;letter-spacing:-.035em;margin:0 0 3px;text-shadow:0 .5px #172e60}
+#studioApp #guestCheckWidget .guest-check-receipt-meta{font:700 8px/1.2 system-ui;letter-spacing:.11em;text-align:center;color:#af564f;border-top:1px solid #324f78;border-bottom:1px solid #324f78;padding:3px 0;margin-bottom:3px}
+#studioApp#studioApp #guestCheckWidget :is(.guest-check-sheet-head,.biglwa-guest-v2-head){border-top:1px solid #47658b!important;border-bottom:1px solid #47658b!important;color:#213865!important}
+#studioApp#studioApp #guestCheckWidget :is(.guest-check-sheet-head,.biglwa-guest-v2-head,.biglwa-guest-v2-row)>*{color:#213865!important;border-color:#47658b!important}
+#studioApp#studioApp #guestCheckWidget .guest-check-lines{height:calc(100% - 65px)!important;background:transparent!important}
+#studioApp#studioApp #guestCheckWidget .guest-check-line{border-color:#47658b!important;color:#213865!important}
+#studioApp#studioApp #guestCheckWidget .biglwa-guest-v2-empty{min-height:44px;background:repeating-linear-gradient(transparent 0 21px,#7e98af 21px 22px)!important;color:#213865!important}
+#biglwaGuestCheckV2{background:#f8fbf9;border:1px solid #47658b;border-radius:5px}#biglwaGuestCheckV2 h2{color:#294c91;font-weight:900}#biglwaGuestCheckV2 .biglwa-guest-v2-entries{background:#e1f2f3;border-color:#47658b}#biglwaGuestCheckV2 :is(.biglwa-guest-v2-head,.biglwa-guest-v2-row)>*{border-color:#47658b;color:#213865}#biglwaGuestCheckV2 .biglwa-guest-v2-form button{border-radius:6px}
