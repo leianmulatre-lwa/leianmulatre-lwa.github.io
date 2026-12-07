@@ -142,7 +142,7 @@ test('Orbit canvas disappears before a different module renders, and never reser
  assert.match(css,/display:none!important;width:100%!important;height:100%!important/);
  assert.match(css,/#studioApp #moduleWorkspace\[data-module-key="orbit"\]:not\(\[hidden\]\)>\.orbit-space-canvas/);
  assert.match(js,/function detachPage\(\)/);
- assert.match(js,/attributes:true,attributeFilter:\['data-module-key','hidden'\]/);
+ assert.match(js,/attributes:true,attributeFilter:\['data-module-key','hidden','data-realm-backdrop'\]/);
  const pages=read('module-pages.js');
  assert.match(pages,/if\(activeModuleKey==='orbit'&&key!=='orbit'\)window\.BigLWAOrbitSpace\?\.detachPage\?\.\(\)/);
  assert.match(pages,/if\(activeModuleKey==='orbit'\)window\.BigLWAOrbitSpace\?\.detachPage\?\.\(\)/);
