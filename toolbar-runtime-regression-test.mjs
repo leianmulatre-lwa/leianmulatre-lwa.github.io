@@ -261,7 +261,7 @@ console.log('PASS original toolbar: VEVE, green/red docking and restore, yellow/
 await new Promise(resolve=>setImmediate(resolve));dom.window.close();
 
 // Regression guard: delegated widget navigation must not iterate a single querySelector result.
-const navigationSource=read('ui-coherence.js');
+const navigationSource=source;
 assert.ok(navigationSource.includes("for(const button of $$('button.card-cta"));
 assert.ok(navigationSource.includes("$$('.arrow-btn',el).forEach"));
 assert.ok(navigationSource.includes("['orbit','calendar'].includes(route)"));
