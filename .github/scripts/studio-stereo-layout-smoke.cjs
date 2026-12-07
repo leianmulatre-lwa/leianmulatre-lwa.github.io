@@ -38,8 +38,8 @@ const {chromium}=require('playwright');
    const bezel=await page.locator('.music-card').evaluate(el=>{const s=getComputedStyle(el);return {topLeft:s.borderTopLeftRadius,topRight:s.borderTopRightRadius,bottomLeft:s.borderBottomLeftRadius,bottomRight:s.borderBottomRightRadius,overflow:s.overflow}});assert.deepEqual(bezel,{topLeft:'8px',topRight:'8px',bottomLeft:'14px',bottomRight:'14px',overflow:'visible'},'Cabinet corners must share one continuous molded outline');
    assert(r.tuner.x>=r.left.right-1&&r.tuner.right<=r.right.x+1&&Math.abs(r.tuner.x-r.display.x)<=1&&Math.abs(r.tuner.right-r.display.right)<=1,JSON.stringify(r));
 
-   const cones=await page.locator('.stereo-speaker').evaluateAll(bays=>bays.map(bay=>[...bay.querySelectorAll('.stereo-driver')].map(n=>{const r=n.getBoundingClientRect();return {width:r.width,height:r.height,top:r.top,bottom:r.bottom}})));
-   assert.equal(cones.length,2);for(const pair of cones){assert.equal(pair.length,2);assert(pair.every(x=>x.width>0&&Math.abs(x.width-x.height)<1),JSON.stringify(pair));assert(pair[0].bottom<=pair[1].top,JSON.stringify(pair))}
+   const cones=await page.locator('.stereo-speaker').evaluateAll(bays=>bays.map(bay=>[...bay.querySelectorAll('.stereo-driver')].filter(n=>getComputedStyle(n).display!=='none').map(n=>{const r=n.getBoundingClientRect();return {width:r.width,height:r.height,top:r.top,bottom:r.bottom,bayWidth:bay.clientWidth,bayHeight:bay.clientHeight}})));
+   assert.equal(cones.length,2);for(const pair of cones){assert.equal(pair.length,square?1:2);assert(pair.every(x=>x.width>0&&Math.abs(x.width-x.height)<1),JSON.stringify(pair));if(square){const x=pair[0];assert(x.width>=Math.min(x.bayWidth,x.bayHeight)*.62,'Compact cone must occupy its bay: '+JSON.stringify(x));}else assert(pair[0].bottom<=pair[1].top,JSON.stringify(pair))}
    assert.equal(await page.locator('.stereo-tuner').getAttribute('aria-haspopup'),'dialog');
    assert.equal(r.buttons.length,4);assert(r.buttons.every(x=>x.w>=16&&x.h>=16),JSON.stringify(r));
    if(square){assert(r.display.bottom<=r.deck.y+1,JSON.stringify(r));assert(r.left.right<=r.deck.x+1,JSON.stringify(r))}

@@ -18,13 +18,13 @@ body.night-mode #${MENU_ID}{background:#2b2725;border-color:#4b443f;box-shadow:0
 body.night-mode #${MENU_ID} a{color:#f3eee8}
 body.night-mode #${MENU_ID} a:hover{background:rgba(var(--aura-rgb,216,95,109),.2);color:#fff}
 body.night-mode #${MENU_ID} .biglwa-account-menu-label{color:#b6aaa2}
-html.biglwa-preview-mode:not(.biglwa-owner-self-preview) #${MENU_ID}{display:none!important}
+html.biglwa-preview-mode:not(.biglwa-owner-self-preview) #${MENU_ID}[hidden]{display:none!important}
 #${TRIGGER_ID}{cursor:pointer}
 #studioApp #${TRIGGER_ID} .welcome{
-  display:flex;flex-direction:column;justify-content:center;align-self:center;
-  position:relative;top:7px;line-height:1.2;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;align-self:center;gap:1px 5px;
+  position:relative;top:0;line-height:1.2;min-width:0;max-width:150px;text-align:left;font-size:10px;
 }
-#studioApp #${TRIGGER_ID} .welcome strong{line-height:1.2;}
+#studioApp #${TRIGGER_ID} .welcome strong{line-height:1.2;grid-column:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}#studioApp #${TRIGGER_ID} .biglwa-header-caption{grid-column:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#studioApp #${TRIGGER_ID} .biglwa-header-source{grid-column:2;grid-row:1/3;display:grid;place-items:center;font-size:14px;width:17px;height:17px}#studioApp #${TRIGGER_ID} .biglwa-header-source img,#studioApp #${TRIGGER_ID} .biglwa-header-source svg{width:16px;height:16px;object-fit:contain}#studioApp #${TRIGGER_ID} [hidden]{display:none!important}#studioApp #${TRIGGER_ID}>span:last-child:not(.welcome):not(.mini-avatar){display:none!important}@media(max-width:620px){#studioApp #${TRIGGER_ID} .welcome{display:none!important}}
 #${TRIGGER_ID}[aria-disabled="true"]{cursor:default}
 @media(prefers-reduced-motion:reduce){#${MENU_ID}{transition:none}}
 `;
@@ -151,7 +151,7 @@ html.biglwa-preview-mode:not(.biglwa-owner-self-preview) #${MENU_ID}{display:non
     document.head.append(style);
   };
 
-  const previewing = () => document.documentElement.classList.contains('biglwa-preview-mode') && !document.documentElement.classList.contains('biglwa-owner-self-preview');
+  const previewing = () => document.documentElement.classList.contains('biglwa-preview-mode') && !document.documentElement.classList.contains('biglwa-owner-self-preview')&&!window.__biglwaIdentity?.uid;
 
   /* The greeting chip is public chrome on a profile, so it stays visible for visitors.
      Preview mode is how this app already reports "not the signed-in owner", so when it
@@ -267,6 +267,7 @@ html.biglwa-preview-mode:not(.biglwa-owner-self-preview) #${MENU_ID}{display:non
     trigger.addEventListener('click', (event) => {
       event.stopPropagation();
       if (previewing()) return close(menu, trigger);
+      const photo=trigger.querySelector('.mini-avatar');if(photo&&event.detail!==0&&!photo.contains(event.target))return;
       toggle(menu.hidden);
     });
 

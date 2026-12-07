@@ -129,3 +129,7 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp .topbar.topbar #glo
  html body #studioApp#studioApp#studioApp#studioApp#studioApp .topbar.topbar .search-wrap{background:rgba(255,255,255,.82)!important}
  html body.night-mode #studioApp#studioApp#studioApp#studioApp#studioApp .topbar.topbar .search-wrap{background:#21090f!important}
 }
+
+/* Keep the dark-red search field legible without making it opaque. */
+html body.night-mode #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp .topbar.topbar .search-wrap{background:rgba(33,9,15,.85)!important;background-image:none!important}
+html body.night-mode #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp .topbar.topbar .search-wrap:focus-within{background:rgba(50,16,25,.85)!important}

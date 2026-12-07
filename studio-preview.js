@@ -1,4 +1,4 @@
-import { showPreviewIdentity, clearPreviewIdentity } from "./account-chrome.js?v=20261116-journal-cover&assetresume=20261129-2";
+import { showPreviewIdentity, clearPreviewIdentity } from "./account-chrome.js?v=20261116-journal-cover&assetresume=20261129-2&headerpulse=20261207-1";
 import { identity, onIdentityChange } from "./account-identity.js";
 const PREVIEW_RESERVED = new Set([
 "studio","login","privacy","terms","rights","photo-booth","map-app",
@@ -384,7 +384,7 @@ onIdentityChange(()=>{preview.signedIn=!!identity()?.uid;synchronizeOwnerPreview
 window.addEventListener('biglwa:session-verified',synchronizeOwnerPreview);
 const PREVIEW_CSS = `
 .biglwa-preview-banner{position:sticky;top:0;left:0;right:0;z-index:100000;display:flex;align-items:center;gap:12px;padding:9px 14px;background:rgba(23,23,23,.96);color:#fbf8f2;font:500 12px/1.3 Inter,ui-sans-serif,system-ui,sans-serif;box-shadow:0 10px 30px rgba(20,14,12,.24);backdrop-filter:blur(6px)}
-.biglwa-preview-banner p{margin:0;display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.biglwa-preview-banner p{margin:0;display:flex;flex-direction:row;align-items:center;gap:10px;min-width:0;flex:1;flex-wrap:wrap}.biglwa-preview-banner p strong{order:1;white-space:nowrap}.biglwa-preview-banner p [data-preview-guest]{order:0}.biglwa-preview-banner p [data-preview-owner-note],.biglwa-preview-banner p #previewArrangementStatus{order:2}@media(max-width:650px){.biglwa-preview-banner{gap:6px;padding:6px 8px}.biglwa-preview-banner p{gap:3px 7px}.biglwa-preview-banner p span{font-size:9px}.biglwa-preview-banner p strong{font-size:10px}.biglwa-preview-banner .biglwa-preview-actions{gap:4px}.biglwa-preview-banner .biglwa-preview-actions button{padding:5px 7px;font-size:9px}}
 .biglwa-preview-banner strong{font-weight:700;font-size:12px}
 .biglwa-preview-banner [hidden]{display:none!important}
 .biglwa-preview-banner p span{color:#c9c2ba;font-size:11px}

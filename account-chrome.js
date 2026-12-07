@@ -8,6 +8,15 @@
 import { identity, onIdentityChange } from "./account-identity.js";
 
 const CHROME_KEYS = ["biglwa-preview-identity"];
+let headerIndex=0,headerOwner='',legalRows=[],legalOwner='',legalLoading=false,headerTimer=0;
+const headerSources=[[/polit|legal|law|civic/i,'politc','/assets/politc-nyame-baatanpa.svg'],[/calendar|event/i,'calendar',''],[/orbit|tiktok|instagram|social/i,'orbit',''],[/music|tune|radio/i,'music',''],[/stream|tv/i,'stream',''],[/board|pinterest/i,'boards',''],[/journal|diary/i,'diary',''],[/myfeed|feed/i,'feed',''],[/project/i,'projects',''],[/aura/i,'aura','/Sunsum.webp']];
+const headerGlyph={politc:'⚖',calendar:'▦',orbit:'◎',music:'♫',stream:'◌',boards:'⊞',diary:'▱',feed:'↔',projects:'✣',aura:'✺',logs:'✉'};
+function headerSource(source){const found=headerSources.find(([pattern])=>pattern.test(source));return found?{key:found[1],asset:found[2]}:{key:'logs',asset:'/assets/mail-symbol.svg'};}
+function headerWidgetAvailable(key){if(key==='logs')return true;const widget=document.querySelector('#studioApp [data-widget-id="'+key+'"],#studioApp #'+key);return !!widget&&!widget.hidden&&!widget.classList.contains('widget-is-docked')&&!widget.classList.contains('widget-is-minimized');}
+function updateHeaderLegal(uid){if(!uid||legalLoading||legalOwner===uid||!headerWidgetAvailable('politc'))return;legalLoading=true;legalOwner=uid;fetch('/assets/discovery/civic-law.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Legal feed unavailable');return r.json()}).then(data=>{if(identity()?.uid!==uid||headerOwner!==uid)return;legalRows=(data.scopes?.US?.rows||[]).filter(row=>row.title&&row.url).slice(0,2).map(row=>({title:'Law Review · '+row.title,source:'Politique'}));}).catch(()=>{if(legalOwner===uid)legalOwner=''}).finally(()=>{legalLoading=false});}
+export function headerPresentation({publicView,member,viewed,owner,updates=[],index=0}){if(publicView){const name=clean(viewed?.name)||('@'+clean(viewed?.username).replace(/^@/,''));return member?{label:'Aura',value:clean(viewed?.auraText)||'No Aura text yet',key:'aura',asset:'/Sunsum.webp'}:{label:'',value:name==='@'?'':name,key:'',asset:''};}if(!member)return {label:'',value:'',key:'',asset:''};const greeting={label:index%2?'Good to see you':'Welcome back',value:clean(owner?.name)||'',key:'',asset:''};const items=[greeting,...updates.map(item=>({label:clean(item.source)||'Logs',value:clean(item.title),...headerSource(item.source||'Logs')}))];return items[index%items.length];}
+function paintAccountHeader(advance=false){const trigger=document.querySelector('#profileMenuBtn'),welcome=trigger?.querySelector('.welcome');if(!welcome)return;const publicView=!!window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'),owner=identity(),viewed=window.__biglwaViewedProfile||previewOverride,uid=clean(owner?.uid);if(headerOwner!==uid){headerOwner=uid;headerIndex=0;legalRows=[];legalOwner='';}if(advance&&!publicView&&uid)headerIndex++;const logs=!publicView&&uid?((window.BIGLWAActivity?.read?.()||[]).filter(item=>item.notified!==false&&item.title).slice(-12).reverse()):[];if(!publicView&&uid)updateHeaderLegal(uid);const updates=[...logs,...(!publicView&&uid&&headerWidgetAvailable('politc')?legalRows:[])].filter(item=>headerWidgetAvailable(headerSource(item.source||'Logs').key)).slice(0,8);const model=headerPresentation({publicView,member:!!uid,viewed,owner,updates,index:headerIndex});let label=welcome.querySelector('.biglwa-header-caption'),value=welcome.querySelector('strong'),icon=welcome.querySelector('.biglwa-header-source');if(!label||!value||!icon){welcome.replaceChildren();label=document.createElement('span');label.className='biglwa-header-caption';value=document.createElement('strong');icon=document.createElement('span');icon.className='biglwa-header-source';icon.setAttribute('aria-hidden','true');welcome.append(label,value,icon);}if(label.textContent!==model.label)label.textContent=model.label;label.hidden=!model.label;if(value.textContent!==model.value)value.textContent=model.value;value.hidden=!model.value;welcome.title=[model.label,model.value].filter(Boolean).join(' · ');if(icon.dataset.key!==model.key){icon.dataset.key=model.key;icon.replaceChildren();if(model.key){const original=document.querySelector('#studioApp #'+model.key+' .card-icon img,#studioApp #'+model.key+' .card-icon svg');if(original){const copy=original.cloneNode(true);copy.removeAttribute('id');icon.append(copy);}else if(model.asset){const img=document.createElement('img');img.src=model.asset;img.alt='';icon.append(img);}else icon.textContent=headerGlyph[model.key]||'✉';}}icon.hidden=!model.key;trigger.setAttribute('aria-label',uid?'Open your account menu':(model.value||'Public profile'));}
+
 
 let previewOverride = null;
 
@@ -70,8 +79,7 @@ export function renderIdentityChrome(profile) {
   // name initial; the @handle is a separate identifier, never the letter.
   avatarTargets().forEach((el) => renderAvatar(el, who.avatarUrl, avatarName));
   renderJournalCoverInitial(who.uid ? realName : "");
-  const welcome = document.querySelector(".profile-mini .welcome strong") || document.querySelector(".welcome strong");
-  if (welcome) welcome.textContent = name ? name.charAt(0).toUpperCase() + name.slice(1) : "there";
+  paintAccountHeader();
   const avatar = document.querySelector(".profile-mini .mini-avatar");
   if (avatar) renderAvatar(avatar, who.avatarUrl, avatarName);
   const handle = document.querySelector(".profile-rail-username, .profile-name-line h1");
@@ -98,6 +106,7 @@ export function startChrome() {
     if (!previewOverride) renderIdentityChrome(identity());
   });
   renderIdentityChrome(identity());
+  if(!headerTimer){headerTimer=setInterval(()=>{if(!document.hidden)paintAccountHeader(true)},7000);for(const event of ['biglwa:studio-update','biglwa:public-profile-ready','biglwa:public-profile-ended','biglwa:public-mirror-ready','biglwa:session-verified'])window.addEventListener(event,()=>paintAccountHeader());}
   const seen=new WeakSet(avatarTargets());let pending=false;
   const selector='#studioApp,.profile-card,.profile-avatar,.mini-avatar,.profile-mini,.diary-page';
   function schedule(){
@@ -109,7 +118,7 @@ export function startChrome() {
       const who=window.__biglwaPublicStorageView ? (viewed?{...viewed,avatarUrl:viewed.avatarUrl||viewed.profilePhotoUrl||viewed.profilePhoto?.url||""}:previewOverride||{}) : (previewOverride||identity()||{});
       if(!who.uid&&!previewOverride)return;
       for(const el of avatarTargets())if(!seen.has(el)){seen.add(el);renderAvatar(el,who.avatarUrl,who.name);}
-      renderJournalCoverInitial(who.name);
+      renderJournalCoverInitial(who.name);paintAccountHeader();
     });
   }
   new MutationObserver(records=>{
