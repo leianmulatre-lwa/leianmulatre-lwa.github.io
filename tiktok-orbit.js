@@ -320,9 +320,17 @@
     document.dispatchEvent(new CustomEvent('biglwa:tiktok-draft-ready',{detail:{source:'tiktok',publicProfile:true}}));
   }
 
+  let restoreRequest=null;
   function restore(options={}){
-    if(restoreTask)return restoreTask;
-    restoreTask=restoreInner(options).finally(()=>{restoreTask=null});return restoreTask;
+    const request={force:options.force===true,statsOnly:options.statsOnly===true,uid:authUid};
+    if(restoreTask){
+      const active=restoreRequest;
+      if(active?.uid===request.uid&&(!request.force||active.force)&&(request.statsOnly||!active.statsOnly))return restoreTask;
+      // A forced/full refresh must not be silently satisfied by a weaker in-flight request.
+      return restoreTask.catch(()=>{}).then(()=>{if(authUid!==request.uid)throw Error('TikTok account changed during refresh');return restore(request);});
+    }
+    restoreRequest=request;
+    restoreTask=restoreInner(request).finally(()=>{restoreTask=null;restoreRequest=null;});return restoreTask;
   }
   async function restoreInner({force=false,statsOnly=false}={}) {
     restoreBusy=true;

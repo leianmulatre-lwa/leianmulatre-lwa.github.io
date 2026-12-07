@@ -558,7 +558,8 @@
   document.addEventListener('biglwa:community-profile-updated',schedule);
   document.addEventListener('biglwa:profile-updated',schedule);
   window.addEventListener('resize',()=>{
-  $('#studioApp .hero')?.classList.remove('biglwa-scoreboard-onscreen-fallback');
+  const app=$('#studioApp');app?.querySelector('.hero')?.classList.remove('biglwa-scoreboard-onscreen-fallback');
+  if(app)syncGeometry(app);
   schedule();
   });
   if(typeof ResizeObserver!=='undefined'){

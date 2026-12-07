@@ -23,7 +23,12 @@ assert.match(orbitCss,/flex:0 0 auto!important/,'CSS keeps Orbit actions reachab
 assert.match(orbit,/data-orbit-tiktok-sync/,'TikTok has an explicit account-scoped Sync now action');
 assert.match(orbit,/await client\.restore\(\{force:true\}\)/,'TikTok Sync now retries public lookup without restarting OAuth');
 assert.match(tiktok,/if\(!force&&lastPublicLookup===key/,'Manual sync bypasses the public lookup cooldown');
-assert.match(tiktok,/if\(restoreBusy\)throw Error/,'Overlapping TikTok refresh cannot silently appear successful');
+const restoreCode=tiktok.slice(tiktok.indexOf('  let restoreRequest=null;'),tiktok.indexOf('  async function restoreInner('));
+assert(restoreCode.length>0,'TikTok refresh coordinator exists');
+const calls=[],release=[];const coordinator=new Function('restoreInner', 'let restoreTask=null,authUid="owner";'+restoreCode+';return {restore,setUid:v=>authUid=v};')(opts=>{calls.push(opts);return new Promise(resolve=>release.push(resolve))});
+const first=coordinator.restore({statsOnly:true});assert.equal(coordinator.restore({statsOnly:true}),first,'Identical refreshes share the actual promise');
+const forced=coordinator.restore({force:true});assert.equal(calls.length,1,'No concurrent provider refresh');release.shift()();await first;await Promise.resolve();assert.equal(calls.length,2,'Full forced refresh is not swallowed');assert.equal(calls[1].force,true);assert.equal(calls[1].statsOnly,false);release.shift()();await forced;
+const pending=coordinator.restore({statsOnly:true});const old=coordinator.restore({force:true});coordinator.setUid('other');release.shift()();await pending;await assert.rejects(old,/account changed/);assert.equal(calls.length,3,'No queued request runs under another account');
 assert.match(tiktok,/lastCollectiveSync\}\}/,'TikTok exposes the last import result as status-only metadata');
 assert.doesNotMatch(tiktok,/data-tt-actions/,'TikTok must not inject duplicate actions into Orbit');
 assert.doesNotMatch(tiktok,/data-tiktok-video-sync-status/,'TikTok status cannot steal button width');
