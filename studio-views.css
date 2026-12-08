@@ -246,11 +246,20 @@ html body #studioApp .sv-portfolio .sv-portfolio-media-cell.sv-media-dragging{z-
 #studioApp .sv-paper{padding-top:37px!important}
 #studioApp .sv-standalone-tile:not(.sv-paper)>.sv-standalone-handle{top:calc(clamp(21.75px,5.7cqi,27.75px) - 9px)!important}
 
-/* Portfolio cover: a horizontal Boards-style strip, with the full gallery inside. */
-html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio.has-page-media:not(.is-folded)>.sv-cover{aspect-ratio:1.45!important;min-height:165px!important;padding:clamp(38px,14cqi,62px) 12% 10%!important;justify-content:flex-end!important}
-html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed{inset:25% 13% 34% 11%!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:minmax(0,1fr)!important;gap:5px!important;overflow:visible!important;pointer-events:none!important}
+/* Portfolio cover: one large portrait and two 3:4 portraits, inside the paper. */
+html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio.has-page-media:not(.is-folded)>.sv-cover{aspect-ratio:.88!important;min-height:165px!important;padding:0!important;justify-content:flex-start!important}
+#studioApp .sv-portfolio .sv-cover-heading{position:absolute;z-index:3;top:16%;left:13%;right:15%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;color:#302821}
+#studioApp .sv-portfolio .sv-cover-heading strong{font:700 clamp(14px,4.6cqi,22px)/1.15 system-ui;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#studioApp .sv-portfolio .sv-cover-heading .sv-cover-page{font:500 clamp(10px,3.4cqi,14px)/1.15 system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;opacity:.85}
+#studioApp .sv-portfolio.is-folded .sv-cover-heading{position:relative;inset:auto}
+html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed{inset:30% 15% auto 12%!important;height:auto!important;aspect-ratio:9/8;grid-template-columns:minmax(0,2fr) minmax(0,1fr)!important;grid-template-rows:repeat(2,minmax(0,1fr))!important;gap:5px!important;overflow:visible!important;pointer-events:none!important}
 html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed .sv-portfolio-media-cell{grid-row:auto!important;border-radius:4px;box-shadow:2px 3px 0 var(--portfolio-accent,#a16a44);overflow:hidden;pointer-events:none!important}
-html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed .sv-portfolio-media-cell>:is(img,video){object-fit:cover!important;border-radius:4px!important;pointer-events:none!important}
+html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed[data-media-count="3"]{aspect-ratio:auto;grid-template-rows:auto auto!important}
+html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed[data-media-count="3"] .sv-portfolio-media-cell:first-child{grid-row:span 2!important}
+html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed[data-media-count="3"] .sv-portfolio-media-cell:not(:first-child){aspect-ratio:3/4!important}
+html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed[data-media-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:minmax(0,1fr)!important}
+html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed[data-media-count="1"]{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed .sv-portfolio-media-cell>:is(img,video){object-fit:var(--crop-fit,cover)!important;object-position:var(--crop-x,50%) var(--crop-y,50%)!important;transform:scale(var(--crop-zoom,1))!important;transform-origin:var(--crop-x,50%) var(--crop-y,50%)!important;border-radius:4px!important;pointer-events:none!important}
 html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed .sv-portfolio-media-cell>audio{pointer-events:none!important}
 #studioApp .sv-portfolio .sv-lights{gap:3px!important}
 #studioApp .sv-portfolio .sv-lights .sv-marker{width:clamp(5px,2.2cqi,9px)!important;height:86%!important}
@@ -264,3 +273,10 @@ html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-e
 html body #studioApp .sv-standalone-tile>.sv-standalone-handle{width:23px!important;height:18px!important;border:0!important;border-radius:6px!important;background:rgba(55,47,43,.10)!important;color:var(--widget-muted,#746e68)!important;top:13px!important;left:50%!important;z-index:20!important}
 html body #studioApp .sv-standalone-tile>.sv-standalone-handle svg{display:block!important;width:12px!important;height:12px!important}
 #studioApp .sv-portfolio>.sv-cover>.sv-clipboard:after{left:50%!important;transform:translateX(-50%)!important}
+
+.sv-crop-frame{width:min(100%,240px);aspect-ratio:3/4;margin:12px auto;background:#e7e1d8;overflow:hidden;border-radius:5px;position:relative}
+.sv-crop-frame>img{display:block;width:100%;height:100%;object-fit:cover;max-width:none!important;max-height:none!important}
+.sv-crop-controls{display:grid;gap:8px;margin:12px 0}
+.sv-crop-controls label{display:grid;gap:4px;font-size:12px}
+.sv-crop-controls input[type=range]{width:100%;padding:0;accent-color:#a96b36}
+.sv-contents .sv-adjust-image{font-size:11px;padding:5px 8px;border-radius:5px}
