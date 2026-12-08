@@ -213,7 +213,7 @@ test('plain root paints the entry menu before warming public Studio; explicit ho
   const studio=d.querySelector('[data-entry=studio]');studio.dispatchEvent(new w.Event('pointerenter'));
   const iframe=d.querySelector('#biglwaEntryScene iframe');assert(iframe);assert.equal(iframe.getAttribute('src'),'/leian?preview=1&entryBackdrop=1');
   assert.equal(d.querySelector('.lwa-entry-studio').dataset.ready,'0');
-  studio.click();assert(d.getElementById('loginPage').classList.contains('lwa-entry-auth'));assert.equal(d.querySelector('#biglwaEntryScene iframe'),null);
+  studio.click();assert(d.getElementById('loginPage').classList.contains('lwa-entry-auth'));assert.equal(d.querySelector('#biglwaEntryScene iframe'),iframe,'Studio click retains preview without starting another iframe');assert.equal(d.getElementById('loginPage').dataset.entryScene,'studio');assert.equal(d.querySelector('.lwa-entry-studio').dataset.ready,'0','unverified backdrop remains hidden during sign-in');
  }finally{dom.window.close()}
 });
 test('root bootstrap overlaps network reads without weakening account gate or direct route behavior',()=>{
