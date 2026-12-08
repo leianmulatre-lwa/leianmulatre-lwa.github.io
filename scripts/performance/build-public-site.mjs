@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {installOrbitIdleArt} from './orbit-idle-art.mjs';
-import {installRealmMedia} from './realm-media.mjs';
+import {installRealmMedia,isRealmMediaPath} from './realm-media.mjs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
@@ -101,6 +101,7 @@ if(build){
  if(destination!==path.resolve(root,'dist/public'))throw Error('Unsafe artifact destination');
  fs.rmSync(destination,{recursive:true,force:true});
  for(const f of final){
+  if(isRealmMediaPath(f.path))continue; // Realm publisher owns original and transcoded files.
   const target=path.join(destination,f.path);
   fs.mkdirSync(path.dirname(target),{recursive:true});
   fs.copyFileSync(path.join(root,f.path),target);

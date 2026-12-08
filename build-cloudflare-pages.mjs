@@ -8,7 +8,7 @@ import {readdirSync,readFileSync,statSync,cpSync,mkdirSync,rmSync,existsSync,wri
 import {join,extname,resolve,relative,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {installOrbitIdleArt} from './scripts/performance/orbit-idle-art.mjs';
-import {installRealmMedia} from './scripts/performance/realm-media.mjs';
+import {installRealmMedia,isRealmMediaPath} from './scripts/performance/realm-media.mjs';
 import {generateOgImage} from './build-og-image.mjs';
 
 const root=resolve(fileURLToPath(new URL('.',import.meta.url)));
@@ -66,6 +66,7 @@ function copyPublic(src,dst){
     const ext=extname(dirent.name).toLowerCase();
     if(!allowedExt.has(ext)&&!(ext==='.md'&&['licenses','third-party'].includes(relative(root,from).split(sep)[0])))continue;
     if(dirent.name.endsWith('.map') || dirent.name.endsWith('.test.js'))continue;
+    if(isRealmMediaPath(relative(root,from).split(sep).join('/')))continue;
     const sz=statSync(from).size;
     if(sz>maxBytes)throw Error('Cloudflare Pages asset exceeds 25MiB: '+relative(root,from));
     mkdirSync(dst,{recursive:true});

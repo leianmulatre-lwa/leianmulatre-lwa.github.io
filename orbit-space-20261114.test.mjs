@@ -290,3 +290,14 @@ test('touch scrolling never drives the Orbit camera and iOS uses a continuous sa
  assert.match(mobile,/inset:0 0 0 calc\(-1 \* var\(--ios-left,0px\)\)!important/);
  assert.match(mobile,/animation:biglwa-orbit-mobile-twinkle/);
 });
+
+
+test('Realm gallery consumes real tracked image and video inventory, including normalized preview paths',async()=>{
+ const {installRealmMedia,isRealmMediaPath}=await import('./scripts/performance/realm-media.mjs');
+ const fs=await import('node:fs');const os=await import('node:os');const path=await import('node:path');
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'realm-gallery-'));const dest=path.join(root,'dist');fs.mkdirSync(dest);
+ try{for(const name of ['realm/World one.jpg','assets/Realm/nested/clip.mp4','other/unrelated.png']){const p=path.join(root,name);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,'synthetic fixture')}
+ const rows=installRealmMedia(root,dest);assert.equal(rows.length,2);assert(rows.some(x=>x.type==='image'&&x.url==='/realm/World%20one.jpg'));assert(rows.some(x=>x.type==='video'&&x.url==='/assets/Realm/nested/clip.mp4'));assert(!isRealmMediaPath('other/unrelated.png'));assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dest,'realm-media.json'),'utf8')).media,rows);
+ const pages=read('module-pages.js');assert(pages.includes("const converted=entry.type==='video'"));assert(pages.includes("document.createElement(entry.type==='image'?'img':'video')"));assert(pages.includes('node.controls=true'));assert(!pages.includes("for(const entry of media.filter(m=>m.type==='image'))"));
+ }finally{fs.rmSync(root,{recursive:true,force:true})}
+});

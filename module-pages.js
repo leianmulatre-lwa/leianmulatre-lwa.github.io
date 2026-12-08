@@ -14,7 +14,7 @@
         window.__biglwaModulePagesWaitingForMain = false;
         if (!document.querySelector('.main') || window.__biglwaModulePagesReadyV3) return;
         const script = document.createElement('script');
-        script.src = '/module-pages.js?v=20261118-map-live-guide&widgets=20261110-2&previewfix=20261110-1&crushes=20261110-2&y8=20261112-1&polish=20261112-2&mapsplit=20261113-1&booth=20261114-1&rfont=20261114-mixed1&roomheader=20261114-1&orbitcanvas=20261114-2&calendar=20261116-events-news&studioTour=20261116-1&desk=20261116-2&faceicon=20261117-1&igpersonal=20261124-1&orbitsync=20261127-1&callback=20261124-2&threads=20261125-1&avatarload=20261125-1&linkmedia=20261125-1&myfeed=20261125-1&crushlayout=20261126-1&caldedupe=20261126-1&orbitex=20261127-3&orbitpolish=20261127-2&lounge=20261127-2&boothalign=20261128-1&dayreader=20261128-1&accountability=20261201-2&widgetcollectibles=20261202-1&release=20261202-4&orbitportrait=20261204-1&livingplanets=20261204-1&realm=20261206-2';
+        script.src = '/module-pages.js?v=20261118-map-live-guide&widgets=20261110-2&previewfix=20261110-1&crushes=20261110-2&y8=20261112-1&polish=20261112-2&mapsplit=20261113-1&booth=20261114-1&rfont=20261114-mixed1&roomheader=20261114-1&orbitcanvas=20261114-2&calendar=20261116-events-news&studioTour=20261116-1&desk=20261116-2&faceicon=20261117-1&igpersonal=20261124-1&orbitsync=20261127-1&callback=20261124-2&threads=20261125-1&avatarload=20261125-1&linkmedia=20261125-1&myfeed=20261125-1&crushlayout=20261126-1&caldedupe=20261126-1&orbitex=20261127-3&orbitpolish=20261127-2&lounge=20261127-2&boothalign=20261128-1&dayreader=20261128-1&accountability=20261201-2&widgetcollectibles=20261202-1&release=20261202-4&orbitportrait=20261204-1&livingplanets=20261204-1&realm=20261206-2&realmgallery=20261208-1';
         document.head.appendChild(script);
       }, 250);
     }
@@ -36,13 +36,15 @@
       for(const entry of Array.isArray(m.media)?m.media:[]){
         try{
           const url=new URL(entry.url,location.origin),parts=url.pathname.split('/').slice(1).map(decodeURIComponent);
-          if(url.origin!==location.origin||!parts.slice(0,-1).some(p=>realmFolder.test(p))||!['image','video'].includes(entry.type))continue;
+          const direct=parts.slice(0,-1).some(p=>realmFolder.test(p));
+          const converted=entry.type==='video'&&/^\/assets\/realm-preview\/[a-f0-9]{16}\.mp4$/i.test(url.pathname);
+          if(url.origin!==location.origin||(!direct&&!converted)||!['image','video'].includes(entry.type))continue;
           if(entry.type==='image'&&!/\.(jpe?g|png|webp|gif|avif)$/i.test(url.pathname))continue;
           if(entry.type==='video'&&!/\.(mp4|webm)$/i.test(url.pathname))continue;
           result.push({type:entry.type,url:url.href,name:String(entry.name||'Realm preview')});
         }catch{}
       }return result;
-    }).catch(()=>{realmManifestPromise=null;return []});
+    }).catch(()=>{throw Error('Realm media inventory unavailable')}).finally(()=>{realmManifestPromise=null});
     return realmManifestPromise;
   }
   function realmOrbitControls(){
@@ -71,7 +73,7 @@
   async function mountRealmBackdrop(){
     if(workspace.dataset.moduleKey!=='orbit'||workspace.hidden)return;
     if(realmBackdrop){updateRealmControls();return;}
-    const media=await realmMedia();
+    const media=await realmMedia().catch(()=>[]);
     if(workspace.dataset.moduleKey!=='orbit'||workspace.hidden||realmBackdrop)return;
     const videos=media.filter(m=>m.type==='video');if(!videos.length){updateRealmControls();return;}
     const node=document.createElement('div');node.className='biglwa-realm-backdrop';node.setAttribute('aria-hidden','true');
@@ -90,21 +92,32 @@
     if(realmDialog?.open)return;
     const previous=document.activeElement;
     const dialog=document.createElement('dialog');realmDialog=dialog;dialog.className='biglwa-realm-dialog';dialog.setAttribute('aria-labelledby','biglwaRealmTitle');
-    dialog.innerHTML='<header>'+realmIcon()+'<div><h2 id="biglwaRealmTitle">realm</h2><small>coming soon · Minecraft</small></div><button type="button" data-realm-close aria-label="Close Realm">×</button></header><p>Explore the BIG LWA Minecraft world. Joining details are coming soon.</p><div class="biglwa-realm-media" aria-live="polite">Loading world images…</div>';
+    dialog.innerHTML='<header>'+realmIcon()+'<div><h2 id="biglwaRealmTitle">realm</h2><small>coming soon · Minecraft</small></div><button type="button" data-realm-close aria-label="Close Realm">×</button></header><p>Explore the BIG LWA Minecraft world. Joining details are coming soon.</p><div class="biglwa-realm-media" aria-live="polite">Loading Realm images and videos…</div>';
     document.body.append(dialog);
     const gallery=dialog.querySelector('.biglwa-realm-media');
     dialog.querySelector('[data-realm-close]').onclick=()=>dialog.close();
     dialog.addEventListener('close',()=>{dialog.remove();if(realmDialog===dialog)realmDialog=null;if(previous?.isConnected)previous.focus({preventScroll:true});},{once:true});
     dialog.showModal();
-    const media=await realmMedia();if(!dialog.isConnected)return;
-    gallery.replaceChildren();
-    for(const entry of media.filter(m=>m.type==='image')){
-      const link=document.createElement('a');link.href=entry.url;link.target='_blank';link.rel='noopener noreferrer';
-      const image=document.createElement('img');image.loading='lazy';image.decoding='async';image.alt=entry.name;
-      image.addEventListener('error',()=>{link.remove();if(!gallery.children.length)gallery.textContent='World images coming soon.'},{once:true});
-      image.src=entry.url;link.append(image);gallery.append(link);
+    const status=document.createElement('p');status.className='biglwa-realm-gallery-status';status.setAttribute('role','status');gallery.before(status);
+    async function renderGallery(){
+      gallery.replaceChildren();status.textContent='Loading Realm media…';
+      let media;try{media=await realmMedia()}catch{if(!dialog.isConnected)return;status.textContent='Realm media could not be loaded.';const retry=document.createElement('button');retry.type='button';retry.textContent='Retry';retry.onclick=renderGallery;gallery.append(retry);return}
+      if(!dialog.isConnected)return;
+      const images=media.filter(m=>m.type==='image').length,videos=media.filter(m=>m.type==='video').length;
+      status.textContent=media.length?images+' images · '+videos+' videos':'No images or videos have been published from the Realm folder yet.';
+      for(const entry of media){
+        const tile=document.createElement('figure');tile.style.cssText='margin:0;min-width:0';
+        const caption=document.createElement('figcaption');caption.textContent=entry.name;caption.style.cssText='font:600 11px/1.4 system-ui;overflow-wrap:anywhere;margin-top:4px';
+        const link=document.createElement('a');link.href=entry.url;link.target='_blank';link.rel='noopener noreferrer';
+        const node=document.createElement(entry.type==='image'?'img':'video');
+        if(entry.type==='image'){node.loading='lazy';node.decoding='async';node.alt=entry.name;link.append(node);tile.append(link)}
+        else{node.controls=true;node.playsInline=true;node.preload='metadata';node.setAttribute('aria-label',entry.name);tile.append(node);link.textContent='Open video';tile.append(link)}
+        node.addEventListener('error',()=>{node.hidden=true;caption.textContent=entry.name+' · preview unavailable';if(entry.type==='image')link.textContent='Open original image'},{once:true});
+        node.src=entry.url;tile.append(caption);gallery.append(tile);
+      }
     }
-    if(!gallery.children.length)gallery.textContent='World images coming soon.';
+    dialog.addEventListener('close',()=>gallery.querySelectorAll('video').forEach(v=>{v.pause();v.removeAttribute('src');v.load()}),{once:true});
+    await renderGallery();
   }
   document.addEventListener('click',e=>{
     const button=e.target.closest?.('[data-realm-open],[data-realm-play],[data-realm-next]');if(!button)return;
