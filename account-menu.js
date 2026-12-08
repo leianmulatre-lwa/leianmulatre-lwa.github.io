@@ -81,6 +81,17 @@ html body #studioApp#studioApp#studioApp #${TRIGGER_ID} .biglwa-header-source{gr
 #studioApp #biglwaAccountActionDots [data-biglwa-open-connect]:is(:hover,:focus-visible)::after{content:attr(data-connect-label)!important;position:absolute!important;top:calc(100% + 7px)!important;right:0!important;left:auto!important;z-index:10040!important;width:max-content!important;max-width:220px!important;height:auto!important;white-space:normal!important;padding:7px 10px!important;border-radius:5px!important;background:#23191b!important;color:#fff!important;font:600 12px/1.35 system-ui!important;letter-spacing:normal!important;text-align:left!important;pointer-events:none!important;box-shadow:0 2px 7px #0005!important}
 `;
   document.head.append(actionStyle);
+  actionStyle.textContent+=`
+#studioApp #biglwaAccountActionDots [data-biglwa-open-connect]>svg{width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;color:#fff!important;filter:none!important;fill:none!important;background:none!important}
+#studioApp #biglwaAccountActionDots>#biglwaRecapButton{display:flex!important;align-items:center!important;gap:6px!important;justify-content:flex-end!important;width:clamp(96px,12vw,200px)!important;min-width:0!important;height:32px!important;border:0!important;border-radius:4px!important;background:transparent!important;box-shadow:none!important;padding:0 2px!important;color:var(--text,#30231f)!important}
+#studioApp #biglwaAccountActionDots>#biglwaRecapButton[hidden]{display:none!important}
+#studioApp #biglwaRecapButton .biglwa-recap-text{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-width:0;white-space:normal;text-align:right;font:700 11px/1.2 system-ui!important;color:inherit!important;opacity:1!important;-webkit-text-fill-color:currentColor!important}
+#studioApp #biglwaRecapButton .biglwa-recap-icon{display:grid;place-items:center;width:18px;height:18px;flex:none;color:inherit}
+body.night-mode #studioApp #biglwaRecapButton{color:#fff8ef!important}
+body.night-mode #studioApp #biglwaRecapButton img{filter:brightness(0) invert(1)!important}
+html body #studioApp#studioApp#studioApp#studioApp #profileMenuBtn .welcome[data-external-recap="true"]{display:none!important}
+@media(max-width:620px){#studioApp #biglwaAccountActionDots>#biglwaRecapButton{width:82px!important}#studioApp #biglwaRecapButton .biglwa-recap-text{font-size:10px!important}}
+`;
   function installActionDots(trigger){
     let wrapper=document.getElementById('biglwaAccountActionDots');
     if(!wrapper){
@@ -92,7 +103,7 @@ html body #studioApp#studioApp#studioApp #${TRIGGER_ID} .biglwa-header-source{gr
     if(!add){
       add=document.createElement('button');add.type='button';add.dataset.biglwaOpenConnect='true';
       add.title='Open Connect · find and add people';add.setAttribute('aria-label','Open Connect to find and add people');
-      const icon=document.createElement('img');icon.src='/assets/connect-symbol.svg';icon.alt='';icon.setAttribute('aria-hidden','true');add.append(icon);
+      const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');icon.innerHTML='<path d="M8 8h8v8H8z M8 8H5a3 3 0 1 1 3-3v3 M16 8V5a3 3 0 1 1 3 3h-3 M16 16h3a3 3 0 1 1-3 3v-3 M8 16v3a3 3 0 1 1-3-3h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';add.append(icon);
       add.dataset.connectLabel='Open Connect · find and add people';
       add.addEventListener('click',event=>{
         event.preventDefault();event.stopPropagation();
@@ -103,6 +114,9 @@ html body #studioApp#studioApp#studioApp #${TRIGGER_ID} .biglwa-header-source{gr
         window.location.assign('/studio?panel=connect');
       });
       wrapper.append(add);
+    }
+    if(!wrapper.querySelector('#biglwaRecapButton')){
+      const recap=document.createElement('button');recap.type='button';recap.id='biglwaRecapButton';recap.hidden=true;recap.setAttribute('aria-label','Read recap source');recap.innerHTML='<span class="biglwa-recap-text"></span><span class="biglwa-recap-icon" aria-hidden="true"></span>';recap.addEventListener('click',e=>{e.stopPropagation();trigger.click()});wrapper.insertBefore(recap,add);
     }
     function walletLogs(){
       const uid=String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'');
