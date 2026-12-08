@@ -9,6 +9,12 @@
    if(!anchor?.href || anchor.hasAttribute('download'))return;
    let url;
    try{url=new URL(anchor.href,location.href)}catch{return}
+   // Only rewrite known first-party public media endpoints. Never map arbitrary
+   // R2 buckets, signed URLs or private account-media URLs.
+   if(url.protocol==='https:'&&url.hostname==='biglwa-instagram-api.leianmulatre-284.workers.dev'&&!url.search&&/^\/media\/(feed-image|feed-image-variant|orbit|profile-photo|wallpaper)\/[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/.test(url.pathname)){
+     url=new URL(url.pathname,'https://api.biglwa.com');anchor.href=url.href;
+     if(anchor.title.includes('workers.dev'))anchor.title='Open BIG LWA media';
+   }
    if(!['http:','https:'].includes(url.protocol)||url.origin===location.origin)return;
    anchor.setAttribute('target','_blank');
    anchor.setAttribute('rel','noopener noreferrer');
