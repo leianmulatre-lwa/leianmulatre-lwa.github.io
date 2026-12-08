@@ -40,7 +40,7 @@ async function friendRoster(b,uid,profile){
  const me={uid,username:profile?.username?.stringValue||'',name:profile?.name?.stringValue||''};
  // Existing automatic additions were never proof of consent. Convert them to
  // outgoing requests once; do not resurrect rejected or accepted pairs.
- if(me.username&&!await get(b,'members/'+segment(uid)+'/friend-migration-v1.json')){
+ if(me.username&&!profile.backupIdentity&&!await get(b,'members/'+segment(uid)+'/friend-migration-v1.json')){
   const legacy=profile?.peopleConnections?.mapValue?.fields||{};
   for(const [other,record] of Object.entries(legacy).slice(0,200)){
    const f=record?.mapValue?.fields||{};if(!validMember(other)||other===uid||!f.username?.stringValue)continue;
@@ -63,15 +63,45 @@ async function bytes(request,max=70000){
 async function body(request){const all=await bytes(request);
  try{return JSON.parse(new TextDecoder().decode(all))}catch{fail('Invalid update.')}
 }
-async function directory(request,username){
- const name=clean(username,30).replace(/^@/,'').toLowerCase();if(!/^[a-z0-9._-]{1,30}$/.test(name))fail('Choose a BIG LWA username.');
- const r=await fetch('https://firestore.googleapis.com/v1/projects/biglwa/databases/(default)/documents/usernames/'+encodeURIComponent(name),{headers:{Authorization:request.headers.get('Authorization')||''}});
- if(!r.ok)fail(r.status===404?'That member could not be found.':'Member lookup is temporarily unavailable because the account database cannot respond.',r.status===404?404:503);const d=(await r.json()).fields||{};
- const person={uid:d.uid?.stringValue,username:d.username?.stringValue||name,name:d.name?.stringValue||name};if(!person.uid)fail('That member could not be found.',404);return person;
+// Firestore is the live identity authority. Durable D1 account mirrors and
+// short-lived server-verified R2 identities keep social functions operational
+// during transient failures, never accepting a browser-provided UID or name.
+const identityTTL=24*60*60*1000;
+const validHandle=name=>/^[a-z0-9._-]{1,30}$/.test(name);
+const identityFields=p=>({username:{stringValue:p.username},name:{stringValue:p.name||p.username}});
+const transient=status=>status===429||status===408||status>=500;
+const normalizeHandle=v=>clean(v,30).replace(/^@/,'').toLowerCase();
+async function verifiedCache(b,person){
+ const name=normalizeHandle(person.username);if(!validMember(person.uid)||!validHandle(name))return;
+ const row={uid:person.uid,username:name,name:clean(person.name,100)||name,verifiedAt:Date.now()};
+ try{await Promise.all([put(b,'identity/by-uid/'+segment(row.uid)+'.json',row),put(b,'identity/by-name/'+segment(name)+'.json',row)])}catch{}
 }
-async function meProfile(request,uid){
- const r=await fetch('https://firestore.googleapis.com/v1/projects/biglwa/databases/(default)/documents/users/'+segment(uid),{headers:{Authorization:request.headers.get('Authorization')||''}});
- if(!r.ok)fail(r.status===429?'The account database has reached its quota. Friends will return when it resets.':'Your account could not be loaded.',503);return (await r.json()).fields||{};
+async function durableOwner(env,uid){
+ const db=env.BIGLWA_ACCOUNT_DB;if(!db)return null;
+ try{const row=await db.prepare("SELECT value_json FROM account_sync_state WHERE uid=? AND scope='user' AND doc_path=? LIMIT 1").bind(uid,'users/'+uid).first();const v=JSON.parse(row?.value_json||'{}');const username=normalizeHandle(v.usernameLower||v.username);return validHandle(username)?{uid,username,name:clean(v.name,100)||username}:null}catch{return null}
+}
+async function durableDirectory(env,name){
+ const db=env.BIGLWA_ACCOUNT_DB;if(!db)return null;
+ try{const q=await db.prepare("SELECT uid,value_json FROM account_sync_state WHERE scope='public' AND doc_path=? LIMIT 3").bind('usernames/'+name).all();
+ const matches=[];for(const row of q.results||[]){if(!validMember(row.uid))continue;const v=JSON.parse(row.value_json||'{}'),owner=await durableOwner(env,row.uid);if(v.uid===row.uid&&owner?.username===name)matches.push(owner)}
+ return matches.length===1?matches[0]:null}catch{return null}
+}
+async function cachedIdentity(b,key){try{const p=await get(b,'identity/'+key+'.json');return p&&validMember(p.uid)&&validHandle(p.username)&&Date.now()-p.verifiedAt>=0&&Date.now()-p.verifiedAt<identityTTL?p:null}catch{return null}}
+async function directory(request,username,env,b){
+ const name=normalizeHandle(username);if(!validHandle(name))fail('Choose a BIG LWA username.');
+ const r=await fetch('https://firestore.googleapis.com/v1/projects/biglwa/databases/(default)/documents/usernames/'+encodeURIComponent(name),{headers:{Authorization:request.headers.get('Authorization')||''}}).catch(()=>null);
+ if(r?.ok){const d=(await r.json()).fields||{};const person={uid:d.uid?.stringValue,username:d.username?.stringValue||name,name:d.name?.stringValue||name};if(!validMember(person.uid))fail('That member could not be found.',404);await verifiedCache(b,person);return person}
+ if(r&&!transient(r.status))fail(r.status===404?'That member could not be found.':'Member lookup is unavailable.',r.status===404?404:503);
+ const durable=await durableDirectory(env,name);if(durable)return durable;
+ const cached=await cachedIdentity(b,'by-name/'+segment(name));if(cached){const own=await cachedIdentity(b,'by-uid/'+segment(cached.uid));const durableOwn=await durableOwner(env,cached.uid);if(own?.username===name&&(!durableOwn||durableOwn.username===name))return cached}
+ fail('Member identity is not yet available in the backup directory. Try again when account lookup recovers.',503);
+}
+async function meProfile(request,uid,env,b,{optional=false}={}){
+ const r=await fetch('https://firestore.googleapis.com/v1/projects/biglwa/databases/(default)/documents/users/'+segment(uid),{headers:{Authorization:request.headers.get('Authorization')||''}}).catch(()=>null);
+ if(r?.ok){const fields=(await r.json()).fields||{};await verifiedCache(b,{uid,username:fields.username?.stringValue,name:fields.name?.stringValue});return fields}
+ if(!r||transient(r.status)){const person=await durableOwner(env,uid)||await cachedIdentity(b,'by-uid/'+segment(uid));if(person&&person.uid===uid)return {...identityFields(person),backupIdentity:true};if(optional)return {}}
+ if(optional)return {};
+ fail('Your verified profile is not yet available in account backup. Try again when account lookup recovers.',503);
 }
 function mediaURL(v){if(!v)return '';try{const u=new URL(v);if(u.protocol==='https:'&&!u.username&&!u.password&&u.href.length<1800)return u.href}catch{}fail('Use an HTTPS media link.')}
 async function sourcePost(b,id,request){
@@ -140,14 +170,14 @@ export async function socialRoute(request,env,{user,json,preflight,allowed}){
      await b.delete(ROOT+key);return reply({});
    }
    const text=clean(input.text,1000);if(!text)fail('Write a comment first.');
-   const profile=await meProfile(request,uid),username=profile.username?.stringValue||'';
+   const profile=await meProfile(request,uid,env,b),username=profile.username?.stringValue||'';
    if(!username)fail('Set your BIG LWA username before commenting.');
    const commentId=reverse(),comment={id:commentId,uid,username,text,createdAt:Date.now()};
    await put(b,prefix+commentId+'.json',comment);return reply({comment,visibility});
  }
  if(path==='presence'){
   requirePost();await put(b,own+'presence.json',{at:Date.now(),online:input.online!==false});
-  const profile=await meProfile(request,uid),roster=await friendRoster(b,uid,profile),ids=roster.people.map(p=>p.uid),online=[];
+  const profile=await meProfile(request,uid,env,b,{optional:true}),roster=await friendRoster(b,uid,profile),ids=roster.people.map(p=>p.uid),online=[];
   await put(b,own+'boos.json',{uids:ids,updatedAt:Date.now()});
   await Promise.all(ids.map(async id=>{const p=await get(b,'members/'+segment(id)+'/presence.json');if(p?.online&&Date.now()-p.at<100000)online.push(id)}));
   return reply({...roster,online});
@@ -155,7 +185,7 @@ export async function socialRoute(request,env,{user,json,preflight,allowed}){
 
  // Bookiniz: account-owned private membership, chosen only from existing Boos.
  if(path==='bookiniz'){
-  const profile=await meProfile(request,uid),roster=await friendRoster(b,uid,profile),eligible=roster.people.map(p=>p.uid);
+  const profile=await meProfile(request,uid,env,b,{optional:true}),roster=await friendRoster(b,uid,profile),eligible=roster.people.map(p=>p.uid);
   const key=own+'bookiniz.json',existing=await get(b,key)||{uids:[]};
   if(request.method==='GET')return reply({uids:(existing.uids||[]).filter(id=>eligible.includes(id))});
   requirePost();const target=clean(input.uid,128);
@@ -211,9 +241,9 @@ export async function socialRoute(request,env,{user,json,preflight,allowed}){
   if(!response.ok)fail('Member search is temporarily unavailable. The account database cannot respond.',503);const results=await response.json();return reply({items:results.map(x=>x.document?.fields).filter(Boolean).map(f=>({uid:f.uid?.stringValue||'',username:f.username?.stringValue||'',name:f.name?.stringValue||''})).filter(p=>p.username)});
  }
  if(path==='friends'){
-  const profile=await meProfile(request,uid);
+  const profile=await meProfile(request,uid,env,b,{optional:request.method==='GET'});
   if(request.method==='GET')return reply(await friendRoster(b,uid,profile));
-  requirePost();const person=await directory(request,input.username);if(person.uid===uid)fail('This is your own account.');
+  requirePost();const person=await directory(request,input.username,env,b);if(person.uid===uid)fail('This is your own account.');
   const from={uid,username:profile.username?.stringValue||'',name:profile.name?.stringValue||''};if(!from.username)fail('Set your BIG LWA username first.');
   const pair=await sendFriend(b,from,person);return reply({person,status:pairState(pair,uid)});
  }
@@ -229,7 +259,7 @@ export async function socialRoute(request,env,{user,json,preflight,allowed}){
   }
   const name=clean(input.name,60),ids=[...new Set(Array.isArray(input.members)?input.members:[])];
   if(!name||ids.length<2||ids.length>15||ids.some(x=>!validMember(x)||x===uid))fail('Choose a name and 2–15 accepted Boos.');
-  const profile=await meProfile(request,uid),roster=await friendRoster(b,uid,profile),peers=ids.map(id=>roster.people.find(p=>p.uid===id));
+  const profile=await meProfile(request,uid,env,b),roster=await friendRoster(b,uid,profile),peers=ids.map(id=>roster.people.find(p=>p.uid===id));
   if(peers.some(p=>!p))fail('Only accepted Boos can be invited.',403);
   const sender={uid,username:profile.username?.stringValue||'',name:profile.name?.stringValue||''};
   if(!sender.username)fail('Set your BIG LWA username first.');
@@ -254,11 +284,11 @@ export async function socialRoute(request,env,{user,json,preflight,allowed}){
  }
  if(path==='inbox')return reply(await list(b,own+'inbox/',100));
  if(path==='messages'){
-  const target=await directory(request,request.method==='POST'?input.to:url.searchParams.get('to'));if(target.uid===uid)fail('Choose another member.');
+  const target=await directory(request,request.method==='POST'?input.to:url.searchParams.get('to'),env,b);if(target.uid===uid)fail('Choose another member.');
   const thread=[uid,target.uid].sort().map(segment).join('/'),prefix='dm/'+thread+'/';
   if(request.method==='GET')return reply({...await list(b,prefix,60,url.searchParams.get('cursor')||undefined),person:target});
   const text=clean(input.text);if(!text)fail('Write a message first.');
-  const profile=await meProfile(request,uid),sender={uid,username:profile.username?.stringValue||'',name:profile.name?.stringValue||''};
+  const profile=await meProfile(request,uid,env,b),sender={uid,username:profile.username?.stringValue||'',name:profile.name?.stringValue||''};
   if(!sender.username)fail('Set your BIG LWA username before sending.');
   const id=reverse(),message={id,uid,text,createdAt:Date.now()};await put(b,prefix+id+'.json',message);
   await Promise.all([put(b,own+'inbox/'+segment(target.uid)+'.json',{...target,updatedAt:message.createdAt}),put(b,'members/'+segment(target.uid)+'/inbox/'+segment(uid)+'.json',{...sender,updatedAt:message.createdAt})]);return reply({message});
@@ -269,7 +299,7 @@ export async function socialRoute(request,env,{user,json,preflight,allowed}){
   const text=clean(input.text,30000),kind=['sqwib','essay','photo','video','audio','live'].includes(input.kind)?input.kind:'sqwib';
   if(!text)fail('Write a caption or Sqwib first.');if(kind==='sqwib'&&text.length>1200)fail('Choose Long form for more than 1,200 characters.');
   let media=mediaURL(input.media),asset='';if(input.asset){asset=clean(input.asset,80);if(!/^[a-f0-9-]{36}$/.test(asset))fail('Invalid uploaded file.');const uploaded=await b.get(ROOT+own+'uploads/'+asset);if(!uploaded)fail('Upload the file with this account first.');const expected=kind==='photo'?'image/':kind==='audio'?'audio/':'video/';if(!uploaded.httpMetadata?.contentType?.startsWith(expected))fail('Choose the format that matches your file.');if(!['photo','video','audio'].includes(kind))fail('Choose Photo, Video or Audio for this file.')}if(['photo','video','audio','live'].includes(kind)&&!media&&!asset)fail('Add a media link.');
-  const profile=await meProfile(request,uid),id='sz_'+reverse();
+  const profile=await meProfile(request,uid,env,b),id='sz_'+reverse();
   if(asset)media=new URL('/social/post/'+id+'/media',request.url).href;
   const post={id,uid,asset,username:profile.username?.stringValue||'',name:profile.name?.stringValue||'',text,kind,media,portrait:input.portrait!==false,allowResqwib:input.allowResqwib===true,veve:input.veve===true,createdAt:Date.now(),visibility:'public'};
   if(!post.username)fail('Set your username before publishing.');await put(b,'posts/'+id+'.json',post);return reply({post});
@@ -283,7 +313,7 @@ export async function socialRoute(request,env,{user,json,preflight,allowed}){
   if(!action){const [replies,reactions,mine,fish]=await Promise.all([list(b,'replies/'+id+'/',60),list(b,'reactions/'+id+'/',1000),get(b,'reactions/'+id+'/'+segment(uid)+'.json'),get(b,own+'fish/'+id+'.json')]);return reply({post:p,replies:replies.items,counts:{float:reactions.items.filter(x=>x.vote==='float').length,ink:reactions.items.filter(x=>x.vote==='ink').length,resqwib:reactions.items.filter(x=>x.resqwib).length},mine:{...mine,fish:!!fish}})}
   requirePost();
   if(action==='remove'){if(p.uid!==uid||!id.startsWith('sz_'))fail('Use the original author controls to withdraw this Sqwib.',403);await put(b,'posts/'+id+'.json',{...p,visibility:'private'});return reply({})}
-  if(action==='reply'){const text=clean(input.text);if(!text)fail('Write your reply first.');const profile=await meProfile(request,uid),replyId=reverse();await put(b,'replies/'+id+'/'+replyId+'.json',{id:replyId,uid,username:profile.username?.stringValue||'',text,createdAt:Date.now()});return reply({})}
+  if(action==='reply'){const text=clean(input.text);if(!text)fail('Write your reply first.');const profile=await meProfile(request,uid,env,b),replyId=reverse();await put(b,'replies/'+id+'/'+replyId+'.json',{id:replyId,uid,username:profile.username?.stringValue||'',text,createdAt:Date.now()});return reply({})}
   if(action==='fish'){if(input.enabled===false)await b.delete(ROOT+own+'fish/'+id+'.json');else await put(b,own+'fish/'+id+'.json',{id,at:Date.now()});return reply({})}
   const key='reactions/'+id+'/'+segment(uid)+'.json',before=await b.get(ROOT+key),previous=before?await before.json():{};
   if(action==='resqwib'&&input.enabled!==false&&!p.allowResqwib)fail('The author disabled resqwibs.',403);
