@@ -10,6 +10,9 @@ if(window.top!==window.self||params.has('preview'))return;
 const plainRoot=location.pathname==='/'&&!location.search&&!location.hash;
 const style=document.createElement('style');
 style.textContent=`
+html body #loginPage #loginCard #loginSubmit{position:relative!important;border-radius:7px!important;border:1px solid #782837!important;outline:1px dashed #782837!important;outline-offset:-5px!important;box-shadow:inset 0 0 0 2px #fff5!important;min-height:44px!important}
+html body #loginPage #loginCard #loginSubmit:focus-visible{outline:2px solid #782837!important;outline-offset:2px!important}
+
  #loginPage.lwa-entry{--entry-duration:620ms;--entry-ease:cubic-bezier(.22,.72,.20,1);--entry-fade:360ms}
 #loginPage.lwa-entry .login-shell{display:grid!important;grid-template-columns:1fr!important;place-items:center!important;min-height:100vh!important;min-height:100svh!important;padding:0!important;overflow:hidden!important;isolation:isolate!important;background:#27060e url('/assets/login-curtain-film-grain-v2.webp') center/cover no-repeat!important}
 #loginPage.lwa-entry .login-shell::after,#loginPage.lwa-entry .login-curtain-bg,#loginPage.lwa-entry .login-stage{display:none!important}
