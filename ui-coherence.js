@@ -565,31 +565,34 @@
 
   function ensureSidebar(){
     const sidebar=$('#studioApp .sidebar');if(!sidebar)return;
-    document.body.classList.remove('biglwa-sidebar-hidden');
-    $('#biglwaSidebarShowTab')?.remove();
-    const top=$('.sidebar-top',sidebar);
+    const app=$('#studioApp'),top=$('.sidebar-top',sidebar);
+    const mobile=()=>document.documentElement.classList.contains('biglwa-ios')||window.matchMedia('(pointer:coarse), (max-width:900px)').matches;
     let toggle=$('#sidebarCollapse',sidebar);
-    if(!toggle){
-    toggle=document.createElement('button');
-    toggle.id='sidebarCollapse';
-    toggle.className='sidebar-collapse';
-    toggle.type='button';
-    top?.prepend(toggle);
-    }
-    const setCollapsed=(collapsed)=>{
-    document.body.classList.toggle('sidebar-collapsed',collapsed);
-    toggle.setAttribute('aria-expanded',collapsed?'false':'true');
-    toggle.setAttribute('aria-label',collapsed?'Expand side navigation':'Collapse side navigation');
-    toggle.setAttribute('title',collapsed?'Expand side navigation':'Collapse side navigation');
-    const label=collapsed?'More':'Hide';if(toggle.querySelector('b')?.textContent!==label)toggle.innerHTML=collapsed?'<span aria-hidden="true">›</span><b>More</b>':'<span aria-hidden="true">‹</span><b>Hide</b>';
-    try{localStorage.setItem('biglwaSidebarCollapsed',collapsed?'1':'0')}catch{}
+    if(!toggle){toggle=document.createElement('button');toggle.id='sidebarCollapse';toggle.className='sidebar-collapse';toggle.type='button';top?.prepend(toggle);}
+    let bookmark=$('#biglwaSidebarShowTab',app);
+    if(!bookmark){bookmark=document.createElement('button');bookmark.id='biglwaSidebarShowTab';bookmark.type='button';bookmark.textContent='›';bookmark.title='Open Skeleton Key';bookmark.setAttribute('aria-label','Open Skeleton Key');app.append(bookmark);}
+    const readMode=()=>{if(mobile())return app.dataset.mobileSkeletonState==='expanded'?'expanded':'bookmark';try{const mode=localStorage.getItem('biglwaSkeletonDesktopV2');if(['expanded','compact','bookmark'].includes(mode))return mode;return localStorage.getItem('biglwaSidebarCollapsed')==='1'?'compact':'expanded'}catch{return 'expanded'}};
+    const setMode=(requested,persist=true)=>{
+      const mode=mobile()?(requested==='expanded'?'expanded':'bookmark'):requested;
+      const collapsed=mode==='compact',hidden=mode==='bookmark';
+      document.body.classList.toggle('sidebar-collapsed',collapsed);
+      document.body.classList.toggle('biglwa-sidebar-hidden',hidden);
+      app.dataset.skeletonPanelState=mode;
+      if(mobile()&&persist)app.dataset.mobileSkeletonState=mode;
+      if(!mobile()&&persist)try{localStorage.setItem('biglwaSkeletonDesktopV2',mode);localStorage.setItem('biglwaSidebarCollapsed',collapsed?'1':'0')}catch{}
+      toggle.setAttribute('aria-expanded',String(mode==='expanded'));toggle.setAttribute('aria-label',collapsed?'Expand Skeleton Key':'Collapse Skeleton Key');toggle.title=toggle.getAttribute('aria-label');
+      const label=collapsed?'More':'Hide';if(toggle.querySelector('b')?.textContent!==label)toggle.innerHTML=collapsed?'<span aria-hidden="true">›</span><b>More</b>':'<span aria-hidden="true">‹</span><b>Hide</b>';
+      bookmark.hidden=!hidden;bookmark.setAttribute('aria-expanded',String(!hidden));
+      if(hidden)app.style.setProperty('--lwa-side-width','0px');
     };
     if(toggle.dataset.lwaCollapseBound!=='1'){
       const fresh=toggle.cloneNode(true);toggle.replaceWith(fresh);toggle=fresh;
       toggle.dataset.lwaCollapseBound='1';
-      toggle.addEventListener('click',()=>setCollapsed(!document.body.classList.contains('sidebar-collapsed')));
+      toggle.addEventListener('click',()=>setMode(readMode()==='expanded'?(mobile()?'bookmark':'compact'):'expanded'));
     }
-    try{setCollapsed(localStorage.getItem('biglwaSidebarCollapsed')==='1')}catch{setCollapsed(false)}
+    if(!bookmark.dataset.bound){bookmark.dataset.bound='1';bookmark.addEventListener('click',()=>{setMode('expanded');toggle.focus({preventScroll:true})});window.addEventListener('resize',()=>setMode(readMode(),false),{passive:true});}
+    app.biglwaSetSkeletonPanel=setMode;
+    setMode(readMode(),false);
 
     const legacyNavigation=$$(':scope > nav a,:scope > nav button',top);
     legacyNavigation.forEach((control,index)=>rememberNavigation(control,SHORTCUT_LIMIT+index));
