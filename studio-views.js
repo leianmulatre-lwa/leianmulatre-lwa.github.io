@@ -222,7 +222,14 @@ function browse(group){
   if(portfolio){item.classList.add('sv-portfolio-media-cell');item.dataset.mediaId=m.id;bindPortfolioMove(list,item,m,(from,to)=>{if(persistPageMedia(group,active,from,to))browse(group)});}
  }
  if(!list.children.length)list.append(el('p','','No visible widgets or media in this folder.'));
- d.append(close,heading);if(portfolio&&!visitor()){d.append(pageTabs(group,i=>{group.activePage=i;if(save())browse(group)},true),el('h4','sv-page-heading',portfolioPages(group)[active].title));}d.append(list);if(!visitor())d.append(button(group.kind==='portfolio'?'Edit portfolio':'Edit folder',()=>edit(group),'sv-edit'),button('+ Add media',()=>edit(group,true),'sv-edit'));
+ d.append(close,heading);if(portfolio&&!visitor()){
+  d.append(pageTabs(group,i=>{const previous=group.activePage;group.activePage=i;if(save())browse(group);else group.activePage=previous},true));
+  const tools=el('div','sv-page-editor'),name=el('input','sv-page-name');name.type='text';name.maxLength=48;name.value=portfolioPages(group)[active].title;name.placeholder='Comp card, Castings…';name.setAttribute('aria-label','Rename current page');
+  const rename=()=>{const previous=group.pages,pages=portfolioPages(group);pages[active].title=name.value.trim()||'Page '+(active+1);group.pages=pages;if(save())browse(group);else group.pages=previous;};
+  name.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();rename()}};
+  const add=button('+ Page',()=>{const previous=group.pages,previousActive=group.activePage,pages=portfolioPages(group);if(pages.length>=5)return;pages.push({title:'Page '+(pages.length+1)});group.pages=pages;group.activePage=pages.length-1;if(save())browse(group);else{group.pages=previous;group.activePage=previousActive}},'sv-page-add');add.disabled=portfolioPages(group).length>=5;
+  tools.append(name,button('Rename',rename,'sv-page-rename'),add);d.append(tools);
+ }d.append(list);if(!visitor())d.append(button(group.kind==='portfolio'?'Edit portfolio':'Edit folder',()=>edit(group),'sv-edit'),button('+ Add media',()=>edit(group,true),'sv-edit'));
  document.body.append(d);d.onclose=()=>{d.remove();if(dialog===d)dialog=null};d.showModal();
 }
 function edit(group,showMedia=false){
@@ -392,6 +399,7 @@ function launcher(items){
 function folderTile(g){
  const shell=el('div','sv-shell'+(g.kind==='portfolio'?' sv-portfolio':'')),cover=button(g.name,()=>browse(g),'sv-cover');
  const ink=color(g.color);
+ shell.style.setProperty('--portfolio-accent',ink);
  const light=[1,3,5].reduce((sum,i,k)=>{
   const channel=parseInt(ink.slice(i,i+2),16)/255;
   return sum+[.2126,.7152,.0722][k]*(channel<=.04045?channel/12.92:((channel+.055)/1.055)**2.4);
