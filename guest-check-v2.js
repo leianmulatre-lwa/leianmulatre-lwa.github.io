@@ -42,17 +42,20 @@
  }
  function rows(parent,items){
   parent.replaceChildren();
-  if(parent.classList.contains('biglwa-guest-v2-preview')||parent.classList.contains('biglwa-owner-guest-receipt')){parent.append(el('div','guest-check-receipt-title','Guest Check'),el('div','guest-check-receipt-meta','BIG LWA · VISITOR COPY'));}
+  const ticket=parent.classList.contains('biglwa-guest-v2-preview')||parent.classList.contains('biglwa-owner-guest-receipt');
+  if(ticket){parent.append(el('div','guest-check-receipt-title','Guest Check'),el('div','guest-check-receipt-meta','BIG LWA · VISITOR COPY'));}
   const headings=el('div','biglwa-guest-v2-head');
   ['WHO WUZ HERE?','NOTE','DATE','EMOJI'].forEach(h=>headings.append(el('b','',h)));parent.append(headings);
-  if(!items.length){parent.append(el('p','biglwa-guest-v2-empty','No check-ins yet.'));return}
+  const ledger=ticket?el('div','biglwa-guest-v2-ledger'):parent;
+  if(ticket)parent.append(ledger);
+  if(!items.length){ledger.append(el('p','biglwa-guest-v2-empty','No check-ins yet.'));return}
   for(const item of items){
    const row=el('div','biglwa-guest-v2-row');
    row.append(el('strong','',String(item.name||'Member').slice(0,60)));
    row.append(el('span','',String(item.note||'').slice(0,450)));
    row.append(el('time','',dateOf(item.createdAt)));
    row.append(el('span','biglwa-guest-v2-emoji',String(item.emoji||'✿').slice(0,5)));
-   parent.append(row);
+   ledger.append(row);
   }
  }
  function own(t,f){return !!f.auth.currentUser?.uid&&f.auth.currentUser.uid===t.uid&&!t.isPreview}

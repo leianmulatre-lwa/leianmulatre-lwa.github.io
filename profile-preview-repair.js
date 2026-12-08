@@ -86,13 +86,13 @@ const PUBLIC_FACE_ART=Object.freeze({
 });
 const publicFeedCycles=new WeakMap();
 function syncPublicFeed(face,profile){
- const aperture=face.querySelector('.public-myfeed-aperture');if(!aperture)return;
+ const aperture=face.querySelector('.public-myfeed-aperture'),caption=face.querySelector('.public-widget-stock-caption');if(!aperture||!caption)return;
  const owner=String(profile?.uid||''),allowed=()=>visitor()&&face.isConnected&&String(publicProfile?.uid||'')===owner&&publicProfile?.accountVisibility!=='private'&&audienceLevel(publicProfile?.widgetAudience,'feed')==='everyone'&&!face.closest('.public-widget-locked');
  const prior=publicFeedCycles.get(face);
  if(prior&&prior.owner===owner&&prior.aperture===aperture&&allowed())return;
  if(prior)clearTimeout(prior.timer);
  const state={owner,aperture,timer:0};publicFeedCycles.set(face,state);
- aperture.textContent=allowed()?'Shared photos':'Private widget';
+ aperture.textContent=allowed()?'Shared photos':'Private widget';caption.textContent=allowed()?'':(face.dataset.faceLabel||'Private widget');caption.hidden=allowed();
  if(!owner||!allowed())return;
  const current=()=>publicFeedCycles.get(face)===state&&allowed()&&aperture.isConnected;
  const load=window.BigLWAUserDirectory?.loadPublicFeedPhotos;
@@ -104,11 +104,10 @@ function syncPublicFeed(face,profile){
   const next=()=>{
    if(!current())return;
    if(document.hidden){state.timer=setTimeout(next,30000);return}
-   const row=rows[at++%rows.length],img=document.createElement('img'),source=document.createElement('small');
+   const row=rows[at++%rows.length],img=document.createElement('img');
    img.alt='Published MyFeed photo';img.decoding='async';img.referrerPolicy='no-referrer';
-   source.dataset.publicFeedSource='1';source.textContent='pulled from '+row.source;
-   img.onload=()=>{if(!current())return;failures=0;aperture.replaceChildren(img,source);if(rows.length>1)state.timer=setTimeout(next,30000)};
-   img.onerror=()=>{if(!current())return;if(++failures<rows.length)next();else aperture.textContent='Published photos unavailable'};
+   img.onload=()=>{if(!current())return;failures=0;aperture.replaceChildren(img);caption.dataset.publicFeedSource='1';caption.textContent='pulled from '+String(row.source||'shared photo').toLowerCase();caption.hidden=false;if(rows.length>1)state.timer=setTimeout(next,30000)};
+   img.onerror=()=>{if(!current())return;if(++failures<rows.length)next();else{aperture.textContent='Published photos unavailable';caption.textContent='';caption.hidden=true;}};
    img.src=row.src;
   };next();
  }).catch(()=>{if(current())aperture.textContent='Published photos unavailable'});
@@ -126,7 +125,7 @@ function paintSafeArtwork(face,key,label,profile){
   const stage=document.createElement('div');stage.className='public-myfeed-cover';
   const globe=document.createElement('img');globe.src='/assets/loading-globe-matched-still-20261129.gif';globe.alt='Pixel Earth';stage.append(globe);
   const lights=document.createElement('span');lights.className='public-myfeed-lights';lights.setAttribute('aria-hidden','true');for(let i=0;i<3;i++)lights.append(document.createElement('i'));stage.append(lights);
-  const aperture=document.createElement('span');aperture.className='public-myfeed-aperture';aperture.textContent='Shared photos';stage.append(aperture);face.append(stage);syncPublicFeed(face,profile);
+  const aperture=document.createElement('span');aperture.className='public-myfeed-aperture';aperture.textContent='Shared photos';stage.append(aperture);face.append(stage);
  }else if(key==='boards'){
   const collage=document.createElement('div');collage.className='public-boards-cover';
   // Bundled, generic decorative artwork; never use browser-local or imported photos.
@@ -136,7 +135,7 @@ function paintSafeArtwork(face,key,label,profile){
   face.append(collage);
  }else if(src){const img=document.createElement('img');img.className='public-widget-stock-art';img.src=src;img.alt='';img.decoding='async';face.append(img)}
  else{const icon=document.createElement('span');icon.className='public-widget-stock-symbol';icon.setAttribute('aria-hidden','true');icon.textContent=({notes:'✎',calendar:'▦',library:'▥',boards:'▧',orbit:'◉',closet:'◇',feed:'▤',stream:'▣'})[key]||'◇';face.append(icon)}
- const caption=document.createElement('span');caption.className='public-widget-stock-caption';caption.textContent=label;face.append(caption);
+ const caption=document.createElement('span');caption.className='public-widget-stock-caption';caption.textContent=label;face.append(caption);if(key==='feed')syncPublicFeed(face,profile);
 }
 function restoreOwnerFace(card){
  for(const child of card.children){if(child.dataset.privatePreviewHidden){child.hidden=false;delete child.dataset.privatePreviewHidden}}
