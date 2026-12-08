@@ -133,3 +133,42 @@ body.embedded.map-focused.map-workspace-split:not(.preview) #mapTripPlanner :is(
  body.embedded.map-focused.map-workspace-split:not(.preview) .map-tool-panels{overflow:visible!important}
  body.embedded.map-focused.map-workspace-split:not(.preview) .map-side>.map-stage{height:clamp(300px,50dvh,520px)!important}
 }
+
+/* Compact film controls: a single row and no duplicate Map masthead. */
+body.embedded.map-focused.map-workspace-split:not(.preview) .map-side>.map-brand-strip{display:none!important}
+body.embedded.map-focused.map-workspace-split:not(.preview) .map-side>.toolbar{
+ display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important;
+ align-items:stretch!important;padding:5px!important;overflow:visible!important;
+}
+body.embedded.map-focused.map-workspace-split:not(.preview) .map-side>.toolbar>button{
+ box-sizing:border-box!important;min-width:0!important;width:100%!important;max-width:100%!important;
+ min-height:34px!important;margin:0!important;padding:4px 3px!important;white-space:normal!important;
+ font:700 clamp(9px,1.15vw,12px)/1.15 system-ui,sans-serif!important;overflow-wrap:normal!important;
+}
+body.embedded.map-focused.map-workspace-split:not(.preview) #mapTripPlanner .map-plan-head{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;gap:4px!important;
+ margin:0 0 5px!important;padding:0!important;min-height:0!important;color:var(--map-ticket-ink)!important;
+}
+body.embedded.map-focused.map-workspace-split:not(.preview) #mapTripPlanner .map-plan-head h2{
+ margin:0!important;padding:0!important;font:700 clamp(16px,2.2vw,21px)/1.15 Georgia,serif!important;color:var(--map-ticket-ink)!important;
+}
+body.embedded.map-focused.map-workspace-split:not(.preview) #mapTripPlanner .map-plan-head>span{font-size:14px!important;color:var(--map-ticket-ink)!important}
+body.embedded.map-focused.map-workspace-split:not(.preview) #mapTripPlanner .map-trip-fields label{color:var(--map-ticket-ink)!important}
+body.embedded.map-focused.map-workspace-split:not(.preview) #mapTripPlanner :is(input,select){color:#33241d!important;background:#fffaf4!important}
+body.embedded.map-focused.map-workspace-split:not(.preview) #mapTripPlanner :is(input,select)::placeholder{color:#74656a!important;opacity:1!important}
+@media(max-width:959px){
+ body.embedded.map-focused.map-workspace-split:not(.preview) .map-side>.toolbar>button{font-size:10px!important;min-height:34px!important}
+ body.embedded.map-focused.map-workspace-split:not(.preview) #mapTripPlanner{padding:7px!important}
+ body.embedded.map-focused.map-workspace-split:not(.preview) #mapTripPlanner .map-trip-fields{gap:5px!important}
+ body.embedded.map-focused.map-workspace-split:not(.preview) #mapTripPlanner .map-trip-fields input{min-height:35px!important;padding:6px!important}
+ body.embedded.map-focused.map-workspace-split:not(.preview) #mapTripPlanner .map-trip-actions{margin:5px 0!important}
+ body.embedded.map-focused.map-workspace-split:not(.preview) #mapTripPlanner .map-mode-switch{margin:5px 0!important}
+}
+@media(min-width:460px){
+ body.embedded.map-focused.map-workspace-split.map-phone-landscape:not(.preview) main{display:grid!important;grid-template-columns:minmax(0,1.12fr) minmax(185px,1fr)!important;gap:7px!important;align-items:start!important}
+ body.embedded.map-focused.map-workspace-split.map-phone-landscape:not(.preview) .map-side>.map-stage{height:clamp(220px,calc(var(--map-phone-height,380px) - 100px),340px)!important;min-height:220px!important;max-height:340px!important;flex:0 0 auto!important}
+ body.embedded.map-focused.map-workspace-split.map-phone-landscape:not(.preview) .map-side>.map-stage>#map{height:100%!important;min-height:0!important;max-height:none!important}
+ body.embedded.map-focused.map-workspace-split.map-phone-landscape:not(.preview) .map-side>.map-purpose-rail{padding:4px 5px!important}
+ body.embedded.map-focused.map-workspace-split.map-phone-landscape:not(.preview) .map-layer-picker{max-width:min(150px,48%)!important;padding:5px!important}
+ body.embedded.map-focused.map-workspace-split.map-phone-landscape:not(.preview) .map-layer-picker select{width:100%!important;min-width:0!important}
+}

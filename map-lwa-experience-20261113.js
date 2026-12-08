@@ -10,11 +10,7 @@ const mapSide=document.querySelector('.map-side');
 if(!mapSide||!byId('map')||byId('mapTripPlanner'))return;
 const escapeHtml=value=>String(value==null?'':value).replace(/[&<>"']/g,
 ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-const brand=document.createElement('div');
-brand.className='map-brand-strip';
-brand.innerHTML='<b>⌖ BIG LWA · Map</b><span>Find your way, keep your places.</span>'+
-'<span class="map-brand-tag">Explore locally · share intentionally</span>';
-mapSide.prepend(brand);
+
 const planner=document.createElement('section');
 planner.id='mapTripPlanner';planner.className='map-plan';
 planner.setAttribute('aria-label','Plan your trip');
@@ -135,6 +131,7 @@ if(params.has('embed')&&window.parent!==window){try{const landscape=window.paren
 }
 const fullscreen=byId('fullscreenMap'),toolbar=mapSide.querySelector(':scope > .toolbar');
 if(fullscreen&&toolbar){fullscreen.textContent='Full screen ↗';toolbar.appendChild(fullscreen);}
+if(toolbar){for(const [id,label,full] of [['drop','Drop pin','Drop pin at center'],['locate','My location','Use my location'],['fit','Saved pins','Show saved pins'],['fullscreenMap','Full screen','Enlarge / full screen']]){const button=byId(id);if(button){button.textContent=label;button.setAttribute('aria-label',full);button.title=full;}}}
 const tip=document.createElement('div');tip.className='map-layer-tip';
 tip.textContent='Street layers · OpenFreeMap when available';
 tip.setAttribute('aria-hidden','true');
