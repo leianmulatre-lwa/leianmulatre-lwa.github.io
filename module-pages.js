@@ -4906,7 +4906,7 @@ say('That connection is still loading. Try again in a moment.');return;}
     });
   }
 
-  const mapAppUrl='/map-app.html?embed=1&v=20261118-map-live-guide&discovery=20261117-1&photomemory=20261204-1';
+  const mapAppUrl='/map-app.html?embed=1&v=20261118-map-live-guide&discovery=20261117-1&photomemory=20261204-1&landscape=20261208-1';
   let disposeMap=null;
   function renderMap(){
     // The map is an isolated embedded app. If its data/API fails it must never

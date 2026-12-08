@@ -130,6 +130,8 @@ new ResizeObserver(()=>window.BigLWAMapBridge?.map?.invalidateSize({pan:false}))
 .observe(mapSide.querySelector('.map-stage'));
 }
 document.body.classList.add('map-workspace-split');
+// The iframe is deliberately taller than the phone; use the parent orientation, not iframe aspect ratio.
+if(params.has('embed')&&window.parent!==window){try{const landscape=window.parent.matchMedia('(orientation:landscape) and (pointer:coarse)');const fit=()=>{document.body.classList.toggle('map-phone-landscape',landscape.matches);const h=window.parent.visualViewport?.height||window.parent.innerHeight;document.documentElement.style.setProperty('--map-phone-height',Math.max(260,Math.round(h))+'px')};fit();landscape.addEventListener?.('change',fit);window.addEventListener('resize',fit);window.parent.addEventListener('resize',fit);window.addEventListener('pagehide',()=>{landscape.removeEventListener?.('change',fit);window.parent.removeEventListener('resize',fit)},{once:true})}catch{}}
 }
 const fullscreen=byId('fullscreenMap'),toolbar=mapSide.querySelector(':scope > .toolbar');
 if(fullscreen&&toolbar){fullscreen.textContent='Full screen ↗';toolbar.appendChild(fullscreen);}

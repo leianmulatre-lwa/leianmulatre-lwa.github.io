@@ -182,7 +182,7 @@ html body #studioApp#studioApp#studioApp #${TRIGGER_ID} .welcome [hidden]{displa
   }
 
   function build(trigger) {
-    if (document.getElementById(MENU_ID)) return document.getElementById(MENU_ID);
+    const prior=document.getElementById(MENU_ID);if(prior?.parentElement===trigger.parentElement)return prior;prior?.remove();
 
     ensureStyle();
     if (getComputedStyle(trigger).position === 'static') trigger.style.position = 'relative';
@@ -275,7 +275,7 @@ html body #studioApp#studioApp#studioApp #${TRIGGER_ID} .welcome [hidden]{displa
     trigger.addEventListener('click', (event) => {
       event.stopPropagation();
       if (previewing()) return close(menu, trigger);
-      const photo=trigger.querySelector('.mini-avatar');if(photo&&event.detail!==0&&!photo.contains(event.target))return;
+      // The complete greeting/avatar chip is the semantic button and tap target.
       toggle(menu.hidden);
     });
 
