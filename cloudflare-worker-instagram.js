@@ -653,6 +653,11 @@ export default {
       try{const {publicRecordRoute}=await import('./public-record.js');return await publicRecordRoute(request,config,{user:mediaUser,json,preflight:corsPreflight,allowed:allowedOrigin})}
       catch(error){return json({error:error.publicMessage||'Public record service is unavailable.'},error.status||500,request,config)}
     }
+    if (new URL(request.url).pathname.startsWith('/media/portfolio/')) {
+      const config={...env,SITE_URL:env.SITE_URL||'https://biglwa.com'};
+      try{const {portfolioRoute}=await import('./portfolio-media.js');return await portfolioRoute(request,config,{user:mediaUser,json,preflight:corsPreflight,allowed:allowedOrigin})}
+      catch(error){return json({error:error.publicMessage||'Portfolio service unavailable.'},error.status||500,request,config)}
+    }
     if (new URL(request.url).pathname.startsWith('/media/')) {
       const config = { ...env, SITE_URL: env.SITE_URL || 'https://biglwa.com' };
       try { return await mediaRoute(request, config); }
