@@ -245,3 +245,17 @@ html body #studioApp .sv-portfolio .sv-portfolio-media-cell.sv-media-dragging{z-
 #studioApp .sv-standalone-tile>.sv-standalone-handle:active{cursor:grabbing!important}
 #studioApp .sv-paper{padding-top:37px!important}
 #studioApp .sv-standalone-tile:not(.sv-paper)>.sv-standalone-handle{top:calc(clamp(21.75px,5.7cqi,27.75px) - 9px)!important}
+
+/* Portfolio cover: a horizontal Boards-style strip, with the full gallery inside. */
+html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio.has-page-media:not(.is-folded)>.sv-cover{aspect-ratio:1.45!important;min-height:165px!important;padding:clamp(38px,14cqi,62px) 12% 10%!important;justify-content:flex-end!important}
+html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed{inset:25% 13% 34% 11%!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:minmax(0,1fr)!important;gap:5px!important;overflow:visible!important;pointer-events:none!important}
+html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed .sv-portfolio-media-cell{grid-row:auto!important;border-radius:4px;box-shadow:2px 3px 0 var(--portfolio-accent,#a16a44);overflow:hidden;pointer-events:none!important}
+html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed .sv-portfolio-media-cell>:is(img,video){object-fit:cover!important;border-radius:4px!important;pointer-events:none!important}
+html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed .sv-portfolio-media-cell>audio{pointer-events:none!important}
+#studioApp .sv-portfolio .sv-lights{gap:3px!important}
+#studioApp .sv-portfolio .sv-lights .sv-marker{width:clamp(5px,2.2cqi,9px)!important;height:86%!important}
+.sv-contents .sv-page-tabs .sv-page-tab{padding:6px 9px!important;font-size:12px!important;max-width:100%;overflow-wrap:anywhere;line-height:1.2!important}
+.sv-contents .sv-portfolio-media-cell{position:relative;touch-action:pan-y;min-width:0}
+.sv-contents .sv-media-grip{position:absolute;top:7px;right:7px;z-index:3;width:26px;height:26px;padding:0!important;display:grid;place-items:center;background:#fffaf0e6!important;border-radius:4px!important;cursor:grab;touch-action:none}
+.sv-contents .sv-media-dragging{z-index:5;transform:translate(var(--media-dx,0px),var(--media-dy,0px));opacity:.75;pointer-events:none}
+.sv-contents .sv-portfolio-media-cell>img{touch-action:none}
