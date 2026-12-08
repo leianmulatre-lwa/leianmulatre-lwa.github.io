@@ -32,7 +32,9 @@ planner.innerHTML=
 '</div>'+
 '<p class="map-plan-result" id="mapTripResult" role="status">Pick two places to compare a trip. Location is never requested automatically.</p>'+
 '<p>Map exploration stays here. Live traffic, bike-lane conditions and transit arrivals require dedicated routing/data providers.</p>';
-brand.after(planner);
+// The legacy branding strip was removed; insert the planner without requiring it.
+const brand=mapSide.querySelector('.map-brand-strip');
+if(brand)brand.after(planner);else mapSide.prepend(planner);
 // Desk mode: keep the live map on the LEFT and tools on the RIGHT. Move
 // actual nodes, not copies, preserving saved-pin, sharing and search handlers.
 const sidebar=document.querySelector('main > aside');
