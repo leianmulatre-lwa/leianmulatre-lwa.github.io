@@ -32,9 +32,12 @@
  const shown=el=>isCard(el)&&!el.hidden&&!el.classList.contains('widget-is-minimized')
   &&getComputedStyle(el).display!=='none';
  const cards=parent=>[...parent.children].filter(shown);
+ // Store standalone stationery placement privately, independently for desktop and mobile.
+ const standaloneKey=()=> 'biglwaStandalonePlacementV1:'+own()+':'+(document.documentElement.classList.contains('biglwa-ios')||window.matchMedia('(max-width:980px), (pointer:coarse)').matches?'mobile':'desktop');
+ const standaloneSlots=()=>{try{return JSON.parse(localStorage.getItem(standaloneKey())||'{}')||{}}catch{return {}}};
  const slot=el=>{
-  if(standalone(el))return null;
-  const match=/^(\d+):(\d+)$/.exec(el.dataset.biglwaGridPosition||'');
+  const raw=standalone(el)?(!isPreview()&&own()?standaloneSlots()[cardKey(el)]:''):el.dataset.biglwaGridPosition;
+  const match=/^(\d+):(\d+)$/.exec(raw||'');
   if(!match)return null;
   const row=Number(match[1]),col=Number(match[2]);
   return row>=1&&row<=999&&col>=1&&col<=6?{row,col}:null;
@@ -268,7 +271,7 @@
   a.framePending=false;
   a.ghost.style.setProperty('translate',(a.x+window.scrollX-a.startX)+'px '+(a.y+window.scrollY-a.startY)+'px','important');
   a.selection=selection(a.parent,a.x,a.y,a.widget);
-  if(!isPreview())window.BigLWAViews?.hover(a);
+  if(!isPreview()&&!standalone(a.widget))window.BigLWAViews?.hover(a);
   setDropPreview(a);
  };
  const move=e=>{
@@ -281,7 +284,8 @@
  const down=e=>{
   if(!mayEdit()||e.button!==0||drag)return;
   const handle=e.target.closest?.('[data-studio-drag-handle]');
-  const widget=handle?.closest?.('[data-widget-id]');
+  const widget=handle?.closest?.('[data-widget-id],[data-sv-standalone],[data-sv-paper]');
+  if(isPreview()&&standalone(widget))return;
   const parent=widget?.parentElement;
   if(!parent?.matches?.(APP+' .masonry')||!shown(widget)||widePolitique(widget))return;
   if(e.target.closest?.('input,textarea,select'))return;
@@ -327,13 +331,15 @@
   // Explicit moves are authoritative; invalidate projected columns before reflow.
   plans.get(a.parent)?.delete(count);
   groups[a.selection.col].splice(a.selection.index,0,{el:a.widget});
+  const privateSlots=standaloneSlots();let changedStandalone=false;
   groups.forEach((list,c)=>list.forEach(({el},index)=>{
-   if(standalone(el))return;
    // Slot migration: old sparse (row,col) values are compacted by column.
    // Each card keeps its node, iframe, player, event handlers and current data.
    const pos=(index+1)+':'+(c+1);
+   if(standalone(el)){if(!isPreview()&&own()){privateSlots[cardKey(el)]=pos;changedStandalone=true;}return;}
    if(el.dataset.biglwaGridPosition!==pos)el.dataset.biglwaGridPosition=pos;
   }));
+  if(changedStandalone)try{localStorage.setItem(standaloneKey(),JSON.stringify(privateSlots))}catch{note('Unable to save stationery placement.');return;}
   layout();
   savePlacement(a.parent);
   note((a.widget.dataset.widgetLabel||a.widget.dataset.widgetId)+' moved to column '+(a.selection.col+1)+', position '+(a.selection.index+1)+'.');
@@ -342,7 +348,7 @@
   if(!drag||drag.pointerId!==e.pointerId)return;
   e.preventDefault();e.stopImmediatePropagation();
   if(!cancel){drag.x=e.clientX;drag.y=e.clientY;paintDrag(drag)}
-  const grouped=!isPreview()&&window.BigLWAViews?.drop(drag,cancel);
+  const grouped=!isPreview()&&!standalone(drag.widget)&&window.BigLWAViews?.drop(drag,cancel);
   const a=cleanup();
   if(grouped){schedule();return}
   const box=a.parent.getBoundingClientRect();
