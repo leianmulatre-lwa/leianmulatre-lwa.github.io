@@ -74,7 +74,7 @@ html body #studioApp#studioApp .masonry>[data-sv-anchor]::before,html body #stud
 .sv-green{--lamp:#58a36d}.sv-yellow{--lamp:#e5bd45}.sv-red{--lamp:#df5b56}
 #studioApp .sv-shell.is-folded>.sv-cover{aspect-ratio:auto;min-height:0!important;padding:calc(var(--cap) + 9px) 7% 12px!important;font-size:16px}
 .sv-shell.is-folded small{display:none}
-html body #studioApp#studioApp .masonry>[data-sv-anchor]>[data-studio-drag-handle]{position:absolute!important;top:calc(clamp(21.75px,5.7cqi,27.75px) - 9px)!important;left:44%!important;transform:translateX(-50%)!important;z-index:5!important}
+html body #studioApp#studioApp .masonry>[data-sv-anchor]>[data-studio-drag-handle]{position:absolute!important;top:calc(clamp(21.75px,5.7cqi,27.75px) - 9px)!important;left:50%!important;transform:translateX(-50%)!important;z-index:5!important}
 #studioApp .sv-rail{isolation:isolate;position:relative;grid-column:1/-1;min-width:0;max-width:100%;box-sizing:border-box;margin:16px 0 40px;overflow:hidden;color:#fff;border:1px solid #fff3;border-radius:24px;background:radial-gradient(ellipse at 18% 0%,#739946aa,transparent 70%),linear-gradient(170deg,#131a19ed,#3f4847e8);backdrop-filter:blur(22px);box-shadow:0 12px 40px #0002;padding:clamp(14px,3vw,46px);font:500 16px/1.3 system-ui}
 #studioApp .sv-rail.sv-icons{background:radial-gradient(ellipse at 63% 58%,#404459b8,transparent 65%),#0c0d15ed}
 .sv-icons:before{content:'';position:absolute;z-index:-1;inset:19% -8% auto;height:56%;border-radius:50%;box-shadow:0 -1px 0 #fff5,0 -6px 16px #aec2ff36,0 -15px 0 #fff1,0 -27px 0 #fff1,inset 0 15px 30px #b7caff17;transform:rotate(-6deg)}
@@ -239,3 +239,9 @@ html body #studioApp .sv-portfolio .sv-media-grip{position:absolute!important;ri
 @media(pointer:coarse){.sv-media-grip{opacity:.8!important}}
 html body #studioApp .sv-portfolio .sv-portfolio-media-cell.sv-media-dragging{z-index:5;transform:translate(var(--media-dx,0px),var(--media-dy,0px));opacity:.7;pointer-events:none;cursor:grabbing}
 .sv-portfolio-media-cell.sv-media-drop{outline:2px dashed #a36b23;outline-offset:-2px;background:#e5b75a35}
+
+/* Standalone stationery uses the same spatial drag engine, with an isolated grab target. */
+#studioApp .sv-standalone-tile>.sv-standalone-handle{position:absolute!important;left:50%!important;top:12px!important;transform:translateX(-50%)!important;z-index:6!important;display:grid!important;place-items:center!important;box-sizing:border-box!important;width:28px!important;height:24px!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:1px solid #fff5!important;border-radius:5px!important;background:#241c20c9!important;color:white!important;font:700 17px/1 system-ui!important;touch-action:none!important;cursor:grab!important}
+#studioApp .sv-standalone-tile>.sv-standalone-handle:active{cursor:grabbing!important}
+#studioApp .sv-paper{padding-top:37px!important}
+#studioApp .sv-standalone-tile:not(.sv-paper)>.sv-standalone-handle{top:calc(clamp(21.75px,5.7cqi,27.75px) - 9px)!important}
