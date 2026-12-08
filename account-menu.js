@@ -67,6 +67,10 @@ html body #studioApp#studioApp#studioApp #${TRIGGER_ID} .welcome [hidden]{displa
   #biglwaWallpaperLogPopover .wallpaper-log-entry strong,#biglwaWallpaperLogPopover .wallpaper-log-entry span{display:block}
   #biglwaWallpaperLogPopover .wallpaper-log-entry span{font-size:11px;margin-top:2px}
   `;
+  actionStyle.textContent+=`
+#studioApp #biglwaAccountActionDots [data-biglwa-open-connect]>img{display:block!important;width:15px!important;height:15px!important;max-width:15px!important;max-height:15px!important;object-fit:contain!important;filter:brightness(0) invert(1)!important;position:static!important;margin:0!important;transform:none!important}
+#studioApp #biglwaAccountActionDots [data-biglwa-open-connect]:is(:hover,:focus-visible)::after{content:attr(data-connect-label)!important;position:absolute!important;top:calc(100% + 7px)!important;right:0!important;left:auto!important;z-index:10040!important;width:max-content!important;max-width:220px!important;height:auto!important;white-space:normal!important;padding:7px 10px!important;border-radius:5px!important;background:#23191b!important;color:#fff!important;font:600 12px/1.35 system-ui!important;letter-spacing:normal!important;text-align:left!important;pointer-events:none!important;box-shadow:0 2px 7px #0005!important}
+`;
   document.head.append(actionStyle);
   function installActionDots(trigger){
     let wrapper=document.getElementById('biglwaAccountActionDots');
@@ -79,13 +83,8 @@ html body #studioApp#studioApp#studioApp #${TRIGGER_ID} .welcome [hidden]{displa
     if(!add){
       add=document.createElement('button');add.type='button';add.dataset.biglwaOpenConnect='true';
       add.title='Open Connect · find and add people';add.setAttribute('aria-label','Open Connect to find and add people');
-      const connect=document.querySelector('#studioApp #connect .card-icon img,#studioApp #connect .card-icon svg,#studioApp [data-shortcut-route="connect"] img,#studioApp [data-sidebar-route="connect"] img,#studioApp #connect .card-icon');
-      if(connect){
-        const icon=connect.cloneNode(true);icon.removeAttribute('id');
-        icon.setAttribute('aria-hidden','true');add.append(icon);
-      }else{
-        add.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M20 8v6m-3-3h6"/></svg>';
-      }
+      const icon=document.createElement('img');icon.src='/assets/connect-symbol.svg';icon.alt='';icon.setAttribute('aria-hidden','true');add.append(icon);
+      add.dataset.connectLabel='Open Connect · find and add people';
       add.addEventListener('click',event=>{
         event.preventDefault();event.stopPropagation();
         // Connect is for finding and adding people, never for creating a new login.
