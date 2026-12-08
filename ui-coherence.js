@@ -577,13 +577,14 @@
       const collapsed=mode==='compact',hidden=mode==='bookmark';
       document.body.classList.toggle('sidebar-collapsed',collapsed);
       document.body.classList.toggle('biglwa-sidebar-hidden',hidden);
-      app.dataset.skeletonPanelState=mode;
+      const changed=app.dataset.skeletonPanelState!==mode;app.dataset.skeletonPanelState=mode;
       if(mobile()&&persist)app.dataset.mobileSkeletonState=mode;
       if(!mobile()&&persist)try{localStorage.setItem('biglwaSkeletonDesktopV2',mode);localStorage.setItem('biglwaSidebarCollapsed',collapsed?'1':'0')}catch{}
       toggle.setAttribute('aria-expanded',String(mode==='expanded'));toggle.setAttribute('aria-label',collapsed?'Expand Skeleton Key':'Collapse Skeleton Key');toggle.title=toggle.getAttribute('aria-label');
       const label=collapsed?'More':'Hide';if(toggle.querySelector('b')?.textContent!==label)toggle.innerHTML=collapsed?'<span aria-hidden="true">›</span><b>More</b>':'<span aria-hidden="true">‹</span><b>Hide</b>';
       bookmark.hidden=!hidden;bookmark.setAttribute('aria-expanded',String(!hidden));
-      if(hidden)app.style.setProperty('--lwa-side-width','0px');
+      if(hidden)app.style.setProperty('--lwa-side-width','0px');else{const w=sidebar.getBoundingClientRect().width;if(w>0)app.style.setProperty('--lwa-side-width',Math.round(w)+'px');}
+      if(changed)window.dispatchEvent(new Event('biglwa:skeleton-panel-state'));
     };
     if(toggle.dataset.lwaCollapseBound!=='1'){
       const fresh=toggle.cloneNode(true);toggle.replaceWith(fresh);toggle=fresh;
