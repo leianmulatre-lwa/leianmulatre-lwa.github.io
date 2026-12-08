@@ -22,6 +22,11 @@ test('existing login shell has exactly three entries and preserves the credentia
   entries[0].click();assert(page.classList.contains('lwa-entry-auth'));assert.equal(page.dataset.entryScene,'studio');assert.equal(d.querySelector('#biglwaEntryScene iframe'),warm,'sign-in retains the same public preview');entries[0].dispatchEvent(new w.Event('pointerleave'));entries[0].dispatchEvent(new w.Event('blur'));assert.equal(page.dataset.entryScene,'studio','focus and pointer changes cannot dismiss the sign-in wallpaper');assert.equal(form.closest('.login-panel-wrap').getAttribute('aria-hidden'),'false');assert(!d.getElementById('biglwaEntryMenu').hasAttribute('inert'));assert.equal(d.getElementById('biglwaEntryMenu').getAttribute('aria-hidden'),'false');assert.equal(entries[0].getAttribute('aria-expanded'),'true');assert.match(read('login-entry-menu-20261205.js'),/transform:translateX\(101%\)/);assert.match(read('login-entry-menu-20261205.js'),/assets\/tv-no-signal\.svg/);
   entries[1].click();assert(!page.classList.contains('lwa-entry-auth'));assert.equal(page.dataset.entryScene,'femsculin','magazine remains reachable from sign-in');entries[0].click();
   d.getElementById('biglwaEntryBack').click();assert(!page.classList.contains('lwa-entry-auth'));assert.equal(page.dataset.entryScene,'curtain');assert.equal(d.querySelector('#biglwaEntryScene iframe'),warm,'returning from auth retains warmed preview');assert(form.closest('.login-panel-wrap').hasAttribute('inert'));
+  assert(page.classList.contains('lwa-entry-closing'),'Curtain retains public backdrop until the closing motion finishes');
+  entries[0].dispatchEvent(new w.Event('pointerenter'));assert.equal(page.dataset.entryScene,'curtain','Hover cannot interrupt the closing curtain');
+  const done=new w.Event('transitionend');Object.defineProperty(done,'propertyName',{value:'transform'});d.getElementById('biglwaEntryCurtain').dispatchEvent(done);
+  assert(!page.classList.contains('lwa-entry-closing'),'Curtain reaches the reset landing state');
+  entries[0].dispatchEvent(new w.Event('pointerenter'));assert.equal(page.dataset.entryScene,'studio','Hover works again after closing');entries[0].dispatchEvent(new w.Event('pointerleave'));
   assert.equal(d.getElementById('loginCard'),form);
  }finally{dom.window.close()}
 });
@@ -229,3 +234,12 @@ test('root bootstrap overlaps network reads without weakening account gate or di
 test('Studio sign-in preserves gentle background motion and reduced-motion preference',()=>{const s=read('login-entry-menu-20261205.js');const motion=s.slice(s.indexOf('const curtainVisible='),s.indexOf('function paintCurtain'));const page={classList:{contains:()=>true},dataset:{entryScene:'studio'}};const visible=new Function('page','document','motionPreference',motion+';return curtainVisible()');assert.equal(visible(page,{querySelector:()=>null,hidden:false},{matches:false}),true);assert.equal(visible(page,{querySelector:()=>null,hidden:false},{matches:true}),false);assert.match(s,/bg\.style\.setProperty\('--entry-x'/);});
 
 test('entry transitions share a smooth duration and immediately conceal an unverified frame',()=>{const s=read('login-entry-menu-20261205.js');assert.match(s,/--entry-duration:620ms/);assert.match(s,/transition:clip-path var\(--entry-duration\)/);assert.match(s,/translate3d\(calc\(-50% - 25vw\),-50%,0\)/);assert.match(s,/1-Math\.exp\(-dt\/230\)/);assert.match(s,/visibility:hidden;opacity:0;transition:none/);});
+
+test('entry foreground curtain uses horizontal translation and login hardware matches menu',()=>{
+ const s=read('login-entry-menu-20261205.js');
+ assert.match(s,/lwa-entry-auth #biglwaEntryCurtain\{transform:translate3d\(-50%,0,0\)/);
+ assert.match(s,/lwa-entry-closing #biglwaEntryCurtain\{transform:translate3d\(0,0,0\)!important/);
+ assert.match(s,/#biglwaEntryScene\{clip-path:none!important/);
+ assert.match(s,/#loginCard \.login-card-lights\{[^}]*right:20px!important;left:auto!important/);
+ assert.match(s,/#loginSubmit\.login-submit\{border-radius:7px!important;border:1px dashed/);
+});
