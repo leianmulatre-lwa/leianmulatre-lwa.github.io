@@ -10,10 +10,11 @@ if(window.top!==window.self||params.has('preview'))return;
 const plainRoot=location.pathname==='/'&&!location.search&&!location.hash;
 const style=document.createElement('style');
 style.textContent=`
+ #loginPage.lwa-entry{--entry-duration:620ms;--entry-ease:cubic-bezier(.22,.72,.20,1);--entry-fade:360ms}
 #loginPage.lwa-entry .login-shell{display:grid!important;grid-template-columns:1fr!important;place-items:center!important;min-height:100vh!important;min-height:100svh!important;padding:0!important;overflow:hidden!important;isolation:isolate!important;background:#27060e url('/assets/login-curtain-film-grain-v2.webp') center/cover no-repeat!important}
 #loginPage.lwa-entry .login-shell::after,#loginPage.lwa-entry .login-curtain-bg,#loginPage.lwa-entry .login-stage{display:none!important}
-#loginPage.lwa-entry .login-panel-wrap{display:flex!important;position:absolute!important;z-index:6;inset:0 0 0 auto!important;width:min(100%,540px)!important;height:100%!important;overflow:auto!important;flex-direction:column!important;align-items:center!important;justify-content:safe center!important;padding:24px 20px!important;box-sizing:border-box!important;background:var(--login-paper,#fffaf6)!important;transform:translateX(101%);visibility:hidden;pointer-events:none;transition:transform .42s cubic-bezier(.22,.75,.22,1),visibility 0s linear .42s}
-#loginPage.lwa-entry.lwa-entry-auth .login-panel-wrap{transform:translateX(0);visibility:visible;pointer-events:auto;transition:transform .42s cubic-bezier(.22,.75,.22,1),visibility 0s}
+#loginPage.lwa-entry .login-panel-wrap{display:flex!important;position:absolute!important;z-index:6;inset:0 0 0 auto!important;width:min(100%,540px)!important;height:100%!important;overflow:auto!important;flex-direction:column!important;align-items:center!important;justify-content:safe center!important;padding:24px 20px!important;box-sizing:border-box!important;background:var(--login-paper,#fffaf6)!important;transform:translateX(101%);visibility:hidden;pointer-events:none;transition:transform var(--entry-duration) var(--entry-ease),visibility 0s linear var(--entry-duration)}
+#loginPage.lwa-entry.lwa-entry-auth .login-panel-wrap{transform:translateX(0);visibility:visible;pointer-events:auto;transition:transform var(--entry-duration) var(--entry-ease),visibility 0s}
 #loginPage.lwa-entry .login-public-tail{min-height:0!important;padding:0!important;background:#27060e!important}
 #loginPage.lwa-entry .login-public-tail::before,#loginPage.lwa-entry .login-supporters{display:none!important}
 #loginPage.lwa-entry .login-public-footer{padding-top:8px!important;padding-bottom:8px!important}
@@ -23,16 +24,17 @@ style.textContent=`
 #biglwaEntryMenu .lwa-entry-brand{height:130px;display:grid;place-items:center;position:relative}
 #biglwaEntryMenu .lwa-entry-brand::before{content:"";display:block;width:100%;height:100%;background:#fffaf4;-webkit-mask-image:var(--biglwa-stitched-crest-mask);mask-image:var(--biglwa-stitched-crest-mask);-webkit-mask-position:center;mask-position:center;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:contain;mask-size:contain;mask-mode:luminance}
 #biglwaEntryMenu .lwa-entry-brand img{position:absolute;inset:0;margin:auto;opacity:0;pointer-events:none}
-#loginPage[data-entry-scene=studio] #biglwaEntryMenu .lwa-entry-brand::before{visibility:hidden}
+#biglwaEntryMenu .lwa-entry-brand::before,#biglwaEntryMenu .lwa-entry-brand img{transition:opacity var(--entry-fade) ease}
+#loginPage[data-entry-scene=studio] #biglwaEntryMenu .lwa-entry-brand::before{opacity:0}
 #loginPage[data-entry-scene=studio] #biglwaEntryMenu .lwa-entry-brand img{opacity:1}
 #biglwaEntryMenu .lwa-entry-brand img[hidden]{display:none}
-#loginPage[data-entry-scene=studio] #biglwaEntryMenu .lwa-entry-brand:has(img[hidden])::before{visibility:visible}
+#loginPage[data-entry-scene=studio] #biglwaEntryMenu .lwa-entry-brand:has(img[hidden])::before{opacity:1}
 @media(max-width:700px){#biglwaEntryMenu .lwa-entry-brand{height:110px}}
 #biglwaEntryMenu [data-entry=studio]:is(:hover,:focus-visible){background:#ffe2a0;color:#26191c;box-shadow:0 2px 0 #17050a}
 #biglwaEntryScene .lwa-entry-pending{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);display:none;color:#fff4df;background:#230811d9;border:1px solid #c6a372;padding:7px 12px;font:600 12px system-ui,sans-serif}
 #loginPage.lwa-entry[data-entry-scene=studio] .lwa-entry-studio[data-ready="0"]~.lwa-entry-pending{display:block}
 #biglwaEntryMenu .lwa-entry-choices{display:grid;gap:15px;width:min(100%,340px)}
-#biglwaEntryMenu .lwa-entry-choice{box-sizing:border-box;display:grid;place-items:center;min-height:48px;width:100%;padding:10px 18px;border:1px dashed #a32436;border-radius:7px;outline:1px solid #a32436;outline-offset:2px;background:#ded6c9;color:#26191c;box-shadow:0 2px 0 #17050a;font:400 22px/1.2 "CS Bergamot Stitched",Georgia,serif!important;text-align:center;text-decoration:none;cursor:pointer;transition:background .12s,color .12s}
+#biglwaEntryMenu .lwa-entry-choice{box-sizing:border-box;display:grid;place-items:center;min-height:48px;width:100%;padding:10px 18px;border:1px dashed #a32436;border-radius:7px;outline:1px solid #a32436;outline-offset:2px;background:#ded6c9;color:#26191c;box-shadow:0 2px 0 #17050a;font:400 22px/1.2 "CS Bergamot Stitched",Georgia,serif!important;text-align:center;text-decoration:none;cursor:pointer;transition:background 200ms ease,color 200ms ease,box-shadow 200ms ease}
 #biglwaEntryMenu .lwa-entry-choice[data-entry=femsculin]{border-color:#d65a93;outline-color:#d65a93}
 #biglwaEntryMenu .lwa-entry-choice:is(:hover,:focus-visible,[aria-pressed=true]){background:#7f263b;color:#fff4e9;box-shadow:0 2px 0 #17050a;outline-offset:2px}
 /* Curtain depth is independent of the interactive menu and auth form. */
@@ -40,10 +42,10 @@ style.textContent=`
 #biglwaEntryCurtain .lwa-curtain-plane{position:absolute;inset:-9%;background:url('/assets/login-curtain-film-grain-v2.webp') center/cover no-repeat;transform:translate3d(var(--curtain-x,0px),var(--curtain-y,0px),0) rotateX(var(--curtain-rx,0deg)) rotateY(var(--curtain-ry,0deg)) scale(1.025);transform-origin:center;backface-visibility:hidden}
 #biglwaEntryCurtain[data-moving="true"] .lwa-curtain-plane{will-change:transform}
 @media(prefers-reduced-motion:reduce){#biglwaEntryCurtain .lwa-curtain-plane{transform:none!important;will-change:auto!important}}
-#biglwaEntryScene{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
-#biglwaEntryScene .lwa-entry-studio,#biglwaEntryScene .lwa-entry-mag{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s}
-#biglwaEntryScene .lwa-entry-studio iframe{position:absolute;left:0;top:calc(-1 * var(--entry-header-crop,0px));width:100%;height:calc(100% + var(--entry-header-crop,0px));border:0;pointer-events:none;visibility:hidden}
-#biglwaEntryScene .lwa-entry-studio[data-ready="1"] iframe{visibility:visible}
+#biglwaEntryScene{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;clip-path:inset(0 0 0 0);transition:clip-path var(--entry-duration) var(--entry-ease)}
+#biglwaEntryScene .lwa-entry-studio,#biglwaEntryScene .lwa-entry-mag{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity var(--entry-fade) ease,visibility 0s linear var(--entry-fade)}
+#biglwaEntryScene .lwa-entry-studio iframe{position:absolute;left:0;top:calc(-1 * var(--entry-header-crop,0px));width:100%;height:calc(100% + var(--entry-header-crop,0px));border:0;pointer-events:none;visibility:hidden;opacity:0;transition:none}
+#biglwaEntryScene .lwa-entry-studio[data-ready="1"] iframe{visibility:visible;opacity:1;transition:opacity var(--entry-fade) ease}
 #biglwaEntryScene .lwa-entry-studio{transform:translate3d(var(--entry-x,0px),var(--entry-y,0px),0) scale(1.012);transform-origin:center;backface-visibility:hidden}
 @media(prefers-reduced-motion:reduce){#biglwaEntryScene .lwa-entry-studio{transform:none!important}}
 
@@ -51,11 +53,14 @@ style.textContent=`
 #biglwaEntryScene .lwa-entry-mag{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 35%,#9c3853,#471326 60%,#230811);text-align:center;color:#f8e9de}
 #biglwaEntryScene .lwa-entry-mag strong{position:absolute;top:12%;left:0;right:0;font:400 clamp(52px,13vw,190px)/1 "CS Bergamot Stitched",Georgia,serif;letter-spacing:-.04em;opacity:.38}
 #biglwaEntryScene .lwa-entry-mag span{position:absolute;bottom:13%;left:0;right:0;font:normal 400 clamp(25px,5vw,72px)/1.1 "Times New Roman",Times,serif!important;font-style:normal!important;letter-spacing:normal}
-#loginPage.lwa-entry[data-entry-scene=studio] .lwa-entry-studio,#loginPage.lwa-entry[data-entry-scene=femsculin] .lwa-entry-mag{opacity:1;visibility:visible}
-#biglwaEntryScene .lwa-entry-studio[data-ready="0"]{background:#191417 url('/assets/tv-no-signal.svg') center/cover no-repeat}
+#loginPage.lwa-entry[data-entry-scene=studio] .lwa-entry-studio,#loginPage.lwa-entry[data-entry-scene=femsculin] .lwa-entry-mag{opacity:1;visibility:visible;transition:opacity var(--entry-fade) ease,visibility 0s}
+#biglwaEntryScene .lwa-entry-studio{background:#191417 url('/assets/tv-no-signal.svg') center/cover no-repeat}
 #biglwaEntryScene .lwa-entry-studio[data-ready="0"]::after{background:#16050c22}
-#biglwaEntryMenu{transition:transform .42s cubic-bezier(.22,.75,.22,1),opacity .3s ease,visibility 0s}
+#biglwaEntryMenu{transition:transform var(--entry-duration) var(--entry-ease),opacity var(--entry-fade) ease,top var(--entry-duration) var(--entry-ease)}
+/* A stable menu box slides on the compositor instead of switching positioning mode. */
+
 #loginPage.lwa-entry.lwa-entry-auth #biglwaEntryMenu{position:absolute!important;inset:0 auto 0 0!important;width:50%!important;max-width:none!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;transform:none!important;z-index:8!important;gap:clamp(24px,6vh,64px)}
+@media(min-width:701px){#loginPage.lwa-entry .login-shell{position:relative!important}#loginPage.lwa-entry #biglwaEntryMenu{position:absolute!important;inset:auto!important;left:50%!important;top:50%!important;width:min(46vw,560px)!important;transform:translate3d(-50%,-50%,0)!important}#loginPage.lwa-entry.lwa-entry-auth #biglwaEntryMenu{inset:auto!important;left:50%!important;top:50%!important;width:min(46vw,560px)!important;transform:translate3d(calc(-50% - 25vw),-50%,0)!important;gap:clamp(32px,8vh,90px)}}
 /* Keep the curtain/menu on the left, the live Studio and credential card on the right. */
 #loginPage.lwa-entry.lwa-entry-auth .login-shell{position:relative!important;min-height:100svh!important}
 #loginPage.lwa-entry.lwa-entry-auth #biglwaEntryScene{clip-path:inset(0 0 0 50%)}
@@ -69,7 +74,7 @@ style.textContent=`
 #biglwaEntryBack:hover{text-decoration:underline;text-underline-offset:3px}
 #biglwaEntryBack:focus-visible,#biglwaEntryMenu .lwa-entry-choice:focus-visible{outline:2px solid currentColor!important;outline-offset:3px}
 @media(max-width:700px){#biglwaEntryMenu{gap:clamp(35px,12vh,85px);padding:25px 12px 50px}#biglwaEntryMenu .lwa-entry-choice{min-height:50px}#biglwaEntryScene .lwa-entry-mag span{bottom:17%}}
-@media(prefers-reduced-motion:reduce){#biglwaEntryMenu,#biglwaEntryMenu *,#biglwaEntryScene *,#loginPage.lwa-entry .login-panel-wrap{transition:none!important}}
+@media(prefers-reduced-motion:reduce){#biglwaEntryMenu,#biglwaEntryMenu *,#biglwaEntryMenu .lwa-entry-brand::before,#biglwaEntryScene,#biglwaEntryScene *,#loginPage.lwa-entry .login-panel-wrap{transition:none!important}}
 `;
 document.head.append(style);
 const scene=document.createElement('div');scene.id='biglwaEntryScene';scene.setAttribute('aria-hidden','true');
@@ -91,7 +96,7 @@ menu.addEventListener('pointerdown',e=>{lastPointer=e.pointerType||'mouse'},{pas
 /* Orbit-style normalized pointer coordinates with eased, bounded depth.
    Never move the controls, capture a scrolling finger or use device sensors. */
 const motionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)');
-let curtainX=0,curtainY=0,targetX=0,targetY=0,curtainRAF=0;
+let curtainX=0,curtainY=0,targetX=0,targetY=0,curtainRAF=0,lastMotionFrame=0;
 const curtainVisible=()=>page.classList.contains('is-active')&&!document.querySelector('#studioApp.is-active')&&!document.hidden&&!motionPreference?.matches;
 function paintCurtain(){
  plane.style.setProperty('--curtain-x',(curtainX*6).toFixed(3)+'px');
@@ -102,15 +107,17 @@ function paintCurtain(){
 }
 function stopCurtain(){
  if(curtainRAF)cancelAnimationFrame(curtainRAF);curtainRAF=0;
- targetX=targetY=curtainX=curtainY=0;paintCurtain();curtain.dataset.moving='false';
+ lastMotionFrame=0;targetX=targetY=curtainX=curtainY=0;paintCurtain();curtain.dataset.moving='false';
 }
-function stepCurtain(){
+function stepCurtain(now){
  curtainRAF=0;if(!curtainVisible()){stopCurtain();return}
- curtainX+=(targetX-curtainX)*.055;curtainY+=(targetY-curtainY)*.055;
+ const dt=lastMotionFrame?Math.min(48,Math.max(1,now-lastMotionFrame)):16.67;lastMotionFrame=now;
+ const ease=1-Math.exp(-dt/230);
+ curtainX+=(targetX-curtainX)*ease;curtainY+=(targetY-curtainY)*ease;
  const settling=Math.abs(targetX-curtainX)+Math.abs(targetY-curtainY)>.001;
  if(!settling){curtainX=targetX;curtainY=targetY}
  paintCurtain();curtain.dataset.moving=String(settling);
- if(settling)curtainRAF=requestAnimationFrame(stepCurtain);
+ if(settling)curtainRAF=requestAnimationFrame(stepCurtain);else lastMotionFrame=0;
 }
 function wakeCurtain(){if(!curtainRAF)curtainRAF=requestAnimationFrame(stepCurtain)}
 function centerCurtain(){targetX=targetY=0;if(curtainVisible())wakeCurtain();else stopCurtain()}
@@ -120,7 +127,7 @@ shell.addEventListener('pointermove',event=>{
  targetX=Math.max(-1,Math.min(1,2*(event.clientX-bounds.left)/bounds.width-1));
  targetY=Math.max(-1,Math.min(1,2*(event.clientY-bounds.top)/bounds.height-1));
  wakeCurtain();
-},{passive:true});
+},{passive:true,capture:true});
 for(const name of ['pointerleave','pointercancel'])shell.addEventListener(name,centerCurtain,{passive:true});
 window.addEventListener('blur',stopCurtain);window.addEventListener('pagehide',stopCurtain);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCurtain()});
@@ -136,7 +143,7 @@ function inspect(){
  try{
   const w=frame.contentWindow,d=w.document,profile=w.__biglwaViewedProfile;
   const ready=d.documentElement.classList.contains('biglwa-preview-mode')&&!d.documentElement.classList.contains('biglwa-startup-protected')&&d.querySelector('#studioApp.is-active')&&!d.documentElement.classList.contains('biglwa-preview-private')&&String(profile?.username||'').toLowerCase()==='leian'&&/^\/leian\/?$/.test(w.location.pathname);
-  bg.dataset.ready=ready?'1':'0';
+  const readyValue=ready?'1':'0';if(bg.dataset.ready!==readyValue)bg.dataset.ready=readyValue;
   if(ready){
    const bar=d.querySelector('#studioApp .topbar'),banner=d.getElementById('biglwaPreviewBanner');
    const crop=Math.max(0,Math.ceil(bar?.getBoundingClientRect().bottom||banner?.getBoundingClientRect().bottom||0));

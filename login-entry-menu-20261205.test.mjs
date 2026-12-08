@@ -197,6 +197,7 @@ test('curtain parallax moves only the decorative layer and resets for touch, lea
   move('touch',1000,600);await new Promise(r=>setTimeout(r,40));assert.equal(Number.parseFloat(plane.style.getPropertyValue('--curtain-x')),0);
   reduced=true;move('mouse',1000,600);await new Promise(r=>setTimeout(r,40));assert.equal(Number.parseFloat(plane.style.getPropertyValue('--curtain-x')),0);
   assert.equal(d.getElementById('biglwaEntryCurtain').getAttribute('aria-hidden'),'true');
+  reduced=false;d.querySelector('[data-entry=studio]').click();move('mouse',100,200);await new Promise(r=>setTimeout(r,100));assert(Number.parseFloat(plane.style.getPropertyValue('--curtain-x'))<0,'Curtain tracks pointer on left side after sign-in opens');assert.equal(d.getElementById('loginPage').dataset.entryScene,'studio');
  }finally{dom.window.close()}
 });
 
@@ -226,3 +227,5 @@ test('root bootstrap overlaps network reads without weakening account gate or di
 });
 
 test('Studio sign-in preserves gentle background motion and reduced-motion preference',()=>{const s=read('login-entry-menu-20261205.js');const motion=s.slice(s.indexOf('const curtainVisible='),s.indexOf('function paintCurtain'));const page={classList:{contains:()=>true},dataset:{entryScene:'studio'}};const visible=new Function('page','document','motionPreference',motion+';return curtainVisible()');assert.equal(visible(page,{querySelector:()=>null,hidden:false},{matches:false}),true);assert.equal(visible(page,{querySelector:()=>null,hidden:false},{matches:true}),false);assert.match(s,/bg\.style\.setProperty\('--entry-x'/);});
+
+test('entry transitions share a smooth duration and immediately conceal an unverified frame',()=>{const s=read('login-entry-menu-20261205.js');assert.match(s,/--entry-duration:620ms/);assert.match(s,/transition:clip-path var\(--entry-duration\)/);assert.match(s,/translate3d\(calc\(-50% - 25vw\),-50%,0\)/);assert.match(s,/1-Math\.exp\(-dt\/230\)/);assert.match(s,/visibility:hidden;opacity:0;transition:none/);});
