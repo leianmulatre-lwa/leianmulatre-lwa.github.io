@@ -640,7 +640,7 @@ const watch=new MutationObserver(records=>{
   r.target===parent||[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&(n.matches('.masonry,#lwaStudioView,#biglwaSkeletonHub,#lwaAddBodyWidget,#sidebarCollapse')||n.querySelector('.masonry,#lwaStudioView,#biglwaSkeletonHub,#lwaAddBodyWidget,#sidebarCollapse')))))schedule();
 });
 watch.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['data-widget-id','class','hidden']});
-for(const event of ['biglwa:account-storage-status','biglwa:customization-remote','pageshow','biglwa:studio-collapse-applied','biglwa:desktop-toolbar-side','resize'])window.addEventListener(event,schedule);
+for(const event of ['biglwa:account-storage-status','biglwa:customization-remote','pageshow','biglwa:studio-collapse-applied','biglwa:desktop-toolbar-side','biglwa:skeleton-panel-state','resize'])window.addEventListener(event,schedule);
 document.addEventListener('biglwa:module-close',schedule);
 const palette=new MutationObserver(schedule);
 for(const node of [document.documentElement,document.body,$('#studioApp')])if(node)palette.observe(node,{attributes:true,attributeFilter:['style']});
