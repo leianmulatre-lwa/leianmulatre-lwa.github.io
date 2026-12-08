@@ -240,6 +240,12 @@ html body #studioApp#studioApp#studioApp #${TRIGGER_ID} .welcome [hidden]{displa
       attributes:true,attributeFilter:['class']
     });
     menu.append(label,link,previewLink);
+    // Mobile toolbar space is reserved for the search and the full account chip.
+    // Delegate to the original native controls, including their permission checks.
+    for(const [name,selector] of [['Connect','[data-biglwa-open-connect]'],['Logs','#studioNotificationsBtn'],['Log out','#studioSignOut']]){
+      const action=document.createElement('button');action.type='button';action.className='biglwa-mobile-account-action';action.setAttribute('role','menuitem');action.textContent=name;
+      action.addEventListener('click',()=>{close(menu,trigger);document.querySelector('#biglwaAccountActionDots '+selector)?.click()});menu.append(action);
+    }
     trigger.parentNode.insertBefore(menu, trigger.nextSibling);
     installActionDots(trigger);
     /* An absolutely positioned box is placed against the containing block's padding edge,

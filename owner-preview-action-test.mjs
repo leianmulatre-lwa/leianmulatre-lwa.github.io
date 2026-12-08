@@ -24,7 +24,7 @@ assert.match(curtain,/--lwa-loading-hero-height:clamp\(275px,43vh,355px\)/,
 
 const dom=new JSDOM('<!doctype html><html><head></head><body>'+
  '<div id="studioApp"><div class="topbar"><div class="account-right">'+
- '<button id="profileMenuBtn">Account</button>'+
+ '<button id="profileMenuBtn"><span class="mini-avatar">L</span><span class="welcome">Account</span></button>'+
  '<button id="studioNotificationsBtn"><img class="visitor-mail-icon" src="/assets/mail-symbol.svg" alt=""></button>'+
  '<button id="studioSignOut"><img class="studio-logout-icon" src="/assets/logout-symbol.svg" alt=""></button>'+
  '</div></div><section id="connect"><span class="card-icon"><img src="/assets/connect-symbol.svg" alt=""></span></section></div>'+
@@ -64,6 +64,10 @@ assert.equal(dots.querySelector('[data-biglwa-logs]'),null,'Broken replacement L
 assert.match(d.getElementById('biglwa-account-dots-style').textContent,/width:26px!important/,'Buttons shrunk to 26px');
 d.getElementById('profileMenuBtn').click();
 assert.equal(menu.hidden,false,'Dropdown opens');
+d.getElementById('profileMenuBtn').querySelector('.welcome').dispatchEvent(new w.MouseEvent('click',{bubbles:true,detail:1}));
+assert.equal(menu.hidden,true,'Tap on recap closes the account dropdown');
+d.getElementById('profileMenuBtn').querySelector('.welcome').dispatchEvent(new w.MouseEvent('click',{bubbles:true,detail:1}));
+assert.equal(menu.hidden,false,'Tap on recap opens the dropdown just like the avatar');
 assert.equal(d.getElementById('biglwaMenuPreview').getAttribute('href'),'/leian?preview=1',
  'Preview option navigates to actual owner public profile');
 dots.querySelector('#studioSignOut').click();
