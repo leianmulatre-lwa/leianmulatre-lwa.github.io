@@ -34,6 +34,15 @@ html body.night-mode #studioApp#studioApp#studioApp #${TRIGGER_ID} .welcome{colo
 html body.night-mode #studioApp#studioApp#studioApp #${TRIGGER_ID} .biglwa-header-source:not([hidden]) img{filter:brightness(0) invert(1)!important}
 html body #studioApp#studioApp#studioApp #${TRIGGER_ID} .welcome [hidden]{display:none!important}
 @media(max-width:620px){html body #studioApp#studioApp#studioApp #${TRIGGER_ID} .welcome{display:none!important}}
+html body #studioApp#studioApp#studioApp #${TRIGGER_ID} .welcome{grid-template-columns:minmax(0,1fr) 18px!important}
+html body #studioApp#studioApp#studioApp #${TRIGGER_ID} .welcome .biglwa-header-caption{grid-column:1!important}
+html body #studioApp#studioApp#studioApp #${TRIGGER_ID} .welcome strong{grid-column:1!important}
+html body #studioApp#studioApp#studioApp #${TRIGGER_ID} .welcome[data-recap="true"] strong{grid-row:1/3!important;align-self:center!important}
+html body #studioApp#studioApp#studioApp #${TRIGGER_ID} .biglwa-header-source{grid-column:2!important;grid-row:1/3!important}
+#${MENU_ID} .biglwa-recap-detail{padding:10px;border-bottom:1px solid #a08c7960;margin-bottom:5px;max-width:300px;white-space:normal;overflow-wrap:anywhere;color:inherit}
+#${MENU_ID} .biglwa-recap-detail[hidden]{display:none!important}
+#${MENU_ID} .biglwa-recap-detail strong,#${MENU_ID} .biglwa-recap-detail p{display:block;font-size:12px;line-height:1.4;margin:4px 0}
+#${MENU_ID} .biglwa-recap-detail a{padding:5px 0;font-size:12px}
 #${TRIGGER_ID}[aria-disabled="true"]{cursor:default}
 @media(prefers-reduced-motion:reduce){#${MENU_ID}{transition:none}}
 `;
@@ -239,7 +248,8 @@ html body #studioApp#studioApp#studioApp #${TRIGGER_ID} .welcome [hidden]{displa
     new MutationObserver(updatePreview).observe(document.documentElement,{
       attributes:true,attributeFilter:['class']
     });
-    menu.append(label,link,previewLink);
+    const recap=document.createElement('section');recap.className='biglwa-recap-detail';recap.hidden=true;recap.setAttribute('aria-label','Recap source');
+    menu.append(recap,label,link,previewLink);
     // Mobile toolbar space is reserved for the search and the full account chip.
     // Delegate to the original native controls, including their permission checks.
     for(const [name,selector] of [['Connect','[data-biglwa-open-connect]'],['Logs','#studioNotificationsBtn'],['Log out','#studioSignOut']]){
@@ -274,6 +284,10 @@ html body #studioApp#studioApp#studioApp #${TRIGGER_ID} .welcome [hidden]{displa
     const toggle = (open) => {
       menu.querySelector('#biglwaMenuPreview')?.dispatchEvent(new Event('pointerdown',{bubbles:true}));
       if (previewing()) return close(menu, trigger);
+      const recap=menu.querySelector('.biglwa-recap-detail'),welcome=trigger.querySelector('.welcome');
+      if(open&&recap){recap.replaceChildren();const data=welcome?.dataset||{};recap.hidden=!data.recapTitle;
+        if(data.recapTitle){const source=document.createElement('small');source.textContent='From '+(data.recapSource||'Logs');const headline=document.createElement('strong');headline.textContent=data.recapTitle;recap.append(source,headline);if(data.recapDetail){const detail=document.createElement('p');detail.textContent=data.recapDetail;recap.append(detail)}if(data.recapUrl){const a=document.createElement('a');a.href=data.recapUrl;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Read original source';recap.append(a)}}
+      }
       menu.hidden = !open;
       trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
     };
