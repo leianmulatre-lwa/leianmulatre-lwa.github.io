@@ -55,7 +55,15 @@ style.textContent=`
 #biglwaEntryScene .lwa-entry-studio[data-ready="0"]{background:#191417 url('/assets/tv-no-signal.svg') center/cover no-repeat}
 #biglwaEntryScene .lwa-entry-studio[data-ready="0"]::after{background:#16050c22}
 #biglwaEntryMenu{transition:transform .42s cubic-bezier(.22,.75,.22,1),opacity .3s ease,visibility 0s}
-#loginPage.lwa-entry-auth #biglwaEntryMenu{transform:translateX(-35vw);opacity:0;visibility:hidden;pointer-events:none;transition:transform .42s cubic-bezier(.22,.75,.22,1),opacity .3s ease,visibility 0s linear .42s}
+#loginPage.lwa-entry.lwa-entry-auth #biglwaEntryMenu{position:absolute!important;inset:0 auto 0 0!important;width:50%!important;max-width:none!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;transform:none!important;z-index:8!important;gap:clamp(24px,6vh,64px)}
+/* Keep the curtain/menu on the left, the live Studio and credential card on the right. */
+#loginPage.lwa-entry.lwa-entry-auth .login-shell{position:relative!important;min-height:100svh!important}
+#loginPage.lwa-entry.lwa-entry-auth #biglwaEntryScene{clip-path:inset(0 0 0 50%)}
+#loginPage.lwa-entry .login-shell>.login-panel-wrap{z-index:10!important;min-height:0!important;max-height:none!important;background:transparent!important;opacity:1!important;transform:translateX(101%)!important;width:50%!important;max-width:none!important;position:absolute!important}
+#loginPage.lwa-entry.lwa-entry-auth .login-shell>.login-panel-wrap{transform:translateX(0)!important;visibility:visible!important;pointer-events:auto!important;overflow-y:auto!important;justify-content:safe center!important}
+#loginPage.lwa-entry.lwa-entry-auth #loginCard{display:block!important;visibility:visible!important;opacity:1!important;flex:none!important;width:min(450px,100%)!important;background:rgba(250,247,241,.96)!important;color:#302329!important;backdrop-filter:blur(8px)!important;box-shadow:0 14px 48px #1a071780!important;border-radius:10px!important}
+#loginPage.lwa-entry.lwa-entry-auth #biglwaEntryMenu [data-entry=studio]{background:#7f263b;color:#fff4e9}
+@media(max-width:700px){#loginPage.lwa-entry.lwa-entry-auth #biglwaEntryMenu{position:absolute!important;inset:0 0 auto 0!important;width:100%!important;height:145px!important;padding:10px 12px!important;gap:6px!important;justify-content:center!important;background:#27060eb8}#loginPage.lwa-entry.lwa-entry-auth #biglwaEntryMenu .lwa-entry-brand{height:63px!important;width:125px!important}#loginPage.lwa-entry.lwa-entry-auth #biglwaEntryMenu .lwa-entry-choices{grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,450px);gap:9px}#loginPage.lwa-entry.lwa-entry-auth #biglwaEntryMenu .lwa-entry-choice{font-size:16px!important;min-height:36px!important;padding:6px 3px!important}#loginPage.lwa-entry.lwa-entry-auth #biglwaEntryScene{clip-path:inset(145px 0 0 0)}#loginPage.lwa-entry.lwa-entry-auth .login-shell>.login-panel-wrap{inset:145px 0 0 0!important;width:100%!important;height:calc(100% - 145px)!important;padding:16px!important;justify-content:safe center!important}}
 #loginPage.lwa-entry-auth #loginCard{max-width:100%!important;box-sizing:border-box!important}
 #biglwaEntryBack{display:block;align-self:flex-start;width:max-content;max-width:100%;margin:8px 0 10px auto;padding:6px 0;border:0!important;border-radius:7px;background:transparent!important;color:var(--login-ink,#523b42);font:600 12px system-ui;cursor:pointer;box-shadow:none!important;text-decoration:none}
 #biglwaEntryBack:hover{text-decoration:underline;text-underline-offset:3px}
@@ -77,7 +85,7 @@ const curtain=document.createElement('div');curtain.id='biglwaEntryCurtain';curt
 const plane=document.createElement('div');plane.className='lwa-curtain-plane';curtain.append(plane);
 shell.append(curtain,scene,menu);
 page.classList.add('lwa-entry');
-const panel=form.closest('.login-panel-wrap');function authPanel(open){panel?.toggleAttribute('inert',!open);panel?.setAttribute('aria-hidden',String(!open));menu.toggleAttribute('inert',open);menu.setAttribute('aria-hidden',String(open));page.classList.toggle('lwa-entry-auth',open);}authPanel(false);
+const panel=form.closest('.login-panel-wrap');function authPanel(open){panel?.toggleAttribute('inert',!open);panel?.setAttribute('aria-hidden',String(!open));menu.removeAttribute('inert');menu.setAttribute('aria-hidden','false');studio.setAttribute('aria-expanded',String(open));page.classList.toggle('lwa-entry-auth',open);}authPanel(false);
 let frame=null,check=0,pinned=false,lastPointer='',warmTimer=0;
 menu.addEventListener('pointerdown',e=>{lastPointer=e.pointerType||'mouse'},{passive:true});
 /* Orbit-style normalized pointer coordinates with eased, bounded depth.
@@ -167,7 +175,7 @@ for(const control of menu.querySelectorAll('[data-entry]')){
  control.addEventListener('blur',()=>{pinned=false;show('curtain')});
 }
 studio.addEventListener('click',()=>{pinned=true;show('studio');authPanel(true);requestAnimationFrame(()=>document.getElementById('loginEmail')?.focus({preventScroll:true}))});
-mag.addEventListener('click',e=>{if(lastPointer==='mouse'&&e.detail>0){pinned=false;show('femsculin');return}pinned=!pinned;show(pinned?'femsculin':'curtain')});
+mag.addEventListener('click',e=>{if(authOpen()){authPanel(false);pinned=true;show('femsculin');return}if(lastPointer==='mouse'&&e.detail>0){pinned=false;show('femsculin');return}pinned=!pinned;show(pinned?'femsculin':'curtain')});
 shell.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'&&!e.target.closest?.('[data-entry]')&&page.dataset.entryScene!=='curtain'){pinned=false;show('curtain')}},{passive:true});
 shell.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'){pinned=false;show('curtain')}},{passive:true});
 window.addEventListener('blur',()=>{pinned=false;show('curtain')});

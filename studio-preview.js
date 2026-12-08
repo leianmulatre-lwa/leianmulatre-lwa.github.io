@@ -938,16 +938,18 @@ const key=String(node.id||node.dataset.widgetId||'').toLowerCase();
 node.dataset.biglwaPublicVisible=visible.has(key)&&!node.matches('.manifesto-card')?'1':'0';
 });
 }
+let booAvatarObserver=null,booAvatarTarget=null;
+function sizeVisitorAdd(avatar,button){if(!avatar||!button||!avatar.isConnected||!button.isConnected)return;const width=Math.floor(avatar.getBoundingClientRect().width);if(width>0&&button.style.getPropertyValue('--boo-avatar-width')!==width+'px')button.style.setProperty('--boo-avatar-width',width+'px');}
 function paintVisitorAdd(){
  const profile=preview.profile,rail=$('#studioApp .profile-card .profile-identity-rail'),edit=$('#studioApp #editProfileBtn');
  const prior=$('#biglwaVisitorAdd');const own=isOwnerPreview()||!!(identity()?.uid&&identity().uid===profile?.uid);
- if(!preview.active||own||!profile?.username||!edit){prior?.remove();$('#biglwaVisitorAddStatus')?.remove();return}
+ if(!preview.active||own||!profile?.username||!edit){booAvatarObserver?.disconnect();booAvatarTarget=null;prior?.remove();$('#biglwaVisitorAddStatus')?.remove();return}
  let button=prior;if(!button){button=document.createElement('button');button.type='button';button.id='biglwaVisitorAdd';button.className='primary-btn biglwa-visitor-add';edit.after(button);const note=document.createElement('small');note.id='biglwaVisitorAddStatus';note.setAttribute('role','status');button.after(note)}
  if(button.dataset.blBoo!==profile.username){button.dataset.blBoo=profile.username;button.dataset.blBooUid=profile.uid||'';button.textContent='Add Boo'}
  const social=window.BigLWASocial,state=social?.friendStatus(profile.username,profile.uid)||'none';
  if(button.dataset.sending!=='1'){const label=state==='accepted'?'Boo ✓':state==='outgoing'?'Request sent':state==='incoming'?'Respond to Boo Request':'Add Boo';if(button.textContent!==label)button.textContent=label;button.disabled=['accepted','outgoing'].includes(state)}
  if(!preview.signedIn){delete button.dataset.blBoo;button.onclick=()=>openPrompt('add this member as a Boo')}else{button.dataset.blBoo=profile.username;button.onclick=null}
- if(rail){const avatar=$('.profile-avatar',rail);if(avatar&&(button.parentElement!==rail||avatar.nextElementSibling!==button))avatar.after(button);const note=$('#biglwaVisitorAddStatus');if(note&&button.nextElementSibling!==note)button.after(note);}
+ if(rail){const avatar=$('.profile-avatar',rail);if(avatar&&(button.parentElement!==rail||avatar.nextElementSibling!==button))avatar.after(button);if(avatar){sizeVisitorAdd(avatar,button);if(booAvatarTarget!==avatar&&typeof ResizeObserver==='function'){booAvatarObserver?.disconnect();booAvatarTarget=avatar;booAvatarObserver=new ResizeObserver(()=>sizeVisitorAdd(avatar,$('#biglwaVisitorAdd')));booAvatarObserver.observe(avatar);}}const note=$('#biglwaVisitorAddStatus');if(note&&button.nextElementSibling!==note)button.after(note);}
 }
 function enforce(){
 if(!preview.active) return;
