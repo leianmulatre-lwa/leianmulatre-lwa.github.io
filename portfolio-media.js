@@ -27,7 +27,8 @@ async function publicProfile(env,username){
  if(!p||p.accountVisibility!=='public'||!uidPattern.test(p.uid||''))fail('Portfolio not found.',404);
  return p;
 }
-function publicManifest(m){return {id:m.id,name:m.name,color:m.color,pages:m.pages,media:m.media.map(({id,type,page})=>({id,type,page})),activePage:0,public:true}}
+function cleanCrop(value){if(!value||typeof value!=='object')return undefined;const number=(v,f,min,max)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Number(v))):f;return {x:number(value.x,50,0,100),y:number(value.y,50,0,100),zoom:number(value.zoom,1,1,2.5),fit:value.fit==='contain'?'contain':'cover'}}
+function publicManifest(m){return {id:m.id,name:m.name,color:m.color,pages:m.pages,media:m.media.map(({id,type,page,crop})=>({id,type,page,...(crop?{crop:cleanCrop(crop)}:{})})),activePage:0,public:true}}
 async function sendFile(bucket,uid,id,file,request,env,h){
  const object=await bucket.get(mediaKey(uid,id,file));
  if(!object||!types.test(object.httpMetadata?.contentType||''))fail('Media not found.',404);
@@ -90,7 +91,7 @@ export async function portfolioRoute(request,env,h){
  if(!Array.isArray(input.media)||input.media.length>60)fail('Choose at most 60 media files.');
  for(const m of input.media){if(!uuid.test(m?.id||'')||seen.has(m.id))fail('Invalid media identifier.');seen.add(m.id);
   const obj=await bucket.head(mediaKey(uid,id,m.id));if(!obj||!types.test(obj.httpMetadata?.contentType||''))fail('Upload every file before saving the portfolio.',409);
-  media.push({id:m.id,name:string(m.name,120)||'Media',type:obj.httpMetadata.contentType,size:obj.size,page:Math.min(pages.length-1,Math.max(0,Number.isInteger(m.page)?m.page:0))});
+  media.push({id:m.id,name:string(m.name,120)||'Media',type:obj.httpMetadata.contentType,size:obj.size,page:Math.min(pages.length-1,Math.max(0,Number.isInteger(m.page)?m.page:0)),...(m.crop?{crop:cleanCrop(m.crop)}:{})});
  }
  const shared=input.public===true,username=string(input.username,24).toLowerCase();
  if(shared){const profile=await publicProfile(env,username);if(profile.uid!==uid)fail('Publish only to your own public profile.',403)}
