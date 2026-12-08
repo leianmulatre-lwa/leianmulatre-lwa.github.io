@@ -125,7 +125,25 @@ function pageTabs(g,choose){const tabs=el('div','sv-page-tabs');tabs.setAttribut
 const tileUrls=new Map();
 function releaseTileUrls(){for(const [node,url] of tileUrls)if(!node.isConnected){URL.revokeObjectURL(url);tileUrls.delete(node)}}
 new MutationObserver(releaseTileUrls).observe(document.documentElement,{childList:true,subtree:true});
-function coverMedia(host,g,account){const m=groupMedia(g).find(item=>onPage(item,pageIndex(g)));if(!m)return;const box=el('div','sv-portfolio-embed');host.append(box);mediaStore(account,m.id).then(blob=>{if(!box.isConnected||owner()!==account)return;if(!blob){box.textContent='Media saved on another device';return;}const tag=m.type.startsWith('image/')?'img':m.type.startsWith('video/')?'video':'audio',node=el(tag,'sv-portfolio-media');if(tag==='img'){node.alt=m.name||'Portfolio media';node.loading='lazy'}else{node.controls=true;node.preload='metadata';if(tag==='video')node.playsInline=true;}const url=URL.createObjectURL(blob);tileUrls.set(node,url);node.src=url;box.append(node);}).catch(()=>{if(box.isConnected)box.textContent='Media unavailable on this device';});}
+function coverMedia(host,g,account){
+ const items=groupMedia(g).filter(item=>onPage(item,pageIndex(g)));if(!items.length)return;
+ const box=el('div','sv-portfolio-embed');box.dataset.mediaCount=String(items.length);
+ box.style.setProperty('--portfolio-columns',String(items.length===1?1:items.length<=4?2:3));
+ box.style.setProperty('--portfolio-rows',String(Math.min(3,Math.ceil(items.length/(items.length===1?1:items.length<=4?2:3)))));
+ box.setAttribute('aria-label','Portfolio page media');host.append(box);
+ for(const m of items){
+  const cell=el('div','sv-portfolio-media-cell');cell.dataset.mediaId=m.id;box.append(cell);
+  const status=el('small','sv-portfolio-media-status','Loading…');cell.append(status);
+  const active=()=>cell.isConnected&&owner()===account;
+  mediaStore(account,m.id).then(blob=>{
+   if(!active())return;if(!blob){status.textContent='Media saved on another device';return;}
+   const tag=m.type.startsWith('image/')?'img':m.type.startsWith('video/')?'video':'audio',node=el(tag,'sv-portfolio-media');
+   if(tag==='img'){node.alt=m.name||'Portfolio media';node.loading='lazy';node.decoding='async';}
+   else{node.controls=true;node.preload='metadata';if(tag==='video')node.playsInline=true;}
+   const url=URL.createObjectURL(blob);tileUrls.set(node,url);node.src=url;cell.replaceChildren(node);
+  }).catch(()=>{if(active())status.textContent='Media unavailable on this device';});
+ }
+}
 function mediaPreview(host,d,account,m,file){
  const item=el('div','sv-media-item'),name=el('span','sv-media-name',m.name||'Media'),status=el('small','sv-media-status','Loading media…');item.append(name,status);host.append(item);
  Promise.resolve(file||mediaStore(account,m.id)).then(blob=>{
