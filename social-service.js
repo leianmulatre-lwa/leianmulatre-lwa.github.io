@@ -71,35 +71,34 @@ const validHandle=name=>/^[a-z0-9._-]{1,30}$/.test(name);
 const identityFields=p=>({username:{stringValue:p.username},name:{stringValue:p.name||p.username}});
 const transient=status=>status===429||status===408||status>=500;
 const normalizeHandle=v=>clean(v,30).replace(/^@/,'').toLowerCase();
-async function verifiedCache(b,person){
+async function verifiedCache(env,b,person,{directory=false}={}){
  const name=normalizeHandle(person.username);if(!validMember(person.uid)||!validHandle(name))return;
  const row={uid:person.uid,username:name,name:clean(person.name,100)||name,verifiedAt:Date.now()};
- try{await Promise.all([put(b,'identity/by-uid/'+segment(row.uid)+'.json',row),put(b,'identity/by-name/'+segment(name)+'.json',row)])}catch{}
+ // The public handle index can ONLY be written from a successful authoritative
+ // usernames document/query, never a mutable user profile or backup patch.
+ try{const old=await get(b,'identity/by-uid/'+segment(row.uid)+'.json');if(!old||old.username!==name||row.verifiedAt-old.verifiedAt>600000||directory&&!old.directory){await put(b,'identity/by-uid/'+segment(row.uid)+'.json',{...row,directory:directory||old?.directory===true&&old.username===name})}}catch{}
+ if(!directory)return;
+ try{const old=await get(b,'identity/by-name/'+segment(name)+'.json');if(!old||old.uid!==row.uid||row.verifiedAt-old.verifiedAt>600000)await put(b,'identity/by-name/'+segment(name)+'.json',row)}catch{}
+ try{const db=env.BIGLWA_ACCOUNT_DB;if(db)await db.prepare('INSERT OR REPLACE INTO social_verified_directory(uid,username,name,verified_at) VALUES(?,?,?,?)').bind(row.uid,name,row.name,row.verifiedAt).run()}catch{}
 }
-async function durableOwner(env,uid){
+async function durableIdentity(env,field,value){
  const db=env.BIGLWA_ACCOUNT_DB;if(!db)return null;
- try{const row=await db.prepare("SELECT value_json FROM account_sync_state WHERE uid=? AND scope='user' AND doc_path=? LIMIT 1").bind(uid,'users/'+uid).first();const v=JSON.parse(row?.value_json||'{}');const username=normalizeHandle(v.usernameLower||v.username);return validHandle(username)?{uid,username,name:clean(v.name,100)||username}:null}catch{return null}
-}
-async function durableDirectory(env,name){
- const db=env.BIGLWA_ACCOUNT_DB;if(!db)return null;
- try{const q=await db.prepare("SELECT uid,value_json FROM account_sync_state WHERE scope='public' AND doc_path=? LIMIT 3").bind('usernames/'+name).all();
- const matches=[];for(const row of q.results||[]){if(!validMember(row.uid))continue;const v=JSON.parse(row.value_json||'{}'),owner=await durableOwner(env,row.uid);if(v.uid===row.uid&&owner?.username===name)matches.push(owner)}
- return matches.length===1?matches[0]:null}catch{return null}
+ try{const row=await db.prepare('SELECT uid,username,name,verified_at FROM social_verified_directory WHERE '+(field==='uid'?'uid':'username')+'=? AND verified_at>? LIMIT 1').bind(value,Date.now()-identityTTL).first();return row&&validMember(row.uid)&&validHandle(row.username)?{uid:row.uid,username:row.username,name:row.name}:null}catch{return null}
 }
 async function cachedIdentity(b,key){try{const p=await get(b,'identity/'+key+'.json');return p&&validMember(p.uid)&&validHandle(p.username)&&Date.now()-p.verifiedAt>=0&&Date.now()-p.verifiedAt<identityTTL?p:null}catch{return null}}
 async function directory(request,username,env,b){
  const name=normalizeHandle(username);if(!validHandle(name))fail('Choose a BIG LWA username.');
  const r=await fetch('https://firestore.googleapis.com/v1/projects/biglwa/databases/(default)/documents/usernames/'+encodeURIComponent(name),{headers:{Authorization:request.headers.get('Authorization')||''}}).catch(()=>null);
- if(r?.ok){const d=(await r.json()).fields||{};const person={uid:d.uid?.stringValue,username:d.username?.stringValue||name,name:d.name?.stringValue||name};if(!validMember(person.uid))fail('That member could not be found.',404);await verifiedCache(b,person);return person}
+ if(r?.ok){const d=(await r.json()).fields||{};const person={uid:d.uid?.stringValue,username:d.username?.stringValue||name,name:d.name?.stringValue||name};if(!validMember(person.uid))fail('That member could not be found.',404);await verifiedCache(env,b,person,{directory:true});return person}
  if(r&&!transient(r.status))fail(r.status===404?'That member could not be found.':'Member lookup is unavailable.',r.status===404?404:503);
- const durable=await durableDirectory(env,name);if(durable)return durable;
- const cached=await cachedIdentity(b,'by-name/'+segment(name));if(cached){const own=await cachedIdentity(b,'by-uid/'+segment(cached.uid));const durableOwn=await durableOwner(env,cached.uid);if(own?.username===name&&(!durableOwn||durableOwn.username===name))return cached}
+ const durable=await durableIdentity(env,'username',name);if(durable)return durable;
+ const cached=await cachedIdentity(b,'by-name/'+segment(name));if(cached){const own=await cachedIdentity(b,'by-uid/'+segment(cached.uid));const durableOwn=await durableIdentity(env,'uid',cached.uid);if(own?.username===name&&(!durableOwn||durableOwn.username===name))return cached}
  fail('Member identity is not yet available in the backup directory. Try again when account lookup recovers.',503);
 }
 async function meProfile(request,uid,env,b,{optional=false}={}){
  const r=await fetch('https://firestore.googleapis.com/v1/projects/biglwa/databases/(default)/documents/users/'+segment(uid),{headers:{Authorization:request.headers.get('Authorization')||''}}).catch(()=>null);
- if(r?.ok){const fields=(await r.json()).fields||{};await verifiedCache(b,{uid,username:fields.username?.stringValue,name:fields.name?.stringValue});return fields}
- if(!r||transient(r.status)){const person=await durableOwner(env,uid)||await cachedIdentity(b,'by-uid/'+segment(uid));if(person&&person.uid===uid)return {...identityFields(person),backupIdentity:true};if(optional)return {}}
+ if(r?.ok){const fields=(await r.json()).fields||{};await verifiedCache(env,b,{uid,username:fields.username?.stringValue,name:fields.name?.stringValue});return fields}
+ if(!r||transient(r.status)){const person=await durableIdentity(env,'uid',uid)||await cachedIdentity(b,'by-uid/'+segment(uid));if(person&&person.uid===uid)return {...identityFields(person),backupIdentity:true};if(optional)return {}}
  if(optional)return {};
  fail('Your verified profile is not yet available in account backup. Try again when account lookup recovers.',503);
 }
@@ -238,7 +237,13 @@ export async function socialRoute(request,env,{user,json,preflight,allowed}){
  if(path==='find'){
   const term=clean(url.searchParams.get('q'),30).replace(/^@/,'').toLowerCase();if(!/^[a-z0-9._-]{2,30}$/.test(term))return reply({items:[]});
   const response=await fetch('https://firestore.googleapis.com/v1/projects/biglwa/databases/(default)/documents:runQuery',{method:'POST',headers:{Authorization:request.headers.get('Authorization')||'','Content-Type':'application/json'},body:JSON.stringify({structuredQuery:{from:[{collectionId:'usernames'}],orderBy:[{field:{fieldPath:'usernameLower'},direction:'ASCENDING'}],startAt:{values:[{stringValue:term}],before:true},endAt:{values:[{stringValue:term+'\uf8ff'}],before:false},limit:8}})});
-  if(!response.ok)fail('Member search is temporarily unavailable. The account database cannot respond.',503);const results=await response.json();return reply({items:results.map(x=>x.document?.fields).filter(Boolean).map(f=>({uid:f.uid?.stringValue||'',username:f.username?.stringValue||'',name:f.name?.stringValue||''})).filter(p=>p.username)});
+  if(!response.ok){
+   if(!transient(response.status))fail('Member search is unavailable.',503);
+   let items=[];try{const db=env.BIGLWA_ACCOUNT_DB;if(db){const q=await db.prepare('SELECT uid,username,name FROM social_verified_directory WHERE username>=? AND username<? AND verified_at>? ORDER BY username LIMIT 8').bind(term,term+'\uffff',Date.now()-identityTTL).all();items=(q.results||[]).filter(p=>validMember(p.uid)&&validHandle(p.username)&&p.username.startsWith(term))}}catch{}
+   if(!items.length){const exact=await directory(request,term,env,b).catch(()=>null);if(exact)items=[exact]}
+   return reply({items,backup:true});
+  }
+  const results=await response.json();const items=results.map(x=>x.document?.fields).filter(Boolean).map(f=>({uid:f.uid?.stringValue||'',username:normalizeHandle(f.username?.stringValue),name:f.name?.stringValue||''})).filter(p=>validMember(p.uid)&&validHandle(p.username));await Promise.all(items.map(p=>verifiedCache(env,b,p,{directory:true})));return reply({items});
  }
  if(path==='friends'){
   const profile=await meProfile(request,uid,env,b,{optional:request.method==='GET'});

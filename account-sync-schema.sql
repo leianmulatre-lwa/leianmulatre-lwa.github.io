@@ -32,3 +32,7 @@ CREATE INDEX IF NOT EXISTS account_sync_mirror_pending
   ON account_sync_mirror (done, next_at, id);
 CREATE INDEX IF NOT EXISTS account_sync_mirror_owner
   ON account_sync_mirror (uid, done, next_at);
+
+-- Social directory is populated only by successful authoritative username reads.
+CREATE TABLE IF NOT EXISTS social_verified_directory (uid TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE, name TEXT NOT NULL, verified_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS social_verified_directory_handle ON social_verified_directory(username);
