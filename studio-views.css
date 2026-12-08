@@ -280,3 +280,18 @@ html body #studioApp .sv-standalone-tile>.sv-standalone-handle svg{display:block
 .sv-crop-controls label{display:grid;gap:4px;font-size:12px}
 .sv-crop-controls input[type=range]{width:100%;padding:0;accent-color:#a96b36}
 .sv-contents .sv-adjust-image{font-size:11px;padding:5px 8px;border-radius:5px}
+
+/* Clipboard: paper tucks behind the hardware; titles live on different surfaces. */
+#studioApp .sv-portfolio .sv-paper-stack{inset:8% 13% 10% 9%!important}
+#studioApp .sv-portfolio>.sv-cover>.sv-clipboard:after{top:4%!important;z-index:5!important}
+#studioApp .sv-portfolio:not(.is-folded) .sv-cover-heading{position:absolute!important;inset:0!important;display:block!important;pointer-events:none}
+#studioApp .sv-portfolio:not(.is-folded) .sv-portfolio-widget-title{position:absolute;top:3.2%;left:5%;max-width:29%;font-size:clamp(11px,3.6cqi,18px);line-height:1.15;text-align:left}
+#studioApp .sv-portfolio:not(.is-folded) .sv-cover-page{position:absolute;top:15%;left:13%;right:15%;max-width:none;font-size:clamp(12px,4.2cqi,19px);font-weight:650;text-align:left}
+#studioApp .sv-portfolio .sv-lights{gap:clamp(3px,1.25cqi,6px)!important;right:3%!important;top:3px!important;height:clamp(38px,17cqi,68px)!important;z-index:6}
+#studioApp .sv-portfolio .sv-lights .sv-marker{width:clamp(6px,2.7cqi,11px)!important;height:94%!important;filter:drop-shadow(1px 1px 1px #0004)}
+#studioApp .sv-portfolio .sv-marker:before{position:relative;height:30%!important;z-index:1}
+#studioApp .sv-portfolio .sv-marker:after{position:relative;width:86%!important;height:74%!important;margin:-2px auto 0!important;z-index:2}
+html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed .sv-portfolio-media-cell{box-shadow:1px 1px 0 color-mix(in srgb,var(--portfolio-accent,#a16a44) 45%,transparent)!important}
+html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed{top:23%!important}
+html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed[data-media-count="2"]{left:15%!important;right:18%!important;top:22%!important;aspect-ratio:3/2!important;gap:6px!important;align-items:center!important}
+html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed[data-media-count="2"] .sv-portfolio-media-cell{width:100%;height:auto;aspect-ratio:3/4!important}
