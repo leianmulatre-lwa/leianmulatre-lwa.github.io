@@ -162,3 +162,7 @@ html.biglwa-preview-mode body #studioApp#studioApp#studioApp #guestCheckWidget .
 html.biglwa-preview-mode body #studioApp#studioApp#studioApp #guestCheckWidget .biglwa-guest-v2-ledger{flex:1 1 0;min-height:0;overflow:auto;background:repeating-linear-gradient(to bottom,transparent 0 23px,#7e98af 23px 24px);background-attachment:local}
 html.biglwa-preview-mode body #studioApp#studioApp#studioApp #guestCheckWidget .biglwa-guest-v2-empty{display:flex!important;align-items:center!important;min-height:24px!important;height:auto!important;line-height:1.2!important;margin:0!important;padding:5px 4px!important;background:#e1f2f3!important;border-bottom:1px solid #7e98af!important;box-sizing:border-box!important}
 html.biglwa-preview-mode body #studioApp#studioApp#studioApp #guestCheckWidget .biglwa-public-guest-open{bottom:6px!important;right:10px!important;max-width:calc(100% - 20px)!important;border-radius:6px!important}
+
+/* 2026-12-07: the receipt metadata already supplies the separator above the column headings. */
+html body #studioApp#studioApp#studioApp #guestCheckWidget .guest-check-receipt-meta:has(+ :is(.guest-check-sheet-head,.biglwa-guest-v2-head)){margin-bottom:0!important}
+html body #studioApp#studioApp#studioApp #guestCheckWidget .guest-check-receipt-meta + :is(.guest-check-sheet-head,.biglwa-guest-v2-head){border-top:0!important}
