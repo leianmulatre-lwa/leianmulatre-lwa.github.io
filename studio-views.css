@@ -259,3 +259,8 @@ html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-e
 .sv-contents .sv-media-grip{position:absolute;top:7px;right:7px;z-index:3;width:26px;height:26px;padding:0!important;display:grid;place-items:center;background:#fffaf0e6!important;border-radius:4px!important;cursor:grab;touch-action:none}
 .sv-contents .sv-media-dragging{z-index:5;transform:translate(var(--media-dx,0px),var(--media-dy,0px));opacity:.75;pointer-events:none}
 .sv-contents .sv-portfolio-media-cell>img{touch-action:none}
+
+/* Match native four-dot handles and center the metal clipboard clip. */
+html body #studioApp .sv-standalone-tile>.sv-standalone-handle{width:23px!important;height:18px!important;border:0!important;border-radius:6px!important;background:rgba(55,47,43,.10)!important;color:var(--widget-muted,#746e68)!important;top:13px!important;left:50%!important;z-index:20!important}
+html body #studioApp .sv-standalone-tile>.sv-standalone-handle svg{display:block!important;width:12px!important;height:12px!important}
+#studioApp .sv-portfolio>.sv-cover>.sv-clipboard:after{left:50%!important;transform:translateX(-50%)!important}
