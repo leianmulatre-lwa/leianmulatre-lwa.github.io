@@ -2,13 +2,15 @@
 (function(){
 'use strict';
 if(window.BigLWAPrivacy)return;
+// A decorative public Studio iframe is not an independent interactive page.
+if(window.self!==window.top&&new URLSearchParams(location.search).get('entryBackdrop')==='1')return;
 const KEY='biglwa:privacy-choices:v1';
 const defaults=()=>({version:1,analytics:false,personalization:false,savedAt:null});
 function get(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');return x&&x.version===1&&typeof x.analytics==='boolean'&&typeof x.personalization==='boolean'?x:defaults();}catch{return defaults();}}
 function allowed(name){return (name==='analytics'||name==='personalization')&&get()[name]===true;}
 let dialog,launcher;
 const launcherSelector='[data-privacy-footer-launcher]';
-function close(){if(dialog){dialog.remove();dialog=null;}launcher?.focus({preventScroll:true});}
+function close(){if(dialog){if(dialog.open&&typeof dialog.close==='function')dialog.close();dialog.remove();dialog=null;}document.documentElement.classList.remove('biglwa-privacy-modal-open');launcher?.focus({preventScroll:true});}
 function save(a,p){
   const value={version:1,analytics:a===true,personalization:p===true,savedAt:new Date().toISOString()};
   try{localStorage.setItem(KEY,JSON.stringify(value));}catch{}
@@ -17,7 +19,7 @@ function save(a,p){
 }
 function open(){
   if(dialog||!document.body)return;
-  dialog=document.createElement('div');dialog.id='biglwaPrivacyChoices';
+  dialog=document.createElement('dialog');dialog.id='biglwaPrivacyChoices';dialog.setAttribute('aria-labelledby','biglwaPrivacyTitle');dialog.setAttribute('aria-describedby','biglwaPrivacyText');
   dialog.innerHTML='<section class="biglwa-privacy-panel" role="dialog" aria-modal="true" aria-labelledby="biglwaPrivacyTitle" aria-describedby="biglwaPrivacyText">'+
    '<p class="biglwa-privacy-kicker">BIG LWA · PRIVACY & DATA</p><h2 id="biglwaPrivacyTitle">Your data, your terms.</h2>'+
    '<p id="biglwaPrivacyText">BIG LWA uses cookies and similar storage to keep your Studio working. You choose whether to allow anything extra. Our free tools are available either way.</p>'+
@@ -36,7 +38,9 @@ function open(){
    else if(action==='accept')save(true,true);
    else save(dialog.querySelector('#biglwaAllowAnalytics').checked,dialog.querySelector('#biglwaAllowPersonalization').checked);
   });
-  document.body.append(dialog);dialog.querySelector('[data-privacy-action="reject"]').focus({preventScroll:true});
+  document.body.append(dialog);document.documentElement.classList.add('biglwa-privacy-modal-open');dialog.addEventListener('cancel',e=>e.preventDefault());
+  if(typeof dialog.showModal==='function'){dialog.showModal();}else{dialog.setAttribute('open','');}
+  dialog.querySelector('[data-privacy-action="reject"]').focus({preventScroll:true});
 }
 function note(event){
   if(!allowed('analytics')||!['page-view','slow-load','ui-error'].includes(event))return false;

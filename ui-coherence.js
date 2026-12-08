@@ -379,7 +379,7 @@
       #studioApp #minimizedWidgets{display:block!important;margin:0;padding:0;border:0;background:none}
       #minimizedWidgetDock,#studioSidebarShortcutDock,#studioSidebarAvailableDock,#studioSidebarDockedWidgetDock{display:flex!important;flex-direction:column;align-items:stretch;gap:4px;width:100%;margin:0}
       #studioApp .sidebar-widget-restore-row{position:relative}
-      #studioApp .sidebar-navigation-row{touch-action:none}
+      #studioApp .sidebar-navigation-row{touch-action:pan-y} #studioApp [data-shortcut-drag-handle]{touch-action:none}
       #studioApp .sidebar-navigation-row:active .sidebar-shortcut-drag{cursor:grabbing}
       #studioApp .sidebar-navigation-row.is-dragging{opacity:.38}
       #studioApp .sidebar-section.is-shortcut-drop-target{outline:2px dashed rgba(var(--sidebar-section-rgb),.78);outline-offset:2px}

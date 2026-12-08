@@ -1271,7 +1271,13 @@
             historyBox.append(empty);
           }
         }
+        // Focus synchronously inside the trusted tap, before history rendering can change layout.
+        wrap.addEventListener('click',function(event){
+          if(!window.matchMedia?.('(pointer:coarse), (max-width:720px)').matches)return;
+          if(event.target===search||event.target===wrap||event.target.closest?.('.search-icon')){search.focus({preventScroll:true});}
+        },true);
         search.addEventListener('pointerdown',function(){
+          if(window.matchMedia?.('(pointer:coarse), (max-width:720px)').matches)search.focus({preventScroll:true});
           if(search.dataset.blSubmitted==='1'){
             search.value='';search.dataset.blSubmitted='0';close();
           }

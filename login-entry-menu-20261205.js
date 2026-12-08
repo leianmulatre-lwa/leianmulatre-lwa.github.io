@@ -79,6 +79,26 @@ html body #loginPage #loginCard #loginSubmit:focus-visible{outline:2px solid #78
 @media(max-width:700px){#biglwaEntryMenu{gap:clamp(35px,12vh,85px);padding:25px 12px 50px}#biglwaEntryMenu .lwa-entry-choice{min-height:50px}#biglwaEntryScene .lwa-entry-mag span{bottom:17%}}
 @media(prefers-reduced-motion:reduce){#biglwaEntryMenu,#biglwaEntryMenu *,#biglwaEntryMenu .lwa-entry-brand::before,#biglwaEntryScene,#biglwaEntryScene *,#loginPage.lwa-entry .login-panel-wrap{transition:none!important}}
 `;
+style.textContent+=`
+/* Stable shell-relative entry geometry. No viewport-width translation can push the menu off its half. */
+#loginPage.lwa-entry .login-shell{position:relative!important;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}
+#loginPage.lwa-entry #loginCard::before{position:relative!important;inset:auto!important;display:block!important;width:min(100%,112px)!important;height:76px!important;min-height:76px!important;margin:0 auto 8px!important;transform:none!important;translate:none!important;-webkit-mask-size:contain!important;mask-size:contain!important;-webkit-mask-position:center!important;mask-position:center!important;flex:none!important}
+#loginPage.lwa-entry #loginCard #loginSubmit,#loginPage.lwa-entry #loginCard .login-tab{border-radius:7px!important}
+@media(min-width:701px),(orientation:landscape) and (min-width:560px){
+ #loginPage.lwa-entry #biglwaEntryMenu{position:absolute!important;inset:auto!important;left:50%!important;top:50%!important;width:min(46%,560px)!important;max-width:100%!important;height:auto!important;transform:translate3d(-50%,-50%,0)!important;transition:left var(--entry-duration) var(--entry-ease),opacity var(--entry-fade) ease!important}
+ #loginPage.lwa-entry.lwa-entry-auth #biglwaEntryMenu{left:25%!important;transform:translate3d(-50%,-50%,0)!important;background:transparent!important}
+ #loginPage.lwa-entry.lwa-entry-auth #biglwaEntryScene{clip-path:inset(0 0 0 50%)!important}
+ #loginPage.lwa-entry.lwa-entry-auth .login-shell>.login-panel-wrap{inset:0 0 0 auto!important;width:50%!important;height:100%!important;padding:12px!important;justify-content:safe center!important}
+ #loginPage.lwa-entry.lwa-entry-auth #biglwaEntryMenu .lwa-entry-choices{grid-template-columns:1fr!important;max-width:100%!important}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #loginPage.lwa-entry #biglwaEntryMenu{gap:12px!important;padding:10px!important}
+ #loginPage.lwa-entry #biglwaEntryMenu .lwa-entry-brand{height:66px!important;width:125px!important}
+ #loginPage.lwa-entry #biglwaEntryMenu .lwa-entry-choices{gap:8px!important}
+ #loginPage.lwa-entry #biglwaEntryMenu .lwa-entry-choice{min-height:34px!important;padding:5px 8px!important;font-size:17px!important}
+ #loginPage.lwa-entry #loginCard::before{width:80px!important;height:54px!important;min-height:54px!important;margin-bottom:4px!important}
+}
+`;
 document.head.append(style);
 const scene=document.createElement('div');scene.id='biglwaEntryScene';scene.setAttribute('aria-hidden','true');
 scene.innerHTML='<div class="lwa-entry-studio" data-ready="0"></div><div class="lwa-entry-mag"><strong>femsculin</strong><span>magazine coming soon</span></div><span class="lwa-entry-pending">Connecting to public Studio…</span>';
