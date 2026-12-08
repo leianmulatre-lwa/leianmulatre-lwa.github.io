@@ -116,6 +116,73 @@ function mediaStore(account,mediaId,operation='get',blob){
   };
  });
 }
+// The local IndexedDB remains the offline cache; cloud files are fetched only through
+// authenticated account routes or explicitly published profile routes on our own API host.
+const PORTFOLIO_API='https://api.biglwa.com/media/portfolio';
+let portfolioAuth,cloudScope='',cloudPublicGroups=[],cloudLoadAt=0,cloudLoading=false;
+const profileUsername=()=>String(window.__biglwaViewedProfile?.username||window.__biglwaViewedProfile?.usernameLower||'').replace(/^@/,'').toLowerCase();
+const ownerUsername=()=>String(window.__biglwaIdentity?.username||window.__biglwaIdentity?.usernameLower||'').replace(/^@/,'').toLowerCase();
+async function cloudRequest(account,path,method='GET',body=null,publicRead=false){
+ const headers={};
+ if(!publicRead){
+  if(owner()!==account)throw Error('Sign in to your own Studio.');
+  if(!portfolioAuth){const [app,sdk]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js')]);portfolioAuth=sdk.getAuth(app.getApps()[0]);}
+  await portfolioAuth.authStateReady();
+  if(portfolioAuth.currentUser?.uid!==account||owner()!==account)throw Error('Account changed.');
+  headers.Authorization='Bearer '+await portfolioAuth.currentUser.getIdToken();
+ }
+ if(body instanceof Blob)headers['Content-Type']=body.type;
+ else if(body!==null){headers['Content-Type']='application/json';body=JSON.stringify(body)}
+ const response=await fetch(PORTFOLIO_API+path,{method,headers,body,cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(60000)});
+ if(!response.ok)throw Error((await response.json().catch(()=>({}))).error||'Portfolio cloud storage is unavailable.');
+ if(!publicRead&&owner()!==account)throw Error('Account changed.');
+ return response.headers.get('content-type')?.includes('application/json')?response.json():response.blob();
+}
+const cloudPath=g=>'/owner/'+encodeURIComponent(g.standalone);
+function cloudFingerprint(g){return JSON.stringify([g.name,g.color,portfolioPages(g),groupMedia(g)]);}
+async function portfolioBlob(g,account,m){
+ if(g.cloudPublic){const name=g.cloudUsername;if(!visitor()||profileUsername()!==name)throw Error('Profile changed.');return cloudRequest('', '/public/'+encodeURIComponent(name)+'/'+encodeURIComponent(g.standalone)+'/'+encodeURIComponent(m.id),'GET',null,true)}
+ const local=await mediaStore(account,m.id).catch(()=>null);if(local)return local;
+ if(!g.cloudRevision)return null;
+ const remote=await cloudRequest(account,cloudPath(g)+'/'+encodeURIComponent(m.id));
+ if(remote instanceof Blob&&owner()===account){mediaStore(account,m.id,'put',remote).catch(()=>{});return remote}return null;
+}
+function fromCloud(row,old={},username=''){
+ return {...old,kind:'portfolio',standalone:row.id,name:row.name,color:row.color,pages:row.pages,media:row.media,members:old.members||[],links:old.links||[],activePage:0,cloudRevision:row.revision||'',cloudShared:row.public===true,...(username?{cloudPublic:true,cloudUsername:username}:{})};
+}
+function loadPortfolioCloud(){
+ const account=owner(),name=visitor()&&window.__biglwaViewedProfile?.accountVisibility==='public'?profileUsername():'',scope=account?'owner:'+account:name?'public:'+name:'';
+ if(scope!==cloudScope){cloudScope=scope;cloudPublicGroups=[];cloudLoadAt=0;cloudLoading=false;}
+ if(!scope||cloudLoading||Date.now()-cloudLoadAt<60000)return;
+ cloudLoading=true;cloudLoadAt=Date.now();
+ cloudRequest(account,account?'/owner':'/public/'+encodeURIComponent(name),'GET',null,!account).then(data=>{
+  if(cloudScope!==scope||(account?owner()!==account:!visitor()||profileUsername()!==name))return;
+  if(!account){cloudPublicGroups=(data.portfolios||[]).map(row=>fromCloud(row,{},name));signature='';schedule();return}
+  let changed=false;
+  for(const row of data.portfolios||[]){
+   if(state.removedStandalone.includes(row.id))continue;
+   const existing=state.groups.find(g=>g.standalone===row.id);
+   if(existing&&(existing.cloudRevision===row.revision||!existing.cloudRevision||cloudFingerprint(existing)!==existing.cloudFingerprint))continue;
+   const next=fromCloud(row,existing);next.cloudFingerprint=cloudFingerprint(next);
+   if(existing)Object.assign(existing,next);else state.groups.push(next);changed=true;
+  }
+  if(changed)save();
+ }).catch(()=>{}).finally(()=>{if(cloudScope===scope)cloudLoading=false});
+}
+async function syncPortfolio(g,shared,status){
+ const account=owner();if(!account||!g.standalone||g.cloudPublic)throw Error('Only your own standalone portfolio can be synchronized.');
+ const revision=g.cloudRevision||'',fingerprint=cloudFingerprint(g),media=groupMedia(g);
+ status.textContent='Backing up portfolio…';
+ for(const m of media){
+  const local=await mediaStore(account,m.id).catch(()=>null);
+  if(local){const result=await cloudRequest(account,cloudPath(g)+'/'+encodeURIComponent(m.id),'POST',local);if(result.size!==local.size)throw Error('Cloud file differs from this device.')}
+ }
+ if(owner()!==account||cloudFingerprint(g)!==fingerprint||!state.groups.includes(g))throw Error('Portfolio changed while syncing. Reopen and retry.');
+ const data=await cloudRequest(account,cloudPath(g),'POST',{name:g.name,color:g.color,pages:portfolioPages(g),media,public:shared,username:ownerUsername(),revision});
+ g.cloudRevision=data.portfolio.revision;g.cloudShared=data.portfolio.public;g.cloudFingerprint=fingerprint;
+ if(!save())throw Error('Cloud saved; local metadata could not be updated.');
+ status.textContent=shared?'Published on your public Studio.':'Synced privately across devices.';
+}
 function groupMedia(g){return Array.isArray(g.media)?g.media.filter(m=>typeof m?.id==='string'&&mediaTypes.test(m.type||'')):[]}
 const pageColors=['#e7b353','#7bab82','#8c9ed6','#d987a4','#ad91cd'];
 function portfolioPages(g){return Array.isArray(g.pages)&&g.pages.length?g.pages.slice(0,5).map((p,i)=>({title:String(p?.title||'Page '+(i+1)).slice(0,48)})):[{title:'Page 1'}];}
@@ -178,20 +245,20 @@ function coverMedia(host,g,account,onMove=null){
   const cell=el('div','sv-portfolio-media-cell');cell.dataset.mediaId=m.id;box.append(cell);
   const status=el('small','sv-portfolio-media-status','Loading…');cell.append(status);
   const handle=onMove&&items.length>1?bindPortfolioMove(box,cell,m,onMove):null;
-  const active=()=>cell.isConnected&&owner()===account;
-  mediaStore(account,m.id).then(blob=>{
+  const active=()=>cell.isConnected&&(g.cloudPublic?visitor()&&profileUsername()===g.cloudUsername:owner()===account);
+  (g.cloudPublic?portfolioBlob(g,account,m):mediaStore(account,m.id).then(blob=>blob||(g.cloudRevision?portfolioBlob(g,account,m):null))).then(blob=>{
    if(!active())return;if(!blob){status.textContent='Media saved on another device';return;}
    const tag=m.type.startsWith('image/')?'img':m.type.startsWith('video/')?'video':'audio',node=el(tag,'sv-portfolio-media');
-   if(tag==='img'){node.alt=m.name||'Portfolio media';node.loading='lazy';node.decoding='async';}
+   if(tag==='img'){node.alt=m.name||'Portfolio media';node.loading='eager';node.decoding='async';}
    else{node.controls=false;node.preload='metadata';if(tag==='video'){node.playsInline=true;node.muted=true;}}
    const url=URL.createObjectURL(blob);tileUrls.set(node,url);node.src=url;if(handle)cell.replaceChildren(node,handle);else cell.replaceChildren(node);
   }).catch(()=>{if(active())status.textContent='Media unavailable on this device';});
  }
 }
-function mediaPreview(host,d,account,m,file){
+function mediaPreview(host,d,account,m,file,group){
  const item=el('div','sv-media-item'),name=el('span','sv-media-name',m.name||'Media'),status=el('small','sv-media-status','Loading media…');item.append(name,status);host.append(item);
- Promise.resolve(file||mediaStore(account,m.id)).then(blob=>{
-  if(!d.isConnected||!item.isConnected||owner()!==account)return;
+ Promise.resolve(file||(group?portfolioBlob(group,account,m):mediaStore(account,m.id))).then(blob=>{
+  if(!d.isConnected||!item.isConnected||(group?.cloudPublic?(!visitor()||profileUsername()!==group.cloudUsername):owner()!==account))return;
   if(!blob){status.textContent='File not on this device.';return}
   const url=URL.createObjectURL(blob),tag=m.type.startsWith('image/')?'img':m.type.startsWith('video/')?'video':'audio',preview=el(tag,'sv-media-preview');
   if(tag==='img'){preview.alt=m.name||'Portfolio image';preview.loading='lazy'}else{preview.controls=true;preview.preload='metadata';if(tag==='video')preview.playsInline=true}
@@ -217,18 +284,19 @@ function browse(group){
  for(const link of (visitor()?[]:group.links.filter(l=>!portfolio||onPage(l,active)))){
   const a=el('a','',link.title);a.href=link.href;a.rel='noopener noreferrer';a.target='_blank';a.prepend(el('span','sv-symbol','↗'));list.append(a);
  }
- if(!visitor())for(const m of groupMedia(group).filter(m=>!portfolio||onPage(m,active))){
-  const item=mediaPreview(list,d,uid,m);
-  if(portfolio){item.classList.add('sv-portfolio-media-cell');item.dataset.mediaId=m.id;bindPortfolioMove(list,item,m,(from,to)=>{if(persistPageMedia(group,active,from,to))browse(group)});}
+ if(!visitor()||group.cloudPublic)for(const m of groupMedia(group).filter(m=>!portfolio||onPage(m,active))){
+  const item=mediaPreview(list,d,uid,m,null,portfolio?group:null);
+  if(portfolio&&!visitor()){item.classList.add('sv-portfolio-media-cell');item.dataset.mediaId=m.id;bindPortfolioMove(list,item,m,(from,to)=>{if(persistPageMedia(group,active,from,to))browse(group)});}
  }
  if(!list.children.length)list.append(el('p','','No visible widgets or media in this folder.'));
- d.append(close,heading);if(portfolio&&!visitor()){
+ d.append(close,heading);if(group.cloudPublic){d.append(pageTabs(group,i=>{group.activePage=i;browse(group)},true));}if(portfolio&&!visitor()){
   d.append(pageTabs(group,i=>{const previous=group.activePage;group.activePage=i;if(save())browse(group);else group.activePage=previous},true));
   const tools=el('div','sv-page-editor'),name=el('input','sv-page-name');name.type='text';name.maxLength=48;name.value=portfolioPages(group)[active].title;name.placeholder='Comp card, Castings…';name.setAttribute('aria-label','Rename current page');
   const rename=()=>{const previous=group.pages,pages=portfolioPages(group);pages[active].title=name.value.trim()||'Page '+(active+1);group.pages=pages;if(save())browse(group);else group.pages=previous;};
   name.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();rename()}};
   const add=button('+ Page',()=>{const previous=group.pages,previousActive=group.activePage,pages=portfolioPages(group);if(pages.length>=5)return;pages.push({title:'Page '+(pages.length+1)});group.pages=pages;group.activePage=pages.length-1;if(save())browse(group);else{group.pages=previous;group.activePage=previousActive}},'sv-page-add');add.disabled=portfolioPages(group).length>=5;
   tools.append(name,button('Rename',rename,'sv-page-rename'),add);d.append(tools);
+  if(group.standalone){const bar=el('div','sv-page-editor'),visibility=el('label',''),check=el('input',''),status=el('small','sv-cloud-status',group.cloudShared?'Public · sync to update':'Private · sync to use on other devices');check.type='checkbox';check.checked=group.cloudShared===true;visibility.append(check,document.createTextNode(' Show on public Studio'));const sync=button('Sync / publish',async b=>{b.disabled=true;try{await syncPortfolio(group,check.checked,status)}catch(e){status.textContent=e.message||'Cloud sync failed. Your local files are intact.'}finally{b.disabled=false}},'sv-page-rename');bar.append(visibility,sync,status);d.append(bar);}
  }d.append(list);if(!visitor())d.append(button(group.kind==='portfolio'?'Edit portfolio':'Edit folder',()=>edit(group),'sv-edit'),button('+ Add media',()=>edit(group,true),'sv-edit'));
  document.body.append(d);d.onclose=()=>{d.remove();if(dialog===d)dialog=null};d.showModal();
 }
@@ -267,11 +335,11 @@ function edit(group,showMedia=false){
  picker.type='file';picker.multiple=true;picker.accept='image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/mp4,audio/wav,audio/x-wav,audio/ogg,audio/webm,audio/aac';picker.hidden=true;picker.setAttribute('aria-label','Choose portfolio media files');
  const upload=button('+ Add media',()=>picker.click(),'sv-media-add');
  function drawMedia(entry){
-  const row=mediaPreview(mediaList,d,account,entry.meta,entry.file);
+  const row=mediaPreview(mediaList,d,account,entry.meta,entry.file,isPortfolio&&existing?group:null);
   if(isPortfolio){const select=assignment(entry.meta.page||0);select.onchange=()=>{entry.meta={...entry.meta,page:Number(select.value)}};row.append(select);}
   const remove=button('Remove',()=>{media.delete(entry.meta.id);row.remove()},'sv-media-remove');remove.setAttribute('aria-label','Remove '+entry.meta.name);row.append(remove);
  }
- mediaSection.append(el('summary','','Media uploads'),el('small','sv-media-note','Photos, videos and audio are saved privately on this device. Links remain optional. Maximum 40 MB per file.'),upload,picker,mediaList);
+ mediaSection.append(el('summary','','Media uploads'),el('small','sv-media-note','Photos, videos and audio are stored locally first. Open your portfolio to sync privately or publish it. Maximum 40 MB per file.'),upload,picker,mediaList);
  mediaSection.open=showMedia||group.kind==='portfolio'||media.size>0;
  picker.addEventListener('change',()=>{
   error.textContent='';
@@ -285,8 +353,9 @@ function edit(group,showMedia=false){
  for(const entry of media.values())drawMedia(entry);
  d.append(list,choices,mediaSection,manage,error);
  const actions=el('div','sv-actions');
- if(existing)actions.append(button(group.standalone?'Remove':'Ungroup',()=>{
+ if(existing)actions.append(button(group.standalone?'Remove':'Ungroup',async()=>{
   if((group.links.length||groupMedia(group).length)&&!confirm('Remove this folder and its saved links and media? Your widgets will return to Studio.'))return;
+  if(group.cloudRevision){try{await cloudRequest(account,cloudPath(group),'DELETE')}catch(e){error.textContent=e.message||'Unable to remove cloud portfolio.';return}if(owner()!==account)return;}
   const previous=state.groups,removedBefore=state.removedStandalone.slice();state.groups=state.groups.filter(g=>groupIdentity(g)!==groupIdentity(group));if(group.standalone)state.removedStandalone=[...removedBefore,group.standalone].slice(-500);
   if(save()){const retained=new Set(state.groups.flatMap(g=>groupMedia(g).map(m=>m.id)));for(const m of groupMedia(group))if(!retained.has(m.id))mediaStore(account,m.id,'delete').catch(()=>{});d.close()}else{state.groups=previous;state.removedStandalone=removedBefore;}
  }));
@@ -406,9 +475,9 @@ function folderTile(g){
  },0);
  cover.style.setProperty('--text',light>.17?'#111820':'white');
  const portfolio=g.kind==='portfolio',active=pageIndex(g),pages=portfolioPages(g);
- const count=g.members.length+g.links.length+(!visitor()?groupMedia(g).length:0);
+ const count=g.members.length+g.links.length+(!visitor()||g.cloudPublic?groupMedia(g).length:0);
  cover.replaceChildren(groupMark(g),el('strong','',g.name),el('small','',count+(count===1?' item':' items')));
- if(portfolio&&!visitor()){const stack=el('span','sv-paper-stack');stack.setAttribute('aria-hidden','true');for(let i=pages.length-1;i>=0;i--){const sheet=el('i','sv-portfolio-sheet');sheet.style.setProperty('--sheet',String(i));sheet.style.setProperty('--tilt',String(i===0?0:i%2?(-2-i):2+i)+'deg');stack.append(sheet);}cover.prepend(stack);cover.append(el('small','sv-cover-page',pages[active].title+' · '+(active+1)+'/'+pages.length));shell.dataset.pages=String(pages.length);if(groupMedia(g).some(m=>onPage(m,active))&&!g.folded){shell.classList.add('has-page-media');coverMedia(shell,g,uid);}}
+ if(portfolio&&(!visitor()||g.cloudPublic)){const stack=el('span','sv-paper-stack');stack.setAttribute('aria-hidden','true');for(let i=pages.length-1;i>=0;i--){const sheet=el('i','sv-portfolio-sheet');sheet.style.setProperty('--sheet',String(i));sheet.style.setProperty('--tilt',String(i===0?0:i%2?(-2-i):2+i)+'deg');stack.append(sheet);}cover.prepend(stack);cover.append(el('small','sv-cover-page',pages[active].title+' · '+(active+1)+'/'+pages.length));shell.dataset.pages=String(pages.length);if(groupMedia(g).some(m=>onPage(m,active))&&!g.folded){shell.classList.add('has-page-media');coverMedia(shell,g,uid);}}
  const controls=el('div','sv-lights');
  function lightButton(name,tone,fn){
   const b=button('',fn,'sv-'+tone);if(portfolio)b.classList.add('sv-marker');b.title=name;b.setAttribute('aria-label',name);controls.append(b);
@@ -457,7 +526,8 @@ function render(){
   }catch{}
   for(const b of document.querySelectorAll('.sv-shortcut')){const group=b.dataset.folderMembers.split(',');shortcut(b,group,b.dataset.svDefault||'Folder')}
  }
- if(visitor()){state={mode:'grid',groups:(publicLayout().widgetFolders||[]).map(g=>({...g,links:[],media:[]})),shortcuts:publicLayout().folderStyles||{}};}
+ loadPortfolioCloud();
+ if(visitor()){state={mode:'grid',groups:[...(publicLayout().widgetFolders||[]).map(g=>({...g,links:[],media:[]})),...cloudPublicGroups],shortcuts:publicLayout().folderStyles||{}};}
  const select=$('#lwaStudioView'),create=$('#lwaNewFolder'),add=$('#lwaAddBodyWidget');
  if(add){add.disabled=!uid||!current;add.textContent='+ Add to Body';add.title='Add a folder, clipboard, sticky note or check';add.setAttribute('aria-label','Add to Body');}
  const toggle=$('#studioApp #sidebarCollapse');
@@ -518,8 +588,8 @@ function render(){
    w.append(folderTile(g));
   }
  }
- if(!visitor())for(const g of state.groups.filter(g=>g.standalone&&!g.members.length&&!g.closed)){
-  const tile=el('article','sv-standalone-tile');tile.dataset.svStandalone=g.standalone;tile.append(folderTile(g),standaloneHandle(g.name));parent.append(tile);
+ for(const g of state.groups.filter(g=>g.standalone&&!g.members.length&&!g.closed&&(!visitor()||g.cloudPublic))){
+  const tile=el('article','sv-standalone-tile');tile.dataset.svStandalone=g.standalone;tile.append(folderTile(g));if(!visitor())tile.append(standaloneHandle(g.name));parent.append(tile);
  }
  parent.toggleAttribute('data-sv-replaced',state.mode!=='grid'&&!focus&&items.length>0);
  if((focus||state.mode!=='grid')&&items.length){rail=launcher(items);parent.before(rail)}
