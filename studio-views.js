@@ -125,7 +125,50 @@ function pageTabs(g,choose){const tabs=el('div','sv-page-tabs');tabs.setAttribut
 const tileUrls=new Map();
 function releaseTileUrls(){for(const [node,url] of tileUrls)if(!node.isConnected){URL.revokeObjectURL(url);tileUrls.delete(node)}}
 new MutationObserver(releaseTileUrls).observe(document.documentElement,{childList:true,subtree:true});
-function coverMedia(host,g,account){
+function movePageMedia(media,page,from,to){
+ const rows=Array.isArray(media)?media:[],a=rows.findIndex(m=>m.id===from&&onPage(m,page)),b=rows.findIndex(m=>m.id===to&&onPage(m,page));
+ if(a<0||b<0||a===b)return rows;
+ const next=rows.slice();[next[a],next[b]]=[next[b],next[a]];return next;
+}
+function persistPageMedia(g,page,from,to){
+ if(!uid||uid!==owner()||page!==pageIndex(g)||!state.groups.includes(g))return false;
+ const previous=g.media,next=movePageMedia(previous,page,from,to);if(next===previous)return false;
+ g.media=next;if(save())return true;g.media=previous;return false;
+}
+function bindPortfolioMove(box,cell,m,move){
+ const handle=el('button','sv-media-grip','⠿');handle.type='button';handle.title='Drag to rearrange · arrow keys also work';handle.setAttribute('aria-label','Move '+(m.name||'media'));cell.append(handle);
+ let drag=null,target=null;
+ const siblings=()=>Array.from(box.querySelectorAll(':scope > .sv-portfolio-media-cell'));
+ function mark(next){if(target===next)return;target?.classList.remove('sv-media-drop');target=next;target?.classList.add('sv-media-drop');}
+ function clean(){mark(null);cell.classList.remove('sv-media-dragging');cell.style.removeProperty('--media-dx');cell.style.removeProperty('--media-dy');drag=null;}
+ cell.addEventListener('dragstart',e=>{if(e.target.tagName==='IMG')e.preventDefault()});
+ cell.addEventListener('pointerdown',e=>{
+  if(e.button!==0||drag||!(e.target===handle||e.target.tagName==='IMG'))return;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};e.preventDefault();e.stopPropagation();
+  try{cell.setPointerCapture(e.pointerId)}catch{}
+ });
+ cell.addEventListener('pointermove',e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!drag.moved&&Math.hypot(dx,dy)<5)return;
+  drag.moved=true;e.preventDefault();e.stopPropagation();
+  cell.classList.add('sv-media-dragging');cell.style.setProperty('--media-dx',dx+'px');cell.style.setProperty('--media-dy',dy+'px');
+  mark(siblings().find(n=>{if(n===cell)return false;const r=n.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom})||null);
+ });
+ cell.addEventListener('pointerup',e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const destination=drag.moved?target?.dataset.mediaId:null;clean();e.stopPropagation();if(destination){e.preventDefault();move(m.id,destination);}
+ });
+ for(const event of ['pointercancel','lostpointercapture'])cell.addEventListener(event,clean);
+ handle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});
+ handle.addEventListener('keydown',e=>{
+  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+  const list=siblings(),index=list.indexOf(cell),next=list[index+(['ArrowLeft','ArrowUp'].includes(e.key)?-1:1)];
+  e.preventDefault();e.stopPropagation();if(next)move(m.id,next.dataset.mediaId);
+ });
+ return handle;
+}
+function coverMedia(host,g,account,onMove=null){
  const items=groupMedia(g).filter(item=>onPage(item,pageIndex(g)));if(!items.length)return;
  const box=el('div','sv-portfolio-embed');box.dataset.mediaCount=String(items.length);
  box.style.setProperty('--portfolio-columns',String(items.length===1?1:items.length<=4?2:3));
@@ -134,13 +177,14 @@ function coverMedia(host,g,account){
  for(const m of items){
   const cell=el('div','sv-portfolio-media-cell');cell.dataset.mediaId=m.id;box.append(cell);
   const status=el('small','sv-portfolio-media-status','Loading…');cell.append(status);
+  const handle=onMove&&items.length>1?bindPortfolioMove(box,cell,m,onMove):null;
   const active=()=>cell.isConnected&&owner()===account;
   mediaStore(account,m.id).then(blob=>{
    if(!active())return;if(!blob){status.textContent='Media saved on another device';return;}
    const tag=m.type.startsWith('image/')?'img':m.type.startsWith('video/')?'video':'audio',node=el(tag,'sv-portfolio-media');
    if(tag==='img'){node.alt=m.name||'Portfolio media';node.loading='lazy';node.decoding='async';}
    else{node.controls=true;node.preload='metadata';if(tag==='video')node.playsInline=true;}
-   const url=URL.createObjectURL(blob);tileUrls.set(node,url);node.src=url;cell.replaceChildren(node);
+   const url=URL.createObjectURL(blob);tileUrls.set(node,url);node.src=url;if(handle)cell.replaceChildren(node,handle);else cell.replaceChildren(node);
   }).catch(()=>{if(active())status.textContent='Media unavailable on this device';});
  }
 }
@@ -353,7 +397,7 @@ function folderTile(g){
  const portfolio=g.kind==='portfolio',active=pageIndex(g),pages=portfolioPages(g);
  const count=g.members.length+g.links.length+(!visitor()?groupMedia(g).length:0);
  cover.replaceChildren(groupMark(g),el('strong','',g.name),el('small','',count+(count===1?' item':' items')));
- if(portfolio&&!visitor()){const stack=el('span','sv-paper-stack');stack.setAttribute('aria-hidden','true');for(let i=pages.length-1;i>=0;i--){const sheet=el('i','sv-portfolio-sheet');sheet.style.setProperty('--sheet',String(i));sheet.style.setProperty('--tilt',String(i===0?0:i%2?(-2-i):2+i)+'deg');stack.append(sheet);}cover.prepend(stack);cover.append(el('small','sv-cover-page',pages[active].title+' · '+(active+1)+'/'+pages.length));shell.dataset.pages=String(pages.length);if(groupMedia(g).some(m=>onPage(m,active))&&!g.folded){shell.classList.add('has-page-media');coverMedia(shell,g,uid);}}
+ if(portfolio&&!visitor()){const stack=el('span','sv-paper-stack');stack.setAttribute('aria-hidden','true');for(let i=pages.length-1;i>=0;i--){const sheet=el('i','sv-portfolio-sheet');sheet.style.setProperty('--sheet',String(i));sheet.style.setProperty('--tilt',String(i===0?0:i%2?(-2-i):2+i)+'deg');stack.append(sheet);}cover.prepend(stack);cover.append(el('small','sv-cover-page',pages[active].title+' · '+(active+1)+'/'+pages.length));shell.dataset.pages=String(pages.length);if(groupMedia(g).some(m=>onPage(m,active))&&!g.folded){shell.classList.add('has-page-media');coverMedia(shell,g,uid,(from,to)=>persistPageMedia(g,active,from,to));}}
  const controls=el('div','sv-lights');
  function lightButton(name,tone,fn){
   const b=button('',fn,'sv-'+tone);if(portfolio)b.classList.add('sv-marker');b.title=name;b.setAttribute('aria-label',name);controls.append(b);

@@ -231,3 +231,11 @@ html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-e
 html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed[data-media-count="3"] .sv-portfolio-media-cell:first-child{grid-row:span 2}
 html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed:has(.sv-portfolio-media-cell:nth-child(10)){grid-template-rows:none!important;grid-auto-rows:minmax(44px,1fr)!important}
 .sv-portfolio-media-status{font:9px/1.15 system-ui;color:#493c32;text-align:center;overflow-wrap:anywhere}
+
+/* Move the photographs, never the clipboard or the video/audio controls. */
+.sv-portfolio-media-cell>img{cursor:grab;touch-action:none;-webkit-user-drag:none;user-select:none}
+html body #studioApp .sv-portfolio .sv-media-grip{position:absolute!important;right:2px!important;top:2px!important;z-index:4!important;display:grid!important;place-items:center!important;width:23px!important;height:23px!important;min-width:0!important;min-height:0!important;padding:0!important;border:1px solid #5e51416b!important;border-radius:4px!important;background:#fffaf0dd!important;color:#453629!important;font:700 15px/1 system-ui!important;opacity:.25;cursor:grab;touch-action:none;transition:opacity .15s ease}
+.sv-portfolio-media-cell:hover>.sv-media-grip,.sv-media-grip:focus-visible{opacity:1!important}
+@media(pointer:coarse){.sv-media-grip{opacity:.8!important}}
+html body #studioApp .sv-portfolio .sv-portfolio-media-cell.sv-media-dragging{z-index:5;transform:translate(var(--media-dx,0px),var(--media-dy,0px));opacity:.7;pointer-events:none;cursor:grabbing}
+.sv-portfolio-media-cell.sv-media-drop{outline:2px dashed #a36b23;outline-offset:-2px;background:#e5b75a35}
