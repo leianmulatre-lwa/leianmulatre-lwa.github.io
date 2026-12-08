@@ -49,9 +49,9 @@ assert.match(d.getElementById('biglwa-account-menu-style').textContent,/\.welcom
 assert.match(d.getElementById('biglwa-account-dots-style').textContent,/place-items:center!important/,'The green Add Friends symbol is centered without altering it');
 assert.match(d.getElementById('biglwa-account-dots-style').textContent,/\[data-biglwa-open-connect\] img[^}]*width:12px/,
  'Connect icon itself is smaller without changing the button symbol');
-assert.equal(dots.querySelectorAll('button').length,3,'Exactly green/yellow/red account actions');
+assert.equal(dots.querySelectorAll('button:not(#biglwaRecapButton)').length,3,'Exactly green/yellow/red account actions');
 assert.ok(dots.querySelector('[data-biglwa-open-connect]'));
-assert.equal(dots.querySelector('[data-biglwa-open-connect] img')?.getAttribute('src'),'/assets/connect-symbol.svg','Connect action reuses the actual Connect icon');
+const connectIcon=dots.querySelector('[data-biglwa-open-connect] svg');assert.ok(connectIcon?.querySelector('path'),'Connect uses a self-contained vector instead of a missing asset');assert.equal(connectIcon.querySelector('path').getAttribute('fill'),'none');const recapButton=dots.querySelector('#biglwaRecapButton');assert.equal(recapButton.nextElementSibling,dots.querySelector('[data-biglwa-open-connect]'),'Recap is directly before the green action');
 let openedConnect=0;
 w.openBIGLWAModule=module=>{if(module==='connect')openedConnect++};
 dots.querySelector('[data-biglwa-open-connect]').click();
@@ -68,6 +68,7 @@ d.getElementById('profileMenuBtn').querySelector('.welcome').dispatchEvent(new w
 assert.equal(menu.hidden,true,'Tap on recap closes the account dropdown');
 d.getElementById('profileMenuBtn').querySelector('.welcome').dispatchEvent(new w.MouseEvent('click',{bubbles:true,detail:1}));
 assert.equal(menu.hidden,false,'Tap on recap opens the dropdown just like the avatar');
+const welcome=d.getElementById('profileMenuBtn').querySelector('.welcome');Object.assign(welcome.dataset,{recapTitle:'A law update',recapSource:'Politique',recapUrl:'https://example.org/article'});recapButton.hidden=false;recapButton.click();recapButton.click();assert.equal(menu.querySelector('.biglwa-recap-detail strong').textContent,'A law update');assert.equal(menu.querySelector('.biglwa-recap-detail a').href,'https://example.org/article');
 assert.equal(d.getElementById('biglwaMenuPreview').getAttribute('href'),'/leian?preview=1',
  'Preview option navigates to actual owner public profile');
 dots.querySelector('#studioSignOut').click();
