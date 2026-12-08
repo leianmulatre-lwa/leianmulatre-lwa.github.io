@@ -104,7 +104,7 @@ function documentUrl(env, path) {
   return firestoreBase(env) + '/' + String(path).split('/').map(encodeURIComponent).join('/');
 }
 const storageFail = () => fail('Public record storage is unavailable.', 503);
-async function firestoreGet(env, path) {
+export async function firestoreGet(env, path) {
   const token = await serviceToken(env);
   const response = await fetch(documentUrl(env, path), { headers: { Authorization: 'Bearer ' + token } });
   if (response.status === 404) return null;
