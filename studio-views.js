@@ -562,13 +562,16 @@ function render(){
   let plus=$('#lwaSidebarAdd',row);
   if(!plus){plus=el('button','sv-sidebar-add','+');plus.type='button';plus.id='lwaSidebarAdd';plus.title='Add to Body';plus.setAttribute('aria-label','Add to Body');row.append(plus)}
   plus.disabled=!uid||!current;plus.hidden=visitor();
+  let minus=$('#lwaSidebarMinus',row);
+  if(!minus){minus=el('button','sv-sidebar-add','−');minus.type='button';minus.id='lwaSidebarMinus';minus.title='Hide Skeleton Key completely';minus.setAttribute('aria-label','Hide Skeleton Key completely');minus.addEventListener('click',e=>{e.stopPropagation();$('#studioApp')?.biglwaSetSkeletonPanel?.('bookmark');$('#biglwaSidebarShowTab')?.focus({preventScroll:true});});row.append(minus);}
+  const compact=document.body.classList.contains('sidebar-collapsed');minus.hidden=!compact||visitor();
   // Match the effective desktop rail side (mobile retains its native dock).
   // Move the actual control so keyboard traversal matches the visual order.
   const left=$('#studioApp')?.dataset.lwaToolbarSide==='left'&&window.matchMedia('(min-width:901px) and (pointer:fine)').matches&&!document.documentElement.matches('.biglwa-ios,.biglwa-preview-mode');
-  const first=left?plus:toggle;
+  const control=compact?minus:plus;const first=left?control:toggle;
   if(row.firstElementChild!==first){
    const focused=document.activeElement===plus;
-   if(left)row.insertBefore(plus,toggle);else row.append(plus);
+   if(left)row.insertBefore(control,toggle);else row.append(control);
    if(focused)plus.focus({preventScroll:true});
   }
 
