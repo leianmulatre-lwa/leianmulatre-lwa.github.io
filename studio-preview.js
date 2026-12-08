@@ -1,4 +1,4 @@
-import { showPreviewIdentity, clearPreviewIdentity } from "./account-chrome.js?v=20261116-journal-cover&assetresume=20261129-2&headerpulse=20261207-1";
+import { showPreviewIdentity, clearPreviewIdentity } from "./account-chrome.js?v=20261116-journal-cover&assetresume=20261129-2&headerpulse=20261207-1&recapSource=20261208-1";
 import { identity, onIdentityChange } from "./account-identity.js";
 const PREVIEW_RESERVED = new Set([
 "studio","login","privacy","terms","rights","photo-booth","map-app",
