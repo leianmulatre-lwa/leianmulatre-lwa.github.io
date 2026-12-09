@@ -18,12 +18,12 @@ Storage.prototype.getItem=function(key){
  const name=this===localStorage?policy.canonical(key,uid):null;
  if(!name)return raw.get.call(this,key);
  if(preview())return null;
- return uid?disk(slot(name)):null;
+ return uid&&auth?.currentUser?.uid===uid?disk(slot(name)):null;
 };
 function write(key,value){
  const name=policy.canonical(key,uid);if(!name)return false;
  if(preview())throw Error('This profile is read-only. Open your own Studio to edit.');
- if(!uid){throw Error('Sign in before saving this content to your account.');}
+ if(!uid||auth?.currentUser?.uid!==uid){throw Error('Sign in before saving this content to your account.');}
  if(!policy.validValue(value))throw Error('This collection is too large to sync or contains browser-only media. Export it before changing devices.');
  if(disk(slot(name))===value)return true;
  value===null?drop(slot(name)):put(slot(name),value);
@@ -97,13 +97,16 @@ async function initialize(){
   // Authentication is verified above. Cloud data may be slow or offline;
   // release the first paint using only this UID's cached data after 3 seconds.
   const owner=uid,turn=epoch;
+  const cachePrefix='biglwaAccountDataV1:'+owner+':';
+  let hasOwnerCache=false;
+  for(let i=0;i<localStorage.length;i++){if(localStorage.key(i)?.startsWith(cachePrefix)){hasOwnerCache=true;break}}
   try{
    await new Promise((resolve,reject)=>{
     let first=true,late=false,settled=false;
     const finish=(error)=>{if(settled)return;settled=true;clearTimeout(deadline);error?reject(error):resolve()};
-    const deadline=setTimeout(()=>{late=true;status('Cloud restore is taking longer. Using saved data on this device.');finish()},3000);
+    const deadline=hasOwnerCache?setTimeout(()=>{late=true;status('Cloud restore is taking longer. Using saved data on this device.');finish()},3000):null;
     unsubscribe=s.onSnapshot(ref,snap=>{
-     if(turn!==epoch||uid!==owner||auth.currentUser?.uid!==owner){finish();return}
+     if(turn!==epoch||uid!==owner||auth.currentUser?.uid!==owner){finish(Error('Account changed during restore'));return}
      try{
       let updated=false;
       for(const d of snap.docs){
@@ -120,7 +123,8 @@ async function initialize(){
      }catch(error){finish(error);status('Cloud restore unavailable. Cached account data remains on this device. '+error.message)}
     },error=>{if(first&&!settled)finish(error);else status('Cloud updates unavailable: '+error.message)});
    });
-  }catch(error){status('Cloud restore unavailable. Cached account data remains on this device. '+error.message)}
+  }catch(error){status('Cloud restore unavailable. Cached account data remains on this device. '+error.message);if(!hasOwnerCache)throw error;}
+  if(turn!==epoch||uid!==owner||auth.currentUser?.uid!==owner)throw Error('Account changed during restore');
  }
  // Import old Calendar entries only when the recorded device owner is verified.
  if(uid&&remoteReady&&!preview()&&disk('biglwaLegacyDataOwnerUid')===uid){const key='biglwaModule_calendar',rawLegacy=json(disk('biglwaCalendarEvents'),[]),current=json(disk(slot(key)),[]);if(Array.isArray(rawLegacy)&&rawLegacy.length&&Array.isArray(current)&&!current.some(r=>r?.recordType==='calendar-legacy-import')){const imported=rawLegacy.filter(r=>r&&typeof r.title==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')).map(r=>({...r,recordType:!r.url&&!r.source&&String(r.meta||'').startsWith(r.date)?'personal-calendar-event':'saved-calendar-link',source:!r.url&&!r.source&&String(r.meta||'').startsWith(r.date)?'member':r.source||'external'}));const next=JSON.stringify([...current,...imported,{recordType:'calendar-legacy-import'}]);if(policy.validValue(next))write(key,next);}}
@@ -148,7 +152,7 @@ async function resolve(useLocal){
  }
  saveQueue();await flush();status('Conflict choice saved. Reload to show the selected version.');
 }
-function exportLocal(){const values={};for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key.startsWith('biglwaAccountDataV1:'+uid+':')||key===pendingKey()||(disk('biglwaLegacyDataOwnerUid')===uid&&policy.canonical(key,uid)))values[key]=disk(key);}const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(values,null,2)],{type:'application/json'}));a.href=url;a.download='biglwa-private-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function exportLocal(){if(!uid||auth?.currentUser?.uid!==uid||preview())throw Error('Open your verified account before exporting private data.');const values={};for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key.startsWith('biglwaAccountDataV1:'+uid+':')||key===pendingKey()||(disk('biglwaLegacyDataOwnerUid')===uid&&policy.canonical(key,uid)))values[key]=disk(key);}const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(values,null,2)],{type:'application/json'}));a.href=url;a.download='biglwa-private-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function paint(){
  const el=document.getElementById('accountCloudStatus');if(el)el.textContent=notice;
 }

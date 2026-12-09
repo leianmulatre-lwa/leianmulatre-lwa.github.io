@@ -334,15 +334,36 @@ const scripts='<link rel="stylesheet" href="/profile-role-stickers-20261127.css?
     // asking the returning member to sign in or navigate a second time.
     return html;
   };
-  for(const file of ['account-storage-policy.js?v=20261207-stationery','account-sync-client.js?v=20261125-account-fallback-1&audit=20261129-2','account-storage.js?v=20261103-account-drafts-1&fallback=20261125-1&audit=20261129-2&stationery=20261207-2']){const response=await fetch('/'+file+'?v=20261023-private-shelf-2&fallback=20261125-1&shortcutfolders=20261126-2&privatefiles=1',{cache:'no-cache'});if(!response.ok)throw Error('Account sync loader unavailable');(0,eval)(await response.text());}
-  await window.BigLWAAccountStorage.ready;
-  const boot=await fetch('/bootstrap-v2.html?v=20261019-canonical-legacy-route-1',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('bootstrap '+r.status);return r.text()});
+  // Fetch independent startup resources concurrently; evaluate account scripts
+  // in order, and never mount the Studio before the verified account gate.
+  const files=['account-storage-policy.js?v=20261207-stationery','account-sync-client.js?v=20261125-account-fallback-1&audit=20261129-2','account-storage.js?v=20261208-startup-recovery-2'];
+  const fetchText=async(url,cache)=>{
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),15000);
+    try{const response=await fetch(url,{cache,signal:controller.signal});if(!response.ok)throw Error('Startup resource '+response.status);return await response.text();}
+    finally{clearTimeout(timer)}
+  };
+  const baseSource=fetchText('/base-v1.html?v=20261204-four-column-1','default');
+  baseSource.catch(()=>{});
+  const [sources,boot]=await Promise.all([
+    Promise.all(files.map(file=>fetchText('/'+file+'&privatefiles=1','no-cache'))),
+    fetchText('/bootstrap-v2.html?v=20261019-canonical-legacy-route-1','no-store')
+  ]);
+  for(const source of sources)(0,eval)(source);
+  let authDeadline;
+  try{
+    const verified=await Promise.race([window.BigLWAAccountStorage.ready,new Promise((_,reject)=>{authDeadline=setTimeout(()=>reject(Error('Account initialization timed out')),18000)})]);
+    if(verified===false)throw Error('Account initialization failed');
+  }finally{clearTimeout(authDeadline)}
+  window.__biglwaBaseLoaderSource=Promise.resolve(await baseSource);
   const m=boot.match(/<script>([\s\S]*?)<\/script>/i);
   if(!m) throw new Error('bootstrap script missing');
   let js=m[1];
-  js=js.replace('https://raw.githubusercontent.com/leianmulatre-lwa/leianmulatre-lwa.github.io/749d44f530a6421b9cb6fbe58bb35739230114b2/index.html','/base-v1.html?v=20261204-four-column-1');
+  const baseFetch="fetch('https://raw.githubusercontent.com/leianmulatre-lwa/leianmulatre-lwa.github.io/749d44f530a6421b9cb6fbe58bb35739230114b2/index.html').then(r=>{if(!r.ok)throw new Error('base loader '+r.status);return r.text()})";
+  if(!js.includes(baseFetch))throw Error('Base bootstrap anchor unavailable');
+  js=js.replace(baseFetch,"(function(){const source=window.__biglwaBaseLoaderSource;delete window.__biglwaBaseLoaderSource;return source})()");
   js=js.replace("js=js.replace(marker,'html=window.__biglwaOrbitPatch(html);'+marker);","js=js.replace(marker,'html=window.__biglwaOrbitPatch(html);html=window.__biglwaStablePatch(html);'+marker);");
   (0,eval)(js);
-}catch(e){document.body.innerHTML='<main style="font-family:system-ui;padding:2rem"><h1>BIGLWA</h1><p>Loading failed. Refresh to try again.</p></main>';console.error(e)}})();
+}catch(e){document.body.innerHTML='<main style="font-family:system-ui;padding:2rem;color:#fff7eb;background:#27060e;min-height:100vh"><h1>BIGLWA</h1><p>Studio could not finish connecting. Your saved data has not been cleared.</p><button type="button" id="biglwaBootRetry">Reload Studio</button></main>';document.getElementById('biglwaBootRetry').onclick=()=>location.reload();console.error(e)}})();
 </script></body></html>
 

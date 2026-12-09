@@ -223,12 +223,37 @@ test('plain root paints the entry menu before warming public Studio; explicit ho
   studio.click();assert(d.getElementById('loginPage').classList.contains('lwa-entry-auth'));assert.equal(d.querySelector('#biglwaEntryScene iframe'),iframe,'Studio click retains preview without starting another iframe');assert.equal(d.getElementById('loginPage').dataset.entryScene,'studio');assert.equal(d.querySelector('.lwa-entry-studio').dataset.ready,'0','unverified backdrop remains hidden during sign-in');
  }finally{dom.window.close()}
 });
-test('root bootstrap overlaps network reads without weakening account gate or direct route behavior',()=>{
- const root=read('index.html');
- assert(root.includes("const plainRoot=location.pathname==='/'&&!location.search&&!location.hash&&window.top===window.self"));
- assert(root.includes('await Promise.all([accountSources,bootstrapSource])'));
- assert(root.includes('for(const source of sources)(0,eval)(source);\n    await window.BigLWAAccountStorage.ready;'));
- for(const path of ['studio/index.html','404.html','live-studio-shell.html'])assert(!read(path).includes('accountSources=Promise.all'));
+test('every Studio entry overlaps independent downloads but waits for verified account before evaluating the base',async()=>{
+ const bootstrap=read('bootstrap-v2.html');
+ for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
+  const root=read(path);
+  const begin=root.indexOf('  const files=[\'account-storage-policy.js');
+  const end=root.indexOf('  (0,eval)(js);',begin);
+  assert(begin>=0&&end>begin,path+' startup loader exists');
+  let code=root.slice(begin,end).replace('(0,eval)(source)','runAccount(source)');
+  let releaseAccount;const ready=new Promise(resolve=>{releaseAccount=resolve});
+  const window={BigLWAAccountStorage:{ready}};
+  const calls=[],evaluated=[];
+  const fetch=async(url)=>{calls.push(url);return {ok:true,text:async()=>url.includes('bootstrap-v2')?bootstrap:url.includes('base-v1')?'base':url}};
+  const run=new Function('fetch','window','runAccount','return (async()=>{'+code+';return js;})()');
+  let completed=false;
+  const task=run(fetch,window,s=>evaluated.push(s)).then(js=>{completed=true;return js});
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.equal(calls.length,5,path+' starts all five downloads');
+  assert.equal(evaluated.length,3);
+  assert.match(evaluated[0],/account-storage-policy/);
+  assert.match(evaluated[1],/account-sync-client/);
+  assert.match(evaluated[2],/account-storage\.js/);
+  assert.equal(completed,false,path+' must wait for verified account');
+  releaseAccount(true);
+  const js=await task;
+  assert(js.includes('window.__biglwaBaseLoaderSource'));
+  assert.equal(await window.__biglwaBaseLoaderSource,'base');
+  assert(!js.includes("fetch('https://raw.githubusercontent.com/"));
+  const denied={BigLWAAccountStorage:{ready:Promise.resolve(false)}};
+  await assert.rejects(run(fetch,denied,()=>{}),/Account initialization failed/);
+  assert.equal(denied.__biglwaBaseLoaderSource,undefined);
+ }
 });
 
 test('Studio sign-in preserves gentle background motion and reduced-motion preference',()=>{const s=read('login-entry-menu-20261205.js');const motion=s.slice(s.indexOf('const curtainVisible='),s.indexOf('function paintCurtain'));const page={classList:{contains:()=>true},dataset:{entryScene:'studio'}};const visible=new Function('page','document','motionPreference',motion+';return curtainVisible()');assert.equal(visible(page,{querySelector:()=>null,hidden:false},{matches:false}),true);assert.equal(visible(page,{querySelector:()=>null,hidden:false},{matches:true}),false);assert.doesNotMatch(s,/bg\.style\.setProperty\('--entry-[xy]'/);assert.match(s,/\.lwa-entry-studio\{transform:none!important/);assert.match(s,/@keyframes lwaCurtainDrift/);});
