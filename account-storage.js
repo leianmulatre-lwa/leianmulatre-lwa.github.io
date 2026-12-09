@@ -104,7 +104,7 @@ async function initialize(){
    await new Promise((resolve,reject)=>{
     let first=true,late=false,settled=false;
     const finish=(error)=>{if(settled)return;settled=true;clearTimeout(deadline);error?reject(error):resolve()};
-    const deadline=hasOwnerCache?setTimeout(()=>{late=true;status('Cloud restore is taking longer. Using saved data on this device.');finish()},3000):null;
+    const deadline=setTimeout(()=>{late=true;status(hasOwnerCache?'Cloud restore is taking longer. Using saved data on this device.':'Cloud restore is taking longer. Your account data is still syncing; new edits stay local until cloud revisions can be checked.');finish()},3000);
     unsubscribe=s.onSnapshot(ref,snap=>{
      if(turn!==epoch||uid!==owner||auth.currentUser?.uid!==owner){finish(Error('Account changed during restore'));return}
      try{
@@ -123,7 +123,7 @@ async function initialize(){
      }catch(error){finish(error);status('Cloud restore unavailable. Cached account data remains on this device. '+error.message)}
     },error=>{if(first&&!settled)finish(error);else status('Cloud updates unavailable: '+error.message)});
    });
-  }catch(error){status('Cloud restore unavailable. Cached account data remains on this device. '+error.message);if(!hasOwnerCache)throw error;}
+  }catch(error){status('Cloud restore unavailable. Cached account data remains on this device. '+error.message);if(turn!==epoch||uid!==owner||auth.currentUser?.uid!==owner)throw error;}
   if(turn!==epoch||uid!==owner||auth.currentUser?.uid!==owner)throw Error('Account changed during restore');
  }
  // Import old Calendar entries only when the recorded device owner is verified.
@@ -131,7 +131,7 @@ async function initialize(){
  ready=true;
 
  if(uid&&Object.keys(pending).length)setTimeout(flush,0);
- else if(!notice)status(uid?'Account data restored':'Sign in to sync your saved content.');
+ else if(!notice)status(uid?(remoteReady?'Account data restored':'Cloud data is still syncing.'):'Sign in to sync your saved content.');
  return true;
  }catch(error){ready=true;status('Account sync could not start: '+error.message);return false;}
 }
