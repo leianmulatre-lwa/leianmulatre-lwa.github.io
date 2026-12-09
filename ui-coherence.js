@@ -563,6 +563,28 @@
     if(!mark){mark=document.createElement('div');mark.id='loginCardSnakeMark';mark.setAttribute('aria-hidden','true');const head=$('.login-card-head',card);if(head)head.insertAdjacentElement('afterend',mark);else card.prepend(mark)}
   }
 
+  // The rail's rendered geometry, not a second left/right preference, owns the bookmark.
+  function skeletonEdge(rail,app){
+    const root=document.documentElement,box=rail.getBoundingClientRect(),width=root.clientWidth||window.innerWidth,height=root.clientHeight||window.innerHeight;
+    if(root.classList.contains('biglwa-ios-bottom-dock'))return 'bottom';
+    if(box.width>0&&box.height>0){
+      if(box.width>width*.55&&box.height<height*.5&&Math.abs(height-box.bottom)<24)return 'bottom';
+      return Math.abs(box.left)<=Math.abs(width-box.right)?'left':'right';
+    }
+    const desktop=!root.classList.contains('biglwa-ios')&&window.matchMedia('(min-width:901px) and (pointer:fine)').matches;
+    if(desktop)return app.dataset.lwaToolbarSide==='left'?'left':'right';
+    const css=getComputedStyle(rail);
+    if(css.left==='0px'&&css.right!=='0px')return 'left';
+    if(css.right==='0px'&&css.left!=='0px')return 'right';
+    return app.dataset.skeletonEdge||(root.classList.contains('biglwa-ios')?'right':app.dataset.lwaToolbarSide==='left'?'left':'right');
+  }
+  function syncSkeletonBookmark(rail,app,bookmark){
+    const edge=skeletonEdge(rail,app);
+    if(app.dataset.skeletonEdge!==edge)app.dataset.skeletonEdge=edge;
+    if(bookmark.dataset.edge!==edge)bookmark.dataset.edge=edge;
+    const glyph=edge==='left'?'›':edge==='right'?'‹':'⌃';
+    if(bookmark.textContent!==glyph)bookmark.textContent=glyph;
+  }
   function ensureSidebar(){
     const sidebar=$('#studioApp .sidebar');if(!sidebar)return;
     const app=$('#studioApp'),top=$('.sidebar-top',sidebar);
@@ -583,6 +605,7 @@
       toggle.setAttribute('aria-expanded',String(mode==='expanded'));toggle.setAttribute('aria-label',collapsed?'Expand Skeleton Key':'Collapse Skeleton Key');toggle.title=toggle.getAttribute('aria-label');
       const label=collapsed?'More':'Hide';if(toggle.querySelector('b')?.textContent!==label)toggle.innerHTML=collapsed?'<span aria-hidden="true">›</span><b>More</b>':'<span aria-hidden="true">‹</span><b>Hide</b>';
       bookmark.hidden=!hidden;bookmark.setAttribute('aria-expanded',String(!hidden));
+      syncSkeletonBookmark(sidebar,app,bookmark);
       if(hidden)app.style.setProperty('--lwa-side-width','0px');else{const w=sidebar.getBoundingClientRect().width;if(w>0)app.style.setProperty('--lwa-side-width',Math.round(w)+'px');}
       if(changed)window.dispatchEvent(new Event('biglwa:skeleton-panel-state'));
     };
@@ -592,6 +615,15 @@
       toggle.addEventListener('click',()=>setMode(readMode()==='expanded'?(mobile()?'bookmark':'compact'):'expanded'));
     }
     if(!bookmark.dataset.bound){bookmark.dataset.bound='1';bookmark.addEventListener('click',()=>{setMode('expanded');toggle.focus({preventScroll:true})});window.addEventListener('resize',()=>setMode(readMode(),false),{passive:true});}
+    if(!app.dataset.skeletonEdgeBound){
+      app.dataset.skeletonEdgeBound='1';
+      let pending=false;
+      const refresh=()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;const rail=$('#studioApp .sidebar'),tab=$('#biglwaSidebarShowTab',app);if(rail&&tab)syncSkeletonBookmark(rail,app,tab)})};
+      for(const event of ['resize','orientationchange','biglwa:desktop-toolbar-side','biglwa:ios-dock-mode','biglwa:skeleton-panel-state','pageshow'])window.addEventListener(event,refresh,{passive:true});
+      new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['class','data-biglwa-dock-mode']});
+      new MutationObserver(refresh).observe(app,{attributes:true,attributeFilter:['data-lwa-toolbar-side']});
+      if(typeof ResizeObserver!=='undefined')new ResizeObserver(refresh).observe(sidebar);
+    }
     app.biglwaSetSkeletonPanel=setMode;
     setMode(readMode(),false);
 
