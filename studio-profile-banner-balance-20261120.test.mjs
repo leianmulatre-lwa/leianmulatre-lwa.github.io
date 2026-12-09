@@ -325,5 +325,13 @@ test('desktop Studio preview keeps four masonry columns above 980px',()=>{
  assert(twoColumnRule(legacy),'served legacy Studio payload drops to two columns at 980px');
  assert(noThreeColumn(legacy),'served legacy Studio payload no longer forces three columns at desktop widths');
  assert(read('base-v1.html').includes('site-1.txt?v=20261204-four-column-1'),'legacy payload fetch is cache-busted');
- for(const shell of shells)assert(read(shell).includes('base-v1.html?v=20261204-four-column-1'),shell+' loads the fresh legacy payload');
+ // The entry bootstrap now uses a newer versioned base URL to avoid stale startup code.
+ // Verify the actual fetched URL, not the obsolete release label from the layout change.
+ const urls=shells.map(shell=>{
+  const match=read(shell).match(/fetchText\('\/base-v1\.html\?v=(\d{8})-[^']+','default'\)/);
+  assert(match,shell+' loads the versioned legacy bootstrap');
+  assert(Number(match[1])>=20261204,shell+' must not load a bootstrap older than the four-column fix');
+  return match[0];
+ });
+ assert.equal(new Set(urls).size,1,'all entry routes fetch the same versioned legacy bootstrap');
 });
