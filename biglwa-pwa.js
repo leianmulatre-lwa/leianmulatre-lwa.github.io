@@ -76,7 +76,7 @@
    root.classList.toggle('biglwa-ios-dock-managing',managing);
    const hidden=bottom&&touchMode()&&!open&&!managing;
    edge.hidden=!hidden;edge.setAttribute('aria-expanded',String(!hidden));
-   const dock=rail();if(dock){dock.id='biglwaIosDockRail';dock.inert=hidden;dock.setAttribute('aria-hidden',String(hidden))}viewportChanged();
+   const dock=rail();if(dock){dock.id='biglwaIosDockRail';const panelHidden=document.body.classList.contains('biglwa-sidebar-hidden');dock.inert=hidden||panelHidden;dock.setAttribute('aria-hidden',String(hidden||panelHidden))}viewportChanged();
   }
   function reveal(){if(open&&!managing)return;open=true;sync()}
   function close(){open=false;managing=false;sync()}
