@@ -1100,6 +1100,11 @@ surface.innerHTML='<div class="stream-screen is-external"><span class="stream-mo
 (url?'<a class="stream-monitor-open" href="'+escapeHTML(url)+'" target="_blank" rel="noopener noreferrer">'+cta+'</a>':'')+
 '</div><span class="stream-screen-bottom">ORIGINAL PUBLISHER · NO MIRRORED CONTENT</span></div>';
 }
+// Explicit save action for music videos and track links; no audio extraction.
+const musicUrl=/^[A-Za-z0-9_-]{11}$/.test(source.videoId||'')?'https://www.youtube.com/watch?v='+source.videoId:source.provider==='spotify'&&source.spotifyType==='track'?'https://open.spotify.com/track/'+source.spotifyId:'';
+if(musicUrl&&!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')){
+ const label=surface.querySelector('.stream-player-label');if(label){const add=document.createElement('button');add.type='button';add.className='stream-add-playlist';add.textContent='+ Add to playlist';add.title='Save this song or music video to Tunes';add.onclick=async()=>{try{if(!window.BigLWAPlaylists)throw Error('Tunes is still loading.');await window.BigLWAPlaylists.addFromStream({url:musicUrl,title:source.title,artist:source.artist||source.creator});add.textContent='✓ Playlist'}catch(e){add.title=e.message;add.textContent='Retry playlist'}};label.append(add)}
+}
 setStreamVolume(streamVolume);trackYouTubeFrame(surface.querySelector('iframe[src*="youtube-nocookie.com/embed/"]'));
 surface.querySelectorAll('iframe,video').forEach(media=>{
 media.addEventListener('error',()=>{if(surface.contains(media))showNoSignal()},{once:true});

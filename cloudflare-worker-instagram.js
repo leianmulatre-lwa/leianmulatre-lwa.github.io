@@ -2813,7 +2813,7 @@ const ACCOUNT_SYNC_STUDIO_KEYS = new Set([
   'biglwaArchiveFilters','biglwaGamesPreview','biglwaCalendarView','biglwaCalendarSelected','biglwaCalendarLayoutV1',
   'biglwaCustomRooms','biglwaActiveRoom','biglwaPolitcNominationsV1',
   'biglwaPolitcVotingState','biglwaPolitcVotingZip','biglwaDYKIndex','biglwaDYKScore',
-  'biglwaWorkshopSnapshotsV1','biglwaModule_projects','biglwaModule_closet',
+  'biglwaWorkshopSnapshotsV1','biglwaMusicPlaylistsV1','biglwaModule_projects','biglwaModule_closet',
   'biglwaModule_trophies','biglwaModule_calendar','biglwaModule_stream',
   'biglwaModule_connect','biglwaModule_library',
   'biglwaProjectCanvas','biglwaProjectZoom','biglwaStreamLastPlayedV1',
