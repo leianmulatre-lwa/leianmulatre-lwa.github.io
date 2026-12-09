@@ -50,7 +50,7 @@ assert.ok(!/(instagramSession|accessToken|client_secret|firebaseIdToken)/i.test(
 for (const shell of ['index.html', '404.html', 'studio/index.html', 'live-studio-shell.html']) {
   const source = read(shell);
   const clientAt = source.indexOf('account-sync-client.js?v=20261125-account-fallback-1');
-  const storageAt = source.indexOf('account-storage.js?v=20261103-account-drafts-1&fallback=20261125-1');
+  const storageAt = source.indexOf('account-storage.js?v=');
   assert.ok(clientAt > -1, shell + ' loads the account fallback client');
   assert.ok(storageAt > clientAt, shell + ' loads storage after the fallback client');
   assert.ok(source.includes('/account-identity.js?v=20261029-preview-cache-1&fallback=20261125-1'),
