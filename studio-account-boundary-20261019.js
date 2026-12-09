@@ -40,8 +40,12 @@
  function reveal(){
    if(revealed)return;
    revealed=true;
-   html.classList.remove('biglwa-startup-protected');
+   // Only the startup controller may remove the shared mask. Mark the verified
+   // privacy boundary ready separately, even while auth routing is still painting.
+   window.__biglwaBoundaryReady=true;
+   if(!window.__biglwaStartupController){html.classList.remove('biglwa-startup-protected');}
    html.classList.add('biglwa-startup-ready');
+   if(typeof window.dispatchEvent==='function')window.dispatchEvent(new Event('biglwa:boundary-ready'));
    clearInterval(ticker);
  }
  function check(){
