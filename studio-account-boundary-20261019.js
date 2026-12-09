@@ -46,10 +46,21 @@
    if(!window.__biglwaStartupController){html.classList.remove('biglwa-startup-protected');}
    html.classList.add('biglwa-startup-ready');
    if(typeof window.dispatchEvent==='function')window.dispatchEvent(new Event('biglwa:boundary-ready'));
-   clearInterval(ticker);
+   if(!window.__biglwaExpectInitialRoute||window.__biglwaInitialRouteReady)clearInterval(ticker);
+ }
+ function recoverVerifiedRoute(){
+   if(!window.__biglwaExpectInitialRoute||window.__biglwaInitialRouteReady||!/^\/studio\/?$/.test(location.pathname)||html.classList.contains('biglwa-preview-mode')||window.__biglwaPublicStorageView)return;
+   const uid=window.BigLWAAccountStorage?.verifiedUid;
+   if(!uid||window.__biglwaIdentity?.uid!==uid||!sanitized||Date.now()-began<7000)return;
+   const app=doc.getElementById('studioApp'),login=doc.getElementById('loginPage');
+   if(!app?.querySelector('.main')||!app.querySelector('.topbar .search-wrap'))return;
+   if(login)login.classList.remove('is-active');
+   app.classList.add('is-active');
+   window.__biglwaInitialRouteReady=true;
+   window.dispatchEvent(new Event('biglwa:initial-route-ready'));
  }
  function check(){
-   if(revealed)return;
+   if(revealed){recoverVerifiedRoute();if(!window.__biglwaExpectInitialRoute||window.__biglwaInitialRouteReady||Date.now()-began>30000)clearInterval(ticker);return;}
    const app=doc.getElementById('studioApp');
    if(!app || !window.BigLWAAccountStorage?.isReady)return;
    if(isPublicProfile()){
@@ -63,6 +74,10 @@
    if(window.__biglwaIdentity?.uid!==uid)return;
    // Firebase has proved the account; wait for its own data before showing any cards.
    if(window.__biglwaAccountHydrated===true || Date.now()-began>7000)reveal();
+   // The legacy route module can be delayed by unrelated scripts. A verified
+   // member on the private Studio route may activate the sanitized shell,
+   // never a public profile, policy route, or unverified identity.
+   if(revealed)recoverVerifiedRoute();
  }
  const ticker=setInterval(check,80);
  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',check,{once:true});

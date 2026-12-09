@@ -4,7 +4,7 @@ const route=(new URLSearchParams(location.search).get('route')||location.pathnam
 if(/^[a-z0-9._-]{5,24}$/i.test(route)&&!['studio','login','settings','privacy','terms','rights','about','data-deletion','map-app.html','index.html'].includes(route))window.__biglwaPublicStorageView=true;
 const policy=window.BigLWAStoragePolicy,raw={get:Storage.prototype.getItem,set:Storage.prototype.setItem,remove:Storage.prototype.removeItem};
 const disk=(key)=>raw.get.call(localStorage,key),put=(key,val)=>raw.set.call(localStorage,key,val),drop=key=>raw.remove.call(localStorage,key);
-let uid='',fs,db,auth,ready=false,remoteReady=false,epoch=0,timer=0,busy=false,unsubscribe=null,notice='',changed=false;
+let uid='',fs,db,auth,ready=false,authConfirmed=false,remoteReady=false,epoch=0,timer=0,busy=false,unsubscribe=null,notice='',changed=false;
 let pending={},versions={},nextAttempt=0,retryDelay=0;
 const preview=()=>Boolean(window.parent!==window&&window.parent.__biglwaPublicStorageView)||document.documentElement.classList.contains('biglwa-preview-mode')||Boolean(window.__biglwaPublicStorageView);
 const slot=(key)=>'biglwaAccountDataV1:'+uid+':'+key;
@@ -89,8 +89,8 @@ async function flush(){
 async function initialize(){
  try{
  const [app,a,s]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js')]);
- fs=s;const instance=app.getApps()[0]||app.initializeApp({apiKey:'AIzaSyAPUT8_pLNxdh5tbGpAmXBJiID3jVcA9DY',authDomain:'biglwa.firebaseapp.com',projectId:'biglwa',appId:'1:83232670555:web:e04927b20458390b3b507e'});auth=a.getAuth(instance);db=s.getFirestore(instance);await auth.authStateReady();uid=auth.currentUser?.uid||'';
- a.onAuthStateChanged(auth,user=>{if((user?.uid||'')!==uid){epoch++;uid='';remoteReady=false;unsubscribe?.();location.reload();}});
+ fs=s;const instance=app.getApps()[0]||app.initializeApp({apiKey:'AIzaSyAPUT8_pLNxdh5tbGpAmXBJiID3jVcA9DY',authDomain:'biglwa.firebaseapp.com',projectId:'biglwa',appId:'1:83232670555:web:e04927b20458390b3b507e'});auth=a.getAuth(instance);db=s.getFirestore(instance);await auth.authStateReady();uid=auth.currentUser?.uid||'';authConfirmed=true;
+ a.onAuthStateChanged(auth,user=>{if((user?.uid||'')!==uid){epoch++;uid='';authConfirmed=false;remoteReady=false;unsubscribe?.();location.reload();}});
  if(uid){
   pending=json(disk(pendingKey()),{});
   const ref=s.collection(db,'users',uid,'studioState');
@@ -167,7 +167,7 @@ function mount(){
  for(const [text,fn] of [['Import my existing browser data',importLegacy],['Retry sync',()=>remoteReady?flush():location.reload()],['Download private backup',exportLocal],['Keep my local conflicting edits',()=>resolve(true)],['Use cloud conflicting edits',()=>resolve(false)],['Reload saved data',()=>location.reload()]]){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=()=>Promise.resolve().then(fn).catch(e=>status(e.message));actions.append(b);}
  host.prepend(panel);paint();
 }
-const api={ready:initialize(),flush,importLegacy,exportLocal,get uid(){return uid},get status(){return notice},get isReady(){return ready}};window.BigLWAAccountStorage=api;
+const api={ready:initialize(),flush,importLegacy,exportLocal,get uid(){return uid},get status(){return notice},get isReady(){return ready},get verifiedUid(){return ready&&authConfirmed&&uid&&auth?.currentUser?.uid===uid?uid:''}};window.BigLWAAccountStorage=api;
 setInterval(()=>{if(Object.keys(pending).length)flush()},15000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()});
 window.addEventListener('online',flush);window.addEventListener('pagehide',()=>{if(uid)saveQueue()});

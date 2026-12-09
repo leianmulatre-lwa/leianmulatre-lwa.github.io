@@ -26,7 +26,7 @@ const clean=v=>String(v||"").trim();
 const SCOPED_VIEW_PREFIX='biglwaLastStudioView:v2:';
 // Null marks the *unresolved* first auth check. An initial signed-out result
 // has uid === '', and must still call finishAuth() to reveal the login page.
-let lastConfirmedUid=null,restoreScheduled=false,pendingView='';
+let lastConfirmedUid=null,restoreScheduled=false,pendingView='',restoreDeferred=false;
 const currentUid=()=>lastConfirmedUid||window.__biglwaIdentity?.uid||'';
 const scopedViewKey=()=>currentUid()?SCOPED_VIEW_PREFIX+currentUid():'';
 function lastViewFromLocal(){
@@ -51,6 +51,8 @@ function requestedRoute(){
      params.has('instagram_handoff')||params.has('instagram_error');
 }
 function restoreLastView(remote){
+  if(window.__biglwaRecoveryMode)return;
+  if(document.documentElement.classList.contains('biglwa-startup-protected')){restoreDeferred=true;return;}
   if(!currentUid()||requestedRoute()||restoreScheduled||
      document.documentElement.classList.contains('biglwa-preview-mode'))return;
   // Never reopen a module over an intentional navigation performed while auth
@@ -172,6 +174,7 @@ async function boot(){
   // The browser back/forward cache restores DOM and JS state, not necessarily
   // an onAuthStateChanged event. Re-check Firebase on both history traversal
   // and cached-document restoration; never treat a cached login as signed out.
+  window.addEventListener('biglwa:startup-revealed',()=>{if(restoreDeferred){restoreDeferred=false;setTimeout(()=>restoreLastView(window.__biglwaRemoteCustomization),1000)}});
   window.addEventListener('pageshow',()=>verifySession());
   window.addEventListener('popstate',()=>verifySession());
   window.addEventListener("biglwa:customization-remote",event=>restoreLastView(event.detail));

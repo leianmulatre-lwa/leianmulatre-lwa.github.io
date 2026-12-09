@@ -6,7 +6,7 @@ const read=p=>fs.readFileSync(path.resolve(__dirname,'../..',p),'utf8');
 const moduleSource=read('module-pages.js'),source=read('community-live.js');
 const begin=moduleSource.indexOf("    const loungeView="),end=moduleSource.indexOf("    // Keep both section choices",begin);
 assert.ok(begin>=0&&end>begin);
-const html=new Function('esc','room','slug','messages','allRooms','chip',moduleSource.slice(begin,end)+';return loungeView;')(s=>String(s),{name:'The Lounge'},'lounge',[{mine:true,text:'Synthetic private message'}],[],()=> '');
+const html=new Function('esc','room','slug','messages','draftOptions',moduleSource.slice(begin,end)+';return loungeView;')(s=>String(s),{name:'The Lounge'},'lounge',[{mine:true,text:'Synthetic private message'}],'<option value="0">The Lounge</option>');
 const a=source.indexOf('async function request('),b=source.indexOf('function instagram()',a);
 assert.ok(a>=0&&b>a);
 const mock="async function request(path,body={}){window.qaCalls.push({path,body});if(path==='events')return {events:[]};if(path==='read'&&window.qaFail){throw Error('Synthetic service unavailable');}return {items:[{id:'sample',author:'demo',name:'@testmember',body:path==='send'?body.body:'Public sample for '+body.channel,created:Date.now(),aura:'#c27b30',mine:path==='send'}]};}\n";
