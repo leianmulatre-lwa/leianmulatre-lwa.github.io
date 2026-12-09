@@ -104,8 +104,14 @@ style.textContent+=`
 style.textContent+=`
 #loginPage.lwa-entry{--entry-duration:760ms;--entry-ease:cubic-bezier(.22,.72,.20,1)}
 #loginPage.lwa-entry #biglwaEntryCurtain{z-index:2!important;transform:translate3d(0,0,0);transition:transform var(--entry-duration) var(--entry-ease);box-shadow:10px 0 22px -8px rgba(15,3,7,.66);will-change:transform}
-#loginPage.lwa-entry[data-entry-scene=studio]:not(.lwa-entry-auth) #biglwaEntryCurtain,
-#loginPage.lwa-entry[data-entry-scene=femsculin]:not(.lwa-entry-auth) #biglwaEntryCurtain{transform:translate3d(-100%,0,0)}
+/* Hover previews crossfade above the stationary curtain; only auth changes its position. */
+#loginPage.lwa-entry:not(.lwa-entry-auth):not(.lwa-entry-closing) #biglwaEntryScene{z-index:3!important}
+#loginPage.lwa-entry.lwa-entry-auth #biglwaEntryScene,#loginPage.lwa-entry.lwa-entry-closing #biglwaEntryScene{z-index:1!important}
+#loginPage.lwa-entry #biglwaEntryCurtain .lwa-curtain-plane{animation:lwaCurtainDrift 16s ease-in-out infinite;animation-play-state:paused}
+#loginPage.lwa-entry.is-active #biglwaEntryCurtain .lwa-curtain-plane{animation-play-state:running}
+@keyframes lwaCurtainDrift{0%,100%{translate:0 0}50%{translate:2px -1px}}
+#loginPage.lwa-entry #biglwaEntryScene .lwa-entry-studio{transform:none!important;will-change:auto!important}
+@media(prefers-reduced-motion:reduce){#loginPage.lwa-entry #biglwaEntryCurtain .lwa-curtain-plane{animation:none!important;translate:none!important}}
 #loginPage.lwa-entry.lwa-entry-auth #biglwaEntryCurtain{transform:translate3d(-50%,0,0)}
 #loginPage.lwa-entry #biglwaEntryScene,#loginPage.lwa-entry.lwa-entry-auth #biglwaEntryScene{clip-path:none!important;transition:none!important}
 #loginPage.lwa-entry.lwa-entry-closing .lwa-entry-studio{opacity:1!important;visibility:visible!important;transition:none!important}
@@ -145,11 +151,11 @@ const motionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)');
 let curtainX=0,curtainY=0,targetX=0,targetY=0,curtainRAF=0,lastMotionFrame=0;
 const curtainVisible=()=>page.classList.contains('is-active')&&!document.querySelector('#studioApp.is-active')&&!document.hidden&&!motionPreference?.matches;
 function paintCurtain(){
- plane.style.setProperty('--curtain-x',(curtainX*6).toFixed(3)+'px');
- plane.style.setProperty('--curtain-y',(curtainY*4).toFixed(3)+'px');
- plane.style.setProperty('--curtain-rx',(-curtainY*.35).toFixed(3)+'deg');
- plane.style.setProperty('--curtain-ry',(curtainX*.55).toFixed(3)+'deg');
- bg.style.setProperty('--entry-x',(curtainX*4).toFixed(3)+'px');bg.style.setProperty('--entry-y',(curtainY*3).toFixed(3)+'px');
+ plane.style.setProperty('--curtain-x',(curtainX*3.5).toFixed(3)+'px');
+ plane.style.setProperty('--curtain-y',(curtainY*2).toFixed(3)+'px');
+ plane.style.setProperty('--curtain-rx',(-curtainY*.12).toFixed(3)+'deg');
+ plane.style.setProperty('--curtain-ry',(curtainX*.18).toFixed(3)+'deg');
+ // Never move the Studio or magazine preview with the curtain.
 }
 function stopCurtain(){
  if(curtainRAF)cancelAnimationFrame(curtainRAF);curtainRAF=0;
@@ -170,6 +176,12 @@ function centerCurtain(){targetX=targetY=0;if(curtainVisible())wakeCurtain();els
 shell.addEventListener('pointermove',event=>{
  if(event.pointerType==='touch'||!curtainVisible()){centerCurtain();return}
  const bounds=shell.getBoundingClientRect();if(bounds.width<1||bounds.height<1)return;
+ // The preview and login card are stationary, even when the pointer is over them.
+ if(page.classList.contains('lwa-entry-auth')){
+  const portrait=(bounds.width<560)||(bounds.width<=700&&window.innerHeight>=bounds.width);
+  if(portrait?event.clientY>bounds.top+145:event.clientX>bounds.left+bounds.width/2){centerCurtain();return}
+ }else if(page.dataset.entryScene!=='curtain'&&page.dataset.entryScene){centerCurtain();return}
+
  targetX=Math.max(-1,Math.min(1,2*(event.clientX-bounds.left)/bounds.width-1));
  targetY=Math.max(-1,Math.min(1,2*(event.clientY-bounds.top)/bounds.height-1));
  wakeCurtain();
