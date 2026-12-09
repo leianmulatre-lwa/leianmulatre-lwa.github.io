@@ -52,20 +52,22 @@
  }
  function renderSync(){
    const status=document.querySelector('#orbitPageStatus');
-   if(!status)return;
+   const card=document.querySelector('#orbit-card-facebook .orbit-main');
+   if(!status||!card)return;
    let panel=document.getElementById('facebookPersonalSync');
    if(!panel){
      panel=document.createElement('div');panel.id='facebookPersonalSync';
      const button=document.createElement('button');button.type='button';button.className='module-action';
-     button.textContent='Sync Facebook Personal';button.onclick=()=>sync().catch(error=>{state.syncMessage=error.message;renderSync()});
+     button.textContent='Import Facebook posts & photos';button.onclick=()=>sync().catch(error=>{state.syncMessage=error.message;renderSync()});
      const access=document.createElement('button');access.type='button';access.className='module-action ghost';
-     access.textContent='Grant personal content access';access.onclick=()=>connect().catch(error=>notice(error.message));
+     access.textContent='Review Facebook permissions';access.title='Reconnect with Facebook to review permissions for posts, photos, profile link and hometown.';access.onclick=()=>connect().catch(error=>notice(error.message));
      const text=document.createElement('p');text.setAttribute('role','status');
-     panel.append(button,access,text);status.after(panel);
+     panel.append(button,access,text);card.append(panel);
    }
+   if(panel.parentElement!==card)card.append(panel);
    panel.hidden=!state.connected;
    panel.querySelector('button').disabled=!!syncing;
-   panel.querySelector('p').textContent=state.syncMessage||'Sync recent personal posts and photos to the Collective Feed.';
+   panel.querySelector('p').textContent=state.syncMessage||'Import recent posts and photos. Review Facebook permissions to choose access to posts, photos, profile link and hometown. Meta may require app approval.';
    if(state.connected&&!get()?.link)panel.querySelector('p').textContent+=' Facebook did not share a profile link. Reconnect to grant profile-link access, or use Facebook’s Link via URL button to save your profile URL.';
  }
  async function syncHometown(uid){
@@ -101,7 +103,7 @@
      await window.__biglwaFeed?.refresh?.();
      if(includeHometown){try{parts.push(await syncHometown(uid))}catch(error){parts.push(error.message)}}
      if(failed)parts.push(failed+' could not be saved. '+firstError+' Retry sync.');
-     if(data.missing?.length)parts.push('Grant personal content access to import '+data.missing.map(x=>x==='user_posts'?'posts':'photos').join(' and ')+'. Meta app approval may be required.');
+     if(data.missing?.length)parts.push('Review Facebook permissions to allow imports of '+data.missing.map(x=>x==='user_posts'?'posts':'photos').join(' and ')+'. Meta app approval may be required.');
      if(data.warnings?.length)parts.push(...data.warnings);
      if(!data.items?.length&&!data.missing?.length&&!data.warnings?.length)parts.push('Facebook returned no recent content.');
      state.syncMessage=parts.join(' ');
@@ -206,7 +208,7 @@
    if(result==='connected')load().then(()=>sync()).catch(error=>{state.syncMessage=error.message;renderSync()});
    else setTimeout(()=>notice(message),1000);
  }
- window.BigLWAFacebookPersonal=Object.freeze({load,connect,disconnect,sync,get,state});
+ window.BigLWAFacebookPersonal=Object.freeze({load,connect,disconnect,sync,get,state,renderSync});
  let syncedOwner='';
  async function restoreAndSync(){
    await load();
