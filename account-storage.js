@@ -18,12 +18,12 @@ Storage.prototype.getItem=function(key){
  const name=this===localStorage?policy.canonical(key,uid):null;
  if(!name)return raw.get.call(this,key);
  if(preview())return null;
- return uid?disk(slot(name)):null;
+ return uid&&auth?.currentUser?.uid===uid?disk(slot(name)):null;
 };
 function write(key,value){
  const name=policy.canonical(key,uid);if(!name)return false;
  if(preview())throw Error('This profile is read-only. Open your own Studio to edit.');
- if(!uid){throw Error('Sign in before saving this content to your account.');}
+ if(!uid||auth?.currentUser?.uid!==uid){throw Error('Sign in before saving this content to your account.');}
  if(!policy.validValue(value))throw Error('This collection is too large to sync or contains browser-only media. Export it before changing devices.');
  if(disk(slot(name))===value)return true;
  value===null?drop(slot(name)):put(slot(name),value);
@@ -92,22 +92,39 @@ async function initialize(){
  fs=s;const instance=app.getApps()[0]||app.initializeApp({apiKey:'AIzaSyAPUT8_pLNxdh5tbGpAmXBJiID3jVcA9DY',authDomain:'biglwa.firebaseapp.com',projectId:'biglwa',appId:'1:83232670555:web:e04927b20458390b3b507e'});auth=a.getAuth(instance);db=s.getFirestore(instance);await auth.authStateReady();uid=auth.currentUser?.uid||'';
  if(uid){
   pending=json(disk(pendingKey()),{});
-  const ref=s.collection(db,'users',uid,'studioState');
+  const owner=uid,ref=s.collection(db,'users',owner,'studioState');
+  // Only a verified owner with an existing UID-scoped cache may start before
+  // the first snapshot. Never fall back to another member's unscoped storage.
+  const cachePrefix='biglwaAccountDataV1:'+owner+':';
+  let hasOwnerCache=false;
+  for(let i=0;i<localStorage.length;i++){if(localStorage.key(i)?.startsWith(cachePrefix)){hasOwnerCache=true;break}}
   try{
    await new Promise((resolve,reject)=>{
-    let first=true;
+    let first=true,timedOut=false;
+    const deadline=hasOwnerCache?setTimeout(()=>{
+     timedOut=true;
+     status('Using your saved device data while cloud restore continues.');
+     resolve();
+    },4000):null;
     unsubscribe=s.onSnapshot(ref,snap=>{
+     if(auth.currentUser?.uid!==owner){clearTimeout(deadline);reject(Error('Account changed during restore'));return;}
+     clearTimeout(deadline);
      for(const d of snap.docs){
       if(!policy.accepted(d.id))continue;
       const data=d.data();versions[d.id]=Number(data.revision)||0;
       if(pending[d.id]||!policy.validValue(data.value)||disk(slot(d.id))===data.value)continue;
       data.value===null?drop(slot(d.id)):put(slot(d.id),data.value);
-      if(!first)notifyChange();
+      if(!first||timedOut)notifyChange();
      }
      remoteReady=true;first=false;resolve();
-    },error=>{if(first)reject(error);else status('Cloud updates unavailable: '+error.message)});
+     if(timedOut){timedOut=false;if(!changed)status('Account data restored');if(Object.keys(pending).length)setTimeout(flush,0);}
+    },error=>{
+     clearTimeout(deadline);
+     if(first&&!timedOut)reject(error);else status('Cloud updates unavailable: '+error.message);
+    });
    });
   }catch(error){status('Cloud restore unavailable. Cached account data remains on this device. '+error.message)}
+  if(auth.currentUser?.uid!==owner){unsubscribe?.();throw Error('Account changed during restore; retry.');}
  }
  // Import old Calendar entries only when the recorded device owner is verified.
  if(uid&&remoteReady&&!preview()&&disk('biglwaLegacyDataOwnerUid')===uid){const key='biglwaModule_calendar',rawLegacy=json(disk('biglwaCalendarEvents'),[]),current=json(disk(slot(key)),[]);if(Array.isArray(rawLegacy)&&rawLegacy.length&&Array.isArray(current)&&!current.some(r=>r?.recordType==='calendar-legacy-import')){const imported=rawLegacy.filter(r=>r&&typeof r.title==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')).map(r=>({...r,recordType:!r.url&&!r.source&&String(r.meta||'').startsWith(r.date)?'personal-calendar-event':'saved-calendar-link',source:!r.url&&!r.source&&String(r.meta||'').startsWith(r.date)?'member':r.source||'external'}));const next=JSON.stringify([...current,...imported,{recordType:'calendar-legacy-import'}]);if(policy.validValue(next))write(key,next);}}
@@ -135,7 +152,7 @@ async function resolve(useLocal){
  }
  saveQueue();await flush();status('Conflict choice saved. Reload to show the selected version.');
 }
-function exportLocal(){const values={};for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key.startsWith('biglwaAccountDataV1:'+uid+':')||key===pendingKey()||(disk('biglwaLegacyDataOwnerUid')===uid&&policy.canonical(key,uid)))values[key]=disk(key);}const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(values,null,2)],{type:'application/json'}));a.href=url;a.download='biglwa-private-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function exportLocal(){if(!uid||auth?.currentUser?.uid!==uid||preview())throw Error('Open your verified account before exporting private data.');const values={};for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key.startsWith('biglwaAccountDataV1:'+uid+':')||key===pendingKey()||(disk('biglwaLegacyDataOwnerUid')===uid&&policy.canonical(key,uid)))values[key]=disk(key);}const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(values,null,2)],{type:'application/json'}));a.href=url;a.download='biglwa-private-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function paint(){
  const el=document.getElementById('accountCloudStatus');if(el)el.textContent=notice;
 }
