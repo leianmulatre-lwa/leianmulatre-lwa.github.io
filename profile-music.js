@@ -42,7 +42,8 @@ const linkKey=()=>state.owner&&state.uid?'biglwaMusicBoxLinksV1:'+state.uid:'';
 function savedLinks(){const key=linkKey();if(!key)return [];try{const rows=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(rows)?rows.filter(x=>parseMusicLink(x?.url)).slice(-60):[]}catch{return []}}
 function saveLinks(rows){const key=linkKey();if(!key)throw Error('Sign in to your own Studio to save links.');localStorage.setItem(key,JSON.stringify(rows.slice(-60)))}
 function linkStatus(message){const node=$('#musicLinkStatus');if(node)node.textContent=message;}
-function clearLinkPreview(){const host=$('#musicLinkPreview');if(!host)return;const audio=host.querySelector('audio');if(audio){audio.pause();audio.removeAttribute('src');audio.load()}host.replaceChildren();host.hidden=true;}
+let playlistVideoPlayer=null;
+function clearLinkPreview(){const host=$('#musicLinkPreview');if(!host)return;if(playlistVideoPlayer){try{playlistVideoPlayer.destroy()}catch{}playlistVideoPlayer=null;}const audio=host.querySelector('audio');if(audio){audio.pause();audio.removeAttribute('src');audio.load()}host.replaceChildren();host.hidden=true;}
 
 /* Official SoundCloud Widget API: a persistent player mounted in the stereo,
  * never in the disposable song-library dialog. Times are seconds in Studio. */
@@ -131,7 +132,7 @@ function drawLinks(){const section=$('#musicLinkSection'),list=$('#musicLinkSave
  for(const row of savedLinks().reverse()){
   const line=document.createElement('div');line.className='music-link-row';
   const title=document.createElement('span');title.textContent=row.title+' · '+row.provider;
-  const play=document.createElement('button');play.type='button';play.textContent='▶ Play';play.onclick=()=>playMusicLink(row.url,row.title).catch(e=>linkStatus(e.message));
+  const play=document.createElement('button');play.type='button';play.textContent='▶ Play';play.onclick=()=>{stopPlaylist();playMusicLink(row.url,row.title).catch(e=>linkStatus(e.message))};
   const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.onclick=()=>{try{saveLinks(savedLinks().filter(x=>x.url!==row.url));drawLinks()}catch(e){linkStatus(e.message)}};
   line.append(title,play,remove);if(row.provider==='SoundCloud'){const save=document.createElement('button');save.type='button';save.textContent='Save to profile';save.onclick=async()=>{save.disabled=true;try{await saveProfileLink(row.url,row.title);linkStatus('Saved privately to your profile.')}catch(e){linkStatus(e.message)}finally{save.disabled=false}};line.append(save)}list.append(line);
  }
@@ -168,7 +169,7 @@ async function playMusicLink(raw,customTitle='',save=false){
   }
  }
  if(stereo)stereo.pause();
- const frame=document.createElement('iframe');frame.src=track.embed;frame.title=track.provider+' player: '+track.title;
+ const frame=document.createElement('iframe');frame.src=track.embed+(track.provider==='YouTube'?'&enablejsapi=1&origin='+encodeURIComponent(location.origin)+(queue?'&autoplay=1':''):'');frame.title=track.provider+' player: '+track.title;
  frame.height=String(track.height);frame.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
  const original=document.createElement('a');original.href=track.url;original.target='_blank';original.rel='noopener noreferrer';original.textContent='Open original on '+track.provider+' ↗';
  host.append(frame,original);host.hidden=false;
@@ -250,7 +251,7 @@ function ensure(){
    '<button type="button" data-track-action="check-save">Check save status</button></div>';
   dialog.addEventListener('click',event=>clickDialog(event).catch(error=>status(error.message)));
   dialog.addEventListener('close',closeLinkDialog);
-  dialog.querySelector('#musicLinkForm').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector('[type=submit]');if(button.disabled)return;button.disabled=true;try{await playMusicLink(form.elements.url.value,form.elements.title.value,form.elements.save.checked)}catch(e){linkStatus(e.message)}finally{button.disabled=false}});
+  dialog.querySelector('#musicLinkForm').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector('[type=submit]');if(button.disabled)return;button.disabled=true;try{stopPlaylist();await playMusicLink(form.elements.url.value,form.elements.title.value,form.elements.save.checked)}catch(e){linkStatus(e.message)}finally{button.disabled=false}});
   document.body.append(dialog);state.dialog=dialog;
  }
  return true;
@@ -334,7 +335,10 @@ async function playQueueSong(){
    }else{
     // Keep provider video visible. Do not extract audio or defeat background-play restrictions.
     open();if(!valid())return;await playMusicLink(link.url,song.title,false);
-    playlistStatus('Playing '+song.title+' in the official '+link.provider+' player. Use Next or open the original app.');
+    if(!valid())return;const host=$('#musicLinkPreview');host?.scrollIntoView({block:'nearest'});
+    const controls=document.createElement('div');controls.className='playlist-toolbar';controls.append(playlistButton('Previous song',()=>stepPlaylist(-1)),playlistButton('Next song',()=>stepPlaylist(1)));host?.append(controls);
+    if(link.provider==='YouTube'){const frame=host?.querySelector('iframe');if(frame)window.BigLWAStreamGuide?.attachVisiblePlaylistVideo?.(frame,valid,()=>stepPlaylist(1),player=>{if(valid()&&frame.isConnected)playlistVideoPlayer=player;else try{player.destroy()}catch{}})}
+    playlistStatus('Playing '+song.title+' in the official '+link.provider+' player. Open the original app for supported background listening.');
    }
  }else{open();playlistStatus('No playable match for '+song.title+'. Use Sync playlist or choose another track.')}
  if(valid())drawPlaylists();
@@ -388,7 +392,7 @@ function drawPlaylists(){
  const search=document.createElement('form');search.className='playlist-toolbar';const query=document.createElement('input');query.placeholder='Find a song or artist';query.required=true;query.setAttribute('aria-label','Search music by title or artist');const find=document.createElement('button');find.textContent='Search music';search.append(query,find);host.append(search);const results=document.createElement('div');results.className='playlist-songs';host.append(results);search.onsubmit=async e=>{e.preventDefault();const uid=state.uid,q=query.value.trim();if(!q)return;find.disabled=true;results.textContent='Searching music…';try{const response=await window.BigLWAStreamGuide?.searchMusicVideos?.(q);if(!results.isConnected||!ownPlaylist()||state.uid!==uid)return;results.replaceChildren();for(const hit of (response?.rows||[]).slice(0,8)){if(!/^[A-Za-z0-9_-]{11}$/.test(hit.videoId||''))continue;const row=document.createElement('li'),label=document.createElement('div');label.textContent=hit.title+' · '+(hit.creator||'YouTube');row.append(label,playlistButton('+ Add',()=>addPlaylistSong({url:'https://www.youtube.com/watch?v='+hit.videoId,title:hit.title,artist:hit.creator},p.id)));results.append(row)}if(!results.children.length)results.textContent='No music results available. You can paste a supported song link instead.'}catch{if(results.isConnected)results.textContent='Music search unavailable. Try again.'}finally{find.disabled=false}};
  const form=document.createElement('form');form.className='playlist-toolbar';const url=document.createElement('input');url.type='url';url.required=true;url.placeholder='Paste song URL';url.setAttribute('aria-label','Playlist song URL');const add=document.createElement('button');add.textContent='+ Add song';form.append(url,add);form.onsubmit=e=>{e.preventDefault();const link=parseMusicLink(url.value);if(!link){playlistStatus('Use a supported track or audio URL.');return}addPlaylistSong(link,p.id)};host.append(form);
  const list=document.createElement('ol');list.className='playlist-songs';
- p.songs.forEach((song,index)=>{const li=document.createElement('li'),meta=document.createElement('div');const title=document.createElement('strong');title.textContent=song.title;const sub=document.createElement('small');sub.textContent=[song.artist,song.provider,song.alternate?'Likely video match':''].filter(Boolean).join(' · ');meta.append(title,sub);li.append(meta,playlistButton('▶',()=>startPlaylist(p,index)),playlistButton('↑',()=>{if(index>0)editPlaylist(p.id,x=>{const songs=x.songs.slice();[songs[index-1],songs[index]]=[songs[index],songs[index-1]];return {...x,songs}})}),playlistButton('↓',()=>{if(index<p.songs.length-1)editPlaylist(p.id,x=>{const songs=x.songs.slice();[songs[index+1],songs[index]]=[songs[index],songs[index+1]];return {...x,songs}})}),playlistButton('Remove',()=>editPlaylist(p.id,x=>({...x,songs:x.songs.filter(y=>y.key!==song.key)}))));const original=song.alternate||song.url;if(original){const a=document.createElement('a');a.href=original;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Original ↗';li.append(a)}list.append(li)});
+ p.songs.forEach((song,index)=>{const li=document.createElement('li'),meta=document.createElement('div');const title=document.createElement('strong');title.textContent=song.title;const sub=document.createElement('small');sub.textContent=[song.artist,song.provider,song.alternate?'Likely video match':''].filter(Boolean).join(' · ');meta.append(title,sub);li.append(meta,playlistButton('▶',()=>startPlaylist(p,index)),playlistButton('↑',()=>{if(index>0)editPlaylist(p.id,x=>{const songs=x.songs.slice();[songs[index-1],songs[index]]=[songs[index],songs[index-1]];return {...x,songs}})}),playlistButton('↓',()=>{if(index<p.songs.length-1)editPlaylist(p.id,x=>{const songs=x.songs.slice();[songs[index+1],songs[index]]=[songs[index],songs[index+1]];return {...x,songs}})}),playlistButton('Remove',()=>editPlaylist(p.id,x=>({...x,songs:x.songs.filter(y=>y.key!==song.key)}))));const original=parseMusicLink(song.alternate||song.url)?.url;if(original){const a=document.createElement('a');a.href=original;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Original ↗';li.append(a)}list.append(li)});
  host.append(list);bindPlaylistAudio();
 }
 async function addFromStream(raw){
@@ -406,7 +410,7 @@ async function playFromProfile(raw){
  if(!state.owner||state.uid!==user.uid)throw Error('Sign in to your own Studio.');
  const track=parseMusicLink(raw);if(!track)throw Error('Paste a supported song link.');
  // Same private song library and playback path as Tunes, not a second store.
- open();if(track.provider==='SoundCloud')await saveProfileLink(track.url,track.title);await playMusicLink(raw,'',true);
+ stopPlaylist();open();if(track.provider==='SoundCloud')await saveProfileLink(track.url,track.title);await playMusicLink(raw,'',true);
 }
 window.BigLWAProfileMusicLibrary=Object.freeze({open,parseMusicLink,playFromProfile,saveProfileLink});
 function selectPublic(track){
