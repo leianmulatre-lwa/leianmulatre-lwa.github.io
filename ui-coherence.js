@@ -918,7 +918,7 @@
     const hub=$('#biglwaSkeletonHub',app);
     if(hub){
       const quick=$('.skeleton-quick-actions',hub);
-      if(quick&&!$('#biglwaConnectShortcut',hub)){const b=document.createElement('button');b.type='button';b.id='biglwaConnectShortcut';b.textContent='+ Connect';b.title='Add Connect to shortcut bar';b.addEventListener('click',()=>{if(moveNavigationShortcut(app,'connect',true))b.textContent='✓ Connect added';else b.textContent='Connect · remove a shortcut first'});quick.append(b);}
+      if(quick&&!$('#biglwaConnectShortcut',hub)){const b=document.createElement('button');b.type='button';b.id='biglwaConnectShortcut';b.textContent='+ Connect';b.title='Add Connect to shortcut bar';b.addEventListener('click',()=>{if(moveNavigationShortcut(app,'connect',true)){b.textContent='✓ Connect';b.title='Connect added to shortcut bar';b.setAttribute('aria-label','Connect added to shortcut bar')}else{b.title='Shortcut bar full — remove a shortcut first';b.setAttribute('aria-label','Shortcut bar full — remove a shortcut first');showShortcutStatus(app,'Shortcut bar is full. Remove one first.')}});quick.append(b);}
       if(quick&&!$('#biglwaLayoutSaveState',hub)){const status=document.createElement('span');status.id='biglwaLayoutSaveState';status.setAttribute('role','status');status.setAttribute('aria-live','polite');quick.after(status);}
       const status=$('#biglwaLayoutSaveState',hub);if(status&&!status.textContent)status.textContent=layoutSaveState==='saved'?'Layout · saved to account':layoutSaveState==='retry'?'Layout · device copy; account sync needs retry':layoutSaveState==='saving'?'Layout · saving to account…':'Layout · changes save automatically';
     }
