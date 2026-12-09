@@ -567,7 +567,7 @@ function render(){
   const compact=document.body.classList.contains('sidebar-collapsed');minus.hidden=!compact||visitor();
   // Match the effective desktop rail side (mobile retains its native dock).
   // Move the actual control so keyboard traversal matches the visual order.
-  const left=$('#studioApp')?.dataset.lwaToolbarSide==='left'&&window.matchMedia('(min-width:901px) and (pointer:fine)').matches&&!document.documentElement.matches('.biglwa-ios,.biglwa-preview-mode');
+  const left=$('#studioApp')?.dataset.skeletonEdge==='left';
   const control=compact?minus:plus;const first=left?control:toggle;
   if(row.firstElementChild!==first){
    const focused=document.activeElement===plus;
