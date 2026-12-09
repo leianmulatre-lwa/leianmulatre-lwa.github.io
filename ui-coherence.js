@@ -599,6 +599,7 @@
       const collapsed=mode==='compact',hidden=mode==='bookmark';
       document.body.classList.toggle('sidebar-collapsed',collapsed);
       document.body.classList.toggle('biglwa-sidebar-hidden',hidden);
+      if(hidden){sidebar.inert=true;sidebar.setAttribute('aria-hidden','true')}else if(!document.documentElement.classList.contains('biglwa-ios-bottom-dock')||document.documentElement.classList.contains('biglwa-ios-dock-revealed')){sidebar.inert=false;sidebar.setAttribute('aria-hidden','false')}
       const changed=app.dataset.skeletonPanelState!==mode;app.dataset.skeletonPanelState=mode;
       if(mobile()&&persist)app.dataset.mobileSkeletonState=mode;
       if(!mobile()&&persist)try{localStorage.setItem('biglwaSkeletonDesktopV2',mode);localStorage.setItem('biglwaSidebarCollapsed',collapsed?'1':'0')}catch{}
@@ -614,7 +615,7 @@
       toggle.dataset.lwaCollapseBound='1';
       toggle.addEventListener('click',()=>setMode(readMode()==='expanded'?(mobile()?'bookmark':'compact'):'expanded'));
     }
-    if(!bookmark.dataset.bound){bookmark.dataset.bound='1';bookmark.addEventListener('click',()=>{setMode('expanded');toggle.focus({preventScroll:true})});window.addEventListener('resize',()=>setMode(readMode(),false),{passive:true});}
+    if(!bookmark.dataset.bound){bookmark.dataset.bound='1';bookmark.addEventListener('click',()=>{setMode('expanded');if(document.documentElement.classList.contains('biglwa-ios-bottom-dock'))document.getElementById('biglwaIosDockEdge')?.click();toggle.focus({preventScroll:true})});window.addEventListener('resize',()=>setMode(readMode(),false),{passive:true});}
     if(!app.dataset.skeletonEdgeBound){
       app.dataset.skeletonEdgeBound='1';
       let pending=false;
