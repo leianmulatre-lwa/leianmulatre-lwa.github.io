@@ -1111,7 +1111,7 @@
   // navigation-row + control. Match the actual widget, not just a similar icon.
   function existingWidgetRestoreRow(app,widget){
     if(!widget?.classList.contains('widget-is-docked'))return null;
-    return $('[data-sidebar-route-row]',app).find(row=>
+    return $$('[data-sidebar-route-row]',app).find(row=>
       shortcutWidget(app,row.dataset.sidebarRouteRow)===widget&&
       ((row.classList.contains('is-available')&&$('[data-add-shortcut]',row))||
        (row.classList.contains('is-shortcut')&&$('[data-remove-shortcut]',row))))||null;
