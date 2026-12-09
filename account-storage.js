@@ -18,12 +18,12 @@ Storage.prototype.getItem=function(key){
  const name=this===localStorage?policy.canonical(key,uid):null;
  if(!name)return raw.get.call(this,key);
  if(preview())return null;
- return uid?disk(slot(name)):null;
+ return uid&&auth?.currentUser?.uid===uid?disk(slot(name)):null;
 };
 function write(key,value){
  const name=policy.canonical(key,uid);if(!name)return false;
  if(preview())throw Error('This profile is read-only. Open your own Studio to edit.');
- if(!uid){throw Error('Sign in before saving this content to your account.');}
+ if(!uid||auth?.currentUser?.uid!==uid){throw Error('Sign in before saving this content to your account.');}
  if(!policy.validValue(value))throw Error('This collection is too large to sync or contains browser-only media. Export it before changing devices.');
  if(disk(slot(name))===value)return true;
  value===null?drop(slot(name)):put(slot(name),value);
@@ -117,7 +117,7 @@ async function initialize(){
       if(!first||timedOut)notifyChange();
      }
      remoteReady=true;first=false;resolve();
-     if(timedOut){if(!changed)status('Account data restored');if(Object.keys(pending).length)setTimeout(flush,0);}
+     if(timedOut){timedOut=false;if(!changed)status('Account data restored');if(Object.keys(pending).length)setTimeout(flush,0);}
     },error=>{
      clearTimeout(deadline);
      if(first&&!timedOut)reject(error);else status('Cloud updates unavailable: '+error.message);
@@ -152,7 +152,7 @@ async function resolve(useLocal){
  }
  saveQueue();await flush();status('Conflict choice saved. Reload to show the selected version.');
 }
-function exportLocal(){const values={};for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key.startsWith('biglwaAccountDataV1:'+uid+':')||key===pendingKey()||(disk('biglwaLegacyDataOwnerUid')===uid&&policy.canonical(key,uid)))values[key]=disk(key);}const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(values,null,2)],{type:'application/json'}));a.href=url;a.download='biglwa-private-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function exportLocal(){if(!uid||auth?.currentUser?.uid!==uid||preview())throw Error('Open your verified account before exporting private data.');const values={};for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key.startsWith('biglwaAccountDataV1:'+uid+':')||key===pendingKey()||(disk('biglwaLegacyDataOwnerUid')===uid&&policy.canonical(key,uid)))values[key]=disk(key);}const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(values,null,2)],{type:'application/json'}));a.href=url;a.download='biglwa-private-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function paint(){
  const el=document.getElementById('accountCloudStatus');if(el)el.textContent=notice;
 }
