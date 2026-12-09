@@ -116,7 +116,7 @@ test('startup reveals only a verified active route; delayed entry menu has a bou
  for(const file of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
   const line=read(file).split('\n').find(l=>l.includes('const startupFallback='));
   const script=new Function('return '+line.slice(line.indexOf('=')+1).replace(/;\s*$/,''))().replace(/^<script>|<\/script>$/g,'');
-  for(const scenario of ['menu','fallback','no-form','unverified','revoked','route-changed','studio']){
+  for(const scenario of ['menu','fallback','no-form','unverified','revoked','route-changed','studio','boundary-pending','boundary-revoked']){
    const dom=new JSDOM('<!doctype html><body class="biglwa-session-pending"><div id="biglwaStartupScreen"><div class="biglwa-startup-inner"></div></div><section id="loginPage" class="is-active"><form id="loginCard"></form></section><section id="studioApp"><div class="topbar"><div class="search-wrap"></div></div><div class="main"></div></section></body>',{url:'https://biglwa.com/',runScripts:'outside-only'});
    try{
     const w=dom.window,d=w.document,p=d.getElementById('loginPage'),studio=d.getElementById('studioApp'),screen=d.getElementById('biglwaStartupScreen');
@@ -127,12 +127,17 @@ test('startup reveals only a verified active route; delayed entry menu has a bou
     w.__biglwaExpectInitialRoute=true;w.__biglwaInitialRouteReady=scenario!=='unverified';
     if(scenario==='no-form')p.innerHTML='';
     if(scenario==='studio'){p.classList.remove('is-active');studio.classList.add('is-active')}
-    if(['menu','revoked','route-changed','unverified'].includes(scenario)){p.classList.add('lwa-entry');p.insertAdjacentHTML('beforeend','<div id="biglwaEntryMenu"><nav class="lwa-entry-choices"></nav></div>')}
+    if(['menu','revoked','route-changed','unverified','boundary-pending','boundary-revoked'].includes(scenario)){p.classList.add('lwa-entry');p.insertAdjacentHTML('beforeend','<div id="biglwaEntryMenu"><nav class="lwa-entry-choices"></nav></div>')}
     w.eval(script);assert.equal(screen.getAttribute('aria-hidden'),null,file+' starts protected');
+    // The independent account-boundary controller publishes its verified result.
+    // No route may reveal until BOTH gates are satisfied, including the second frame.
+    w.__biglwaBoundaryReady=scenario!=='boundary-pending';
     clock+=400;tick();
     if(['fallback','no-form'].includes(scenario)){assert.equal(frames.length,0,file+' no early credential fallback');clock+=6000;tick()}
     if(scenario==='unverified'){clock+=6000;tick()}
     if(scenario==='revoked')w.__biglwaInitialRouteReady=false;
+    if(scenario==='boundary-revoked')w.__biglwaBoundaryReady=false;
+    if(scenario==='boundary-pending'){clock+=7000;tick()}
     if(scenario==='route-changed'){p.classList.remove('is-active');studio.classList.add('is-active')}
     for(let n=0;n<2;n++){const batch=frames;frames=[];for(const cb of batch)cb()}
     const reveal=['menu','fallback','studio'].includes(scenario);
