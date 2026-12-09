@@ -14,7 +14,7 @@
         window.__biglwaModulePagesWaitingForMain = false;
         if (!document.querySelector('.main') || window.__biglwaModulePagesReadyV3) return;
         const script = document.createElement('script');
-        script.src = '/module-pages.js?v=20261118-map-live-guide&widgets=20261110-2&previewfix=20261110-1&crushes=20261110-2&y8=20261112-1&polish=20261112-2&mapsplit=20261113-1&booth=20261114-1&rfont=20261114-mixed1&roomheader=20261114-1&orbitcanvas=20261114-2&calendar=20261116-events-news&studioTour=20261116-1&desk=20261116-2&faceicon=20261117-1&igpersonal=20261124-1&orbitsync=20261127-1&callback=20261124-2&threads=20261125-1&avatarload=20261125-1&linkmedia=20261125-1&myfeed=20261125-1&crushlayout=20261126-1&caldedupe=20261126-1&orbitex=20261127-3&orbitpolish=20261127-2&lounge=20261127-2&boothalign=20261128-1&dayreader=20261128-1&accountability=20261201-2&widgetcollectibles=20261202-1&release=20261202-4&orbitportrait=20261204-1&livingplanets=20261204-1&realm=20261206-2&realmgallery=20261208-1';
+        script.src = '/module-pages.js?v=20261118-map-live-guide&widgets=20261110-2&previewfix=20261110-1&crushes=20261110-2&y8=20261112-1&polish=20261112-2&mapsplit=20261113-1&booth=20261114-1&rfont=20261114-mixed1&roomheader=20261114-1&orbitcanvas=20261114-2&calendar=20261116-events-news&studioTour=20261116-1&desk=20261116-2&faceicon=20261117-1&igpersonal=20261124-1&orbitsync=20261127-1&callback=20261124-2&threads=20261125-1&avatarload=20261125-1&linkmedia=20261125-1&myfeed=20261125-1&crushlayout=20261126-1&caldedupe=20261126-1&orbitex=20261127-3&orbitpolish=20261127-2&lounge=20261127-2&boothalign=20261128-1&dayreader=20261128-1&accountability=20261201-2&widgetcollectibles=20261202-1&release=20261202-4&orbitportrait=20261204-1&livingplanets=20261204-1&realm=20261206-2&realmgallery=20261208-1&realmHover=20261209-1';
         document.head.appendChild(script);
       }, 250);
     }
@@ -25,8 +25,8 @@
 
   const REALM_ICON='/assets/realm-symbol.svg?v=20261206-1';
   const realmIcon=()=>'<img class="biglwa-realm-icon" src="'+REALM_ICON+'" alt="" width="48" height="48">';
-  const realmOrbitRow=()=>'<div class="module-orbit-row biglwa-realm-orbit" id="orbit-card-realm" data-orbit-row="realm"><header><b>Realm</b><em class="orbit-state">Coming soon</em></header><div class="orbit-main"><p class="orbit-link-summary">BIG LWA Minecraft world</p></div><div class="module-actions"><button type="button" class="orbit-platform-badge biglwa-realm-planet" data-realm-open aria-label="Open Realm information">'+realmIcon()+'</button><button type="button" class="module-action" data-realm-open>Realm info →</button></div></div>';
-  const realmGameButton=()=>'<button type="button" class="biglwa-realm-game" data-realm-open>'+realmIcon()+'<span><b>Realm</b><small>Minecraft · coming soon</small></span><span aria-hidden="true">→</span></button>';
+  const realmOrbitRow=()=>'<div class="module-orbit-row biglwa-realm-orbit" id="orbit-card-realm" data-orbit-row="realm"><header><b>Realm</b><em class="orbit-state">Coming soon</em></header><div class="orbit-main"><p class="orbit-link-summary">BIG LWA Minecraft world</p></div><div class="module-actions"><button type="button" class="orbit-platform-badge biglwa-realm-planet" data-realm-hover data-realm-open aria-label="Open Realm information">'+realmIcon()+'</button><button type="button" class="module-action" data-realm-open>Realm info →</button></div></div>';
+  const realmGameButton=()=>'<button type="button" class="biglwa-realm-game" data-realm-hover data-realm-open>'+realmIcon()+'<span><b>Realm</b><small>Minecraft · coming soon</small></span><span aria-hidden="true">→</span></button>';
   let realmDialog=null,realmManifestPromise=null,realmBackdrop=null,realmVideoIndex=0,realmPaused=false;
   const realmMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const realmFolder=/^(?:minecraft[ _-]*)?realm(?:[ _-]*(?:info|media|files|preview|previews))?$/i;
@@ -47,6 +47,64 @@
     }).catch(()=>{throw Error('Realm media inventory unavailable')}).finally(()=>{realmManifestPromise=null});
     return realmManifestPromise;
   }
+  // The preview is a single, temporary video; never fetch all clips on startup.
+  let realmHover=null,realmHoverIndex=0;
+  function stopRealmHover(){
+    const p=realmHover;realmHover=null;if(!p)return;
+    clearTimeout(p.timer);clearTimeout(p.deadline);p.observer?.disconnect();
+    if(p.video){p.video.pause();p.video.removeAttribute('src');p.video.load()}
+    p.node?.remove();
+    if(p.resume&&realmBackdrop?.video===p.resume&&!realmPaused&&!document.hidden&&!realmMotion?.matches)p.resume.play().catch(()=>{});
+  }
+  function positionRealmHover(p){
+    if(!p.node||!p.anchor.isConnected)return;
+    const rect=p.anchor.getBoundingClientRect(),width=Math.min(320,window.innerWidth-24),height=width*9/16+28;
+    const x=Math.max(12,Math.min(window.innerWidth-width-12,rect.left+(rect.width-width)/2));
+    const y=rect.top>height+20?rect.top-height-8:Math.max(12,Math.min(window.innerHeight-height-12,rect.bottom+8));
+    Object.assign(p.node.style,{left:x+'px',top:y+'px',width:width+'px'});
+  }
+  async function startRealmHover(anchor){
+    if(realmHover?.anchor===anchor||realmMotion?.matches||document.hidden||realmDialog?.open)return;
+    stopRealmHover();
+    const p={anchor,timer:0,deadline:0,video:null,node:null,observer:null,resume:null};realmHover=p;
+    const valid=()=>realmHover===p&&anchor.isConnected&&!document.hidden&&!realmMotion?.matches;
+    const media=await realmMedia().catch(()=>[]);
+    if(!valid())return;
+    const videos=media.filter(m=>m.type==='video');if(!videos.length){stopRealmHover();return}
+    const node=document.createElement('div');node.className='biglwa-realm-hover-preview';node.setAttribute('aria-hidden','true');
+    const video=document.createElement('video');video.muted=true;video.defaultMuted=true;video.playsInline=true;video.preload='metadata';
+    const label=document.createElement('span');node.append(video,label);document.body.append(node);p.node=node;p.video=video;
+    positionRealmHover(p);
+    if(realmBackdrop?.video&&!realmBackdrop.video.paused){p.resume=realmBackdrop.video;p.resume.pause()}
+    p.observer=new MutationObserver(()=>{if(!anchor.isConnected)stopRealmHover()});p.observer.observe(document.body,{childList:true,subtree:true});
+    let index=realmHoverIndex%videos.length,failed=0,serial=0;
+    function next(){if(!valid())return;index=(index+1)%videos.length;realmHoverIndex=index;play()}
+    function play(){
+      if(!valid())return;
+      clearTimeout(p.timer);clearTimeout(p.deadline);
+      const turn=++serial,entry=videos[index];label.textContent='Realm · '+(index+1)+' / '+videos.length;
+      const fail=()=>{if(!valid()||serial!==turn)return;clearTimeout(p.deadline);clearTimeout(p.timer);if(++failed>=videos.length){stopRealmHover();return}next()};
+      video.onplaying=()=>{if(!valid()||serial!==turn)return;failed=0;clearTimeout(p.deadline);node.dataset.ready='true';clearTimeout(p.timer);p.timer=setTimeout(next,5000)};
+      video.onended=()=>{if(valid()&&serial===turn)next()};
+      video.onerror=fail;
+      p.deadline=setTimeout(fail,8000);
+      video.src=entry.url;video.load();video.play().catch(fail);
+    }
+    play();
+  }
+  const hoverAnchor=e=>e.target.closest?.('[data-realm-hover]');
+  document.addEventListener('pointerover',e=>{const a=hoverAnchor(e);if(a&&e.pointerType!=='touch'&&!a.contains(e.relatedTarget))void startRealmHover(a)});
+  document.addEventListener('pointerout',e=>{const a=hoverAnchor(e);if(a&&realmHover?.anchor===a&&!a.contains(e.relatedTarget))stopRealmHover()});
+  document.addEventListener('focusin',e=>{const a=hoverAnchor(e);if(a&&a.matches(':focus-visible'))void startRealmHover(a)});
+  document.addEventListener('focusout',e=>{const a=hoverAnchor(e);if(a&&realmHover?.anchor===a&&!a.contains(e.relatedTarget))stopRealmHover()});
+  document.addEventListener('pointercancel',stopRealmHover);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopRealmHover()});
+  document.addEventListener('biglwa:module-open',stopRealmHover);
+  document.addEventListener('biglwa:module-close',stopRealmHover);
+  realmMotion?.addEventListener?.('change',()=>{if(realmMotion.matches)stopRealmHover()});
+  window.addEventListener('blur',stopRealmHover);
+  window.addEventListener('resize',()=>{if(realmHover)positionRealmHover(realmHover)},{passive:true});
+  window.addEventListener('scroll',()=>{if(realmHover)positionRealmHover(realmHover)},{capture:true,passive:true});
   function realmOrbitControls(){
     return '<div class="biglwa-realm-player-controls" aria-label="Realm background player"><span data-realm-status role="status">Realm previews</span><button type="button" data-realm-play disabled>Play</button><button type="button" data-realm-next disabled>Next</button><button type="button" data-realm-open>Gallery →</button></div>';
   }
@@ -90,6 +148,7 @@
   }
   async function openRealm(){
     if(realmDialog?.open)return;
+    stopRealmHover();
     const previous=document.activeElement;
     const dialog=document.createElement('dialog');realmDialog=dialog;dialog.className='biglwa-realm-dialog';dialog.setAttribute('aria-labelledby','biglwaRealmTitle');
     dialog.innerHTML='<header>'+realmIcon()+'<div><h2 id="biglwaRealmTitle">realm</h2><small>coming soon · Minecraft</small></div><button type="button" data-realm-close aria-label="Close Realm">×</button></header><p>Explore the BIG LWA Minecraft world. Joining details are coming soon.</p><div class="biglwa-realm-media" aria-live="polite">Loading Realm images and videos…</div>';
@@ -135,6 +194,12 @@
   const style = document.createElement('style');
   style.id = 'biglwa-module-pages-style-v3';
   style.textContent = `
+  /* Hover preview floats above the tile without changing its layout or intercepting clicks. */
+  .biglwa-realm-hover-preview{position:fixed!important;z-index:2147482000!important;pointer-events:none!important;box-sizing:border-box;border:1px solid #b6b4a5;border-radius:5px;background:#15231b;color:#fff9e9;overflow:hidden;box-shadow:0 9px 24px #0008;opacity:0;transition:opacity .18s ease}
+  .biglwa-realm-hover-preview[data-ready="true"]{opacity:1}
+  .biglwa-realm-hover-preview video{display:block!important;width:100%!important;height:auto!important;aspect-ratio:16/9;object-fit:cover;background:#15231b}
+  .biglwa-realm-hover-preview span{display:block;padding:6px 9px;font:600 11px/1.3 system-ui;color:#fff9e9}
+  @media(prefers-reduced-motion:reduce){.biglwa-realm-hover-preview{display:none!important}}
   /* Shared Realm cube is artwork, not a provider login. */
   .biglwa-realm-icon{display:block;object-fit:contain;image-rendering:pixelated;flex:none}
   #studioApp #moduleWorkspace[data-module-key="orbit"] .biglwa-realm-orbit .biglwa-realm-planet{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important;pointer-events:auto!important;cursor:pointer!important;padding:0!important;z-index:4!important}
