@@ -206,7 +206,7 @@ test('curtain parallax moves only the decorative layer and resets for touch, lea
  }finally{dom.window.close()}
 });
 
-test('entry controls use rounded shapes and bounded softer curtain motion',()=>{const js=read('login-entry-menu-20261205.js');assert.match(js,/curtainX\*6/);assert.match(js,/curtainY\*4/);assert.match(js,/\.lwa-entry-choice\{[^}]*border-radius:7px/);assert.match(js,/--biglwa-stitched-crest-mask/);assert.match(js,/data-entry-scene=studio/);assert.match(js,/form\.append\(back\)/);assert.match(read('lwazi-header-series-20261026.css'),/BIG LWA control contract/);});
+test('entry controls use rounded shapes and bounded softer curtain motion',()=>{const js=read('login-entry-menu-20261205.js');assert.match(js,/curtainX\*3\.5/);assert.match(js,/curtainY\*2/);assert.match(js,/\.lwa-entry-choice\{[^}]*border-radius:7px/);assert.match(js,/--biglwa-stitched-crest-mask/);assert.match(js,/data-entry-scene=studio/);assert.match(js,/form\.append\(back\)/);assert.match(read('lwazi-header-series-20261026.css'),/BIG LWA control contract/);});
 
 test('new module updates are public unless explicitly selected, and privacy choice is not reset',()=>{const s=read('module-pages.js');assert.match(s,/localStorage\.getItem\(quietUpdateKey\(key\)\)==='1'\?'checked':''/);assert.match(s,/control\.checked\?'1':'0'/);});
 
@@ -231,13 +231,13 @@ test('root bootstrap overlaps network reads without weakening account gate or di
  for(const path of ['studio/index.html','404.html','live-studio-shell.html'])assert(!read(path).includes('accountSources=Promise.all'));
 });
 
-test('Studio sign-in preserves gentle background motion and reduced-motion preference',()=>{const s=read('login-entry-menu-20261205.js');const motion=s.slice(s.indexOf('const curtainVisible='),s.indexOf('function paintCurtain'));const page={classList:{contains:()=>true},dataset:{entryScene:'studio'}};const visible=new Function('page','document','motionPreference',motion+';return curtainVisible()');assert.equal(visible(page,{querySelector:()=>null,hidden:false},{matches:false}),true);assert.equal(visible(page,{querySelector:()=>null,hidden:false},{matches:true}),false);assert.match(s,/bg\.style\.setProperty\('--entry-x'/);});
+test('Studio sign-in preserves gentle background motion and reduced-motion preference',()=>{const s=read('login-entry-menu-20261205.js');const motion=s.slice(s.indexOf('const curtainVisible='),s.indexOf('function paintCurtain'));const page={classList:{contains:()=>true},dataset:{entryScene:'studio'}};const visible=new Function('page','document','motionPreference',motion+';return curtainVisible()');assert.equal(visible(page,{querySelector:()=>null,hidden:false},{matches:false}),true);assert.equal(visible(page,{querySelector:()=>null,hidden:false},{matches:true}),false);assert.doesNotMatch(s,/bg\.style\.setProperty\('--entry-[xy]'/);assert.match(s,/\.lwa-entry-studio\{transform:none!important/);assert.match(s,/@keyframes lwaCurtainDrift/);});
 
 test('entry transitions share a smooth duration and immediately conceal an unverified frame',()=>{const s=read('login-entry-menu-20261205.js');assert.match(s,/--entry-duration:620ms/);assert.match(s,/transition:clip-path var\(--entry-duration\)/);assert.match(s,/translate3d\(calc\(-50% - 25vw\),-50%,0\)/);assert.match(s,/1-Math\.exp\(-dt\/230\)/);assert.match(s,/visibility:hidden;opacity:0;transition:none/);});
 
 test('entry foreground curtain uses horizontal translation and login hardware matches menu',()=>{
  const s=read('login-entry-menu-20261205.js');
- assert.match(s,/lwa-entry-auth #biglwaEntryCurtain\{transform:translate3d\(-50%,0,0\)/);
+ assert.match(s,/lwa-entry-auth #biglwaEntryCurtain\{transform:translate3d\(-50%,0,0\)/);assert.doesNotMatch(s,/data-entry-scene=(?:studio|femsculin)[^\n]*#biglwaEntryCurtain/);assert.match(s,/not\(\.lwa-entry-auth\):not\(\.lwa-entry-closing\) #biglwaEntryScene\{z-index:3!important/);
  assert.match(s,/lwa-entry-closing #biglwaEntryCurtain\{transform:translate3d\(0,0,0\)!important/);
  assert.match(s,/#biglwaEntryScene\{clip-path:none!important/);
  assert.match(s,/#loginCard \.login-card-lights\{[^}]*right:20px!important;left:auto!important/);
