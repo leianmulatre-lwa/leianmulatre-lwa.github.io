@@ -126,7 +126,7 @@ async function saveProfileLink(raw,title='',artist=''){
 }
 let linkRun=0;
 function resetLinkPlayer(){linkRun++;clearLinkPreview();stopLinkedSound();}
-function closeLinkDialog(){linkRun++;clearLinkPreview();if(queue&&queue.songs[queue.index]&&parseMusicLink(queue.songs[queue.index].url||queue.songs[queue.index].alternate)?.provider==='YouTube'&&!queue.songs[queue.index].trackId)stopPlaylist();}
+function closeLinkDialog(){pendingPlaylistSong=null;linkRun++;clearLinkPreview();if(queue&&queue.songs[queue.index]&&parseMusicLink(queue.songs[queue.index].url||queue.songs[queue.index].alternate)?.provider==='YouTube'&&!queue.songs[queue.index].trackId)stopPlaylist();}
 function drawLinks(){const section=$('#musicLinkSection'),list=$('#musicLinkSaved');if(!section||!list)return;section.hidden=!state.owner;list.replaceChildren();if(!state.owner){resetLinkPlayer();const form=$('#musicLinkForm');form?.reset();linkStatus('');return}
  for(const row of savedLinks().reverse()){
   const line=document.createElement('div');line.className='music-link-row';
@@ -285,7 +285,7 @@ function render(){
 
 /* Private, UID-scoped playlist metadata; original media stays with its provider. */
 const PLAYLIST_KEY='biglwaMusicPlaylistsV1';
-let selectedPlaylist='',queue=null,playlistGeneration=0,playlistBusy=false;
+let selectedPlaylist='',queue=null,playlistGeneration=0,playlistBusy=false,pendingPlaylistSong=null;
 const ownPlaylist=()=>state.owner&&state.uid&&window.BigLWAAccountStorage?.uid===state.uid&&window.BigLWAAccountStorage?.isReady&&!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode');
 const bounded=(v,n=180)=>String(v||'').trim().slice(0,n);
 function playlistRows(){if(!ownPlaylist())return [];try{const rows=JSON.parse(localStorage.getItem(PLAYLIST_KEY)||'[]');return Array.isArray(rows)?rows.filter(p=>p?.id&&Array.isArray(p.songs)).slice(0,30):[]}catch{return []}}
@@ -310,7 +310,7 @@ function addPlaylistSong(raw,id=selectedPlaylist){
 }
 function trackEntry(t){return {trackId:t.id,title:t.title,artist:t.artist,url:t.kind==='link'?(t.sourceUrl||t.url):''}}
 function editPlaylist(id,fn){storePlaylists(playlistRows().map(p=>p.id===id?fn(p):p))}
-function stopPlaylist(){playlistGeneration++;queue=null;if('mediaSession' in navigator){for(const key of ['nexttrack','previoustrack'])try{navigator.mediaSession.setActionHandler(key,null)}catch{}}}
+function stopPlaylist(){playlistGeneration++;queue=null;if('mediaSession' in navigator){for(const key of ['play','pause','nexttrack','previoustrack'])try{navigator.mediaSession.setActionHandler(key,null)}catch{}}}
 function mediaControls(song){
  if(!('mediaSession' in navigator))return;
  try{navigator.mediaSession.metadata=new MediaMetadata({title:song.title,artist:song.artist||'BIG LWA',album:queue?.name||'Tunes'});
@@ -321,10 +321,11 @@ async function playQueueSong(){
  const q=queue;if(!q||!ownPlaylist()||q.uid!==state.uid)return stopPlaylist();
  const song=q.songs[q.index];if(!song)return stopPlaylist();
  const gen=++playlistGeneration,valid=()=>queue===q&&gen===playlistGeneration&&ownPlaylist()&&q.uid===state.uid;
+ const audio=$('#studioAudio');audio?.pause();stopLinkedSound();clearLinkPreview();if('mediaSession' in navigator)for(const key of ['play','pause','nexttrack','previoustrack'])try{navigator.mediaSession.setActionHandler(key,null)}catch{}
  const track=state.tracks.find(t=>t.id===song.trackId);
  const link=parseMusicLink(q.preferMatch?(song.alternate||song.url):(song.url||song.alternate));
  if(track&&(!q.preferMatch||!song.alternate)){
-   await play(track);if(valid())mediaControls(song);
+   await play(track,valid);if(valid()&&track.kind!=='link')mediaControls(song);
  }else if(link){
    if(link.kind==='audio'){
     resetLinkPlayer();await window.BigLWAStudioMusic.playLinkedTrack({...link,title:song.title},valid);if(valid()){state.dialog?.close();mediaControls(song)}
@@ -357,14 +358,14 @@ async function syncPlaylist(){
   editPlaylist(id,x=>({...x,songs:next.slice(0,150)}));
   let matches=0,checked=0;
   // Limit each sync to a few metadata lookups to avoid quota spikes. Subsequent syncs continue.
-  for(const song of next.filter(x=>!x.url&&!x.alternate&&x.title&&!x.matchChecked).slice(0,8)){
+  for(const song of next.filter(x=>!x.url&&!x.alternate&&x.title&&!x.matchChecked).sort((a,b)=>(a.matchAttempt||0)-(b.matchAttempt||0)).slice(0,8)){
    if(!valid())break;
    playlistStatus('Finding a match for '+song.title+'…');
    const tools=window.BigLWALinkTools;let ranked=[];
    if(tools?.findMusic){const result=await tools.findMusic(song.title,song.artist,0,valid).catch(()=>null);ranked=result?.rows||[]}
    if(!valid())break;
    const hit=ranked.find(x=>x.matchScore>=86&&/^[A-Za-z0-9_-]{11}$/.test(x.videoId||''));
-   if(hit){editPlaylist(id,p=>({...p,songs:p.songs.map(x=>x.key===song.key?{...x,alternate:'https://www.youtube.com/watch?v='+hit.videoId,matchTitle:bounded(hit.title),matchChecked:true}:x)}));matches++}checked++;
+   if(hit){editPlaylist(id,p=>({...p,songs:p.songs.map(x=>x.key===song.key?{...x,alternate:'https://www.youtube.com/watch?v='+hit.videoId,matchTitle:bounded(hit.title),matchChecked:true}:x)}));matches++}else editPlaylist(id,p=>({...p,songs:p.songs.map(x=>x.key===song.key?{...x,matchAttempt:Date.now()}:x)}));checked++;
   }
   if(valid()){void window.BigLWAAccountStorage?.flush?.();playlistStatus('Sync queued · '+playlistRows().find(x=>x.id===id).songs.length+' songs · '+matches+' likely YouTube matches ('+checked+' checked). Originals preserved; unmatched songs can be retried.')}
  }finally{playlistBusy=false;drawPlaylists()}
@@ -379,10 +380,12 @@ function drawPlaylists(){
  const name=document.createElement('input');name.placeholder='New playlist name';name.maxLength=80;name.setAttribute('aria-label','New playlist name');
  toolbar.append(select,name,playlistButton('+ New playlist',()=>newPlaylist(name.value)),playlistButton('Sync playlist',syncPlaylist));host.append(toolbar);
  const statusLine=document.createElement('p');statusLine.id='biglwaPlaylistStatus';statusLine.setAttribute('role','status');statusLine.textContent=prev;host.append(statusLine);
+ if(pendingPlaylistSong){const pending=pendingPlaylistSong;const choice=document.createElement('div');choice.className='playlist-toolbar';const info=document.createElement('strong');info.textContent='Add '+pending.title+' to '+(p?.name||'a new playlist')+'?';choice.append(info,playlistButton('Add to selected playlist',()=>{if(pendingPlaylistSong!==pending)return;pendingPlaylistSong=null;addPlaylistSong(pending,p?.id)}),playlistButton('Cancel',()=>{pendingPlaylistSong=null;drawPlaylists()}));host.append(choice)}
  if(!p)return;
  const actions=document.createElement('div');actions.className='playlist-toolbar';
  actions.append(playlistButton('▶ Play',()=>startPlaylist(p)),playlistButton('Shuffle',()=>startPlaylist(p,0,true)),playlistButton('Play matched videos',()=>startPlaylist(p,0,false,true)),playlistButton('Previous',()=>stepPlaylist(-1)),playlistButton('Next',()=>stepPlaylist(1)),playlistButton('Rename',()=>{if(!name.value.trim())throw Error('Type a new name first.');editPlaylist(p.id,x=>({...x,name:bounded(name.value,80)}))}),playlistButton('Delete playlist',()=>{if(confirm('Delete this playlist? Your profile songs will remain.')){if(queue?.name===p.name)stopPlaylist();storePlaylists(rows.filter(x=>x.id!==p.id))}}));
  host.append(actions);
+ const search=document.createElement('form');search.className='playlist-toolbar';const query=document.createElement('input');query.placeholder='Find a song or artist';query.required=true;query.setAttribute('aria-label','Search music by title or artist');const find=document.createElement('button');find.textContent='Search music';search.append(query,find);host.append(search);const results=document.createElement('div');results.className='playlist-songs';host.append(results);search.onsubmit=async e=>{e.preventDefault();const uid=state.uid,q=query.value.trim();if(!q)return;find.disabled=true;results.textContent='Searching music…';try{const response=await window.BigLWAStreamGuide?.searchMusicVideos?.(q);if(!results.isConnected||!ownPlaylist()||state.uid!==uid)return;results.replaceChildren();for(const hit of (response?.rows||[]).slice(0,8)){if(!/^[A-Za-z0-9_-]{11}$/.test(hit.videoId||''))continue;const row=document.createElement('li'),label=document.createElement('div');label.textContent=hit.title+' · '+(hit.creator||'YouTube');row.append(label,playlistButton('+ Add',()=>addPlaylistSong({url:'https://www.youtube.com/watch?v='+hit.videoId,title:hit.title,artist:hit.creator},p.id)));results.append(row)}if(!results.children.length)results.textContent='No music results available. You can paste a supported song link instead.'}catch{if(results.isConnected)results.textContent='Music search unavailable. Try again.'}finally{find.disabled=false}};
  const form=document.createElement('form');form.className='playlist-toolbar';const url=document.createElement('input');url.type='url';url.required=true;url.placeholder='Paste song URL';url.setAttribute('aria-label','Playlist song URL');const add=document.createElement('button');add.textContent='+ Add song';form.append(url,add);form.onsubmit=e=>{e.preventDefault();const link=parseMusicLink(url.value);if(!link){playlistStatus('Use a supported track or audio URL.');return}addPlaylistSong(link,p.id)};host.append(form);
  const list=document.createElement('ol');list.className='playlist-songs';
  p.songs.forEach((song,index)=>{const li=document.createElement('li'),meta=document.createElement('div');const title=document.createElement('strong');title.textContent=song.title;const sub=document.createElement('small');sub.textContent=[song.artist,song.provider,song.alternate?'Likely video match':''].filter(Boolean).join(' · ');meta.append(title,sub);li.append(meta,playlistButton('▶',()=>startPlaylist(p,index)),playlistButton('↑',()=>{if(index>0)editPlaylist(p.id,x=>{const songs=x.songs.slice();[songs[index-1],songs[index]]=[songs[index],songs[index-1]];return {...x,songs}})}),playlistButton('↓',()=>{if(index<p.songs.length-1)editPlaylist(p.id,x=>{const songs=x.songs.slice();[songs[index+1],songs[index]]=[songs[index],songs[index+1]];return {...x,songs}})}),playlistButton('Remove',()=>editPlaylist(p.id,x=>({...x,songs:x.songs.filter(y=>y.key!==song.key)}))));const original=song.alternate||song.url;if(original){const a=document.createElement('a');a.href=original;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Original ↗';li.append(a)}list.append(li)});
@@ -391,7 +394,7 @@ function drawPlaylists(){
 async function addFromStream(raw){
  const user=await currentUser();if(!user||window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))throw Error('Open your own Studio to save music.');
  if(!state.owner||state.uid!==user.uid)await owner();if(!ownPlaylist())throw Error('Account storage is not ready.');
- open();const host=$('#biglwaPlaylistArea');host?.scrollIntoView({block:'start'});const p=playlistActive();addPlaylistSong(raw,p?.id);
+ pendingPlaylistSong=playlistSong(raw);if(!pendingPlaylistSong)throw Error('This source does not have a supported song link.');open();$('#biglwaPlaylistArea')?.scrollIntoView({block:'start'});playlistStatus('Choose a playlist or create one, then confirm the song.');
 }
 window.BigLWAPlaylists=Object.freeze({addFromStream,open:()=>{open();$('#biglwaPlaylistArea')?.scrollIntoView({block:'start'})}});
 
@@ -436,14 +439,16 @@ async function upload(file,title,artist){
  await refresh();
  status('Saved to your account privately. Publishing is a separate, explicit choice.');
 }
-async function play(track){
+async function play(track,valid=()=>true){
+ if(!valid())return;
  resetLinkPlayer();
  if(track.kind==='link'){const link=parseMusicLink(track.sourceUrl||track.url);if(link?.provider!=='SoundCloud')throw Error('Invalid saved song link.');mountSoundCloud({...link,title:track.title,artist:track.artist});state.selected=track.id;state.dialog?.close();return;}
  const player=window.BigLWAStudioMusic?.playCloudTrack;
  if(!player)throw Error('The stereo is still loading.');
- if(track.public)await player(track);
- else await player(track,async()=>(await api('/'+state.uid+'/'+track.id,{},true)).blob());
- state.selected=track.id;state.dialog?.close();
+ const who=state.uid;
+ if(track.public)await player(track,undefined,valid);
+ else await player(track,async()=>(await api('/'+who+'/'+track.id,{},true)).blob(),valid);
+ if(valid()){state.selected=track.id;state.dialog?.close();}
 }
 async function clickDialog(event){
  const target=event.target.closest('button');if(!target)return;
@@ -482,7 +487,7 @@ async function clickDialog(event){
 async function owner(){
  const user=await currentUser();if(!user)return;
  if(state.owner&&state.uid===user.uid)return;
- stopPlaylist();resetLinkPlayer();$('#musicLinkForm')?.reset();linkStatus('');state.uid=user.uid;state.owner=true;state.selected='';render();await refresh();
+ pendingPlaylistSong=null;stopPlaylist();resetLinkPlayer();$('#musicLinkForm')?.reset();linkStatus('');state.uid=user.uid;state.owner=true;state.selected='';render();await refresh();
 }
 async function visitor(profile){
  const uid=String(profile?.uid||'');if(!uid)return;
@@ -509,7 +514,7 @@ window.addEventListener('biglwa:music-local-upload',e=>{
  stopLinkedSound();owner().then(()=>upload(file,title,artist)).catch(err=>status('Saved on this device, but account backup did not finish: '+String(err?.message||err).slice(0,125)));
 });
 window.addEventListener('biglwa:session-verified',e=>{
- if(!e.detail?.signedIn){stopPlaylist();resetLinkPlayer();state.uid='';state.owner=false;state.tracks=[];state.selected='';render()}
+ if(!e.detail?.signedIn){pendingPlaylistSong=null;stopPlaylist();resetLinkPlayer();state.uid='';state.owner=false;state.tracks=[];state.selected='';render()}
  else boot().catch(()=>{});
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('#musicLinkPreview iframe[src*="youtube-nocookie.com"]')){clearLinkPreview();stopPlaylist();linkStatus('Open YouTube to continue listening in the background if supported.')}});

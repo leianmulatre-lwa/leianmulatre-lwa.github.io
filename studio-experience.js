@@ -1078,10 +1078,11 @@
     if(title)title.textContent=track.title||'Linked song';if(artist)artist.textContent='Linked audio · '+url.hostname;
     if(image){image.hidden=true;image.removeAttribute('src');art.classList.remove('has-cover')}
     let timer;try{await Promise.race([audio.play(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('The audio host did not respond.')),10000)})]);if(!isCurrent())throw Error('Playback selection changed.');setMusicStatus('Playing linked audio');}finally{clearTimeout(timer)}
-  },playCloudTrack:async function(track,loadPrivate){
+  },playCloudTrack:async function(track,loadPrivate,isCurrent=()=>true){
     window.BigLWALinkedStereo?.stop();const audio=$('#studioAudio');if(!audio)return;
     audio.pause();revokeMusicUrls();audio.removeAttribute('src');audio.load();
     const result=loadPrivate?await loadPrivate():track.url;
+    if(!isCurrent())return;
     if(typeof result==='string'){
       // Account audio is served with CORS; set this BEFORE assigning src so the
       // same element can be analysed without the browser returning silent bins.

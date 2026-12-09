@@ -131,3 +131,20 @@ await check('SoundCloud profile links are account-backed, private, deduplicated 
  assert.equal(bucketFiles.size,0);
  const invalid=await route(req('/media/profile-music',{method:'POST',token:'token-one',type:'application/json',body:JSON.stringify({url:'https://evil.example/a/b'})}),env);assert.equal(invalid.status,400);
 });
+
+// Account playlist metadata never includes raw upload bytes or provider tokens.
+{
+ const source=(await import('node:fs')).readFileSync(new URL('./profile-music.js',import.meta.url),'utf8');
+ const fragment=source.slice(source.indexOf('function playlistSong('),source.indexOf('function playlistButton('));
+ const bounded=(v,n=180)=>String(v||'').trim().slice(0,n);
+ const parseMusicLink=url=>url==='https://www.youtube.com/watch?v=abcdefghijk'?{url,provider:'YouTube',title:'YouTube track'}:null;
+ const song=new Function('bounded','parseMusicLink',fragment+'return playlistSong;')(bounded,parseMusicLink);
+ assert.equal(song({trackId:'one',title:'My audio'}).key,'profile:one');
+ assert.equal(song({url:'https://www.youtube.com/watch?v=abcdefghijk',title:'Song'}).provider,'YouTube');
+ assert.equal(song({url:'blob:private'}),null);
+ assert.match(source,/const PLAYLIST_KEY='biglwaMusicPlaylistsV1'/);
+ assert.match(source,/window\.BigLWAAccountStorage\?\.uid===state\.uid/);
+ assert.match(source,/hit=ranked\.find\(x=>x\.matchScore>=86/);
+ assert.match(source,/navigator\.mediaSession\.setActionHandler\('nexttrack'/);
+ console.log('PASS private playlist metadata, match confidence, and mobile controls');
+}
