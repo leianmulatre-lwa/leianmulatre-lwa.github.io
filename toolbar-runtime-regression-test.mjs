@@ -14,6 +14,14 @@ w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogE
 w.__biglwaIdentity={uid:'test-owner'};
 w.eval(source);w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
 const q=s=>w.document.querySelector(s);
+const edgeCode=source.slice(source.indexOf('  function skeletonEdge('),source.indexOf('  function ensureSidebar(){'));
+const edge=new Function('document','window','getComputedStyle',edgeCode+';return skeletonEdge')({documentElement:{clientWidth:1200,clientHeight:900,classList:{contains:()=>false}}},{innerWidth:1200,innerHeight:900,matchMedia:()=>({matches:true})},()=>({left:'auto',right:'auto'}));
+const rail=box=>({getBoundingClientRect:()=>box});
+assert.equal(edge(rail({left:0,right:90,width:90,height:820,bottom:900}),{dataset:{lwaToolbarSide:'right'}}),'left','Rendered rail overrides stale side preference');
+assert.equal(edge(rail({left:1110,right:1200,width:90,height:820,bottom:900}),{dataset:{lwaToolbarSide:'left'}}),'right','Right rail keeps bookmark on right');
+assert.equal(edge(rail({left:0,right:1200,width:1200,height:70,bottom:900}),{dataset:{}}),'bottom','Bottom dock keeps bookmark at bottom');
+assert.equal(edge(rail({left:0,right:0,width:0,height:0,bottom:0}),{dataset:{lwaToolbarSide:'left'}}),'left','Unmeasurable desktop rail uses the same toolbar preference');
+
 const click=s=>{assert(q(s),'Missing '+s);q(s).click()};
 assert.equal(q('#mobileCreate').textContent,'✺veve');
 assert(!q('#studioSidebarAvailableDock [data-sidebar-route-row="veve"]')&&!q('#studioSidebarShortcutDock [data-sidebar-route-row="veve"]'),'Veve stays in permanent top/hero shortcut only');
