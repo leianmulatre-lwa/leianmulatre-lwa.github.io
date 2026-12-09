@@ -567,11 +567,13 @@
   function skeletonEdge(rail,app){
     const root=document.documentElement,box=rail.getBoundingClientRect(),width=root.clientWidth||window.innerWidth,height=root.clientHeight||window.innerHeight;
     if(root.classList.contains('biglwa-ios-bottom-dock'))return 'bottom';
+    const desktop=!root.classList.contains('biglwa-ios')&&window.matchMedia('(min-width:901px) and (pointer:fine)').matches;
+    if(desktop&&['left','right'].includes(app.dataset.lwaToolbarSide))return app.dataset.lwaToolbarSide;
+    if(root.classList.contains('biglwa-ios'))return 'right';
     if(box.width>0&&box.height>0){
       if(box.width>width*.55&&box.height<height*.5&&Math.abs(height-box.bottom)<24)return 'bottom';
       return Math.abs(box.left)<=Math.abs(width-box.right)?'left':'right';
     }
-    const desktop=!root.classList.contains('biglwa-ios')&&window.matchMedia('(min-width:901px) and (pointer:fine)').matches;
     if(desktop)return app.dataset.lwaToolbarSide==='left'?'left':'right';
     const css=getComputedStyle(rail);
     if(css.left==='0px'&&css.right!=='0px')return 'left';
@@ -584,6 +586,13 @@
     if(bookmark.dataset.edge!==edge)bookmark.dataset.edge=edge;
     const glyph=edge==='left'?'›':edge==='right'?'‹':'⌃';
     if(bookmark.textContent!==glyph)bookmark.textContent=glyph;
+    const toggle=rail.querySelector('#sidebarCollapse'),arrow=toggle?.querySelector('span');
+    const expanded=toggle?.getAttribute('aria-expanded')==='true';
+    const direction=edge==='left'?(expanded?'‹':'›'):edge==='right'?(expanded?'›':'‹'):(expanded?'⌄':'⌃');
+    if(arrow&&arrow.textContent!==direction)arrow.textContent=direction;
+    const set=(n,k,v)=>{if(n&&(n.style.getPropertyValue(k)!==v||n.style.getPropertyPriority(k)!=='important'))n.style.setProperty(k,v,'important')};
+    set(arrow,'transform','none');set(bookmark,'transform','none');
+    if(edge!=='bottom'){set(bookmark,'left',edge==='left'?'0px':'auto');set(bookmark,'right',edge==='right'?'0px':'auto');set(bookmark,'border-radius',edge==='left'?'0 6px 6px 0':'6px 0 0 6px');set(bookmark,'border','1px solid currentColor');}
   }
   function ensureSidebar(){
     const sidebar=$('#studioApp .sidebar');if(!sidebar)return;

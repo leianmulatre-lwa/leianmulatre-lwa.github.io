@@ -327,7 +327,7 @@ function edit(group,showMedia=false){
  d.setAttribute('aria-label',group.name);
  d.append(button('×',()=>d.close(),'sv-close'),el('h3','',existing?group.name:group.kind==='portfolio'?'New portfolio':'New folder'));
  const values=fields(d,group),list=el('div','sv-list'),choices=el('details','sv-choices');
- const isPortfolio=group.kind==='portfolio',pages=portfolioPages(group);let selectedPage=pageIndex(group);const pageSelects=[];const pageEditor=el('div','sv-page-editor');
+ const isPortfolio=group.kind==='portfolio',pages=portfolioPages(group);const visibility=el('input','');visibility.type='checkbox';visibility.checked=group.cloudShared===true||(!existing&&isPortfolio);if(isPortfolio&&group.standalone){const field=el('label','sv-portfolio-visibility');field.append(visibility,document.createTextNode(' Show portfolio on my public Studio'));d.append(field,el('small','sv-media-note','Public media is visible to visitors only if your profile is public. Uncheck to keep media private across devices.'));}let selectedPage=pageIndex(group);const pageSelects=[];const pageEditor=el('div','sv-page-editor');
  function refreshPageSelect(select){const prior=Number(select.value||0);select.replaceChildren(...pages.map((p,i)=>{const o=el('option','',String(i+1)+' · '+p.title);o.value=String(i);return o}));select.value=String(Math.min(prior,pages.length-1))}
  function assignment(i){const select=el('select','sv-page-assignment');select.setAttribute('aria-label','Portfolio page');refreshPageSelect(select);select.value=String(Math.min(Math.max(0,Number(i)||0),pages.length-1));pageSelects.push(select);return select;}
  if(isPortfolio){const active=assignment(selectedPage),title=el('input','');title.type='text';title.maxLength=48;title.setAttribute('aria-label','Page title');title.value=pages[selectedPage].title;active.onchange=()=>{selectedPage=Number(active.value);title.value=pages[selectedPage].title;};title.onchange=()=>{pages[selectedPage].title=title.value.trim()||'Page '+(selectedPage+1);pageSelects.forEach(refreshPageSelect)};const add=button('+ Add page',()=>{if(pages.length>=5)return;pages.push({title:'Page '+(pages.length+1)});selectedPage=pages.length-1;pageSelects.forEach(refreshPageSelect);active.value=String(selectedPage);title.value=pages[selectedPage].title;add.disabled=pages.length>=5;count.textContent=pages.length+' / 5 pages';},'sv-page-add');const count=el('small','',pages.length+' / 5 pages');add.disabled=pages.length>=5;pageEditor.append(active,title,add,count);d.append(pageEditor);}
@@ -360,7 +360,7 @@ function edit(group,showMedia=false){
   if(isPortfolio){const select=assignment(entry.meta.page||0);select.onchange=()=>{entry.meta={...entry.meta,page:Number(select.value)}};row.append(select);}
   const remove=button('Remove',()=>{media.delete(entry.meta.id);row.remove()},'sv-media-remove');remove.setAttribute('aria-label','Remove '+entry.meta.name);row.append(remove);
  }
- mediaSection.append(el('summary','','Media uploads'),el('small','sv-media-note','Photos, videos and audio are stored locally first. Open your portfolio to sync privately or publish it. Maximum 40 MB per file.'),upload,picker,mediaList);
+ mediaSection.append(el('summary','','Media uploads'),el('small','sv-media-note','Photos, videos and audio are backed up to your account when you save. Public portfolios are visible on your public Studio. Maximum 40 MB per file.'),upload,picker,mediaList);
  mediaSection.open=showMedia||group.kind==='portfolio'||media.size>0;
  picker.addEventListener('change',()=>{
   error.textContent='';
@@ -397,7 +397,9 @@ function edit(group,showMedia=false){
    if(owner()!==account||uid!==account||!d.open)throw Error('Save cancelled because the editor or account changed.');
    Object.assign(group,values(),{members,links,media:next.map(entry=>entry.meta),...(isPortfolio?{pages,activePage:selectedPage}:{})});if(!existing&&!state.groups.some(g=>groupIdentity(g)===groupIdentity(group)))state.groups.push(group);
    if(!save()){Object.assign(group,previous);state.groups=oldGroups;throw Error('Folder could not be saved.')}
-   for(const m of removed)mediaStore(account,m.id,'delete').catch(()=>{});d.close();
+   for(const m of removed)mediaStore(account,m.id,'delete').catch(()=>{});
+   if(isPortfolio&&group.standalone){try{await syncPortfolio(group,visibility.checked,error)}catch(e){error.textContent='Saved on this device; cloud publication not confirmed: '+(e.message||'Retry sync from the portfolio.');submit.textContent='Retry cloud sync';return}}
+   d.close();
   }catch(e){for(const id of staged)mediaStore(account,id,'delete').catch(()=>{});error.textContent=e.message||'Unable to save media.'}
   finally{submit.disabled=false;upload.disabled=false;picker.disabled=false;mediaList.inert=false}
  },'sv-primary'));
@@ -548,7 +550,7 @@ function render(){
   for(const b of document.querySelectorAll('.sv-shortcut')){const group=b.dataset.folderMembers.split(',');shortcut(b,group,b.dataset.svDefault||'Folder')}
  }
  loadPortfolioCloud();
- if(visitor()){state={mode:'grid',groups:[...(publicLayout().widgetFolders||[]).map(g=>({...g,links:[],media:[]})),...cloudPublicGroups],shortcuts:publicLayout().folderStyles||{}};}
+ if(visitor()){state={mode:'grid',groups:dedupeGroups([...cloudPublicGroups,...(publicLayout().widgetFolders||[]).filter(g=>g.kind!=='portfolio').map(g=>({...g,links:[],media:[]}))]),shortcuts:publicLayout().folderStyles||{}};}
  const select=$('#lwaStudioView'),create=$('#lwaNewFolder'),add=$('#lwaAddBodyWidget');
  if(add){add.disabled=!uid||!current;add.textContent='+ Add to Body';add.title='Add a folder, clipboard, sticky note or check';add.setAttribute('aria-label','Add to Body');}
  const toggle=$('#studioApp #sidebarCollapse');
@@ -561,19 +563,27 @@ function render(){
   row.setAttribute('role','group');row.setAttribute('aria-label','Skeleton Key panel controls');
   let plus=$('#lwaSidebarAdd',row);
   if(!plus){plus=el('button','sv-sidebar-add','+');plus.type='button';plus.id='lwaSidebarAdd';plus.title='Add to Body';plus.setAttribute('aria-label','Add to Body');row.append(plus)}
-  plus.disabled=!uid||!current;plus.hidden=visitor();
+  plus.disabled=!uid||!current;
   let minus=$('#lwaSidebarMinus',row);
   if(!minus){minus=el('button','sv-sidebar-add','−');minus.type='button';minus.id='lwaSidebarMinus';minus.title='Hide Skeleton Key completely';minus.setAttribute('aria-label','Hide Skeleton Key completely');minus.addEventListener('click',e=>{e.stopPropagation();$('#studioApp')?.biglwaSetSkeletonPanel?.('bookmark');$('#biglwaSidebarShowTab')?.focus({preventScroll:true});});row.append(minus);}
-  const compact=document.body.classList.contains('sidebar-collapsed');minus.hidden=!compact||visitor();
-  // Match the effective desktop rail side (mobile retains its native dock).
-  // Move the actual control so keyboard traversal matches the visual order.
-  const left=$('#studioApp')?.dataset.skeletonEdge==='left';
-  const control=compact?minus:plus;const first=left?control:toggle;
-  if(row.firstElementChild!==first){
-   const focused=document.activeElement===plus;
-   if(left)row.insertBefore(control,toggle);else row.append(control);
-   if(focused)plus.focus({preventScroll:true});
+  const compact=document.body.classList.contains('sidebar-collapsed'),hidden=document.body.classList.contains('biglwa-sidebar-hidden');
+  plus.hidden=compact||hidden||visitor();minus.hidden=!compact||hidden||visitor();
+  const edge=$('#studioApp')?.dataset.skeletonEdge||$('#studioApp')?.dataset.lwaToolbarSide||'right';
+  row.dataset.edge=edge;row.dataset.mode=compact?'compact':'expanded';
+  const control=compact?minus:plus,other=compact?plus:minus;
+  const order=edge==='left'?[control,toggle,other]:[toggle,control,other];
+  if(order.some((n,i)=>row.children[i]!==n)){const focused=document.activeElement;row.append(...order);if(order.includes(focused))focused.focus({preventScroll:true})}
+  // One outer frame and one divider; legacy per-button styles cannot open a seam.
+  const set=(n,k,v)=>{if(n.style.getPropertyValue(k)!==v||n.style.getPropertyPriority(k)!=='important')n.style.setProperty(k,v,'important')};
+  for(const [k,v] of Object.entries({gap:'0px',border:'1px solid currentColor','border-radius':'6px',overflow:'hidden',padding:'0px',background:'transparent','align-items':'stretch','justify-content':'stretch','box-sizing':'border-box'}))set(row,k,v);
+  for(const n of [toggle,plus,minus]){
+   const visible=!n.hidden;set(n,'display',visible?'flex':'none');set(n,'border','0px');set(n,'border-radius','0px');set(n,'margin','0px');set(n,'background','transparent');set(n,'box-shadow','none');set(n,'position','relative');set(n,'inset','auto');set(n,'min-width','0px');set(n,'align-items','center');set(n,'justify-content','center');set(n,'height','100%');set(n,'transform','none');
+   if(n===toggle){set(n,'flex','1 1 0%');set(n,'width','auto');set(n,'max-width','none')}
+   else{set(n,'flex','0 0 36%');set(n,'width','36%');set(n,'max-width','36%')}
   }
+  if(!control.hidden)set(control,edge==='left'?'border-right':'border-left','1px solid currentColor');
+  const shortcut=$('#saveSidebarShortcuts');if(shortcut){set(shortcut,'background','transparent');set(shortcut,'border','1px solid currentColor');set(shortcut,'border-radius','6px');set(shortcut,'box-shadow','none');}
+
 
  }
  const quick=$('#biglwaSkeletonHub .skeleton-quick-actions');

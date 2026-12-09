@@ -895,7 +895,7 @@ return '<details class="biglwa-send biglwa-card-options" data-open="0">' +
 '<div class="biglwa-send-tray" role="group" aria-label="Post options">' +
 '<button type="button" data-send-to="boards">Save to Boards</button>' +
 '<button type="button" data-send-to="projects">Add to Projects</button>' +
-(managed ? '<button type="button" data-send-to="veve">✦ Send to Veve</button>' : '') +
+(managed ? '<button type="button" data-send-to="veve">✦ Send to Veve</button><button type="button" data-send-to="shop">Sell in Shop</button>' : '') +
 '<input type="text" data-send-map-field placeholder="Place or map coordinates" aria-label="Place or map coordinates">' +
 '<button type="button" data-send-map>Pin on my map</button>' +
 (managed ? '<button type="button" data-send-to="share-place">Share place on Veve</button>' +
@@ -985,6 +985,24 @@ async function saveFeedPhotoPin(post,picture,address){
  return pin;
 }
 async function sendPostTo(post, destination, tray, address) {
+if(destination==='shop'){
+ try{
+  const {auth}=await firebase();await auth.authStateReady();
+  const uid=auth.currentUser?.uid;
+  if(!uid||post.uid!==uid||window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode')||window.BigLWAAccountStorage?.uid!==uid)throw Error('Only your own MyFeed photos can be added to Shop.');
+  if(post.state!=='approved')throw Error('Publish this photo to MyFeed first.');
+  const photos=[...new Set(pictureUrls(post).filter(url=>/^https:\/\//i.test(url)&&!looksLikeVideoFile(url)))];
+  if(!photos.length||playableVideo(post)&&post.mediaType==='video')throw Error('Choose a photo post with an available cloud image.');
+  const items=readLocalList('biglwaModule_closet');
+  if(items.some(row=>row.source==='myfeed'&&row.postId===post.id)){sendStatus(tray,'This photo is already in your Shop listings.');return}
+  const title=String(post.caption||'MyFeed photo').split('\n')[0].slice(0,80)||'MyFeed photo';
+  items.unshift({id:crypto.randomUUID(),title,meta:'MyFeed · listing draft',photo:photos[0],photos,postId:post.id,source:'myfeed',listing:{title,sale:'Fixed price',description:String(post.caption||'').slice(0,1200)},state:'draft'});
+  writeLocalList('biglwaModule_closet',items);
+  sendStatus(tray,'Added to Shop as a listing draft. Set a price and sale details in Shop.');
+  window.dispatchEvent(new CustomEvent('biglwa:shop-listings-updated'));
+ }catch(error){sendStatus(tray,error.message||'Unable to create a Shop listing.')}
+ return;
+}
 if(destination==='share-place'||destination==='hide-place'){
 try{
 const {db,auth,doc,writeBatch}=await firebase();

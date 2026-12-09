@@ -324,3 +324,8 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp #biglwaSidebarShowT
 html body #studioApp#studioApp#studioApp#studioApp#studioApp #biglwaSidebarShowTab[data-edge="right"]{right:env(safe-area-inset-right,0px)!important;left:auto!important;bottom:auto!important;border-right:0!important;border-left:1px solid var(--line,#9c7775)!important;border-radius:7px 0 0 7px!important}
 html body #studioApp#studioApp#studioApp#studioApp#studioApp #biglwaSidebarShowTab[data-edge="bottom"]{top:auto!important;bottom:env(safe-area-inset-bottom,0px)!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:38px!important;height:19px!important;min-width:38px!important;min-height:19px!important;border:1px solid var(--line,#9c7775)!important;border-bottom:0!important;border-radius:7px 7px 0 0!important}
 html body.biglwa-sidebar-hidden #biglwaIosDockEdge{display:none!important}
+
+/* Shared Skeleton Key frame and sale/publication controls. */
+#studioApp #lwaSidebarCreationRow{min-height:34px;border:1px solid currentColor;border-radius:6px;overflow:hidden;gap:0}
+#studioApp #saveSidebarShortcuts{border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit}
+.sv-portfolio-visibility{display:flex;align-items:center;gap:8px;padding:6px 0}
