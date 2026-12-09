@@ -106,8 +106,40 @@ test('startup requires the actual menu, without blocking preview or Studio routi
    assert.equal(ready(d.getElementById('studioApp')),true);
    p.innerHTML='';assert.equal(make(w,{search:'?preview=1'},URLSearchParams)(p),true);
    assert.equal(make({top:{},self:{}},{search:''},URLSearchParams)(p),true);
-   assert(script.includes('!entryReady(active)')&&script.includes('activeRoute()===active&&entryReady(active)'),file+' initial and double-RAF recheck');
+   assert(script.includes('!entryReady(active)')&&script.includes('verified()'),file+' menu and route guards');
   }finally{dom.window.close()}
+ }
+});
+
+
+test('startup reveals only a verified active route; delayed entry menu has a bounded credential fallback',()=>{
+ for(const file of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
+  const line=read(file).split('\n').find(l=>l.includes('const startupFallback='));
+  const script=new Function('return '+line.slice(line.indexOf('=')+1).replace(/;\s*$/,''))().replace(/^<script>|<\/script>$/g,'');
+  for(const scenario of ['menu','fallback','no-form','unverified','revoked','route-changed','studio']){
+   const dom=new JSDOM('<!doctype html><body class="biglwa-session-pending"><div id="biglwaStartupScreen"><div class="biglwa-startup-inner"></div></div><section id="loginPage" class="is-active"><form id="loginCard"></form></section><section id="studioApp"><div class="topbar"><div class="search-wrap"></div></div><div class="main"></div></section></body>',{url:'https://biglwa.com/',runScripts:'outside-only'});
+   try{
+    const w=dom.window,d=w.document,p=d.getElementById('loginPage'),studio=d.getElementById('studioApp'),screen=d.getElementById('biglwaStartupScreen');
+    let clock=10000,tick,frames=[];
+    w.Date.now=()=>clock;Object.defineProperty(d,'readyState',{get:()=> 'complete'});
+    w.setInterval=fn=>{tick=fn;return 1};w.clearInterval=()=>{};
+    w.setTimeout=()=>1;w.requestAnimationFrame=fn=>{frames.push(fn);return frames.length};
+    w.__biglwaExpectInitialRoute=true;w.__biglwaInitialRouteReady=scenario!=='unverified';
+    if(scenario==='no-form')p.innerHTML='';
+    if(scenario==='studio'){p.classList.remove('is-active');studio.classList.add('is-active')}
+    if(['menu','revoked','route-changed','unverified'].includes(scenario)){p.classList.add('lwa-entry');p.insertAdjacentHTML('beforeend','<div id="biglwaEntryMenu"><nav class="lwa-entry-choices"></nav></div>')}
+    w.eval(script);assert.equal(screen.getAttribute('aria-hidden'),null,file+' starts protected');
+    clock+=400;tick();
+    if(['fallback','no-form'].includes(scenario)){assert.equal(frames.length,0,file+' no early credential fallback');clock+=6000;tick()}
+    if(scenario==='unverified'){clock+=6000;tick()}
+    if(scenario==='revoked')w.__biglwaInitialRouteReady=false;
+    if(scenario==='route-changed'){p.classList.remove('is-active');studio.classList.add('is-active')}
+    for(let n=0;n<2;n++){const batch=frames;frames=[];for(const cb of batch)cb()}
+    const reveal=['menu','fallback','studio'].includes(scenario);
+    assert.equal(screen.getAttribute('aria-hidden'),reveal?'true':null,file+' '+scenario);
+    assert.equal(d.body.classList.contains('biglwa-session-pending'),!reveal,file+' preserves auth gate: '+scenario);
+   }finally{dom.window.close()}
+  }
  }
 });
 
