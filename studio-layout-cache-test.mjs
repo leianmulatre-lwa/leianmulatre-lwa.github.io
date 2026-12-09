@@ -13,7 +13,7 @@ const checks=[
  ['Persist exact DOM order',layout.includes('order:realDomOrder(app)')],
  ['Remote timestamp conflict guard',layout.includes('localTime>=remoteTime&&local?local:remoteLayout')],
  ['No startup layout writes',layout.includes('Never save during startup or on periodic run()')],
- ['Empty docks do not abort layout hydration',layout.includes("$$('[data-widget-id].widget-is-docked',app).forEach")],
+ ['Empty docks do not abort layout hydration',layout.includes("const $=(s,r=document)=>[...r.querySelectorAll(s)]")&&layout.includes("$('[data-widget-id].widget-is-docked,[data-widget-id].widget-is-minimized',app).forEach")],
  ['Cloud-backed saves',layout.includes('saveCustomizations({layout:item.mobile?{mobile:snapshot}:snapshot})')],
  ['Politc and Tools default priority',layout.includes("['politc','politic','tools','calendar'")],
  ['Assistive keyboard reorder',layout.includes('Alt+ArrowLeft')&&layout.includes('event.altKey')],
