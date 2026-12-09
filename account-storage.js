@@ -90,29 +90,42 @@ async function initialize(){
  try{
  const [app,a,s]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js')]);
  fs=s;const instance=app.getApps()[0]||app.initializeApp({apiKey:'AIzaSyAPUT8_pLNxdh5tbGpAmXBJiID3jVcA9DY',authDomain:'biglwa.firebaseapp.com',projectId:'biglwa',appId:'1:83232670555:web:e04927b20458390b3b507e'});auth=a.getAuth(instance);db=s.getFirestore(instance);await auth.authStateReady();uid=auth.currentUser?.uid||'';
+ a.onAuthStateChanged(auth,user=>{if((user?.uid||'')!==uid){epoch++;uid='';remoteReady=false;unsubscribe?.();location.reload();}});
  if(uid){
   pending=json(disk(pendingKey()),{});
   const ref=s.collection(db,'users',uid,'studioState');
+  // Authentication is verified above. Cloud data may be slow or offline;
+  // release the first paint using only this UID's cached data after 3 seconds.
+  const owner=uid,turn=epoch;
   try{
    await new Promise((resolve,reject)=>{
-    let first=true;
+    let first=true,late=false,settled=false;
+    const finish=(error)=>{if(settled)return;settled=true;clearTimeout(deadline);error?reject(error):resolve()};
+    const deadline=setTimeout(()=>{late=true;status('Cloud restore is taking longer. Using saved data on this device.');finish()},3000);
     unsubscribe=s.onSnapshot(ref,snap=>{
-     for(const d of snap.docs){
-      if(!policy.accepted(d.id))continue;
-      const data=d.data();versions[d.id]=Number(data.revision)||0;
-      if(pending[d.id]||!policy.validValue(data.value)||disk(slot(d.id))===data.value)continue;
-      data.value===null?drop(slot(d.id)):put(slot(d.id),data.value);
-      if(!first)notifyChange();
-     }
-     remoteReady=true;first=false;resolve();
-    },error=>{if(first)reject(error);else status('Cloud updates unavailable: '+error.message)});
+     if(turn!==epoch||uid!==owner||auth.currentUser?.uid!==owner){finish();return}
+     try{
+      let updated=false;
+      for(const d of snap.docs){
+       if(!policy.accepted(d.id))continue;
+       const data=d.data();versions[d.id]=Number(data.revision)||0;
+       if(pending[d.id]||!policy.validValue(data.value)||disk(slot(d.id))===data.value)continue;
+       data.value===null?drop(slot(d.id)):put(slot(d.id),data.value);updated=true;
+      }
+      remoteReady=true;
+      if(updated&&(!first||late))notifyChange();
+      else if(first&&late)status('Account data restored');
+      first=false;finish();
+      if(ready&&Object.keys(pending).length)setTimeout(flush,0);
+     }catch(error){finish(error);status('Cloud restore unavailable. Cached account data remains on this device. '+error.message)}
+    },error=>{if(first&&!settled)finish(error);else status('Cloud updates unavailable: '+error.message)});
    });
   }catch(error){status('Cloud restore unavailable. Cached account data remains on this device. '+error.message)}
  }
  // Import old Calendar entries only when the recorded device owner is verified.
  if(uid&&remoteReady&&!preview()&&disk('biglwaLegacyDataOwnerUid')===uid){const key='biglwaModule_calendar',rawLegacy=json(disk('biglwaCalendarEvents'),[]),current=json(disk(slot(key)),[]);if(Array.isArray(rawLegacy)&&rawLegacy.length&&Array.isArray(current)&&!current.some(r=>r?.recordType==='calendar-legacy-import')){const imported=rawLegacy.filter(r=>r&&typeof r.title==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')).map(r=>({...r,recordType:!r.url&&!r.source&&String(r.meta||'').startsWith(r.date)?'personal-calendar-event':'saved-calendar-link',source:!r.url&&!r.source&&String(r.meta||'').startsWith(r.date)?'member':r.source||'external'}));const next=JSON.stringify([...current,...imported,{recordType:'calendar-legacy-import'}]);if(policy.validValue(next))write(key,next);}}
  ready=true;
- a.onAuthStateChanged(auth,user=>{if((user?.uid||'')!==uid){epoch++;unsubscribe?.();location.reload();}});
+
  if(uid&&Object.keys(pending).length)setTimeout(flush,0);
  else if(!notice)status(uid?'Account data restored':'Sign in to sync your saved content.');
  return true;
