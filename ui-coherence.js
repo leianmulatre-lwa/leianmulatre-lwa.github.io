@@ -1107,6 +1107,15 @@
     return $$('[data-sidebar-route-row].is-shortcut',app).find(row=>
     row.dataset.sidebarRouteRow===route||row.dataset.sidebarRouteRow===id)||null;
   }
+  // A red restore row is only a fallback for widgets that have no usable
+  // navigation-row + control. Match the actual widget, not just a similar icon.
+  function existingWidgetRestoreRow(app,widget){
+    if(!widget?.classList.contains('widget-is-docked'))return null;
+    return $('[data-sidebar-route-row]',app).find(row=>
+      shortcutWidget(app,row.dataset.sidebarRouteRow)===widget&&
+      ((row.classList.contains('is-available')&&$('[data-add-shortcut]',row))||
+       (row.classList.contains('is-shortcut')&&$('[data-remove-shortcut]',row))))||null;
+  }
   function refreshWidgetRemovalIndicators(app){
     if(!app)return;
     $$('[data-sidebar-route-row].is-available',app).forEach(row=>{
@@ -1131,7 +1140,7 @@
   function syncMinimizedShortcutRows(app){
     $$('[data-sidebar-route-row].is-shortcut',app).forEach(row=>{
     const widget=shortcutWidget(app,row.dataset.sidebarRouteRow);
-    const minimized=!!widget?.classList.contains('widget-is-minimized');
+    const minimized=!!widget&&(widget.classList.contains('widget-is-minimized')||widget.classList.contains('widget-is-docked'));
     const action=$('[data-remove-shortcut]',row);
     row.classList.toggle('is-minimized',minimized);
     row.dataset.widgetMinimized=minimized?'true':'false';
@@ -1149,7 +1158,8 @@
     const primary=$('#studioSidebarPrimary',app),rest=$('#studioSidebarRest',app),greenDock=$('#minimizedWidgetDock',primary||app),redDock=ensureRedWidgetDock(app);if(!primary||!greenDock||!redDock)return;
     $$('.sidebar-widget-restore-row[data-shortcut-row]',app).forEach(row=>{
     const id=row.dataset.shortcutRow||'';
-    const linked=shortcutWidget(app,id);
+    const linked=$('[data-widget-id="'+CSS.escape(id)+'"]',app);
+    if(existingWidgetRestoreRow(app,linked)){row.remove();return;}
     if(linked&&!linked.classList.contains('widget-is-minimized')&&!linked.classList.contains('widget-is-docked')){
     row.remove();return;
     }
@@ -1174,6 +1184,7 @@
     // Reconcile by ID, including unlinked minimized Body widgets; yellow Head size changes are not removals.
     $$('[data-widget-id].widget-is-docked,[data-widget-id].widget-is-minimized',app).forEach(widget=>{
       const id=widget.dataset.widgetId,removed=widget.classList.contains('widget-is-docked');
+      if(removed&&existingWidgetRestoreRow(app,widget))return;
       if(!removed&&(greenSidebarWidgetIds.has(id)||id==='avatar'||shortcutForWidget(app,widget)))return;
       if(!id||$('.sidebar-widget-restore-row[data-shortcut-row="'+CSS.escape(id)+'"]',app))return;
       if(id==='avatar'&&$('#biglwaAvatarSidebarRestore [data-avatar-restore]',app))return;
@@ -1182,6 +1193,7 @@
     });
     refreshMinimizedWidgetIcons(app);
     syncMinimizedShortcutRows(app);
+    refreshWidgetRemovalIndicators(app);
     primary.hidden=!$('[data-shortcut-row],.sidebar-upper-compact-row',greenDock);
     if(rest)rest.hidden=!$('[data-sidebar-route-row]',rest)&&!$('[data-shortcut-row]',redDock);
   }
@@ -1323,6 +1335,7 @@
     const saveMinimized=app=>writeWidgetShortcuts($$(widgetSelector,app).filter(widget=>widget.classList.contains('widget-is-minimized')).map(widget=>widget.dataset.widgetId).filter(Boolean));
     const addRestore=(app,widget)=>{
     const id=widget.dataset.widgetId;if(!id)return;
+    if(existingWidgetRestoreRow(app,widget))return true;
     const {dock:greenDock}=ensureDock(app),dock=restoreDockForWidget(app,widget,greenDock);
     if(!dock||$('.sidebar-widget-restore-row[data-shortcut-row="'+CSS.escape(id)+'"]',app))return true;
     dock.appendChild(shortcutButtonMarkup(widget));saveMinimized(app);return true;
@@ -1450,6 +1463,7 @@
     const collapsed=new Set(Array.isArray(scoped?.collapsed)?scoped.collapsed.map(String):[]);
     const saveMinimized=()=>writeWidgetShortcuts($$(selector,app).filter(widget=>widget.classList.contains('widget-is-minimized')).map(widget=>widget.dataset.widgetId).filter(Boolean));
     const addRestore=widget=>{
+    if(existingWidgetRestoreRow(app,widget))return true;
     const id=widget.dataset.widgetId,targetDock=restoreDockForWidget(app,widget,dock);if(!id||!targetDock||$('.sidebar-widget-restore-row[data-shortcut-row="'+CSS.escape(id)+'"]',app))return true;
     if(shortcutForWidget(app,widget)&&!widget.classList.contains('widget-is-docked'))return true;
     targetDock.appendChild(shortcutButtonMarkup(widget));syncDock();return true;

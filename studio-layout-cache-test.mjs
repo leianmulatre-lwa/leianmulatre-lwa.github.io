@@ -41,3 +41,21 @@ const checks=[
 for(const [label,ok] of checks){console.log((ok?'PASS':'FAIL')+' · '+label)}
 assert.ok(checks.every(([,ok])=>ok),'Studio layout/cache accessibility regression');
 console.log('Validated '+checks.length+' Studio layout/cache safeguards.');
+
+// Use the actual restore-row predicate to prove deduplication never removes the
+// sole restoration control or confuses widgets with matching route labels.
+const predicate=layout.slice(layout.indexOf('  function existingWidgetRestoreRow('),layout.indexOf('  function refreshWidgetRemovalIndicators('));
+const makeWidget=docked=>({classList:{contains:name=>name==='widget-is-docked'&&docked}});
+const removed=makeWidget(true),other=makeWidget(true),minimized=makeWidget(false);
+const makeRow=(key,zone,action)=>({dataset:{sidebarRouteRow:key},classList:{contains:name=>name===zone},action});
+const available=makeRow('connect','is-available','data-add-shortcut'),shortcut=makeRow('camera','is-shortcut','data-remove-shortcut'),unusable=makeRow('connect','is-available','');
+const choose=new Function('$$','$','shortcutWidget',predicate+'return existingWidgetRestoreRow;')((selector,app)=>app.rows,(selector,row)=>selector==='['+row.action+']'?{}:null,(app,key)=>app.widgets[key]);
+assert.equal(choose({rows:[available],widgets:{connect:removed}},removed),available);
+assert.equal(choose({rows:[shortcut],widgets:{camera:removed}},removed),shortcut);
+assert.equal(choose({rows:[available],widgets:{connect:other}},removed),null);
+assert.equal(choose({rows:[unusable],widgets:{connect:removed}},removed),null);
+assert.equal(choose({rows:[],widgets:{}},removed),null);
+assert.equal(choose({rows:[available],widgets:{connect:minimized}},minimized),null);
+assert.match(layout,/if\(existingWidgetRestoreRow\(app,linked\)\)\{row.remove\(\);return;\}/);
+assert.match(layout,/if\(removed&&existingWidgetRestoreRow\(app,widget\)\)return;/);
+console.log('PASS red restore rows deduplicated only when an existing + can restore the same widget');
