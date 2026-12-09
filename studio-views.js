@@ -577,7 +577,7 @@ function render(){
   const set=(n,k,v)=>{if(n.style.getPropertyValue(k)!==v||n.style.getPropertyPriority(k)!=='important')n.style.setProperty(k,v,'important')};
   for(const [k,v] of Object.entries({gap:'0px',border:'1px solid currentColor','border-radius':'6px',overflow:'hidden',padding:'0px',background:'transparent','align-items':'stretch','justify-content':'stretch','box-sizing':'border-box'}))set(row,k,v);
   for(const n of [toggle,plus,minus]){
-   const visible=!n.hidden;set(n,'display',visible?'flex':'none');set(n,'border','0px');set(n,'border-radius','0px');set(n,'margin','0px');set(n,'background','transparent');set(n,'box-shadow','none');set(n,'position','relative');set(n,'inset','auto');set(n,'min-width','0px');set(n,'align-items','center');set(n,'justify-content','center');set(n,'height','100%');set(n,'transform','none');
+   const bottom=document.documentElement.classList.contains('biglwa-ios-bottom-dock');const visible=!n.hidden;if(bottom){n.style.removeProperty('display')}else set(n,'display',visible?'flex':'none');set(n,'border','0px');set(n,'border-radius','0px');set(n,'margin','0px');set(n,'background','transparent');set(n,'box-shadow','none');set(n,'position','relative');set(n,'inset','auto');set(n,'min-width','0px');set(n,'align-items','center');set(n,'justify-content','center');set(n,'height','100%');set(n,'transform','none');
    if(n===toggle){set(n,'flex','1 1 0%');set(n,'width','auto');set(n,'max-width','none')}
    else{set(n,'flex','0 0 36%');set(n,'width','36%');set(n,'max-width','36%')}
   }
