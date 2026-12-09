@@ -74,6 +74,7 @@ function lounge(root){
  function modeUI(isPrivate){
   privateMode=isPrivate;box.dataset.chatMode=isPrivate?'private':'public';
   publicButton.setAttribute('aria-pressed',String(!isPrivate));draftButton.setAttribute('aria-pressed',String(isPrivate));
+  const loungeButton=$('#loungeReturn',form);if(loungeButton)loungeButton.setAttribute('aria-pressed',String(!isPrivate&&channel==='lounge'));
   nav.hidden=events.hidden=stage.hidden=isPrivate;
   log.setAttribute('aria-label',isPrivate?'Private draft messages':'Public Lounge messages');
   if(isPrivate)log.removeAttribute('role');else log.setAttribute('role','log');
@@ -125,7 +126,7 @@ function lounge(root){
  function select(id,name,video){
   if(busy)return;
   if(privateMode)privateText=input.value;else drafts.set(channel,input.value);
-  modeUI(false);input.value=drafts.get(id)||'';channel=id;channelName=name;channelVideo=video||null;last='';revision++;
+  channel=id;modeUI(false);input.value=drafts.get(id)||'';channelName=name;channelVideo=video||null;last='';revision++;
   title.textContent=name+' · Instant Message';input.placeholder='Message '+name;status.textContent='';stage.replaceChildren();log.replaceChildren(el('p','Loading messages…'));
   for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.channel===id));
   if(video){
@@ -175,7 +176,8 @@ function lounge(root){
   }catch(e){status.textContent=e.message}
   finally{busy=false;send.disabled=input.disabled=false;input.focus()}
  };
- select('lounge','#Lounge');scan();
+ box.addEventListener('biglwa:open-public-lounge',()=>select('lounge','#Lounge'));
+ if(box.dataset.initialDraft==='true'){modeUI(true);title.textContent=privateTitle;input.placeholder=privatePlaceholder;}else select('lounge','#Lounge');scan();
  const timer=setInterval(()=>{if(!active()){clearInterval(timer);clearInterval(check);observer.disconnect();box.remove();return}refresh()},10000),check=setInterval(scan,60000);
 }
 function mount(){

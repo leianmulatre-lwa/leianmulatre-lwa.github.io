@@ -3389,7 +3389,7 @@ say('That connection is still loading. Try again in a moment.');return;}
     if(!allRooms.some(r=>r.slug===slug))slug='lounge';
     const room=allRooms.find(r=>r.slug===slug)||allRooms[0],storage=roomStorageKey(room.slug);
     const messages=readJSON(storage,[]);
-    const chip=(r,i)=>'<button class="module-launcher" type="button" data-room="'+i+'"'+(r.slug===slug?' aria-pressed="true"':'')+'><b>'+esc(r.name)+'</b><small>'+esc(r.desc)+'</small></button>';
+    const draftOptions=allRooms.map((r,i)=>'<option value="'+i+'">'+esc(r.name)+'</option>').join('');
     const tabs='<nav class="room-mode-tabs" role="tablist" aria-label="Room sections">'+
      '<button type="button" role="tab" aria-selected="'+(mode==='room')+'" data-room-mode="room">Room</button>'+
      '<button type="button" role="tab" aria-selected="'+(mode==='lounge')+'" data-room-mode="lounge">Lounge</button></nav>';
@@ -3402,8 +3402,7 @@ say('That connection is still loading. Try again in a moment.');return;}
        '<nav class="lounge-topic-menu" aria-label="News desks"><button type="button" data-lounge-desk="all" aria-pressed="true">All</button><button type="button" data-lounge-desk="world" aria-pressed="false">World</button><button type="button" data-lounge-desk="science" aria-pressed="false">Science</button><button type="button" data-lounge-desk="sports" aria-pressed="false">Sports</button><button type="button" data-lounge-desk="art" aria-pressed="false">Art</button><button type="button" data-lounge-desk="music" aria-pressed="false">Music</button><button type="button" data-lounge-desk="culture" aria-pressed="false">Culture</button><button type="button" data-lounge-desk="screen" aria-pressed="false">Screen</button></nav><div class="lounge-topic-dates" id="loungeTopicDates"></div><p class="lounge-topic-note">Recent source-linked reporting, culture and your own tags · <strong>not verified global trending rankings</strong>.</p>'+
        '<div class="room-trend-grid" id="roomTrendSources" role="list"><p>Looking for source-linked topics…</p></div>'+
        '<p class="module-status" id="roomTrendStatus" role="status">Source-linked discovery</p><aside class="lounge-ad-space" aria-label="Reserved advertising space"><small>Advertisement</small><span>Reserved space</span></aside></section>'+
-       '<section class="module-card wide"><h2>Private drafts</h2><p>Saved on this device. Choose a draft to open it in the same chat window above.</p>'+
-       '<div class="module-launchers" id="trendingRooms">'+allRooms.map((r,i)=>chip(r,i)).join('')+'</div></section>'+
+
        '<section class="module-card wide lounge-im" aria-label="Lounge chat window" data-initial-draft="'+(slug!=='lounge')+'">'+
        '<header class="lounge-im-title"><h2>'+esc(room.name)+' · Instant Message</h2></header>'+
        '<div class="lounge-im-menubar"><span>File　 Edit　 People</span><span>Private draft</span></div>'+
@@ -3411,10 +3410,12 @@ say('That connection is still loading. Try again in a moment.');return;}
        (messages.length?messages.map(m=>'<div class="module-bubble"><b>'+ (m.mine?'Me':'Draft') +':</b> '+esc(m.text)+'</div>').join(''):'<p>No messages yet.</p>')+'</div></div>'+
        '<form class="lounge-im-form" id="roomForm"><div class="lounge-im-pane"><span class="lounge-im-avatar lounge-im-self" aria-label="Your Avatar"><img class="lounge-avatar-symbol" src="/sesa-wo-suban-medium.png" alt=""><span class="lounge-avatar-preview" id="loungeAvatarPreview" hidden></span></span>'+
        '<textarea class="module-input" name="text" aria-label="Message draft" placeholder="Write in '+esc(room.name)+'…" maxlength="1200" required></textarea></div>'+
-       '<footer class="lounge-im-actions"><small>Saved in this browser</small><button class="module-action" type="submit">➤ Save draft</button></footer></form></section>'+
-       '<section class="module-card wide"><h2>Create a private draft</h2><p>Use a # name for a local conversation draft.</p>'+
-       '<form class="module-form two" id="createRoomForm"><input class="module-input" name="room" placeholder="#new-room" maxlength="32" autocomplete="off" required>'+
-       '<button class="module-action" type="submit">Create</button></form><p class="module-status" id="createRoomStatus">Saved locally for now; not discoverable by other members.</p></section></div>';
+       '<footer class="lounge-im-actions"><small>Saved in this browser</small><div class="lounge-draft-controls" role="group" aria-label="Lounge and private drafts">'+
+       '<button type="button" id="loungeReturn">The Lounge</button><select id="trendingRooms" aria-label="Open a private draft"><option value="">Private drafts ▾</option>'+draftOptions+'</select>'+
+       '<button type="button" id="loungeCreateDraft">+ Create private draft</button></div><button class="module-action" type="submit">➤ Save draft</button></footer></form>'+
+       '<dialog class="lounge-draft-dialog" id="loungeDraftDialog" aria-labelledby="loungeDraftTitle"><h2 id="loungeDraftTitle">Create a private draft</h2><p>Choose a # name for a conversation saved only on this device.</p>'+
+       '<form id="createRoomForm"><input class="module-input" name="room" aria-label="Private draft name" placeholder="#new-room" maxlength="32" autocomplete="off" required>'+
+       '<div class="lounge-draft-dialog-actions"><button type="button" id="loungeDraftCancel">Cancel</button><button class="module-action" type="submit">Create</button></div></form><p class="module-status" id="createRoomStatus" role="status">Not discoverable by other members.</p></dialog></section></div>';
     // Keep both section choices in the page header, beside the title; never as a second toolbar row.
     const roomHeading=heading('rooms').replace('<div class="module-heading-bottom">',
       '<div class="room-heading-tabs">'+tabs+'</div><div class="module-heading-bottom">');
@@ -3517,7 +3518,11 @@ say('That connection is still loading. Try again in a moment.');return;}
       const target=allRooms[Number(index)];if(!target)return;
       localStorage.setItem('biglwaActiveRoomV2:'+keyBase,target.slug);openModule('rooms','',false);body.querySelector('.lounge-im')?.setAttribute('data-initial-draft','true');
     };
-    $('#trendingRooms',body).onclick=e=>{const b=e.target.closest('[data-room]');if(b)goTo(b.dataset.room)};
+    const draftPicker=$('#trendingRooms',body),draftDialog=$('#loungeDraftDialog',body);
+    draftPicker.onchange=()=>{if(draftPicker.value!=='')goTo(draftPicker.value);};
+    $('#loungeCreateDraft',body).onclick=()=>{draftDialog.showModal();$('#createRoomForm input',body)?.focus();};
+    $('#loungeDraftCancel',body).onclick=()=>draftDialog.close();
+    $('#loungeReturn',body).onclick=()=>{localStorage.setItem('biglwaActiveRoomV2:'+keyBase,'lounge');const box=$('.lounge-im',body);box.dataset.initialDraft='false';if(box.dataset.loungeUnified==='true')box.dispatchEvent(new Event('biglwa:open-public-lounge'));else openModule('rooms','',false);};
     $('#createRoomForm',body).onsubmit=e=>{
       e.preventDefault();const status=$('#createRoomStatus',body);
       const raw=new FormData(e.currentTarget).get('room')||'';
@@ -3525,7 +3530,7 @@ say('That connection is still loading. Try again in a moment.');return;}
       if(!name||name.length>32){status.textContent='Enter a valid room name, up to 32 characters.';return;}
       if(readCustomRooms().some(x=>normalizeRoomName(x).toLowerCase()===name.toLowerCase())){status.textContent='This lounge already exists in your list.';return;}
       const list=readCustomRooms();list.push(name);writeCustomRooms(list);
-      localStorage.setItem('biglwaActiveRoomV2:'+keyBase,customRoomSlug(name));openModule('rooms','',false);
+      localStorage.setItem('biglwaActiveRoomV2:'+keyBase,customRoomSlug(name));draftDialog.close();openModule('rooms','',false);
     };
     $('#roomForm',body).onsubmit=e=>{
       e.preventDefault();const text=String(new FormData(e.currentTarget).get('text')||'').trim().slice(0,1200);

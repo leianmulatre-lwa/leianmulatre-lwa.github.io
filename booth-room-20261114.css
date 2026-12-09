@@ -235,7 +235,7 @@ body.night-mode #studioApp #moduleWorkspace[data-module-key="rooms"] .room-role-
 
 #studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .room-lounge-mode{
  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(220px,27%)!important;
- grid-template-areas:"messenger topics" "lounges topics" "create topics";
+ grid-template-areas:"messenger topics";
  gap:14px!important;align-items:start!important;width:100%;max-width:none!important;
 }
 #studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .room-lounge-mode>.lounge-im{
@@ -244,8 +244,8 @@ body.night-mode #studioApp #moduleWorkspace[data-module-key="rooms"] .room-role-
 #studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .room-lounge-mode>.room-lounge-searches{
  grid-area:topics!important;align-self:start;min-width:0;padding:12px!important;max-height:clamp(440px,75vh,780px);overflow:auto;
 }
-#studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .room-lounge-mode>.module-card:has(#trendingRooms){grid-area:lounges!important}
-#studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .room-lounge-mode>.module-card:has(#createRoomForm){grid-area:create!important}
+
+
 #studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .room-lounge-searches .room-trend-grid{grid-template-columns:minmax(0,1fr)!important;gap:7px;margin:8px 0}
 #studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .room-lounge-searches .room-trend-item{min-height:0;padding:8px;gap:4px;overflow-wrap:anywhere}
 #studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .room-lounge-searches h2{font-size:16px!important;line-height:1.2}
@@ -269,7 +269,7 @@ body.night-mode #studioApp #moduleWorkspace[data-module-key="rooms"] .room-role-
 #studioApp .lounge-avatar-preview .biglwa-sona-frame{position:relative!important;width:100%!important;min-height:0!important;height:66px!important;overflow:hidden!important;aspect-ratio:auto!important}
 #studioApp .lounge-avatar-preview .biglwa-sona-frame iframe{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important;opacity:1!important;visibility:visible!important}
 @media(max-width:850px){
- #studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .room-lounge-mode{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"messenger" "topics" "lounges" "create"}
+ #studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .room-lounge-mode{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"messenger" "topics"}
  #studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .room-lounge-mode>.room-lounge-searches{max-height:330px}
 }
 @media(max-width:560px){
@@ -325,3 +325,19 @@ body.night-mode #studioApp #moduleWorkspace .lounge-desk-label{color:#ffb7c7}
 #studioApp .lounge-unified .lounge-chat-status{display:block;padding:4px 9px;font:12px/1.4 Tahoma,Arial,sans-serif;color:#74263a!important;overflow-wrap:anywhere}
 #studioApp .lounge-unified .lounge-chat-status:empty{display:none}
 #studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .lounge-unified .lounge-im-actions small{color:#333!important;line-height:1.3}
+
+/* One compact composer footer: no separate draft cards underneath the window. */
+#studioApp#studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .lounge-im-actions{display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:wrap!important;gap:6px!important;padding:6px 8px!important}
+#studioApp#studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .lounge-im-actions>small{flex:1 1 225px;min-width:0;font:11px/1.3 Tahoma,Arial,sans-serif!important;color:#333!important;overflow-wrap:anywhere}
+#studioApp#studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .lounge-draft-controls{display:flex!important;flex:0 1 auto;flex-wrap:wrap;gap:4px;align-items:center;justify-content:flex-end;min-width:0;max-width:100%}
+#studioApp#studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .lounge-im-actions :is(button,select){flex:none;width:auto!important;min-width:0!important;max-width:100%;min-height:30px!important;margin:0!important;padding:5px 7px!important;border:1px solid #8c8b82!important;border-radius:3px!important;background:linear-gradient(#fff,#e5e2d2)!important;color:#202020!important;font:700 11px/1.2 Tahoma,Arial,sans-serif!important;white-space:nowrap;box-shadow:none!important;cursor:pointer}
+#studioApp#studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .lounge-im-actions #loungeReturn[aria-pressed=true]{background:#174d93!important;color:white!important}
+#studioApp#studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .lounge-im-actions>button{margin-left:auto!important}
+#studioApp .lounge-draft-dialog{width:min(380px,calc(100vw - 28px));padding:16px;background:#ece9d8!important;color:#202020!important;border:2px outset #ccc9b7;border-radius:5px;box-sizing:border-box;font:13px Tahoma,Arial,sans-serif}
+#studioApp .lounge-draft-dialog::backdrop{background:#120a1080}
+#studioApp .lounge-draft-dialog h2{font:700 16px Tahoma,Arial,sans-serif!important;color:#202020!important}
+#studioApp .lounge-draft-dialog p{color:#333!important;font:12px/1.4 Tahoma,Arial,sans-serif!important}
+#studioApp .lounge-draft-dialog input{width:100%!important;background:white!important;color:#202020!important}
+#studioApp .lounge-draft-dialog-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}
+#studioApp .lounge-draft-dialog-actions button{background:linear-gradient(#fff,#e5e2d2)!important;color:#202020!important;border:1px solid #8c8b82!important;border-radius:3px!important;padding:7px 12px!important}
+@media(max-width:560px){#studioApp#studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .lounge-im-actions>small{flex:1 0 100%}#studioApp#studioApp#studioApp #moduleWorkspace[data-module-key="rooms"] .lounge-draft-controls{justify-content:flex-start;flex:1 1 180px}}
