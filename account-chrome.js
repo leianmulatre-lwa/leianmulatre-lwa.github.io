@@ -25,7 +25,72 @@ function pinRecapLayout(recap,text,symbol){
   for(const asset of symbol?.querySelectorAll('img,svg')||[])set(asset,{'filter':'brightness(0) invert(1)','position':'static','inset':'auto','transform':'none','translate':'none','margin':'0'});
   if(recap){if(!recap.hidden)set(recap,{'display':'grid'});else recap.style.removeProperty('display');}
 }
-function paintAccountHeader(advance=false){const trigger=document.querySelector('#profileMenuBtn'),welcome=trigger?.querySelector('.welcome');if(!welcome)return;const publicView=!!window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'),owner=identity(),viewed=window.__biglwaViewedProfile||previewOverride,uid=clean(owner?.uid);if(headerOwner!==uid){headerOwner=uid;headerIndex=0;legalRows=[];legalOwner='';}if(advance&&!publicView&&uid){headerIndex++;}const logs=!publicView&&uid?((window.BIGLWAActivity?.read?.()||[]).filter(item=>item.notified!==false&&item.title).slice(-12).reverse()):[];if(!publicView&&uid)updateHeaderLegal(uid);const updates=[...logs,...(!publicView&&uid&&headerWidgetAvailable('politc')?legalRows:[])].filter(item=>headerWidgetAvailable(headerSource(item.source||'Logs').key)).slice(0,8);const model=headerPresentation({publicView,member:!!uid,viewed,owner,updates,index:headerIndex});let label=welcome.querySelector('.biglwa-header-caption'),value=welcome.querySelector('strong'),icon=welcome.querySelector('.biglwa-header-source');if(!label||!value||!icon){welcome.replaceChildren();label=document.createElement('span');label.className='biglwa-header-caption';value=document.createElement('strong');icon=document.createElement('span');icon.className='biglwa-header-source';icon.setAttribute('aria-hidden','true');welcome.append(label,value,icon);}if(label.textContent!==model.label)label.textContent=model.label;label.hidden=!model.label||!!model.key;welcome.dataset.recap=String(!!model.key);const selected=!publicView&&model.key?updates.find(item=>clean(item.title)===model.value&&headerSource(item.source||'Logs').key===model.key):null;welcome.dataset.recapSource=selected?clean(selected.source||'Logs'):'';welcome.dataset.recapTitle=selected?model.value:'';welcome.dataset.recapDetail=selected?clean(selected.detail||''):'';let sourceUrl='';if(selected){try{const u=new URL(selected.url||selected.href||'');if(u.protocol==='https:'&&!u.username&&!u.password)sourceUrl=u.href}catch{}}welcome.dataset.recapUrl=sourceUrl;if(value.textContent!==model.value)value.textContent=model.value;value.hidden=!model.value;welcome.title=[model.label,model.value].filter(Boolean).join(' · ');if(icon.dataset.key!==model.key){icon.dataset.key=model.key;icon.replaceChildren();if(model.key){const original=document.querySelector('#studioApp #'+model.key+' .card-icon img,#studioApp #'+model.key+' .card-icon svg');if(original){const copy=original.cloneNode(true);copy.removeAttribute('id');icon.append(copy);}else if(model.asset){const img=document.createElement('img');img.src=model.asset;img.alt='';icon.append(img);}else icon.textContent=headerGlyph[model.key]||'✉';}}icon.hidden=!model.key;const recap=document.getElementById('biglwaRecapButton');const docked=!!recap&&!publicView&&!!model.key&&!!model.value;welcome.dataset.externalRecap=String(docked);if(recap){recap.hidden=!docked;const text=recap.querySelector('.biglwa-recap-text'),symbol=recap.querySelector('.biglwa-recap-icon');if(text&&text.textContent!==model.value)text.textContent=model.value;if(symbol&&symbol.dataset.key!==model.key){symbol.dataset.key=model.key;symbol.replaceChildren(...Array.from(icon.childNodes,n=>n.cloneNode(true)));}pinRecapLayout(recap,text,symbol);recap.title=docked?model.value:'';recap.setAttribute('aria-label',docked?'Read recap: '+model.value:'Read recap source');}trigger.setAttribute('aria-label',uid?'Open your account menu':(model.value||'Public profile'));}
+
+/* Search recap is a visual placeholder only: never set the input value or
+ * intercept clicks, keyboard focus, or Lwazi's own placeholder updates. */
+function paintSearchRecap(model, enabled, sourceIcon){
+  const input=document.querySelector('#studioApp .topbar #globalSearch'),wrap=input?.closest('.search-wrap');
+  if(!wrap)return false;
+  let overlay=wrap.querySelector('.biglwa-search-recap');
+  if(!enabled||!model.value){
+    delete wrap.dataset.searchRecap;
+    if(overlay){overlay._recapObserver?.disconnect();overlay.remove();}
+    return false;
+  }
+  if(!document.getElementById('biglwaSearchRecapStyle')){
+    const style=document.createElement('style');style.id='biglwaSearchRecapStyle';
+    style.textContent=`
+#studioApp .topbar .search-wrap[data-search-recap="true"] .biglwa-search-recap{position:absolute!important;display:none!important;pointer-events:none!important;overflow:hidden!important;min-width:0!important;z-index:2;align-items:center;color:#38252a;font:600 clamp(11px,1.05vw,14px)/1.3 system-ui,sans-serif}
+html body.night-mode #studioApp .topbar .search-wrap .biglwa-search-recap{color:#fff2e9}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp .topbar.topbar .search-wrap[data-search-recap="true"]:not(:hover):not(:focus-within):has(#globalSearch:placeholder-shown) .biglwa-search-recap{display:flex!important}
+html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp .topbar.topbar .search-wrap[data-search-recap="true"]:not(:hover):not(:focus-within) #globalSearch:placeholder-shown::placeholder{color:transparent!important;-webkit-text-fill-color:transparent!important;opacity:0!important}
+#studioApp .biglwa-search-recap-row{display:flex!important;align-items:center!important;gap:7px;min-width:0;width:100%;pointer-events:none!important}
+#studioApp .biglwa-search-recap-copy{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#studioApp .biglwa-search-recap-mark{display:grid;place-items:center;flex:none;width:16px;height:16px}
+#studioApp .biglwa-search-recap-mark:empty{display:none}
+#studioApp .biglwa-search-recap-mark :is(img,svg){position:static!important;width:16px!important;height:16px!important;object-fit:contain!important;margin:0!important;transform:none!important}
+html body.night-mode #studioApp .biglwa-search-recap-mark :is(img,svg){filter:brightness(0) invert(1)!important}
+`;
+    document.head.append(style);
+  }
+  if(!overlay){
+    overlay=document.createElement('span');overlay.className='biglwa-search-recap';overlay.setAttribute('aria-hidden','true');
+    if(getComputedStyle(wrap).position==='static')wrap.style.position='relative';
+    wrap.append(overlay);
+    const place=()=>{
+      const a=input.getBoundingClientRect(),b=wrap.getBoundingClientRect(),c=getComputedStyle(input);
+      const left=a.left-b.left-wrap.clientLeft+(parseFloat(c.paddingLeft)||0);
+      const top=a.top-b.top-wrap.clientTop;
+      overlay.style.left=left+'px';overlay.style.top=top+'px';
+      overlay.style.width=Math.max(0,a.width-(parseFloat(c.paddingLeft)||0)-(parseFloat(c.paddingRight)||0))+'px';
+      overlay.style.height=a.height+'px';
+    };
+    overlay._recapPlace=place;
+    if(typeof ResizeObserver==='function'){overlay._recapObserver=new ResizeObserver(place);overlay._recapObserver.observe(input);overlay._recapObserver.observe(wrap);}
+  }
+  overlay._recapPlace?.();
+  wrap.dataset.searchRecap='true';
+  const copy=model.key?model.value:[model.label,model.value].filter(Boolean).join(', ');
+  const signature=JSON.stringify([model.key,copy]);
+  if(overlay.dataset.signature!==signature){
+    const previous=overlay.firstElementChild;
+    const row=document.createElement('span');row.className='biglwa-search-recap-row';
+    const text=document.createElement('span');text.className='biglwa-search-recap-copy';text.textContent=copy;
+    const mark=document.createElement('span');mark.className='biglwa-search-recap-mark';
+    if(model.key)mark.append(...Array.from(sourceIcon.childNodes,n=>n.cloneNode(true)));
+    row.append(text,mark);
+    overlay.replaceChildren(row);overlay.dataset.signature=signature;
+    if(previous&&typeof row.animate==='function'&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+      const old=previous;old.style.position='absolute';old.style.insetInline='0';overlay.prepend(old);
+      const outgoing=old.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY(-100%)',opacity:0}],{duration:260,easing:'ease-in',fill:'forwards'});
+      outgoing.onfinish=()=>old.remove();
+      row.animate([{transform:'translateY(100%)',opacity:0},{transform:'translateY(0)',opacity:1}],{duration:320,easing:'ease-out'});
+    }
+  }
+  return true;
+}
+
+function paintAccountHeader(advance=false){const trigger=document.querySelector('#profileMenuBtn'),welcome=trigger?.querySelector('.welcome');if(!welcome)return;const publicView=!!window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'),owner=identity(),viewed=window.__biglwaViewedProfile||previewOverride,uid=clean(owner?.uid);if(headerOwner!==uid){headerOwner=uid;headerIndex=0;legalRows=[];legalOwner='';}if(advance&&!publicView&&uid){headerIndex++;}const logs=!publicView&&uid?((window.BIGLWAActivity?.read?.()||[]).filter(item=>item.notified!==false&&item.title).slice(-12).reverse()):[];if(!publicView&&uid)updateHeaderLegal(uid);const updates=[...logs,...(!publicView&&uid&&headerWidgetAvailable('politc')?legalRows:[])].filter(item=>headerWidgetAvailable(headerSource(item.source||'Logs').key)).slice(0,8);const model=headerPresentation({publicView,member:!!uid,viewed,owner,updates,index:headerIndex});let label=welcome.querySelector('.biglwa-header-caption'),value=welcome.querySelector('strong'),icon=welcome.querySelector('.biglwa-header-source');if(!label||!value||!icon){welcome.replaceChildren();label=document.createElement('span');label.className='biglwa-header-caption';value=document.createElement('strong');icon=document.createElement('span');icon.className='biglwa-header-source';icon.setAttribute('aria-hidden','true');welcome.append(label,value,icon);}if(label.textContent!==model.label)label.textContent=model.label;label.hidden=!model.label||!!model.key;welcome.dataset.recap=String(!!model.key);const selected=!publicView&&model.key?updates.find(item=>clean(item.title)===model.value&&headerSource(item.source||'Logs').key===model.key):null;welcome.dataset.recapSource=selected?clean(selected.source||'Logs'):'';welcome.dataset.recapTitle=selected?model.value:'';welcome.dataset.recapDetail=selected?clean(selected.detail||''):'';let sourceUrl='';if(selected){try{const u=new URL(selected.url||selected.href||'');if(u.protocol==='https:'&&!u.username&&!u.password)sourceUrl=u.href}catch{}}welcome.dataset.recapUrl=sourceUrl;if(value.textContent!==model.value)value.textContent=model.value;value.hidden=!model.value;welcome.title=[model.label,model.value].filter(Boolean).join(' · ');if(icon.dataset.key!==model.key){icon.dataset.key=model.key;icon.replaceChildren();if(model.key){const original=document.querySelector('#studioApp #'+model.key+' .card-icon img,#studioApp #'+model.key+' .card-icon svg');if(original){const copy=original.cloneNode(true);copy.removeAttribute('id');icon.append(copy);}else if(model.asset){const img=document.createElement('img');img.src=model.asset;img.alt='';icon.append(img);}else icon.textContent=headerGlyph[model.key]||'✉';}}icon.hidden=!model.key;const recap=document.getElementById('biglwaRecapButton');const searchDocked=paintSearchRecap(model,!!uid&&!publicView,icon);const docked=!searchDocked&&!!recap&&!publicView&&!!model.key&&!!model.value;welcome.dataset.externalRecap=String(searchDocked||docked);if(recap){recap.hidden=!docked;const text=recap.querySelector('.biglwa-recap-text'),symbol=recap.querySelector('.biglwa-recap-icon');if(text&&text.textContent!==model.value)text.textContent=model.value;if(symbol&&symbol.dataset.key!==model.key){symbol.dataset.key=model.key;symbol.replaceChildren(...Array.from(icon.childNodes,n=>n.cloneNode(true)));}pinRecapLayout(recap,text,symbol);recap.title=docked?model.value:'';recap.setAttribute('aria-label',docked?'Read recap: '+model.value:'Read recap source');}trigger.setAttribute('aria-label',uid?'Open your account menu':(model.value||'Public profile'));}
 
 
 let previewOverride = null;
