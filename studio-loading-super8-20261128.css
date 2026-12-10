@@ -17,3 +17,12 @@ html body #studioApp .module-shell.lwa-curtain-loading>.lwa-curtain.lwa-pixel-cu
 @media(prefers-reduced-motion:reduce),(prefers-reduced-data:reduce){#biglwaStartupScreen .biglwa-boot-motion-plane{transform:none!important;will-change:auto!important;background-image:url('/assets/login-curtain-film-grain-v2.webp')!important}}
 
 @media(prefers-reduced-motion:reduce),(prefers-reduced-data:reduce){#biglwaStartupScreen[data-biglwa-static-boot][data-biglwa-horse-ready] .biglwa-horse-loader{background:none!important;animation:none!important;border:0!important}#biglwaStartupScreen[data-biglwa-static-boot] .biglwa-boot-motion-plane{transform:none!important;will-change:auto!important;background-image:url('/assets/login-curtain-film-grain-v2.webp')!important}}
+
+/* Branded startup remains intact even if the optional image probes never finish. */
+#biglwaStartupScreen[data-biglwa-static-boot]{background-image:var(--biglwa-curtain-gif,url('/Animated%20Vintage%20Red%20Curtain%20Grid.gif')),url('/assets/login-curtain-film-grain-v2.webp')!important}
+#biglwaStartupScreen[data-biglwa-static-boot] .biglwa-boot-motion-plane{background-image:var(--biglwa-curtain-gif,url('/Animated%20Vintage%20Red%20Curtain%20Grid.gif')),url('/assets/login-curtain-film-grain-v2.webp')!important}
+#biglwaStartupScreen[data-biglwa-static-boot] .biglwa-horse-loader{display:block!important;width:100%!important;height:100%!important;background:url('/horse_transparent.gif?v=20261205-1') center/contain no-repeat!important;border:0!important;border-radius:0!important;animation:none!important;margin:0!important}
+@media(prefers-reduced-motion:reduce),(prefers-reduced-data:reduce){
+ #biglwaStartupScreen[data-biglwa-static-boot],#biglwaStartupScreen[data-biglwa-static-boot] .biglwa-boot-motion-plane{background-image:url('/assets/login-curtain-film-grain-v2.webp')!important}
+ #biglwaStartupScreen[data-biglwa-static-boot] .biglwa-horse-loader{background:none!important}
+}
