@@ -482,7 +482,7 @@
 
   // Reviewed chart selections, not a live IMDb ranking or paid placements.
   const cinemaPicks=[
-    {id:'cinema:getout',title:'Get Out',year:'2017',source:'BIG LWA editorial · race and horror',credit:'Universal Pictures',videoId:'DzfpyUB60YY',color:'history'},
+    {id:'cinema:getout',title:'Get Out',year:'2017',source:'BIG LWA editorial · race and horror',credit:'Universal Pictures',videoId:'sRfnevzM9kQ',color:'history'},
     {id:'cinema:darwin',title:"Darwin's Nightmare",year:'2004',source:'BIG LWA editorial · globalization',color:'history'},
     {id:'cinema:13th',title:'13th',year:'2016',source:'BIG LWA editorial · criminal justice',color:'history'},
     {id:'cinema:hunger',title:'The Hunger Games: Sunrise on the Reaping',year:'2026',source:'IMDb chart pick · Nov 30, 2026',credit:'Lionsgate Movies',videoId:'fS35YSjopjE',color:'imdb'},
