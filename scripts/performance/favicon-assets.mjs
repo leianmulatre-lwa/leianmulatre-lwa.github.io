@@ -7,17 +7,23 @@ export function installFaviconAssets(root,destination,files){
  const source=path.join(root,'assets/brand/favicon-stage.webp');
  const brand=path.join(destination,'assets/brand');
  fs.mkdirSync(brand,{recursive:true});
- const render=(size,target)=>{
-  execFileSync('ffmpeg',['-nostdin','-loglevel','error','-y','-i',source,'-vf','scale='+size+':'+size+':flags=lanczos','-frames:v','1','-threads','1','-pix_fmt','rgb24',target],{timeout:30000});
+ const targets=new Map([
+  [128,path.join(brand,'favicon.png')],
+  [180,path.join(destination,'apple-touch-icon.png')],
+  [192,path.join(brand,'pwa-192.png')],
+  [512,path.join(brand,'pwa-512.png')],
+  ...[16,32,48,64].map(size=>[size,path.join(brand,'favicon-'+size+'.png')])
+ ]);
+ execFileSync('python3',[path.join(root,'scripts/performance/render-favicons.py'),source,
+  ...Array.from(targets,([size,target])=>size+':'+target)],{timeout:150000,stdio:'inherit'});
+ const icons=new Map();
+ for(const [size,target] of targets){
   const png=fs.readFileSync(target);
   if(png.readUInt32BE(16)!==size||png.readUInt32BE(20)!==size||png[25]!==2)throw Error('Invalid opaque favicon: '+target);
-  return png;
- };
- render(128,path.join(brand,'favicon.png'));
- render(180,path.join(destination,'apple-touch-icon.png'));
- render(192,path.join(brand,'pwa-192.png'));
- const large=render(512,path.join(brand,'pwa-512.png'));
- const images=[16,32,48,64].map(size=>({size,png:render(size,path.join(brand,'favicon-'+size+'.png'))}));
+  icons.set(size,png);
+ }
+ const large=icons.get(512);
+ const images=[16,32,48,64].map(size=>({size,png:icons.get(size)}));
  const header=Buffer.alloc(6+16*images.length);
  header.writeUInt16LE(1,2);header.writeUInt16LE(images.length,4);
  let offset=header.length;
