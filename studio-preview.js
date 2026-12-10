@@ -1024,8 +1024,7 @@ studioApp()?.querySelector('.main')?.classList.remove('module-view');
 document.documentElement.classList.toggle("biglwa-preview-private",profile.accountVisibility==='private');
 showStudioScreen();
 applyIdentity(profile);
-window.__biglwaPublicProfileBootReady={uid:profile.uid,username:profile.username};
-window.dispatchEvent(new CustomEvent('biglwa:public-profile-ready',{detail:{uid:profile.uid,username:profile.username,profile}}));
+
 renderSocials(profile);
 applyLook(profile.look);
 window.BigLWAStudioLayout?.applyPublic?.(effectivePublicLayout());
@@ -1038,6 +1037,8 @@ bindGate();
 window.addEventListener("pagehide",restoreAppearance,{once:true});
 document.title=preview.title;
 enforce();
+window.__biglwaPublicProfileBootReady={uid:profile.uid,username:profile.username};
+window.dispatchEvent(new CustomEvent('biglwa:public-profile-ready',{detail:{uid:profile.uid,username:profile.username,profile}}));
 preview.timer=setInterval(enforce,700);
 window.addEventListener("popstate",standDown);
 document.addEventListener("biglwa:user-directory-ready",checkSignedIn);

@@ -290,6 +290,13 @@ test('every Studio entry overlaps independent downloads but waits for verified a
   const denied={BigLWAAccountStorage:{ready:Promise.resolve(false)}};
   await assert.rejects(run(fetch,denied,()=>{}),/Account initialization failed/);
   assert.equal(denied.__biglwaBaseLoaderSource,undefined);
+  // The same loader must open a read-only public route without waiting for the visitor's private storage.
+  const guest={__biglwaPublicEntryHandle:'leian',BigLWAAccountStorage:{ready:new Promise(()=>{})}};
+  const guestJs=await run(fetch,guest,()=>{});
+  assert(guestJs.includes('window.__biglwaBaseLoaderSource'));
+  assert.equal(await guest.__biglwaBaseLoaderSource,'base');
+  const guestDenied={__biglwaPublicEntryHandle:'leian',BigLWAAccountStorage:{ready:Promise.resolve(false)}};
+  assert((await run(fetch,guestDenied,()=>{})).includes('window.__biglwaBaseLoaderSource'));
  }
 });
 
