@@ -157,9 +157,10 @@ let frame=null,check=0,pinned=false,lastPointer='',warmTimer=0,closeTimer=0;
 function finishClose(){if(closeTimer){clearTimeout(closeTimer);closeTimer=0}page.classList.remove('lwa-entry-closing')}
 menu.addEventListener('pointerdown',e=>{lastPointer=e.pointerType||'mouse'},{passive:true});
 /* Orbit-style normalized pointer coordinates with eased, bounded depth.
-   Never move the controls, capture a scrolling finger or use device sensors. */
+   Never move the controls or capture a scrolling finger; use local tilt on phones. */
 const motionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)');
-let curtainX=0,curtainY=0,targetX=0,targetY=0,curtainRAF=0,lastMotionFrame=0;
+let curtainX=0,curtainY=0,targetX=0,targetY=0,curtainRAF=0,lastMotionFrame=0,tiltBaseline=null,tiltRequested=false;
+const touchMotion=window.matchMedia?.('(pointer: coarse)');
 const curtainVisible=()=>page.classList.contains('is-active')&&!document.querySelector('#studioApp.is-active')&&!document.hidden&&!motionPreference?.matches;
 function paintCurtain(){
  plane.style.setProperty('--curtain-x',(curtainX*3.5*2.4).toFixed(3)+'px');
@@ -185,7 +186,8 @@ function stepCurtain(now){
 function wakeCurtain(){if(!curtainRAF)curtainRAF=requestAnimationFrame(stepCurtain)}
 function centerCurtain(){targetX=targetY=0;if(curtainVisible())wakeCurtain();else stopCurtain()}
 shell.addEventListener('pointermove',event=>{
- if(event.pointerType==='touch'||!curtainVisible()){centerCurtain();return}
+ if(event.pointerType==='touch')return;
+ if(!curtainVisible()){centerCurtain();return}
  const bounds=shell.getBoundingClientRect();if(bounds.width<1||bounds.height<1)return;
  // The preview and login card are stationary, even when the pointer is over them.
  if(page.classList.contains('lwa-entry-auth')){
@@ -197,9 +199,24 @@ shell.addEventListener('pointermove',event=>{
  targetY=Math.max(-1,Math.min(1,2*(event.clientY-bounds.top)/bounds.height-1));
  wakeCurtain();
 },{passive:true,capture:true});
-for(const name of ['pointerleave','pointercancel'])shell.addEventListener(name,centerCurtain,{passive:true});
+for(const name of ['pointerleave','pointercancel'])shell.addEventListener(name,event=>{if(event.pointerType!=='touch')centerCurtain()},{passive:true});
+function phoneTilt(event){
+ if(!touchMotion?.matches||!curtainVisible()||!Number.isFinite(event.beta)||!Number.isFinite(event.gamma))return;
+ const angle=window.screen?.orientation?.angle??window.orientation??0;
+ if(!tiltBaseline||tiltBaseline.angle!==angle)tiltBaseline={beta:event.beta,gamma:event.gamma,angle};
+ const rad=angle*Math.PI/180,x=event.gamma-tiltBaseline.gamma,y=((event.beta-tiltBaseline.beta+540)%360)-180;
+ const clamp=v=>Math.max(-1,Math.min(1,v/25));
+ targetX=clamp(x*Math.cos(rad)+y*Math.sin(rad));targetY=clamp(y*Math.cos(rad)-x*Math.sin(rad));wakeCurtain();
+}
+window.addEventListener('deviceorientation',phoneTilt,{passive:true});
+window.addEventListener('orientationchange',()=>{tiltBaseline=null;centerCurtain()},{passive:true});
+shell.addEventListener('click',()=>{
+ if(!touchMotion?.matches||!curtainVisible()||tiltRequested||typeof window.DeviceOrientationEvent?.requestPermission!=='function')return;
+ tiltRequested=true;
+ try{Promise.resolve(window.DeviceOrientationEvent.requestPermission()).catch(()=>{});}catch{}
+},{capture:true,passive:true});
 window.addEventListener('blur',stopCurtain);window.addEventListener('pagehide',stopCurtain);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCurtain()});
+document.addEventListener('visibilitychange',()=>{tiltBaseline=null;if(document.hidden)stopCurtain()});
 motionPreference?.addEventListener?.('change',stopCurtain);
 new MutationObserver(()=>{if(!curtainVisible())stopCurtain()}).observe(page,{attributes:true,attributeFilter:['class','data-entry-scene']});
 
