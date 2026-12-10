@@ -231,7 +231,32 @@
     state.loadStage=stage;
     document.dispatchEvent(new CustomEvent('biglwa:veve-load-state',{detail:{stage,ready:state.initialReady,loading:state.loading}}));
   }
-  let inFlightLoad=null;
+  let inFlightLoad=null, publicCursor=null, publicHasMore=false, publicPagePending=null;
+  const publicPageSize=48;
+  async function nextPublicPage(reset=false){
+    if(publicPagePending)return publicPagePending;
+    if(!reset&&!publicHasMore)return false;
+    publicPagePending=(async()=>{
+      const f=await fb();
+      const constraints=[f.where('state','==','approved'),f.where('veveFeatured','==',true),f.where('veveOptOut','==',false)];
+      if(!reset&&publicCursor)constraints.push(f.startAfter(publicCursor));
+      const rows=await f.getDocs(f.query(f.collection(f.db,'posts'),...constraints,f.limit(reset?160:publicPageSize)));
+      publicCursor=rows.docs[rows.docs.length-1]||null;
+      publicHasMore=rows.docs.length===(reset?160:publicPageSize);
+      const incoming=rows.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.state==='approved'&&p.visibility!=='private'&&p.veveOptOut!==true);
+      const byId=new Map((reset?[]:state.items).map(p=>[p.id,p]));
+      for(const post of incoming)byId.set(post.id,post);
+      state.items=uniquePublicPhotos([...byId.values()]);
+      state.sourceCounts=new Map();
+      for(const p of state.items){
+        if(String(p.source||'').toLowerCase()!=='pinterest')continue;
+        const key=String(p.sourcePostId||p.sourceUrl||'').trim(),owner=String(p.uid||'').trim();
+        if(key&&owner){if(!state.sourceCounts.has(key))state.sourceCounts.set(key,new Set());state.sourceCounts.get(key).add(owner);}
+      }
+      return rows.docs.length>0;
+    })();
+    try{return await publicPagePending}finally{publicPagePending=null}
+  }
   async function load(force=false){
     // Repeated feed-ready / route events must await the same request.
     // Otherwise the later refresh paints an empty wall and discards the
@@ -241,21 +266,9 @@
     state.loading=true;state.loadError='';
     loadProgress('Loading public posts…');
     try{
-      const f=await fb();
-      const rows=await f.getDocs(f.query(f.collection(f.db,'posts'),f.where('state','==','approved'),f.where('veveFeatured','==',true),f.where('veveOptOut','==',false),f.limit(160)));
-      // Query public posts only. Do not load private board data into discovery.
-      state.items=uniquePublicPhotos(rows.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.state==='approved'&&p.visibility!=='private'&&p.veveOptOut!==true));
-      state.sourceCounts=new Map();
-      for(const p of state.items){
-        if(String(p.source||'').toLowerCase()!=='pinterest')continue;
-        const key=String(p.sourcePostId||p.sourceUrl||'').trim();
-        const owner=String(p.uid||'').trim();
-        if(key&&owner){
-          if(!state.sourceCounts.has(key))state.sourceCounts.set(key,new Set());
-          state.sourceCounts.get(key).add(owner);
-        }
-      }
-    }catch(err){state.items=[];state.loadError='Collective photos could not load: '+(err?.message||'Try refreshing');}
+      if(publicPagePending)await publicPagePending.catch(()=>{});
+      await nextPublicPage(true);
+    }catch(err){publicCursor=null;publicHasMore=false;state.items=[];state.loadError='Collective photos could not load: '+(err?.message||'Try refreshing');}
     loadProgress('Loading public Sqwidz…');
     try{
       if(window.BigLWASqwibs){
@@ -412,18 +425,18 @@
     if(key==='photos'){
       const available=rank(state.items).filter(p=>picture(p)||video(p)||videoEmbed(p));
       const art=rank(dailyPosts()).slice(0,8);
-      const photos=[...available.filter(p=>p.veveFeatured===true),...available.filter(p=>p.veveFeatured!==true)].slice(0,80-art.length);
+      const photos=[...available.filter(p=>p.veveFeatured===true),...available.filter(p=>p.veveFeatured!==true)];
       const positions=art.map((_,i)=>Math.floor((i+1)*photos.length/(art.length+1)));
       for(let i=art.length-1;i>=0;i--)photos.splice(positions[i],0,art[i]);
       return photos.length?photos.map(p=>photoMarkup(p,key)).join(''):quickCard('photos','Your collective is taking shape','Only actually published images appear here. Private Orbit imports and drafts remain in Archive.','feed');
     }
     if(key==='pinterest'){
-      const rows=rank(state.items).filter(p=>String(p.source||'').toLowerCase()==='pinterest'&&picture(p)).slice(0,16);
+      const rows=rank(state.items).filter(p=>String(p.source||'').toLowerCase()==='pinterest'&&picture(p));
       return rows.length?rows.map(p=>photoMarkup(p,key)).join(''):quickCard('pinterest','A Pinterest-inspired discovery wall','Connect Pinterest in Orbit and publish chosen Pins before they can appear here.','boards');
     }
     if(key==='sqwibs'){
       const allowed=new Map(state.sqwibs.map(p=>[p.id,p]));
-      const notes=rank(state.sqwibs).slice(0,16).map(p=>sqwibMarkup(p));
+      const notes=rank(state.sqwibs).map(p=>sqwibMarkup(p));
       const reshares=state.resqwibs.slice(0,8).map(r=>allowed.get(r.sourceId)).filter(p=>p?.allowResqwib&&allowedPost(p)).map(p=>sqwibMarkup(p,true));
       return notes.concat(reshares).join('')||quickCard('sqwib','No public Sqwibs yet','Write a private Sqwib, then explicitly publish it and decide whether resqwibing is allowed.','notes');
     }
@@ -433,7 +446,7 @@
       return quickCard('politc',x.days+' days until the next U.S. federal general election',x.label+' · Election dates and eligibility vary by jurisdiction. See politc for resources.','politc');
     }
     if(key==='mcm'){
-      const posts=rank(state.items).filter(p=>String(p.source||'').toLowerCase()==='mcm'&&picture(p)).slice(0,5);
+      const posts=rank(state.items).filter(p=>String(p.source||'').toLowerCase()==='mcm'&&picture(p));
       return posts.map(p=>photoMarkup(p,key)).join('')||quickCard('mcm','mcm community picks','Find MCM nominations in Calendar.','calendar');
     }
     if(key==='games')return [
@@ -589,9 +602,60 @@
    setInterval(idlePan,500);
   }
   bindPan();
-  function draw(){
-    const root=state.mounted;if(!root?.isConnected)return;
-    if(pan.running)stopPan();
+  let scrollObserver=null, scrollEpoch=0, scrollBusy=false, scrollCards=[], scrollSeen=new Set();
+  const batchSize=24;
+  function tileKey(markup){
+    const node=document.createElement('template');node.innerHTML=markup;
+    const tile=node.content.firstElementChild;
+    return tile?.dataset.vevePost?'post:'+tile.dataset.vevePost:markup;
+  }
+  function canFetchPublic(){return publicHasMore&&['all','photos','pinterest','mcm'].includes(state.active)&&state.prefs.enabled.some(k=>['photos','pinterest','mcm'].includes(k));}
+  function scrollStatus(){
+    const footer=state.mounted?.querySelector('[data-veve-scroll-status]');
+    if(!footer)return;
+    const more=scrollCards.length>0||canFetchPublic();
+    footer.hidden=state.loading;
+    footer.textContent=scrollBusy?'Loading more public inspiration…':more?'Scroll for more inspiration':'You’re all caught up.';
+  }
+  function appendVeveBatch(){
+    const grid=state.mounted?.querySelector('.veve-masonry');if(!grid)return;
+    const sc=panScroller(grid),view=panViewport(sc);
+    const anchor=[...grid.children].find(n=>n.getBoundingClientRect().bottom>view.top&&n.getBoundingClientRect().top<view.bottom);
+    const before=anchor?.getBoundingClientRect().top;
+    const batch=scrollCards.splice(0,batchSize);
+    for(const markup of batch)scrollSeen.add(tileKey(markup));
+    grid.insertAdjacentHTML('beforeend',batch.join(''));
+    if(anchor&&Number.isFinite(before)){const shift=anchor.getBoundingClientRect().top-before;if(Math.abs(shift)>1)sc.scrollTop+=shift;}
+    if(pan.running)pan.groups=panGroups(grid);
+  }
+  async function moreVeve(){
+    if(scrollBusy||state.loading||!state.mounted?.isConnected||state.mounted.closest('[hidden],[inert]'))return;
+    if(!scrollCards.length&&!canFetchPublic())return;
+    const epoch=scrollEpoch;scrollBusy=true;scrollStatus();
+    try{
+      if(!scrollCards.length&&canFetchPublic()){
+        await nextPublicPage();
+        if(epoch!==scrollEpoch)return;
+        scrollCards=buildTiles().filter(markup=>!scrollSeen.has(tileKey(markup)));
+      }
+      if(epoch===scrollEpoch&&scrollCards.length)appendVeveBatch();
+    }catch(error){
+      if(epoch===scrollEpoch){publicHasMore=false;say('More public posts could not load. Refresh to retry.');}
+    }finally{
+      if(epoch===scrollEpoch){scrollBusy=false;scrollStatus();const marker=state.mounted?.querySelector('[data-veve-scroll-status]');if(marker&&scrollObserver){scrollObserver.unobserve(marker);if(scrollCards.length||canFetchPublic())scrollObserver.observe(marker);}}
+    }
+  }
+  function bindInfiniteVeve(){
+    scrollObserver?.disconnect();scrollObserver=null;
+    const marker=state.mounted?.querySelector('[data-veve-scroll-status]');
+    if(!marker)return;
+    scrollStatus();
+    if(typeof IntersectionObserver==='function'){
+      scrollObserver=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting))moreVeve();},{rootMargin:'500px 0px'});
+      if(scrollCards.length||canFetchPublic())scrollObserver.observe(marker);
+    }
+  }
+  function buildTiles(){
     if(!state.prefs)state.prefs=validPrefs(null);
     const ordered=state.prefs.sections.filter(k=>state.prefs.enabled.includes(k)&&(state.active==='all'||state.active===k));
     // CSS columns flow top-to-bottom before moving right. Appending all photos
@@ -637,8 +701,16 @@
         if(i<images.length)mixed.push(images[i]);
       }
     }
+    return mixed;
+  }
+  function draw(){
+    const root=state.mounted;if(!root?.isConnected)return;
+    if(pan.running)stopPan();
+    scrollEpoch++;scrollBusy=false;scrollSeen=new Set();scrollCards=buildTiles();
+    const first=scrollCards.splice(0,batchSize);
+    for(const markup of first)scrollSeen.add(tileKey(markup));
     const sectionHtml='<section class="veve-section"><div class="veve-masonry">'+
-      mixed.join('')+'</div></section>';
+      first.join('')+'</div><button type="button" data-veve-scroll-status class="veve-source-status" style="display:block;margin:16px auto;min-height:32px;background:transparent;border:0;color:inherit" aria-live="polite">Scroll for more inspiration</button></section>';
     const select=['for-you','latest','popular','daily'].map(k=>'<option value="'+k+'" '+(state.prefs.sort===k?'selected':'')+'>'+ 
        ({'for-you':'for you · chosen interests',latest:'most recent',popular:'most activity',daily:'daily mix'}[k])+'</option>').join('');
     const scope=['all',...state.prefs.sections.filter(k=>state.prefs.enabled.includes(k))];
@@ -659,7 +731,7 @@
       '<div class="veve-pan-control"><label>Idle invitation <select data-veve-pan-delay aria-label="Idle time before pan invitation"><option value="0">Off</option><option value="15">15 sec</option><option value="30">30 sec</option><option value="60">60 sec</option></select></label><button type="button" data-veve-pan aria-pressed="false">Start pan</button></div>'+
       '<aside class="veve-pan-prompt" hidden aria-label="Panning invitation"><strong>Explore hands-free?</strong><small>Let the columns drift at different speeds.</small><div><button type="button" data-veve-pan-start>Turn on panning</button><button type="button" data-veve-pan-later>Not now</button></div></aside>'+
       (sectionHtml||'<div class="veve-empty">Nothing is selected. Open Customize to bring back sections.</div>');
-    panStatus();
+    panStatus();bindInfiniteVeve();
   }
   function say(message){const el=state.mounted?.querySelector('#veveMessage');if(el)el.textContent=String(message);}
   async function reportVeveAI(p,b){
@@ -807,7 +879,7 @@
     });
   }
   // Refresh visible discovery every five minutes, not just after navigation.
-  setInterval(()=>{if(document.visibilityState==='visible'&&state.mounted?.isConnected&&!state.loading&&!state.mounted.closest('[hidden]')&&!document.querySelector('dialog[open]')&&Date.now()-(state.lastCheckedAt||0)>=300000)refresh(true).catch(()=>{});},60000);
+  setInterval(()=>{if(document.visibilityState==='visible'&&state.mounted?.isConnected&&!state.loading&&!scrollBusy&&scrollSeen.size<=batchSize&&!state.mounted.closest('[hidden]')&&!document.querySelector('dialog[open]')&&Date.now()-(state.lastCheckedAt||0)>=300000)refresh(true).catch(()=>{});},60000);
   async function refresh(force=false){
     const generation=++state.renderGen;
     say('Refreshing public discovery…');
@@ -902,6 +974,7 @@
       if(b.hasAttribute('data-veve-pan-start')){startPan();return}
       if(b.hasAttribute('data-veve-pan-later')){stopPan();return}
       if(b.hasAttribute('data-veve-pan')){if(pan.running)stopPan();else startPan();return}
+      if(b.hasAttribute('data-veve-scroll-status')){await moreVeve();return}
       if(b.hasAttribute('data-veve-refresh')){await refresh(true);return}
       if(b.hasAttribute('data-veve-settings')){state.showSettings=!state.showSettings;draw();return}
       if(b.hasAttribute('data-veve-move')){
