@@ -58,7 +58,11 @@ const source=fs.readFileSync('studio-loading-super8-20261128.js','utf8'),css=fs.
   await page.mouse.move(25,25);
   await page.waitForFunction(()=>document.querySelector('.biglwa-boot-motion-plane').style.transform.includes('translate3d('));
   await page.emulateMedia({reducedMotion:'reduce'});
-  await page.waitForFunction(()=>!document.querySelector('#biglwaStartupScreen').hasAttribute('data-biglwa-film-ready'));
+  // CSS is the immediate accessibility boundary, independent of delivery of media-query events.
+  await page.waitForFunction(()=>{const plane=document.querySelector('.biglwa-boot-motion-plane'),css=getComputedStyle(plane);return !css.backgroundImage.includes('.gif')&&css.transform==='none'});
+  // Resume/focus must also clear all JS animation state even on browsers that defer media-query events.
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await page.waitForFunction(()=>!document.querySelector('#biglwaStartupScreen').hasAttribute('data-biglwa-film-ready')&&!document.querySelector('#biglwaStartupScreen').hasAttribute('data-biglwa-horse-ready'));
   console.log('PASS both random curtain GIFs, no video or poster, static reduced-motion fallback');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
