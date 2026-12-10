@@ -122,7 +122,7 @@ if(build){
   const bundled=source.replace(tag,()=>"<script data-studio-boundary>'+"
     +literal.replaceAll('$',()=> '$$')+"+'");
   let versioned=bundled;
-  for(const script of ['login-entry-menu-20261205.js','module-pages.js','studio-appearance.js']){
+  for(const script of ['login-entry-menu-20261205.js','module-pages.js','studio-appearance.js','ui-coherence.js']){
    const revision=createHash('sha256').update(read(script)).digest('hex').slice(0,12);
    const href=new RegExp('src="/'+script.replaceAll('.','\\.')+'\\?[^"]+"','g');
    if(versioned.match(href)?.length!==1)throw Error('Missing or duplicate '+script+' in '+file);

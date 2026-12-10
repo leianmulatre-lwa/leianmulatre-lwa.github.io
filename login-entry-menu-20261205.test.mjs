@@ -120,6 +120,13 @@ test('startup reveals only a verified active route; delayed entry menu has a bou
    const dom=new JSDOM('<!doctype html><body class="biglwa-session-pending"><div id="biglwaStartupScreen"><div class="biglwa-startup-inner"></div></div><section id="loginPage" class="is-active"><form id="loginCard"></form></section><section id="studioApp"><div class="topbar"><div class="search-wrap"></div></div><div class="main"></div></section></body>',{url:'https://biglwa.com/',runScripts:'outside-only'});
    try{
     const w=dom.window,d=w.document,p=d.getElementById('loginPage'),studio=d.getElementById('studioApp'),screen=d.getElementById('biglwaStartupScreen');
+    // A visible, permanently stalled image must not delay either verified route.
+    for(const root of [p,studio]){
+     const stalled=d.createElement('img');
+     Object.defineProperty(stalled,'complete',{value:false});
+     stalled.getBoundingClientRect=()=>({width:100,height:80,top:0,bottom:80});
+     root.append(stalled);
+    }
     let clock=10000,tick,frames=[];
     w.Date.now=()=>clock;Object.defineProperty(d,'readyState',{get:()=> 'complete'});
     w.setInterval=fn=>{tick=fn;return 1};w.clearInterval=()=>{};
@@ -345,4 +352,21 @@ test('entry foreground curtain uses horizontal translation and login hardware ma
  assert.match(s,/#biglwaEntryScene\{clip-path:none!important/);
  assert.match(s,/#loginCard \.login-card-lights\{[^}]*right:20px!important;left:auto!important/);
  assert.match(s,/#loginSubmit\.login-submit\{border-radius:7px!important;border:1px dashed/);
+});
+
+test('Skeleton Key follows the visible rail and falls back to saved docking when hidden',()=>{
+ const source=read('ui-coherence.js');
+ const code=source.slice(source.indexOf('  function skeletonEdge('),source.indexOf('  function syncSkeletonBookmark('));
+ const root={clientWidth:1200,clientHeight:900,classList:new Set()};
+ root.classList.contains=root.classList.has;
+ const edge=new Function('document','window',code+';return skeletonEdge')({documentElement:root},{matchMedia:()=>({matches:true})});
+ const rail={getBoundingClientRect:()=>({left:0,right:90,width:90,height:820,bottom:900})};
+ const app={dataset:{lwaToolbarSide:'right'}};
+ assert.equal(edge(rail,app),'left');
+ rail.inert=true;assert.equal(edge(rail,app),'right');
+ rail.inert=false;app.dataset.lwaToolbarSide='left';
+ rail.getBoundingClientRect=()=>({left:1110,right:1200,width:90,height:820,bottom:900});
+ assert.equal(edge(rail,app),'right');
+ rail.getBoundingClientRect=()=>({width:0,height:0});assert.equal(edge(rail,app),'left');
+ root.classList.add('biglwa-ios-bottom-dock');assert.equal(edge(rail,app),'bottom');
 });

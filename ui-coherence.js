@@ -586,7 +586,9 @@
     const root=document.documentElement,box=rail.getBoundingClientRect(),width=root.clientWidth||window.innerWidth,height=root.clientHeight||window.innerHeight;
     if(root.classList.contains('biglwa-ios-bottom-dock'))return 'bottom';
     const desktop=!root.classList.contains('biglwa-ios')&&window.matchMedia('(min-width:901px) and (pointer:fine)').matches;
-    if(desktop&&['left','right'].includes(app.dataset.lwaToolbarSide))return app.dataset.lwaToolbarSide;
+    // A visible rail is authoritative. Only fall back to the selected side
+    // when the bookmark has hidden the rail or layout is not measurable.
+    if(desktop&&rail.inert&&['left','right'].includes(app.dataset.lwaToolbarSide))return app.dataset.lwaToolbarSide;
     if(root.classList.contains('biglwa-ios'))return 'right';
     if(box.width>0&&box.height>0){
       if(box.width>width*.55&&box.height<height*.5&&Math.abs(height-box.bottom)<24)return 'bottom';
