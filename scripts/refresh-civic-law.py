@@ -3,6 +3,7 @@ If a source denies access or changes format, preserve the last verified snapshot
 import concurrent.futures as cf
 import datetime as dt
 import json, re, unicodedata
+import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -63,6 +64,28 @@ def social():
             if name:result[key(name)]={'district':district,'urls':urls}
     if not result:raise ValueError('empty profiles')
     return result
+def recap_feed(spec):
+    source,url,needle=spec
+    try:
+        root=ET.fromstring(get(url))
+        rows=[]
+        for item in root.findall('.//item'):
+            title=' '.join((item.findtext('title') or '').split())
+            link=(item.findtext('link') or '').strip()
+            date=(item.findtext('pubDate') or '').strip()
+            if not title or urlsplit(link).scheme!='https':continue
+            if needle and not re.search(needle,title,re.I):continue
+            rows.append({'title':title[:220],'url':link,'source':source,'published':date,'detail':source+' · '+date})
+        return source,rows[:4] or None
+    except Exception as e:
+        print(source,'unavailable',type(e).__name__);return source,None
+def refresh_recap(old):
+    feeds=[('Pew Research Center','https://www.pewresearch.org/publications/feed/',''),('ESPN Sports','https://www.espn.com/espn/rss/news',''),('DOJ · Epstein files','https://www.justice.gov/news/rss?type=press_release','epstein'),('Project 2025 coverage','https://www.pewresearch.org/publications/feed/','project 2025')]
+    out=old.setdefault('recap',{})
+    with cf.ThreadPoolExecutor(max_workers=4) as pool:
+        for source,rows in pool.map(recap_feed,feeds):
+            if rows:out[source]={'checkedAt':TODAY,'rows':rows}
+    return out
 def main():
     old=json.loads(OUT.read_text())
     routes=[('US',BASE+'/Federal-Law-News')]+[(x[:2],BASE+'/jurisdiction/all-states/'+x[3:].lower().replace(' ','-')) for x in STATES.split('|')]
@@ -72,6 +95,7 @@ def main():
             if data:old['scopes'][code]=data;updated=True
     try:old['social']=social();updated=True
     except Exception as e:print('Official profiles unavailable:',type(e).__name__)
+    refresh_recap(old)
     if updated:old['checkedAt']=TODAY
     OUT.write_text(json.dumps(old,ensure_ascii=False,indent=2)+'\n')
 if __name__=='__main__':main()
