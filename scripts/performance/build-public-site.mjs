@@ -139,7 +139,7 @@ if(build){
    if(versioned.match(href)?.length!==1)throw Error('Missing or duplicate '+script+' in '+file);
    versioned=versioned.replace(href,url=>url.slice(0,-1)+'&revision='+revision+'"');
   }
-  for(const asset of ['account-storage.js','privacy-consent-20261123.css']){
+  for(const asset of ['account-storage.js','privacy-consent-20261123.css','studio-alignment-20261020.css','studio-type-politc-20261015.css','pinterest-created-feed-20261016.css']){
    const revision=createHash('sha256').update(read(asset)).digest('hex').slice(0,12);
    versioned=versioned.replaceAll(asset+'?v=',asset+'?revision='+revision+'&v=');
   }

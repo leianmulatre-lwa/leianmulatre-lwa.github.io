@@ -1216,11 +1216,11 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
   ];
   function shadowKey(key){
     if(!['orbit','archive','feed','veve'].includes(key))return '';
-    if(window.BigLWAShadowKey?.render)return window.BigLWAShadowKey.render(key);
+    if(window.BigLWAShadowKey?.render)return window.BigLWAShadowKey.render(key).replace('<div ','<div tabindex="0" ');
     const ids=key==='orbit'?shadowPalette.filter(row=>row[0]!=='other'):
       shadowPalette.filter(row=>['instagram','tiktok','pinterest','facebook','youtube','snapchat','tumblr','x','other'].includes(row[0]));
     const face=key==='archive'?'#d9c6ee':'#f7cddd';
-    return '<div class="module-shadow-key" data-shadow-key="'+key+'" role="group" aria-label="Platform shadow key: widget face and one source shadow"><b>SHADOW KEY</b>'+
+    return '<div class="module-shadow-key" tabindex="0" data-shadow-key="'+key+'" role="group" aria-label="Platform shadow key: widget face and one source shadow"><b>SHADOW KEY</b>'+
       ids.map(([id,label,color])=>'<span class="module-shadow-key-item" data-key-source="'+id+'"><i class="shadow-preview" aria-hidden="true" style="--key-face:'+face+';--key-shadow:'+color+'"></i>'+label+'</span>').join('')+'</div>';
   }
   // H1 title row + accessible key, followed by FULL-WIDTH description and a
@@ -1612,7 +1612,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
       $('#calOrbit',body).onclick=()=>openModule('orbit');
       const refresh=$('#calRefresh',body);if(refresh)refresh.onclick=()=>{loaded='';load();loadPop()};
       $$('.calendar-day',body).forEach(btn=>btn.onclick=()=>{selected=btn.dataset.calDate;localStorage.setItem('biglwaCalendarSelected',selected);draw();loadPop()});
-      $('[data-hour-date]',calendarContent).forEach(btn=>btn.onclick=()=>{const date=btn.dataset.hourDate,time=btn.dataset.hourTime;selected=date;localStorage.setItem('biglwaCalendarSelected',selected);if(time){const f=$('#calendarEventForm',body);f.elements.time.value=time;f.elements.endTime.value=''}draw();loadPop();if(time)$('#calendarEventForm',body)?.elements.title.focus({preventScroll:true})});
+      $$('[data-hour-date]',calendarContent).forEach(btn=>btn.onclick=()=>{const date=btn.dataset.hourDate,time=btn.dataset.hourTime;selected=date;localStorage.setItem('biglwaCalendarSelected',selected);if(time){const f=$('#calendarEventForm',body);f.elements.time.value=time;f.elements.endTime.value=''}draw();loadPop();if(time)$('#calendarEventForm',body)?.elements.title.focus({preventScroll:true})});
       $('#calendarEventForm',body).onsubmit=e=>{e.preventDefault();const fd=new FormData(e.currentTarget),title=String(fd.get('title')||'').trim(),time=fd.get('time')||'',endTime=fd.get('endTime')||'';if(!title)return;if(endTime&&(!time||endTime<=time)){e.currentTarget.elements.endTime.setCustomValidity('End must be after start.');e.currentTarget.elements.endTime.reportValidity();e.currentTarget.elements.endTime.oninput=()=>e.currentTarget.elements.endTime.setCustomValidity('');return}const cur=events();cur.push({id:crypto.randomUUID(),recordType:'personal-calendar-event',source:'member',title,date:selected,time,endTime,meta:[selected,time+(endTime?' – '+endTime:'')].filter(Boolean).join(' · ')});saveEvents(cur);window.dispatchEvent(new Event('biglwa:personal-calendar-changed'));e.currentTarget.reset();formDraft={title:'',time:'',endTime:''};draw()};
       $('#calendarSelectedEvents',body).onclick=e=>{const b=e.target.closest('[data-remove-item]');if(!b)return;const cur=events(),indexes=cur.map((x,i)=>x.date===selected?i:-1).filter(i=>i>=0),idx=indexes[Number(b.dataset.removeItem)];if(idx!==undefined){cur.splice(idx,1);saveEvents(cur);window.dispatchEvent(new Event('biglwa:personal-calendar-changed'));draw()}};
     };
@@ -2663,7 +2663,7 @@ say('That connection is still loading. Try again in a moment.');return;}
          <output class="module-status biglwa-feed-compose-status" id="biglwaFeedStatus" role="status" aria-live="polite"></output>
         </form>
        </section>
-       <section class="module-card wide biglwa-feed-wall-card"><h2>MyFeed</h2><div class="module-list" id="feedPageList"></div></section>
+       <section class="module-card wide biglwa-feed-wall-card" aria-label="MyFeed posts"><div class="module-list" id="feedPageList"></div></section>
       </div>`;
     const streamExplore=$('#feedStreamExplore',body);
     if(streamExplore)streamExplore.onclick=()=>window.BigLWAOpenModule?.('veve');
@@ -5103,7 +5103,12 @@ say('That connection is still loading. Try again in a moment.');return;}
     requestAnimationFrame(()=>{
       if(workspace.hidden||activeModuleKey!==openedKey)return;
       const target=$('.module-heading',workspace)||$('#moduleWorkspaceBody',workspace)||workspace;
-      const top=Math.max(0,target.getBoundingClientRect().top+window.scrollY-88);
+      // The fixed header changes with orientation and the Studio toolbar.
+      // Keep the original offset for embedded shells without a measured dock.
+      const dock=$('#studioApp .topbar')?.getBoundingClientRect().bottom;
+      const top=Math.max(0,dock>0
+        ? target.getBoundingClientRect().top+window.scrollY-dock-8
+        : target.getBoundingClientRect().top+window.scrollY-88);
       const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
       window.scrollTo({top,behavior:reduced?'instant':'smooth'});
     });if(push&&!publicView){try{history.pushState({biglwaModule:key},'',(key==='map'||key==='politc')?`/studio?panel=${encodeURIComponent(key)}`:(key==='orbit'?'/studio?view=orbit':`/studio/${encodeURIComponent(key==='projects'?'visualz':key)}`))}catch{}}

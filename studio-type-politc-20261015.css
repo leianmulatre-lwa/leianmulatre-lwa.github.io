@@ -394,10 +394,13 @@
 }
 
 #studioApp #moduleWorkspace[data-module-key="feed"] .biglwa-feed-compose-card{
-  padding:13px 16px 14px!important;
+  padding:6px 10px!important;
 }
+#studioApp #moduleWorkspace[data-module-key="feed"] .biglwa-feed-module-grid{gap:8px!important}
+#studioApp #moduleWorkspace[data-module-key="feed"] .biglwa-feed-wall-card{padding:8px 10px!important}
+#studioApp #moduleWorkspace[data-module-key="feed"] .biglwa-feed-heading-tools{min-width:0;max-width:100%}
 #studioApp #moduleWorkspace[data-module-key="feed"] .biglwa-feed-compose-head{
-  margin:0 0 8px!important;align-items:center!important;
+  margin:0!important;align-items:center!important;
 }
 #studioApp #moduleWorkspace[data-module-key="feed"] .biglwa-feed-compose-head h2{
   font-size:23px!important;line-height:1.12!important;margin:0 0 3px!important;

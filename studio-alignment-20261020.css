@@ -306,22 +306,101 @@ body.night-mode #studioApp #notes .card-icon img{filter:brightness(0) invert(1)!
 }
 
 
-#studioApp .main.module-view>.module-workspace{padding-top:12px!important}
-#studioApp .main.module-view .module-top{margin-bottom:12px!important}
-#studioApp .main.module-view .module-shell>:first-child{margin-top:0!important}
-@media(max-width:620px){#studioApp .main.module-view>.module-workspace{padding-top:10px!important}#studioApp .main.module-view .module-top{margin-bottom:10px!important}}
-
+/* Header geometry follows the space left after the Skeleton Key opens.
+   Only standard widget headings share the Studio return row. */
+@layer studioControls {
+ #studioApp .main.module-view > #moduleWorkspace{margin-top:6px!important;padding-top:6px!important}
+ #studioApp #moduleWorkspace .module-shell{position:relative;container:widget / inline-size}
+ #studioApp #moduleWorkspace .module-top{margin:0 0 6px!important}
+ #studioApp #moduleWorkspace .module-shell:has(.module-heading-copy) > .module-top{
+  position:absolute!important;inset:0 var(--feed-heading-offset,0px) auto auto!important;
+  width:auto!important;z-index:1506;display:flex;align-items:center
+ }
+ #studioApp #moduleWorkspace .module-shell:has(.module-heading-copy) .module-route{
+  position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden
+ }
+ #studioApp #moduleWorkspace #moduleBack{
+  display:inline-flex;justify-content:center;align-items:center;box-sizing:border-box;
+  width:88px;min-height:40px;padding:6px!important;font:650 12px/1.15 system-ui!important;
+  border:1px dashed currentColor!important;border-radius:7px!important;white-space:nowrap
+ }
+ #studioApp #moduleWorkspace .module-heading:has(>.module-heading-copy){
+  display:grid!important;grid-template-columns:minmax(0,max-content) minmax(0,1fr) 88px!important;
+  grid-template-areas:"title controls ." "meta meta meta"!important;grid-template-rows:auto auto!important;
+  align-items:center!important;gap:4px 12px!important;margin-block:0 8px!important;
+  padding-block:0 6px!important;box-sizing:border-box;min-width:0
+ }
+ #studioApp #moduleWorkspace .module-heading>.module-heading-copy{
+  grid-area:title!important;min-width:0;min-height:44px;display:flex;align-items:center;gap:6px
+ }
+ #studioApp #moduleWorkspace .module-heading-copy>h1{
+  font-size:clamp(32px,4cqi,48px)!important;line-height:1.08!important;margin:0!important;
+  min-width:0;overflow-wrap:anywhere
+ }
+ #studioApp #moduleWorkspace .module-heading>:is(.module-heading-right,.bookiniz-tabs,.room-heading-tabs,.politique-daily-quote){
+  grid-area:controls!important;min-width:0!important;max-width:100%!important;justify-self:end;align-self:center
+ }
+ #studioApp #moduleWorkspace .module-heading .module-heading-right{width:100%!important;flex-wrap:wrap!important;gap:6px!important}
+ #studioApp #moduleWorkspace .module-heading>.module-heading-bottom{
+  grid-area:meta!important;gap:4px 10px!important;align-items:center!important;flex-wrap:wrap!important;
+  padding:0!important;margin:0!important
+ }
+ #studioApp #moduleWorkspace .module-heading-bottom>p{
+  flex:1 1 260px!important;min-width:0;margin:0!important;line-height:1.35!important;padding:5px 8px!important
+ }
+ #studioApp #moduleWorkspace .module-heading-bottom .module-update-privacy{
+  margin:0!important;min-height:34px;padding:4px 8px!important;box-sizing:border-box
+ }
+ #studioApp #moduleWorkspace .module-heading + .module-grid{margin-top:0!important}
+ #studioApp #moduleWorkspace .module-heading .module-shadow-key:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+ #studioApp #moduleWorkspace .module-heading .module-shadow-key{
+  padding:5px 8px!important;gap:4px 10px!important;box-sizing:border-box
+ }
+ #studioApp #moduleWorkspace .module-heading :is(.module-heading-versions,.calendar-modes,.booth-tabs,.bookiniz-tabs,.diary-section-nav,.visualz-tabs,.room-mode-tabs){
+  max-width:100%!important;min-width:0!important;box-sizing:border-box;flex-wrap:wrap!important;
+  padding:3px!important;gap:4px!important;border-radius:7px!important;margin:0!important
+ }
+ #studioApp #moduleWorkspace :is(.module-heading-versions,.diary-section-nav,.politique-section-tabs,.visualz-tabs,.calendar-modes,.booth-tabs,.room-mode-tabs,.bookiniz-tabs,.stream-channels,.shop-switch,.biglwa-feed-heading-tools)>button{
+  border:1px dashed currentColor!important;border-radius:6px!important;min-height:36px!important;
+  padding:6px 10px!important;box-sizing:border-box;white-space:normal!important
+ }
+ @container widget (max-width:850px){
+  #studioApp #moduleWorkspace .module-heading:has(>.module-heading-copy){
+   grid-template-columns:minmax(0,1fr) 88px!important;
+   grid-template-areas:"title ." "controls controls" "meta meta"!important;
+   grid-template-rows:auto auto auto!important;column-gap:6px!important
+  }
+  #studioApp #moduleWorkspace .module-heading-copy>h1{font-size:clamp(26px,7.8cqi,34px)!important}
+  #studioApp #moduleWorkspace .module-heading .module-heading-right{justify-content:flex-start!important}
+ }
+ @container widget (max-width:1250px){
+  #studioApp #moduleWorkspace .module-heading .module-shadow-key{
+   justify-content:flex-start!important;flex-wrap:nowrap!important;overflow-x:auto;overscroll-behavior-x:contain;
+   padding:6px 8px!important
+  }
+  #studioApp #moduleWorkspace .module-heading .module-shadow-key>*{flex:none}
+  #studioApp #moduleWorkspace .module-heading .module-shadow-key{scrollbar-width:thin}
+ }
+ @container widget (min-width:700px) and (max-width:850px){
+  #studioApp #moduleWorkspace .module-heading.module-heading--with-shadow{
+   grid-template-columns:max-content minmax(0,1fr) 88px!important;
+   grid-template-areas:"title controls ." "meta meta meta"!important;
+   grid-template-rows:auto auto!important
+  }
+ }
+ @media(pointer:coarse){
+  #studioApp #moduleWorkspace :is(#moduleBack,.module-heading-copy,.module-update-privacy,.module-heading button:not(.widget-page-lock),.biglwa-feed-heading-tools button,.biglwa-feed-heading-tools select){
+   min-height:48px!important;min-width:48px
+  }
+ }
+}
 
 #studioApp .topbar{margin-bottom:10px!important}
 #studioApp .hero{margin-top:8px!important}
-#studioApp .main.module-view>.module-workspace{margin-top:14px!important;padding-top:16px!important}
-#studioApp .main.module-view .module-top{margin-bottom:18px!important}
-#studioApp .main.module-view .module-heading{margin-bottom:18px!important}
 #studioApp .main:not(.module-view)>.hero{margin-top:8px!important}
 @media(max-width:620px){
 #studioApp .topbar{margin-bottom:8px!important}
 #studioApp .hero{margin-top:8px!important}
-#studioApp .main.module-view>.module-workspace{margin-top:12px!important;padding-top:14px!important}
 }
 
 

@@ -65,7 +65,7 @@
 @media(max-width:950px){
  #pinterestBoards .pinterest-owned-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
  #studioApp #moduleWorkspace[data-module-key="feed"] .biglwa-feed-compose-head{
-  align-items:flex-start!important;flex-wrap:wrap!important;
+  align-items:center!important;flex-wrap:wrap!important;
  }
  #studioApp #moduleWorkspace[data-module-key="feed"] .biglwa-feed-heading-tools{
   justify-content:flex-start!important;
@@ -75,5 +75,28 @@
  #pinterestBoards .pinterest-owned-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
  #studioApp #moduleWorkspace[data-module-key="feed"] .biglwa-feed-heading-tools > .module-action{
   font-size:10px!important;
+ }
+}
+
+/* Let the collapsed composer share one row with its filters on short screens. */
+@layer studioControls {
+ #studioApp #moduleWorkspace .biglwa-feed-heading-tools label{padding:2px 5px!important}
+ @container widget (min-width:700px) and (max-width:960px){
+  #studioApp #moduleWorkspace .biglwa-feed-compose-head{flex-wrap:nowrap!important;gap:6px}
+  #studioApp #moduleWorkspace .biglwa-feed-compose-title{flex:none}
+  #studioApp #moduleWorkspace .biglwa-feed-compose-title h2{font-size:20px!important}
+  #studioApp #moduleWorkspace .biglwa-feed-heading-tools{justify-content:flex-end!important;gap:5px!important}
+  #studioApp #moduleWorkspace .biglwa-feed-heading-tools select{max-width:94px}
+  #studioApp #moduleWorkspace .biglwa-feed-heading-tools button{padding-inline:7px!important}
+ }
+ @container widget (max-width:480px){
+  #studioApp #moduleWorkspace .biglwa-feed-heading-tools{
+   display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);width:100%;gap:5px!important;
+  }
+  #studioApp #moduleWorkspace .biglwa-feed-heading-tools :is(label,button,select){
+   width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box
+  }
+  #studioApp #moduleWorkspace .biglwa-feed-heading-tools button{padding:5px!important;line-height:1.25!important}
+  #studioApp #moduleWorkspace .biglwa-feed-heading-tools select{padding-inline:4px!important}
  }
 }
