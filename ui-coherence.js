@@ -288,6 +288,13 @@
       html body #studioApp#studioApp#studioApp#studioApp .profile-card:not(.profile-is-editing) .profile-copy .meta-row{margin:0!important;padding:0!important;gap:0!important;line-height:1.25!important}
       html body #studioApp#studioApp#studioApp#studioApp .profile-card:not(.profile-is-editing) .biglwa-bio-website-layout:has(>.bio):has(>.meta-row){row-gap:4px!important}
       html body #studioApp#studioApp#studioApp#studioApp .profile-card:not(.profile-is-editing) .profile-copy .meta-row a{overflow-wrap:anywhere!important}
+      @media(min-width:901px){
+       html body #studioApp#studioApp#studioApp#studioApp .profile-card:not(.profile-is-editing) .biglwa-profile-bio-roles:has(>.meta-row){display:grid!important;grid-template-columns:minmax(0,max-content) minmax(0,1fr)!important;align-items:baseline!important;column-gap:12px!important;row-gap:5px!important}
+       html body #studioApp#studioApp#studioApp#studioApp .profile-card:not(.profile-is-editing) .biglwa-profile-bio-roles>.bio{grid-column:1!important;grid-row:1!important;min-width:0!important}
+       html body #studioApp#studioApp#studioApp#studioApp .profile-card:not(.profile-is-editing) .biglwa-profile-bio-roles>.meta-row{grid-column:2!important;grid-row:1!important;min-width:0!important}
+       html body #studioApp#studioApp#studioApp#studioApp .profile-card:not(.profile-is-editing) .biglwa-profile-bio-roles>:not(.bio):not(.meta-row){grid-column:1/-1!important}
+      }
+
 
       #studioApp .profile-card .stats{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:0!important;margin:0!important;padding-top:11px!important;border-top:1px solid rgba(62,50,45,.11)!important}
       #studioApp .profile-card .stats span{display:flex!important;flex-direction:column!important;gap:2px!important;padding-right:16px!important;border-right:1px solid rgba(62,50,45,.10)!important;font-family:Georgia,"Times New Roman",serif!important;font-size:10px!important;color:var(--widget-muted,#6f6862)!important}
