@@ -154,6 +154,15 @@ if(build){
   new Script(versioned.match(/<script>\s*(\(async\(\)=>\{try\{[\s\S]*?)<\/script>/i)[1]);
   fs.writeFileSync(target,versioned);
  }
+ // Refresh the consent assets for every packaged entry, including policy routes.
+ const consentRevision=createHash('sha256').update(read('privacy-consent-20261123.js')).update(read('privacy-consent-20261123.css')).digest('hex').slice(0,12);
+ for(const file of final.filter(f=>f.path.endsWith('.html'))){
+  const target=path.join(destination,file.path);
+  if(!fs.existsSync(target))continue;
+  const before=fs.readFileSync(target,'utf8');
+  const after=before.replace(/(privacy-consent-20261123\.(?:js|css)\?)([^"'\s<>\\]*)/g,(all,asset,query)=>asset+query+'&voiceRevision='+consentRevision);
+  if(after!==before)fs.writeFileSync(target,after);
+ }
  installFaviconAssets(root,destination,final.map(file=>file.path));
  installOrbitIdleArt(destination, final.map(file=>file.path));
  installRealmMedia(root,destination);

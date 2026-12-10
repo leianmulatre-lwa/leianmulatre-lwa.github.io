@@ -23,3 +23,27 @@ html.biglwa-privacy-modal-open body{overflow:hidden!important}
 @media(max-height:520px){#biglwaPrivacyChoices .biglwa-privacy-panel{padding:12px 16px!important}#biglwaPrivacyChoices .biglwa-privacy-row{padding:6px 0}#biglwaPrivacyChoices .biglwa-privacy-panel h2{font-size:24px}#biglwaPrivacyChoices .biglwa-privacy-panel p{margin:6px 0 9px}}
 
 #biglwaPrivacyChoices :is(a[href],label){min-height:48px;min-width:48px;display:inline-flex;align-items:center;box-sizing:border-box}
+
+/* Compact, stitched privacy card; every choice is visible and equally prominent. */
+#biglwaPrivacyChoices .biglwa-privacy-panel{width:min(500px,100%);padding:clamp(16px,3vw,24px);border-radius:10px;outline:1px dashed #c9aaa8;outline-offset:-7px;font:14px/1.45 system-ui,sans-serif}
+#biglwaPrivacyChoices .biglwa-privacy-kicker{margin:0 0 6px;font-size:10px;letter-spacing:.1em}
+#biglwaPrivacyChoices .biglwa-privacy-panel h2{font-size:clamp(24px,5vw,30px);line-height:1.14;margin:0 0 8px}
+#biglwaPrivacyChoices .biglwa-privacy-panel p{margin:0 0 12px}
+#biglwaPrivacyChoices .biglwa-privacy-row{display:flex;gap:12px;padding:9px 0;min-height:44px;border-color:#e4d8d1}
+#biglwaPrivacyChoices .biglwa-privacy-row strong{font-size:13px}
+#biglwaPrivacyChoices .biglwa-privacy-row small{font-size:12px;line-height:1.4}
+#biglwaPrivacyChoices .biglwa-privacy-row>span:first-child,#biglwaPrivacyChoices .biglwa-privacy-row>div{gap:2px;min-width:0}
+#biglwaPrivacyChoices .biglwa-privacy-row>span:last-child{flex-shrink:0}
+#biglwaPrivacyChoices .biglwa-privacy-row input{width:18px;height:18px;margin:0 2px 0 0}
+#biglwaPrivacyChoices .biglwa-privacy-promise{margin:9px 0 5px;font-size:13px}
+#biglwaPrivacyChoices .biglwa-privacy-ad-note{background:transparent;border:0;padding:0;font-size:12px;color:#675861;line-height:1.4}
+#biglwaPrivacyChoices .biglwa-privacy-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#biglwaPrivacyChoices .biglwa-privacy-actions button{width:100%;min-height:44px;border:1px dashed #9d4d5b;border-radius:5px;background:#fffaf3;color:#662331;font:600 12px/1.2 system-ui,sans-serif;padding:6px 5px;box-shadow:none;white-space:normal}
+#biglwaPrivacyChoices .biglwa-privacy-actions button:hover{background:#f3e8e4}
+#biglwaPrivacyChoices .biglwa-privacy-actions button:focus-visible{outline:2px solid #9d4d5b;outline-offset:2px}
+#biglwaPrivacyChoices .biglwa-privacy-links{margin:10px 0 0!important;font-size:11px;color:#675861;text-align:center}
+#biglwaPrivacyChoices .biglwa-privacy-link-row{display:flex;flex-wrap:wrap;justify-content:center;gap:0 12px}
+#biglwaPrivacyChoices .biglwa-privacy-link-row a{min-height:24px;min-width:0}
+@media(pointer:coarse){#biglwaPrivacyChoices .biglwa-privacy-link-row a{min-height:44px}}
+@media(max-width:340px){#biglwaPrivacyChoices .biglwa-privacy-actions{grid-template-columns:1fr}}
+@media(max-height:520px){#biglwaPrivacyChoices .biglwa-privacy-panel{padding:12px 16px!important}#biglwaPrivacyChoices .biglwa-privacy-row{padding:6px 0}}

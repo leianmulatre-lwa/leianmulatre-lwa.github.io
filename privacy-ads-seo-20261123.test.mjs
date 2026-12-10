@@ -67,3 +67,13 @@ test('privacy controls live with footer links rather than a floating sidebar pil
  assert.match(css,/\.biglwa-privacy-footer-link\{position:static!important/);
  assert.doesNotMatch(css,/#biglwaPrivacyLauncher/);
 });
+
+test('privacy copy is approachable without changing opt-in rules or hiding choices',()=>{
+ const consent=read('privacy-consent-20261123.js'),css=read('privacy-consent-20261123.css');
+ assert.match(consent,/The tea on your data/);
+ assert.match(consent,/if\(action==='reject'\)save\(false,false\)/);
+ assert.match(consent,/else if\(action==='accept'\)save\(true,true\)/);
+ assert.match(consent,/biglwaAllowAnalytics.*checked,dialog\.querySelector\('#biglwaAllowPersonalization'\)\.checked/);
+ assert.match(css,/#biglwaPrivacyChoices \.biglwa-privacy-actions button\{[^}]*min-height:44px[^}]*background:#fffaf3/);
+ assert.match(read('privacy/index.html'),/The tea on your data: optional analytics/);
+});

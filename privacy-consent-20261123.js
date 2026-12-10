@@ -21,15 +21,15 @@ function open(){
   if(dialog||!document.body)return;
   dialog=document.createElement('dialog');dialog.id='biglwaPrivacyChoices';dialog.setAttribute('aria-labelledby','biglwaPrivacyTitle');dialog.setAttribute('aria-describedby','biglwaPrivacyText');
   dialog.innerHTML='<section class="biglwa-privacy-panel" role="dialog" aria-modal="true" aria-labelledby="biglwaPrivacyTitle" aria-describedby="biglwaPrivacyText">'+
-   '<p class="biglwa-privacy-kicker">BIG LWA · PRIVACY & DATA</p><h2 id="biglwaPrivacyTitle">Your data, your terms.</h2>'+
-   '<p id="biglwaPrivacyText">BIG LWA uses cookies and similar storage to keep your Studio working. You choose whether to allow anything extra. Our free tools are available either way.</p>'+
-   '<div class="biglwa-privacy-row"><div><strong>Keep BIG LWA working</strong><small>Remember your login, protect your account, and save your drafts and settings.</small></div><span>Always on</span></div>'+
-   '<label class="biglwa-privacy-row"><span><strong>Help improve BIG LWA</strong><small>Allow this browser to count page visits, slow loads and errors. This information stays on your device and is never uploaded.</small></span><input type="checkbox" id="biglwaAllowAnalytics"></label>'+
-   '<label class="biglwa-privacy-row"><span><strong>Make BIG LWA more you</strong><small>Save your permission for future optional features that tailor your experience to your preferences.</small></span><input type="checkbox" id="biglwaAllowPersonalization"></label>'+
-   '<p><strong>We never sell your personal data or creative work.</strong></p>'+
-   '<p class="biglwa-privacy-ad-note"><strong>No ads are active right now.</strong> These choices do not give permission for advertising. If ads are introduced, any required advertising consent will be requested separately.</p>'+
+   '<p class="biglwa-privacy-kicker">BIG LWA · PRIVACY & DATA</p><h2 id="biglwaPrivacyTitle">The tea on your data</h2>'+
+   '<p id="biglwaPrivacyText">Cookies and similar storage keep your Studio running. The extras? Your call. Our free tools are available either way.</p>'+
+   '<div class="biglwa-privacy-row"><div><strong>The essentials</strong><small>Keep you signed in, protect your account, and save drafts and settings.</small></div><span>Always on</span></div>'+
+   '<label class="biglwa-privacy-row"><span><strong>Help us improve</strong><small>Count visits, slow loads and errors. This information stays on your device and is never uploaded.</small></span><input type="checkbox" id="biglwaAllowAnalytics"></label>'+
+   '<label class="biglwa-privacy-row"><span><strong>Make it more you</strong><small>Allow future optional features to tailor your experience to your preferences.</small></span><input type="checkbox" id="biglwaAllowPersonalization"></label>'+
+   '<p class="biglwa-privacy-promise"><strong>We never sell your personal data or creative work.</strong></p>'+
+   '<p class="biglwa-privacy-ad-note"><strong>No ads are active right now.</strong> These choices do not give permission for advertising. If ads arrive, we’ll ask separately for any required consent.</p>'+
    '<div class="biglwa-privacy-actions"><button type="button" data-privacy-action="reject">Use essentials only</button><button type="button" data-privacy-action="save">Save my choices</button><button type="button" data-privacy-action="accept">Allow both</button></div>'+
-   '<p class="biglwa-privacy-links">Change your choices anytime in <a href="/settings/#privacyControls">Settings</a>. <a href="/privacy/">Privacy policy</a> · <a href="/data-deletion/">Data deletion</a></p></section>';
+   '<p class="biglwa-privacy-links">Change your choices anytime. <span class="biglwa-privacy-link-row"><a href="/settings/#privacyControls">Settings</a><a href="/privacy/">Privacy policy</a><a href="/data-deletion/">Data deletion</a></span></p></section>';
   const c=get();dialog.querySelector('#biglwaAllowAnalytics').checked=c.analytics;dialog.querySelector('#biglwaAllowPersonalization').checked=c.personalization;
   dialog.addEventListener('click',e=>{
    const action=e.target.closest('[data-privacy-action]')?.dataset.privacyAction;
