@@ -38,7 +38,7 @@ function sync(){
    curtain=curtains.find(src=>src!==curtain)||curtains[0];
   }
   records.add(node);
-  if(visible(node)&&allowed()){
+  if(!node.hasAttribute('data-biglwa-static-boot')&&visible(node)&&allowed()){
    active=true;const value='url("'+curtain+'")';
    if(node.style.getPropertyValue('--biglwa-curtain-gif')!==value)node.style.setProperty('--biglwa-curtain-gif',value);
   }else if(node.style.getPropertyValue('--biglwa-curtain-gif'))node.style.removeProperty('--biglwa-curtain-gif');
