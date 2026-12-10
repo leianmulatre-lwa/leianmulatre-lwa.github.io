@@ -88,11 +88,19 @@ async function flush(){
 }
 async function initialize(){
  try{
- const [app,a,s]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js')]);
- fs=s;const instance=app.getApps()[0]||app.initializeApp({apiKey:'AIzaSyAPUT8_pLNxdh5tbGpAmXBJiID3jVcA9DY',authDomain:'biglwa.firebaseapp.com',projectId:'biglwa',appId:'1:83232670555:web:e04927b20458390b3b507e'});auth=a.getAuth(instance);db=s.getFirestore(instance);await auth.authStateReady();uid=auth.currentUser?.uid||'';authConfirmed=true;
+ const firestore=import('https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js').then(s=>({s}),error=>({error}));
+ const [app,a]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js')]);
+ const instance=app.getApps()[0]||app.initializeApp({apiKey:'AIzaSyAPUT8_pLNxdh5tbGpAmXBJiID3jVcA9DY',authDomain:'biglwa.firebaseapp.com',projectId:'biglwa',appId:'1:83232670555:web:e04927b20458390b3b507e'});auth=a.getAuth(instance);await auth.authStateReady();uid=auth.currentUser?.uid||'';authConfirmed=true;
  a.onAuthStateChanged(auth,user=>{if((user?.uid||'')!==uid){epoch++;uid='';authConfirmed=false;remoteReady=false;unsubscribe?.();location.reload();}});
  if(uid){
   pending=json(disk(pendingKey()),{});
+  // Firestore is optional for first paint, but verified Firebase Auth is not.
+  // Race only the cloud module, never authentication, and keep the UID cache private.
+  let cloudTimer;
+  const cloud=await Promise.race([firestore,new Promise(resolve=>{cloudTimer=setTimeout(()=>resolve({error:Error('Cloud module timeout')}),2500)})]);
+  clearTimeout(cloudTimer);
+  if(!cloud.s){status('Cloud sync is unavailable; verified account data remains on this device. Reload to retry sync.');ready=true;return true;}
+  const s=cloud.s;fs=s;db=s.getFirestore(instance);
   const ref=s.collection(db,'users',uid,'studioState');
   // Authentication is verified above. Cloud data may be slow or offline;
   // release the first paint using only this UID's cached data after 3 seconds.
