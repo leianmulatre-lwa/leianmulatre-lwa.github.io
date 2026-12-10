@@ -1162,7 +1162,7 @@
   workspace.id = 'moduleWorkspace';
   workspace.className = 'module-workspace';
   workspace.hidden = true;
-  workspace.innerHTML = `<div class="module-shell"><div class="module-top"><button class="module-back" id="moduleBack" type="button">← Studio</button><span class="module-route">BIGLWA / Studio / <b id="moduleRouteName">Module</b></span></div><div id="moduleWorkspaceBody"></div></div>`;
+  workspace.innerHTML = `<div class="module-shell"><div class="module-top"><button class="module-back" id="moduleBack" type="button">← Studio</button><span class="module-route">Studio / <b id="moduleRouteName">Module</b></span></div><div id="moduleWorkspaceBody"></div></div>`;
   const footer = $('.site-policy-footer', main);
   if (footer) main.insertBefore(workspace, footer); else main.appendChild(workspace);
   const pageAura = document.createElement('div');
@@ -1173,6 +1173,17 @@
   const body = $('#moduleWorkspaceBody');
   const routeName = $('#moduleRouteName');
   const moduleBack = $('#moduleBack');
+  // Renderers replace the heading on mode changes. Preserve the original
+  // navigation nodes and their listeners, including on custom pages.
+  const navigation = moduleBack.parentElement;
+  const shell = body.parentElement;
+  function placeNavigation(){
+    if (navigation.parentElement?.isConnected && navigation.parentElement!==shell) return;
+    const heading = body.querySelector('.module-heading:has(> .module-heading-copy)');
+    if (heading) heading.prepend(navigation);
+    else if (navigation.parentElement!==shell) shell.insertBefore(navigation,body);
+  }
+  new MutationObserver(placeNavigation).observe(body,{childList:true,subtree:true});
 const known = new Set(['create','veve','calendar','orbit','feed','connect','camera','diary','stream','library','archive','closet','trophies','rooms','room','boards','notes','projects','project','visualz','games','learn','didyouknow','map','tools','reviews','politc']);
 const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',feed:'myfeed',connect:'Connect',camera:'booth',diary:'Journal',stream:'Stream',library:'Library',archive:'Archive',closet:'Shop',trophies:'Trophies',rooms:'The Lounge',room:'The Lounge',boards:'Boards',notes:'sqwibbl/r',projects:'visualize/r',project:'visualize/r',visualz:'visualize/r',games:'Games',learn:'Did You Know?',didyouknow:'Did You Know?',map:'Map',tools:"l'wazi",reviews:'Wallpaper Reviews',politc:'Politque'};
   const desc = {create:'Start something and send it to the right part of BIGLWA.',veve:'Public discovery, user-selected sections and shared culture, shaped by real posts.',calendar:'Your events and deadlines, with Google Calendar managed through Orbit.',orbit:'Connect Instagram, TikTok, and Pinterest, and keep every other profile link in one place as a shareable link list.',feed:'All parts of your social body in one place, controlled by you.',connect:'Invite boo·kiniz to join Big LWA.',camera:'Use our booth to feel yourself or chat with other bookiniz using Big LWA.',diary:'A private writing page that autosaves in this browser.',stream:'LWA Radio, TV, live channels and independent broadcasts.',library:'Build a returnable shelf of texts, PDFs, links, cases, and research.',archive:'Record materials worth preserving with enough context to find them again.',closet:'Style your Studio, revisit unlocks and manage your listings.',trophies:'Keep awards, achievements, athletic results, race finishes, and the links that verify them in one personal trophy case.',rooms:'A shared-space prototype for conversation and working together.',boards:'Create visual/reference boards with names and context.',notes:'Sqwibs, conversations, long reads and streams. Your private writing stays below.',projects:'A creative home for visualeyez boards and visualslidez presentations.',visualz:'A creative home for visualeyez boards and visualslidez presentations.',games:'Small culture games and learning interactions.',learn:'A playable Did You Know? deck with answers, score, context, and sources.',map:'Pin places, memories, and projects. Your saved map stays in this browser.',tools:'Meet the blocks of the R/Lwazi seriez · create, edit, save and share.',politc:'Politics, elections, the pendulum, public records and reporting.'};

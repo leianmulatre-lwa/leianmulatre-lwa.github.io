@@ -312,21 +312,19 @@ body.night-mode #studioApp #notes .card-icon img{filter:brightness(0) invert(1)!
  #studioApp .main.module-view > #moduleWorkspace{margin-top:6px!important;padding-top:6px!important}
  #studioApp #moduleWorkspace .module-shell{position:relative;container:widget / inline-size}
  #studioApp #moduleWorkspace .module-top{margin:0 0 6px!important}
- #studioApp #moduleWorkspace .module-shell:has(.module-heading-copy) > .module-top{
-  position:absolute!important;inset:0 var(--feed-heading-offset,0px) auto auto!important;
-  width:auto!important;z-index:1506;display:flex;align-items:center
+ #studioApp #moduleWorkspace .module-heading>.module-top{display:contents!important}
+ #studioApp #moduleWorkspace .module-heading .module-route{
+  grid-area:route!important;justify-self:start!important;line-height:1.35;font-size:10px;font-weight:700;color:inherit
  }
- #studioApp #moduleWorkspace .module-shell:has(.module-heading-copy) .module-route{
-  position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden
- }
+ #studioApp #moduleWorkspace .module-heading #moduleBack{grid-area:back!important;justify-self:start!important}
  #studioApp #moduleWorkspace #moduleBack{
   display:inline-flex;justify-content:center;align-items:center;box-sizing:border-box;
   width:88px;min-height:40px;padding:6px!important;font:650 12px/1.15 system-ui!important;
   border:1px dashed currentColor!important;border-radius:7px!important;white-space:nowrap
  }
  #studioApp #moduleWorkspace .module-heading:has(>.module-heading-copy){
-  display:grid!important;grid-template-columns:minmax(0,max-content) minmax(0,1fr) 88px!important;
-  grid-template-areas:"title controls ." "meta meta meta"!important;grid-template-rows:auto auto!important;
+  display:grid!important;grid-template-columns:88px minmax(0,max-content) minmax(0,1fr)!important;
+  grid-template-areas:"route route controls" "title title controls" "back meta meta"!important;grid-template-rows:auto auto auto!important;
   align-items:center!important;gap:4px 12px!important;margin-block:0 8px!important;
   padding-block:0 6px!important;box-sizing:border-box;min-width:0
  }
@@ -340,7 +338,7 @@ body.night-mode #studioApp #notes .card-icon img{filter:brightness(0) invert(1)!
  #studioApp #moduleWorkspace .module-heading>:is(.module-heading-right,.bookiniz-tabs,.room-heading-tabs,.politique-daily-quote){
   grid-area:controls!important;min-width:0!important;max-width:100%!important;justify-self:end;align-self:center
  }
- #studioApp #moduleWorkspace .module-heading .module-heading-right{width:100%!important;flex-wrap:wrap!important;gap:6px!important}
+ #studioApp #moduleWorkspace .module-heading .module-heading-right{justify-content:flex-end!important;width:fit-content!important;margin-left:auto!important;flex-wrap:wrap!important;gap:6px!important}
  #studioApp #moduleWorkspace .module-heading>.module-heading-bottom{
   grid-area:meta!important;gap:4px 10px!important;align-items:center!important;flex-wrap:wrap!important;
   padding:0!important;margin:0!important
@@ -364,20 +362,30 @@ body.night-mode #studioApp #notes .card-icon img{filter:brightness(0) invert(1)!
   border:1px dashed currentColor!important;border-radius:6px!important;min-height:36px!important;
   padding:6px 10px!important;box-sizing:border-box;white-space:normal!important
  }
- @container widget (max-width:850px){
+ @container widget (max-width:660px){
+  #studioApp #moduleWorkspace[data-module-key="feed"] .module-heading:has(>.module-heading-copy){
+   row-gap:2px!important;padding-bottom:2px!important;margin-bottom:4px!important
+  }
   #studioApp #moduleWorkspace .module-heading:has(>.module-heading-copy){
-   grid-template-columns:minmax(0,1fr) 88px!important;
-   grid-template-areas:"title ." "controls controls" "meta meta"!important;
-   grid-template-rows:auto auto auto!important;column-gap:6px!important
+   grid-template-columns:88px minmax(0,1fr)!important;
+   grid-template-areas:"route route" "title title" "back controls" "meta meta"!important;
+   grid-template-rows:auto auto auto auto!important;column-gap:6px!important
   }
   #studioApp #moduleWorkspace .module-heading-copy>h1{font-size:clamp(26px,7.8cqi,34px)!important}
-  #studioApp #moduleWorkspace .module-heading .module-heading-right{justify-content:flex-start!important}
+ }
+ @container widget (max-width:335px){
+  #studioApp #moduleWorkspace[data-module-key="notes"] .diary-section-nav{
+   display:grid!important;grid-template-columns:1fr 1fr!important
+  }
+  #studioApp #moduleWorkspace[data-module-key="notes"] .diary-section-nav>button{
+   display:flex!important;flex-direction:column!important;font-size:9px!important;gap:2px!important
+  }
  }
  @container widget (max-width:520px){
   #studioApp #moduleWorkspace[data-module-key="notes"] .module-heading-right .diary-section-nav{
-   flex:1 1 210px!important;width:auto!important;max-width:calc(100% - 64px)!important
+   flex:0 1 auto!important;width:max-content!important;max-width:calc(100% - 64px)!important
   }
-  #studioApp #moduleWorkspace[data-module-key="notes"] .diary-section-nav>button{padding-inline:4px!important}
+  #studioApp #moduleWorkspace[data-module-key="notes"] .diary-section-nav>button{padding-inline:3px!important;flex-wrap:wrap!important}
   #studioApp #moduleWorkspace[data-module-key="notes"] .lwazi-series-badge{flex:0 0 58px!important}
  }
  @container widget (max-width:1250px){
@@ -387,13 +395,6 @@ body.night-mode #studioApp #notes .card-icon img{filter:brightness(0) invert(1)!
   }
   #studioApp #moduleWorkspace .module-heading .module-shadow-key>*{flex:none}
   #studioApp #moduleWorkspace .module-heading .module-shadow-key{scrollbar-width:thin}
- }
- @container widget (min-width:700px) and (max-width:850px){
-  #studioApp #moduleWorkspace .module-heading.module-heading--with-shadow{
-   grid-template-columns:max-content minmax(0,1fr) 88px!important;
-   grid-template-areas:"title controls ." "meta meta meta"!important;
-   grid-template-rows:auto auto!important
-  }
  }
  @media(pointer:coarse){
   #studioApp #moduleWorkspace :is(#moduleBack,.module-heading-copy,.module-update-privacy,.module-heading button:not(.widget-page-lock),.biglwa-feed-heading-tools button,.biglwa-feed-heading-tools select){

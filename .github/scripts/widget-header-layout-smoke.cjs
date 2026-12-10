@@ -68,6 +68,10 @@ async function exercise(browser,touch){
       if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2)issues.push(x.textContent+' overlaps '+y.textContent);
      }
     }
+    const label=rect(ws.querySelector('.module-route')),title=rect(head.querySelector('h1')),back=rect(ws.querySelector('#moduleBack'));
+    if(!label.width||label.bottom>title.top+1||back.top<title.bottom-1||Math.abs(back.left-title.left)>3)issues.push('Studio navigation order');
+    const modes=head.querySelector('.diary-section-nav');
+    if(modes&&(rect(modes).left<back.right||Math.abs(rect(modes.parentElement).right-rect(head).right)>8))issues.push('Writing tabs not right aligned');
     const wall=ws.querySelector('#feedPageList');
     return {issues,checked:head.querySelector('[data-silent-update]')?.checked,
      start:rect(wall||head).top-rect(ws).top,back:rect(ws.querySelector('#moduleBack')).width};
