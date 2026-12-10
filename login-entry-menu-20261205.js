@@ -127,6 +127,17 @@ html body #loginPage#loginPage.lwa-entry #loginCard#loginCard #loginSubmit.login
 }
 @media(prefers-reduced-motion:reduce){#loginPage.lwa-entry #biglwaEntryCurtain{transition:none!important;will-change:auto!important}}
 `;
+style.textContent+=`
+/* Animate only compositor properties: no left/top layout animation during the curtain slide. */
+@media(min-width:701px),(orientation:landscape) and (min-width:560px){
+ #loginPage.lwa-entry #biglwaEntryMenu{left:50%!important;transition:transform var(--entry-duration) var(--entry-ease),opacity var(--entry-fade) ease!important;will-change:transform}
+ #loginPage.lwa-entry.lwa-entry-auth #biglwaEntryMenu{left:50%!important;transform:translate3d(calc(-50% - 25vw),-50%,0)!important}
+}
+#loginPage.lwa-entry #biglwaEntryCurtain .lwa-curtain-plane{will-change:transform;backface-visibility:hidden}
+#loginPage.lwa-entry .login-shell>.login-panel-wrap{will-change:transform;backface-visibility:hidden}
+#loginPage.lwa-entry.lwa-entry-auth #loginCard{backdrop-filter:none!important;background:rgba(250,247,241,.98)!important}
+@media(prefers-reduced-motion:reduce){#loginPage.lwa-entry #biglwaEntryMenu,#loginPage.lwa-entry #biglwaEntryCurtain .lwa-curtain-plane,#loginPage.lwa-entry .login-shell>.login-panel-wrap{will-change:auto!important;transition:none!important}}
+`;
 document.head.append(style);
 const scene=document.createElement('div');scene.id='biglwaEntryScene';scene.setAttribute('aria-hidden','true');
 scene.innerHTML='<div class="lwa-entry-studio" data-ready="0"></div><div class="lwa-entry-mag"><strong>femsculin</strong><span>magazine coming soon</span></div><span class="lwa-entry-pending">Connecting to public Studio…</span>';
@@ -151,8 +162,8 @@ const motionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)');
 let curtainX=0,curtainY=0,targetX=0,targetY=0,curtainRAF=0,lastMotionFrame=0;
 const curtainVisible=()=>page.classList.contains('is-active')&&!document.querySelector('#studioApp.is-active')&&!document.hidden&&!motionPreference?.matches;
 function paintCurtain(){
- plane.style.setProperty('--curtain-x',(curtainX*3.5).toFixed(3)+'px');
- plane.style.setProperty('--curtain-y',(curtainY*2).toFixed(3)+'px');
+ plane.style.setProperty('--curtain-x',(curtainX*3.5*2.4).toFixed(3)+'px');
+ plane.style.setProperty('--curtain-y',(curtainY*2*2.4).toFixed(3)+'px');
  plane.style.setProperty('--curtain-rx',(-curtainY*.12).toFixed(3)+'deg');
  plane.style.setProperty('--curtain-ry',(curtainX*.18).toFixed(3)+'deg');
  // Never move the Studio or magazine preview with the curtain.
@@ -168,7 +179,7 @@ function stepCurtain(now){
  curtainX+=(targetX-curtainX)*ease;curtainY+=(targetY-curtainY)*ease;
  const settling=Math.abs(targetX-curtainX)+Math.abs(targetY-curtainY)>.001;
  if(!settling){curtainX=targetX;curtainY=targetY}
- paintCurtain();curtain.dataset.moving=String(settling);
+ paintCurtain();if(curtain.dataset.moving!==String(settling))curtain.dataset.moving=String(settling);
  if(settling)curtainRAF=requestAnimationFrame(stepCurtain);else lastMotionFrame=0;
 }
 function wakeCurtain(){if(!curtainRAF)curtainRAF=requestAnimationFrame(stepCurtain)}
@@ -208,7 +219,7 @@ function inspect(){
    // Crop both navigation bars only in the inert login background, not the real public Studio.
    const offset=crop+'px';if(frame.style.getPropertyValue('--entry-header-crop')!==offset)frame.style.setProperty('--entry-header-crop',offset);
   }
-  if(ready)for(const media of d.querySelectorAll('video,audio')){media.muted=true;media.pause()}
+  if(ready)for(const media of d.querySelectorAll('video,audio')){if(!media.muted)media.muted=true;if(!media.paused)media.pause()}
  }catch(_){bg.dataset.ready='0'}
 }
 function preload(){
@@ -217,7 +228,7 @@ function preload(){
  frame=document.createElement('iframe');frame.title='Live public Studio preview';frame.tabIndex=-1;frame.setAttribute('aria-hidden','true');frame.setAttribute('inert','');frame.referrerPolicy='same-origin';frame.setAttribute('allow',"autoplay 'none'; camera 'none'; microphone 'none'; geolocation 'none'");
  frame.loading='eager';frame.addEventListener('load',inspect);
  frame.src='/leian?preview=1&entryBackdrop=1';
- bg.append(frame);check=setInterval(inspect,150);
+ bg.append(frame);check=setInterval(inspect,400);
 }
 // Let the root menu paint before warming the public preview. Studio hover/focus
 // still loads it immediately. Never speculatively fetch on constrained links.

@@ -737,3 +737,10 @@ html.biglwa-preview-mode body #studioApp#studioApp#studioApp .profile-card #bigl
  html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget:not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(.widget-is-expanded):not(:popover-open) .stereo-speaker:last-child>.stereo-driver{justify-self:end!important}
  }
 }
+
+/* Skeleton Key user-triggered transitions only; restoration and resize remain instantaneous. */
+html:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp[data-skeleton-animating="1"] aside.sidebar{transition:transform 360ms cubic-bezier(.2,.75,.25,1),opacity 240ms ease,visibility 0s linear!important;will-change:transform,opacity}
+html:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode) body.biglwa-sidebar-hidden #studioApp#studioApp#studioApp[data-skeleton-edge="left"][data-skeleton-animating="1"] aside.sidebar{transform:translateX(-105%)!important}
+html:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode) body.biglwa-sidebar-hidden #studioApp#studioApp#studioApp[data-skeleton-edge="right"][data-skeleton-animating="1"] aside.sidebar{transform:translateX(105%)!important}
+html:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode) body.biglwa-sidebar-hidden #studioApp#studioApp#studioApp[data-skeleton-animating="1"] aside.sidebar{opacity:0!important;visibility:visible!important;pointer-events:none!important}
+@media(prefers-reduced-motion:reduce){html body #studioApp#studioApp#studioApp[data-skeleton-animating="1"] aside.sidebar{transition:none!important;will-change:auto!important}}

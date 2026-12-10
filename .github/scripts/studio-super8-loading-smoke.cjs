@@ -50,6 +50,15 @@ const source=fs.readFileSync('studio-loading-super8-20261128.js','utf8'),css=fs.
   assert.match(await startup.evaluate(e=>getComputedStyle(e).backgroundImage),/Vintage%20Velvet%20Curtain%20Loop.gif/);
   assert.equal(await page.locator('video').count(),0);
   assert.equal(filmRequests,0);
+  // Real startup uses a static first paint, then restores decorations asynchronously.
+  await startup.evaluate(e=>{e.setAttribute('data-biglwa-static-boot','');e.style.removeProperty('--biglwa-curtain-gif')});
+  await page.waitForFunction(()=>document.querySelector('#biglwaStartupScreen .biglwa-boot-motion-plane'));
+  await page.waitForFunction(()=>document.querySelector('#biglwaStartupScreen').hasAttribute('data-biglwa-film-ready'));
+  await page.waitForFunction(()=>document.querySelector('#biglwaStartupScreen').hasAttribute('data-biglwa-horse-ready'));
+  await page.mouse.move(25,25);
+  await page.waitForFunction(()=>document.querySelector('.biglwa-boot-motion-plane').style.transform.includes('translate3d('));
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.waitForFunction(()=>!document.querySelector('#biglwaStartupScreen').hasAttribute('data-biglwa-film-ready'));
   console.log('PASS both random curtain GIFs, no video or poster, static reduced-motion fallback');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

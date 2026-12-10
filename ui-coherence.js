@@ -606,6 +606,9 @@
     const setMode=(requested,persist=true)=>{
       const mode=mobile()?(requested==='expanded'?'expanded':'bookmark'):requested;
       const collapsed=mode==='compact',hidden=mode==='bookmark';
+      const previous=app.dataset.skeletonPanelState;
+      const animate=Boolean(persist&&previous&&previous!==mode&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      if(animate){app.dataset.skeletonAnimating='1';clearTimeout(app.__skeletonMotionTimer);app.__skeletonMotionTimer=setTimeout(()=>{delete app.dataset.skeletonAnimating},420)}
       document.body.classList.toggle('sidebar-collapsed',collapsed);
       document.body.classList.toggle('biglwa-sidebar-hidden',hidden);
       if(hidden){sidebar.inert=true;sidebar.setAttribute('aria-hidden','true')}else if(!document.documentElement.classList.contains('biglwa-ios-bottom-dock')||document.documentElement.classList.contains('biglwa-ios-dock-revealed')){sidebar.inert=false;sidebar.setAttribute('aria-hidden','false')}
@@ -617,6 +620,13 @@
       bookmark.hidden=!hidden;bookmark.setAttribute('aria-expanded',String(!hidden));
       syncSkeletonBookmark(sidebar,app,bookmark);
       if(hidden)app.style.setProperty('--lwa-side-width','0px');else{const w=sidebar.getBoundingClientRect().width;if(w>0)app.style.setProperty('--lwa-side-width',Math.round(w)+'px');}
+      if(animate&&!hidden){
+        const section=sidebar.querySelector('.sidebar-top');
+        const edge=app.dataset.skeletonEdge;
+        const offset=edge==='left'?'-12px':edge==='bottom'?'0px':'12px';
+        app.__skeletonEntrance?.cancel();
+        app.__skeletonEntrance=section?.animate?.([{opacity:.5,translate:offset+' '+(edge==='bottom'?'12px':'0px')},{opacity:1,translate:'0px 0px'}],{duration:320,easing:'cubic-bezier(.2,.75,.25,1)'});
+      }
       if(changed)window.dispatchEvent(new Event('biglwa:skeleton-panel-state'));
     };
     if(toggle.dataset.lwaCollapseBound!=='1'){
