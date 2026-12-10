@@ -4,7 +4,7 @@
  * account. Registered after the studio markup exists.
  */
 import { startIdentity, refreshIdentity, identity } from "./account-identity.js";
-import { startChrome, renderIdentityChrome } from "./account-chrome.js?v=20261116-journal-cover&assetresume=20261129-2&headerpulse=20261207-1&recapSource=20261208-1&recapDock=20261208-2";
+import { startChrome, renderIdentityChrome } from "./account-chrome.js?v=20261116-journal-cover&assetresume=20261129-2&headerpulse=20261207-1&recapSource=20261208-1&recapDock=20261208-2&recapRenderer=20261209-2";
 import { loadProfilePhoto } from "./account-photo.js?v=20261027-adjust-position-1&preview=20261029-durable-1&assetresume=20261129-2&recapSource=20261208-1&recapDock=20261208-2";
 import { startConnections } from "./orbit-connections.js?v=20261022-verified-followers-3&fix=public-youtube-1&orbitsync=20261127-1&threads=20261125-1&myfeed=20261125-1";
 import { startFeed } from "./feed-view.js?v=20261029-owned-photo-shuffle-3&previewfix=20261110-1&optimized=20261116-webp-previews-1&sponsorfilter=20261124-1&locker=20261125-1&linkmedia=20261125-1&myfeed=20261125-1&worldpreview=20261127-1&thumbnailtrim=20261128-1&photomemory=20261204-1&shopPhoto=20261209-1";
