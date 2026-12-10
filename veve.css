@@ -380,3 +380,12 @@ body.night-mode #biglwaVevePreview #vevePreviewProvider{color:#d5b8b4}
 #biglwaVeve .veve-pan-prompt [data-veve-pan-start]{background:#f1d8c3;color:#351623;font-weight:700}
 @keyframes veve-pan-rise{from{opacity:0;transform:translate(-50%,20px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(prefers-reduced-motion:reduce){#biglwaVeve .veve-pan-prompt{animation:none}}
+
+/* Flush artwork and true widescreen trailer stills inside the case. */
+html body #studioApp #biglwaVeve .veve-tile.veve-photo[data-veve-origin="deviantart"]{border:0!important;padding:0!important;background:transparent!important;outline:none!important;box-shadow:4px 4px 0 #45ad47!important;overflow:hidden!important}
+html body #studioApp #biglwaVeve .veve-photo[data-veve-origin="deviantart"]>.veve-photo-frame,html body #studioApp #biglwaVeve .veve-photo[data-veve-origin="deviantart"]>.veve-photo-frame>img{border:0!important;outline:0!important;padding:0!important;margin:0!important;width:100%!important;background:transparent!important;box-shadow:none!important}
+html body #studioApp #biglwaVeve .veve-photo[data-veve-origin="deviantart"]>.veve-photo-frame>img{display:block!important;height:auto!important;max-height:none!important;object-fit:cover!important;border-radius:0!important}
+html body #studioApp #biglwaVeve .veve-film-case{aspect-ratio:auto!important;grid-template-rows:29px auto!important}
+html body #studioApp #biglwaVeve .veve-case-face{grid-template-rows:auto auto auto!important}
+html body #studioApp #biglwaVeve .veve-case-art{aspect-ratio:16/9!important;min-height:0!important;width:100%!important}
+html body #studioApp #biglwaVeve .veve-case-art img{object-fit:cover!important;width:100%!important;height:100%!important}
