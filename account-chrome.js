@@ -44,11 +44,11 @@ function paintSearchRecap(model, enabled, sourceIcon){
 html body.night-mode #studioApp .topbar .search-wrap .biglwa-search-recap{color:#fff2e9}
 html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp .topbar.topbar .search-wrap[data-search-recap="true"]:not(:hover):not(:focus-within):has(#globalSearch:placeholder-shown) .biglwa-search-recap{display:flex!important}
 html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp .topbar.topbar .search-wrap[data-search-recap="true"]:not(:hover):not(:focus-within) #globalSearch:placeholder-shown::placeholder{color:transparent!important;-webkit-text-fill-color:transparent!important;opacity:0!important}
-#studioApp .biglwa-search-recap-row{display:flex!important;align-items:center!important;gap:7px;min-width:0;width:100%;pointer-events:none!important}
-#studioApp .biglwa-search-recap-copy{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#studioApp .biglwa-search-recap-mark{display:grid;place-items:center;flex:none;width:16px;height:16px}
-#studioApp .biglwa-search-recap-mark:empty{display:none}
-#studioApp .biglwa-search-recap-mark :is(img,svg){position:static!important;width:16px!important;height:16px!important;object-fit:contain!important;margin:0!important;transform:none!important}
+#studioApp#studioApp .topbar .search-wrap .biglwa-search-recap-row{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;min-width:0!important;width:100%!important;pointer-events:none!important}
+#studioApp#studioApp .topbar .search-wrap .biglwa-search-recap-copy{position:static!important;inset:auto!important;transform:none!important;order:1!important;display:block!important;flex:1 1 0!important;width:auto!important;max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important;margin:0!important;padding:0!important}
+#studioApp#studioApp .topbar .search-wrap .biglwa-search-recap-mark{position:static!important;inset:auto!important;transform:none!important;order:0!important;display:grid!important;place-items:center!important;flex:0 0 22px!important;width:22px!important;min-width:22px!important;max-width:22px!important;height:22px!important;margin:0!important;padding:0!important;overflow:hidden!important}
+#studioApp#studioApp .topbar .search-wrap .biglwa-search-recap-mark:empty{display:none!important}
+#studioApp#studioApp .topbar .search-wrap .biglwa-search-recap-mark :is(img,svg){position:static!important;inset:auto!important;display:block!important;width:20px!important;height:20px!important;min-width:0!important;max-width:20px!important;max-height:20px!important;object-fit:contain!important;margin:0!important;transform:none!important;translate:none!important}
 html body.night-mode #studioApp .biglwa-search-recap-mark :is(img,svg){filter:brightness(0) invert(1)!important}
 `;
     document.head.append(style);
@@ -59,10 +59,20 @@ html body.night-mode #studioApp .biglwa-search-recap-mark :is(img,svg){filter:br
     wrap.append(overlay);
     const place=()=>{
       const a=input.getBoundingClientRect(),b=wrap.getBoundingClientRect(),c=getComputedStyle(input);
-      const left=a.left-b.left-wrap.clientLeft+(parseFloat(c.paddingLeft)||0);
+      const gap=8;
+      let left=a.left+(parseFloat(c.paddingLeft)||0)+gap;
+      let right=a.right-(parseFloat(c.paddingRight)||0)-gap;
+      // Desktop controls may be absolutely positioned over the input; mobile
+      // controls are real flex cells. Reserve whichever bounds are tighter.
+      for(const control of wrap.querySelectorAll('.bl-lwazi-button,.search-icon,.bl-voice-button,.bl-camera-button,.bl-search-clear')){
+        const rect=control.getBoundingClientRect();
+        if(!rect.width||!rect.height||rect.bottom<=a.top||rect.top>=a.bottom)continue;
+        if(rect.left+rect.width/2<a.left+a.width/2)left=Math.max(left,rect.right+gap);
+        else right=Math.min(right,rect.left-gap);
+      }
       const top=a.top-b.top-wrap.clientTop;
-      overlay.style.left=left+'px';overlay.style.top=top+'px';
-      overlay.style.width=Math.max(0,a.width-(parseFloat(c.paddingLeft)||0)-(parseFloat(c.paddingRight)||0))+'px';
+      overlay.style.left=(left-b.left-wrap.clientLeft)+'px';overlay.style.top=top+'px';
+      overlay.style.width=Math.max(0,right-left)+'px';
       overlay.style.height=a.height+'px';
     };
     overlay._recapPlace=place;
@@ -78,7 +88,7 @@ html body.night-mode #studioApp .biglwa-search-recap-mark :is(img,svg){filter:br
     const text=document.createElement('span');text.className='biglwa-search-recap-copy';text.textContent=copy;
     const mark=document.createElement('span');mark.className='biglwa-search-recap-mark';
     if(model.key)mark.append(...Array.from(sourceIcon.childNodes,n=>n.cloneNode(true)));
-    row.append(text,mark);
+    row.append(mark,text);
     overlay.replaceChildren(row);overlay.dataset.signature=signature;
     if(previous&&typeof row.animate==='function'&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
       const old=previous;old.style.position='absolute';old.style.insetInline='0';overlay.prepend(old);
