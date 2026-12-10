@@ -8,7 +8,13 @@ export async function renderPublicRecovery(handle){
  const title=document.createElement('h1');title.textContent='@'+handle;const status=document.createElement('p');status.textContent='Loading public profile…';status.setAttribute('role','status');
  const retry=document.createElement('a');retry.href='/'+encodeURIComponent(handle)+'?preview=1';retry.textContent='Open full Studio again';retry.style.color='#ffcead';
  main.append(title,status,retry);document.body.append(main);document.body.style.background='#27060e';
- try{await import('/firebase-directory.js?v=20261210-public-recovery');const profile=await Promise.race([window.BigLWAUserDirectory.loadPublicProfile(handle),new Promise(resolve=>setTimeout(()=>resolve(null),18000))]);
+ let deadline;
+ try{
+  const lookup=async()=>{
+   await import('/firebase-directory.js?v=20261210-public-recovery');
+   return window.BigLWAUserDirectory.loadPublicProfile(handle);
+  };
+  const profile=await Promise.race([lookup(),new Promise(resolve=>{deadline=setTimeout(()=>resolve(null),8000)})]);
  if(!profile?.uid||String(profile.username).toLowerCase()!==handle)throw Error('Directory unavailable');
  title.textContent=(profile.name||handle)+' · @'+handle;
  status.textContent=profile.accountVisibility==='private'?'This Studio is private.':'Public profile · full Studio temporarily unavailable.';
@@ -17,5 +23,5 @@ export async function renderPublicRecovery(handle){
   if(profile.profilePhotoUrl){const image=document.createElement('img');image.src=profile.profilePhotoUrl;image.alt='Profile picture';image.style.cssText='width:90px;height:90px;object-fit:cover;border-radius:50%';main.insertBefore(image,title)}
   if(profile.website){try{const u=new URL(/^https?:\/\//i.test(profile.website)?profile.website:'https://'+profile.website);if(u.protocol==='https:'&&!u.username&&!u.password){const site=document.createElement('a');site.href=u.href;site.textContent=u.hostname;site.rel='noopener noreferrer';site.target='_blank';site.style.cssText='display:block;color:#ffcead;margin-bottom:12px';main.insertBefore(site,retry)}}catch{}}
  }
- }catch{status.textContent='The public directory could not be reached, or this profile does not exist. No private account data has been loaded.'}
+ }catch{status.textContent='The public directory could not be reached, or this profile does not exist. No private account data has been loaded.'}finally{clearTimeout(deadline)}
 }

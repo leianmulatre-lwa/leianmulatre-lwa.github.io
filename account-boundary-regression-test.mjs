@@ -14,7 +14,7 @@ assert.doesNotThrow(()=>new Script(boundary),'Privacy gate must parse');
 assert.match(shell,/class="biglwa-startup-protected"/,'Generated app must be hidden before CSS/scripts paint');
 assert.match(shell,/studio-account-boundary-20261019\.js/,'Privacy boundary loaded before other Studio scripts');
 assert.match(shell,/html\.biglwa-startup-protected body > :not\(#biglwaStartupScreen\)/,'Legacy paint hidden while keeping exactly one startup overlay visible');
-assert.match(boundary,/if\(window\.__biglwaIdentity\?\.uid!==uid\)return/,'Do not reveal another account');
+assert.match(boundary,/if\(window\.__biglwaIdentity\?\.uid!==uid\)\{ensureIdentity\(uid\);return;\}/,'Do not reveal another account');
 assert.match(boundary,/function clearSeed\(\)/,'Always discard starter owner-specific markup');
 assert.match(boundary,/Tell your story\. This space belongs to you/,'New account gets neutral placeholder');
 assert.doesNotMatch(identity,/localStorage\.getItem\(LEGACY_KEY\)/,'No global username inheritance');
@@ -42,7 +42,7 @@ assert.match(feed,/studioOwnPosts=user\?profilePosts\.filter\(p=>p\.uid===user\.
 assert.match(feed,/const previewPosts=isPublicProfile\?\[\]:/,'Public profiles and private Studios use different thumbnail sources');
 assert.match(feed,/where\("uid", "==", user.uid\),where\("state", "==", "approved"\)/,'MyFeed reads only the signed-in account');
 
-assert.match(boundary,/if\(html\.classList\.contains\('biglwa-preview-mode'\)\)/,"Public profile stays masked until viewed owner's data loads");
+assert.match(boundary,/if\(isPublicProfile\(\)\)[\s\S]*?profile\?\.uid&&String\(profile.username[\s\S]*?===expected&&html\.classList\.contains\('biglwa-preview-mode'\)/,"Public profile stays masked until viewed owner's data loads");
 
 // Exercise the startup boundary with two separate Firebase identities, both given
 // the same stale founder DOM. The actual renderer must discard those seeded details.
@@ -73,13 +73,13 @@ function simulateMember(uid, identityUid=uid){
     getElementById:id=>id==='studioApp'?app:null,
     querySelectorAll:selector=>{const value=seeded.get(selector.replace(/^#studioApp /,''));return value?[value]:[]}
   };
-  const win={BigLWAAccountStorage:{uid,isReady:true},
+  const win={BigLWAAccountStorage:{uid,verifiedUid:uid,isReady:true},
     __biglwaIdentity:{uid:identityUid,name:'New Member '+uid,username:'member'+uid},
     __biglwaAccountHydrated:true,
-    addEventListener(){}};
+    addEventListener(){},dispatchEvent(){}};
   new Script(boundary).runInNewContext({
     window:win,document:doc,location:{pathname:'/studio',search:''},
-    URLSearchParams,Date,clearInterval(){},setInterval(){return 1}
+    URLSearchParams,Date,Event,clearInterval(){},setInterval(){return 1}
   });
   return {classNames,seeded,app};
 }

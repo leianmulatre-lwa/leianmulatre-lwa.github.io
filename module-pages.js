@@ -1180,7 +1180,16 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const readJSON = (k, fallback=[]) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(fallback)); } catch { return fallback; } };
   const writeJSON = (k, v) => localStorage.setItem(k, JSON.stringify(v));
-  const quietUpdateKey = key => `biglwaQuietUpdate_${key}`;
+  // Unscoped device flags cannot prove which member opted in.
+  const quietUpdateKey = key => {
+    const uid=window.BigLWAAccountStorage?.verifiedUid;
+    if(!uid||window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return null;
+    return 'biglwaQuietUpdateV2:'+encodeURIComponent(uid)+':'+key;
+  };
+  function savedQuietUpdate(key){
+    const slot=quietUpdateKey(key);
+    try{return !!slot&&localStorage.getItem(slot)==='1'}catch{return false}
+  }
   // Source-specific one-shadow face preview: shared with Skeleton Key.
   const shadowPalette=[
     ["instagram","Instagram","#f36b21","#ffad52"],
@@ -1219,7 +1228,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
   // and readable, indexable text for SEO and assistive technology.
   const heading = (key, extra='') => {
     const hasKey=['orbit','archive','feed','veve'].includes(key);
-    return `<div class="module-heading${hasKey?' module-heading--with-shadow':''}"><div class="module-heading-copy"><h1>${esc(labels[key] || key)}</h1></div>${hasKey?'<div class="module-heading-right">'+shadowKey(key)+'</div>':''}<div class="module-heading-bottom"><p>${esc(desc[key] || 'A working BIGLWA space.')}${extra?` <strong>${esc(extra)}</strong>`:''}</p><label class="module-update-privacy" title="Publishing preferences: whether Studio updates stay private"><input type="checkbox" data-silent-update="${esc(key)}" ${localStorage.getItem(quietUpdateKey(key))==='1'?'checked':''}><span>Keep this update private</span></label></div></div>`;
+    return `<div class="module-heading${hasKey?' module-heading--with-shadow':''}"><div class="module-heading-copy"><h1>${esc(labels[key] || key)}</h1></div>${hasKey?'<div class="module-heading-right">'+shadowKey(key)+'</div>':''}<div class="module-heading-bottom"><p>${esc(desc[key] || 'A working BIGLWA space.')}${extra?` <strong>${esc(extra)}</strong>`:''}</p><label class="module-update-privacy" title="Publishing preferences: whether Studio updates stay private"><input type="checkbox" data-silent-update="${esc(key)}" ${savedQuietUpdate(key)?'checked':''}><span>Keep this update private</span></label></div></div>`;
   };
   const recordStudioUpdate = (key, title, detail='') => {
     const silent=$(`[data-silent-update="${CSS.escape(key)}"]`,body)?.checked||false;
@@ -5148,7 +5157,8 @@ say('That connection is still loading. Try again in a moment.');return;}
   moduleBack.addEventListener('click',()=>closeModule());
   workspace.addEventListener('change',event=>{
     const control=event.target.closest('[data-silent-update]');if(!control)return;
-    localStorage.setItem(quietUpdateKey(control.dataset.silentUpdate),control.checked?'1':'0');
+    const slot=quietUpdateKey(control.dataset.silentUpdate);
+    if(slot)try{localStorage.setItem(slot,control.checked?'1':'0')}catch{console.warn('Could not save the update preference on this device.')}
   });
   workspace.addEventListener('submit',event=>{
     if(!activeModuleKey||activeModuleKey==='create')return;

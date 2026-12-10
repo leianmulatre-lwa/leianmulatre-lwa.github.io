@@ -5,6 +5,7 @@
    Does not rewrite tracked files. Cleans only its generated dist/public directory.
 */
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {installOrbitIdleArt} from './orbit-idle-art.mjs';
 import {installRealmMedia,isRealmMediaPath} from './realm-media.mjs';
@@ -106,6 +107,29 @@ if(build){
   fs.mkdirSync(path.dirname(target),{recursive:true});
   fs.copyFileSync(path.join(root,f.path),target);
  }
+ // Bundle the actual access gate in the generated shell. A failed secondary
+ // request must never strand the curtain or cause a bypass of the UID checks.
+ const gate=read('studio-account-boundary-20261019.js');
+ if(!gate.trim()||/<\/script/i.test(gate))throw Error('Invalid inline Studio gate');
+ const literal=JSON.stringify(gate).replaceAll('<','\\u003c');
+ for(const file of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
+  const target=path.join(destination,file);
+  const source=fs.readFileSync(target,'utf8');
+  const tag=/<script async src="\/studio-account-boundary-20261019\.js\?[^"]+">/g;
+  if(source.match(tag)?.length!==1)throw Error('Expected one Studio gate in '+file);
+  // The shell builds a second document with String.replace. Preserve literal
+  // dollar signs in the embedded program through that second replacement.
+  const bundled=source.replace(tag,()=>"<script data-studio-boundary>'+"
+    +literal.replaceAll('$',()=> '$$')+"+'");
+  let versioned=bundled;
+  for(const script of ['login-entry-menu-20261205.js','module-pages.js','studio-appearance.js']){
+   const revision=createHash('sha256').update(read(script)).digest('hex').slice(0,12);
+   const href=new RegExp('src="/'+script.replaceAll('.','\\.')+'\\?[^"]+"','g');
+   if(versioned.match(href)?.length!==1)throw Error('Missing or duplicate '+script+' in '+file);
+   versioned=versioned.replace(href,url=>url.slice(0,-1)+'&revision='+revision+'"');
+  }
+  fs.writeFileSync(target,versioned);
+ }
  installOrbitIdleArt(destination, final.map(file=>file.path));
  installRealmMedia(root,destination);
  if(process.env.GITHUB_ACTIONS==='true'){
@@ -128,6 +152,6 @@ if(build){
   }catch(error){console.warn('Using checked-in campaign metadata.',error.message)}
  }
  fs.writeFileSync(path.join(destination,'release-inventory.json'),
-  JSON.stringify({schema:1,fileCount:final.length,bytes:report.includedBytes,restoredEditorsIncluded:report.restoredEditorsIncluded},null,2)+'\n');
+  JSON.stringify({schema:1,commit:process.env.GITHUB_SHA||null,fileCount:final.length,bytes:report.includedBytes,restoredEditorsIncluded:report.restoredEditorsIncluded},null,2)+'\n');
 }
 console.log(JSON.stringify(report,null,2));

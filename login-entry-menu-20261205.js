@@ -6,7 +6,9 @@ const shell=page?.querySelector('.login-shell');
 const form=document.getElementById('loginCard');
 if(!shell||!form||document.getElementById('biglwaEntryMenu'))return;
 const params=new URLSearchParams(location.search);
-if(window.top!==window.self||params.has('preview'))return;
+// A public Studio can briefly activate the legacy login route while auth resolves.
+// Never mount a second full Studio inside that hidden login page.
+if(window.__biglwaPublicEntryHandle||window.top!==window.self||params.has('preview'))return;
 const plainRoot=location.pathname==='/'&&!location.search&&!location.hash;
 const style=document.createElement('style');
 style.textContent=`
@@ -154,7 +156,7 @@ shell.append(curtain,scene,menu);
 page.classList.add('lwa-entry');
 const panel=form.closest('.login-panel-wrap');function authPanel(open){panel?.toggleAttribute('inert',!open);panel?.setAttribute('aria-hidden',String(!open));menu.removeAttribute('inert');menu.setAttribute('aria-hidden','false');studio.setAttribute('aria-expanded',String(open));page.classList.toggle('lwa-entry-auth',open);}authPanel(false);
 let frame=null,check=0,pinned=false,lastPointer='',warmTimer=0,closeTimer=0;
-function finishClose(){if(closeTimer){clearTimeout(closeTimer);closeTimer=0}page.classList.remove('lwa-entry-closing')}
+function finishClose(){if(closeTimer){clearTimeout(closeTimer);closeTimer=0}if(page.classList.contains('lwa-entry-closing'))page.classList.remove('lwa-entry-closing')}
 menu.addEventListener('pointerdown',e=>{lastPointer=e.pointerType||'mouse'},{passive:true});
 /* Orbit-style normalized pointer coordinates with eased, bounded depth.
    Never move the controls or capture a scrolling finger; use local tilt on phones. */
@@ -250,6 +252,10 @@ function preload(){
 // Let the root menu paint before warming the public preview. Studio hover/focus
 // still loads it immediately. Never speculatively fetch on constrained links.
 function queuePreload(){
+ // The real shell also emits pageshow while the privacy gate is pending.
+ // Do not compete with authentication or open a hidden Studio on touch-only devices.
+ if(document.documentElement.classList.contains('biglwa-startup-protected')||
+    window.matchMedia?.('(hover: none)')?.matches||navigator.connection?.saveData)return;
  if(!plainRoot){preload();return}
  if(frame||warmTimer||!isLogin()||document.hidden||navigator.connection?.saveData||/^(slow-2g|2g)$/.test(navigator.connection?.effectiveType||''))return;
  warmTimer=setTimeout(()=>{warmTimer=0;if(!document.hidden)preload()},450);
@@ -284,6 +290,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&isLogin()){if(authO
 new MutationObserver(()=>{if(!page.classList.contains('is-active')){finishClose();dispose();pinned=false;page.dataset.entryScene='curtain';if(page.classList.contains('lwa-entry-auth'))authPanel(false)}else if(isLogin()){queuePreload()}else{dispose()}}).observe(page,{attributes:true,attributeFilter:['class']});
 window.addEventListener('pagehide',dispose);
 window.addEventListener('pageshow',queuePreload);
+window.addEventListener('biglwa:startup-revealed',queuePreload,{once:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelWarm();else queuePreload()});
 queuePreload();
 })();

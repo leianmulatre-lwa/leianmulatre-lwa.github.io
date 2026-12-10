@@ -23,7 +23,7 @@ assert.ok(preview.includes("if(!document.getElementById('biglwaPreviewBanner'))b
 assert.ok(preview.includes('function isPublicProfilePath')&&preview.includes('PREVIEW_FILE')&&!preview.includes('segment.includes(".")'),'Dotted public usernames stay addresses while file-like paths are rejected');
 assert.ok(preview.includes("window.__biglwaPublicStorageView=true"),'Owner-local drafts are disabled at public preview activation');
 assert.ok(preview.includes('if(preview.snapshot)return'),'Reapplying public appearance does not overwrite viewer theme backup');
-assert.ok(appearance.includes("if(!document.documentElement.classList.contains('biglwa-preview-mode'))"),'Viewer preferences never persist imported public appearance');
+assert.ok(appearance.includes("!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode'))saveOwned(APPEARANCE_KEY,values)"),'Viewer preferences never persist imported public appearance');
 assert.ok(guestCss.includes('background-color:#fffaf0!important')&&guestCss.includes('border-bottom-color:#b4cfe4!important'),'Guest Check public sheet shares the owner ledger paper and rules');
 assert.ok(landing.includes('background:transparent!important;color:#111'),'Public Avatar does not paint a mismatched beige panel');
 assert.ok(rankCss.includes('color:#000!important;opacity:1!important'),'REAL RANK label and status display readable black ink');

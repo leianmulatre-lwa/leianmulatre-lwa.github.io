@@ -231,7 +231,7 @@
   app.dataset.widgetFinish=values.finish;app.dataset.widgetDepth=values.depth;
   const depth=Number(values.depth),vector=shadowVector(depth,values.shadowAngle);for(const [k,v] of Object.entries({'--widget-depth-x':vector.x,'--widget-depth-y':vector.y,'--widget-depth-edge-x':vector.edgeX,'--widget-depth-edge-y':vector.edgeY,'--widget-depth-blur':Math.round(depth*.32)}))app.style.setProperty(k,v+'px');app.style.setProperty('--widget-depth-alpha',String(depth*.004));paintDirection(values.shadowAngle);
   const dv=$('#widgetDepthValue');if(dv)dv.textContent=values.depth+'%';
-  const [r,g,b]=parseHex(values.color,'#faf7f1'),alpha=Math.min(1,Math.max(0,(Number.isFinite(Number(values.opacity))?Number(values.opacity):84)/100));
+  const [r,g,b]=parseHex(values.color,'#faf7f1'),alpha=Math.min(1,Math.max(.20,(Number.isFinite(Number(values.opacity))?Number(values.opacity):84)/100));
   // Account for the actual *translucent* card surface. The old logic read
   // only the solid swatch, producing white letters on light wallpaper at 35%.
   const pageBackdrop=document.body.classList.contains('night-mode')?[33,29,38]:[199,183,168];

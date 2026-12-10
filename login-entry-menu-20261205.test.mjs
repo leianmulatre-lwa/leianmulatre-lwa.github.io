@@ -245,7 +245,41 @@ test('curtain parallax moves only the decorative layer and resets for touch, lea
 
 test('entry controls use rounded shapes and bounded softer curtain motion',()=>{const js=read('login-entry-menu-20261205.js');assert.match(js,/curtainX\*3\.5/);assert.match(js,/curtainY\*2/);assert.match(js,/\.lwa-entry-choice\{[^}]*border-radius:7px/);assert.match(js,/--biglwa-stitched-crest-mask/);assert.match(js,/data-entry-scene=studio/);assert.match(js,/form\.append\(back\)/);assert.match(read('lwazi-header-series-20261026.css'),/BIG LWA control contract/);});
 
-test('new module updates are public unless explicitly selected, and privacy choice is not reset',()=>{const s=read('module-pages.js');assert.match(s,/localStorage\.getItem\(quietUpdateKey\(key\)\)==='1'\?'checked':''/);assert.match(s,/control\.checked\?'1':'0'/);});
+test('private update choice is explicit, per verified account and per widget',()=>{
+ const s=read('module-pages.js');
+ const storage=new Map([['biglwaQuietUpdate_stream','1']]);
+ const win={BigLWAAccountStorage:{verifiedUid:'alice'}};
+ const doc={documentElement:{classList:{contains:()=>false}}};
+ const {savedQuietUpdate,change}=new Function('window','document','localStorage',
+   s.slice(s.indexOf('  const quietUpdateKey'),s.indexOf('  // Source-specific one-shadow'))+
+   'return {savedQuietUpdate,change(control){'+s.slice(s.indexOf('    const slot=quietUpdateKey(control.'),s.indexOf('\n  });',s.indexOf('    const slot=quietUpdateKey(control.')))+'}}'
+ )(win,doc,{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)});
+ assert.ok(s.includes("savedQuietUpdate(key)?'checked':''"));
+ const set=checked=>change({dataset:{silentUpdate:'stream'},checked});
+ assert.equal(savedQuietUpdate('stream'),false);
+ set(true);assert.equal(savedQuietUpdate('stream'),true);assert.equal(savedQuietUpdate('feed'),false);
+ win.BigLWAAccountStorage.verifiedUid='bob';assert.equal(savedQuietUpdate('stream'),false);
+ win.BigLWAAccountStorage.verifiedUid='alice';win.__biglwaPublicStorageView=true;set(false);
+ assert.equal(savedQuietUpdate('stream'),false);
+ win.__biglwaPublicStorageView=false;assert.equal(savedQuietUpdate('stream'),true);
+ set(false);assert.equal(savedQuietUpdate('stream'),false);
+});
+test('public entry cannot launch another Studio, and login deactivation settles',async()=>{
+ for(const handle of ['leian','']){
+  const dom=new JSDOM('<section id="loginPage" class="is-active"><div class="login-shell"><div class="login-panel-wrap"><form id="loginCard"></form></div></div></section>',{url:'https://biglwa.com/studio',runScripts:'outside-only'});
+  try{
+   const w=dom.window,page=w.document.querySelector('section');
+   w.__biglwaPublicEntryHandle=handle;
+   w.eval(read('login-entry-menu-20261205.js'));
+   assert.equal(!!page.querySelector('iframe'),!handle);
+   let changes=0;
+   new w.MutationObserver(()=>{if(++changes>8)page.classList.add('is-active')}).observe(page,{attributes:true,attributeFilter:['class']});
+   page.classList.remove('is-active');
+   await new Promise(resolve=>setTimeout(resolve,15));
+   assert.ok(changes<=2);assert.equal(page.querySelector('iframe'),null);
+  }finally{dom.window.close()}
+ }
+});
 
 
 test('plain root paints the entry menu before warming public Studio; explicit hover still loads it',()=>{
