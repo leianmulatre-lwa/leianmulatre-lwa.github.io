@@ -6,6 +6,7 @@
  window.__biglwaAccountBoundaryStarted=true;
  const owner=()=>String(window.BigLWAAccountStorage?.uid||'').trim();
  const verifiedOwner=()=>String(window.BigLWAAccountStorage?.verifiedUid||'').trim();
+ const isPrivateEntry=()=>/^\/(?:studio\/?|index\.html)?$/.test(location.pathname)&&!new URLSearchParams(location.search).has('route')&&!new URLSearchParams(location.search).has('preview');
  const isPublicProfile=()=>/^[a-z0-9._-]{5,24}$/i.test((new URLSearchParams(location.search).get('route')||location.pathname).replace(/^\/+|\/+$/g,''))&&!/^\/(?:studio|login|settings|privacy|about|terms|rights|archive)/i.test(location.pathname);
  let sanitized=false,revealed=false;
  const began=Date.now();
@@ -64,7 +65,7 @@
    if(!window.__biglwaExpectInitialRoute||window.__biglwaInitialRouteReady)clearInterval(ticker);
  }
  function recoverVerifiedRoute(){
-   if(!window.__biglwaExpectInitialRoute||window.__biglwaInitialRouteReady||!/^\/studio\/?$/.test(location.pathname)||html.classList.contains('biglwa-preview-mode')||window.__biglwaPublicStorageView)return;
+   if(!window.__biglwaExpectInitialRoute||window.__biglwaInitialRouteReady||!isPrivateEntry()||html.classList.contains('biglwa-preview-mode')||window.__biglwaPublicStorageView)return;
    const uid=window.BigLWAAccountStorage?.verifiedUid;
    if(!uid||window.__biglwaIdentity?.uid!==uid||!sanitized||Date.now()-began<7000)return;
    const app=doc.getElementById('studioApp'),login=doc.getElementById('loginPage');
@@ -90,7 +91,7 @@
    if(window.__biglwaIdentity?.uid!==uid){ensureIdentity(uid);return;}
    // A verified session can already have activated Studio without firing the
    // legacy route callback (for example after session restoration).
-   if(/^\/studio\/?$/.test(location.pathname)&&app.classList.contains('is-active')&&!html.classList.contains('biglwa-preview-mode')&&!window.__biglwaPublicStorageView)markRouteReady();
+   if(isPrivateEntry()&&app.classList.contains('is-active')&&!html.classList.contains('biglwa-preview-mode')&&!window.__biglwaPublicStorageView)markRouteReady();
    // Firebase has proved the account; wait for its own data before showing any cards.
    if(window.__biglwaAccountHydrated===true || Date.now()-began>7000)reveal();
    // The legacy route module can be delayed by unrelated scripts. A verified
