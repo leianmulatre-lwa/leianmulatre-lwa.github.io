@@ -84,6 +84,7 @@
      const profile=window.__biglwaPublicProfileBootReady;
      const expected=window.__biglwaPublicEntryHandle||String(new URLSearchParams(location.search).get('route')||location.pathname).replace(/^\/+|\/+$/g,'').toLowerCase();
      if(profile?.uid&&String(profile.username||'').toLowerCase()===expected&&html.classList.contains('biglwa-preview-mode')&&app.classList.contains('is-active')){markRouteReady();reveal();return;}
+     if(Date.now()-began>28000&&window.__biglwaRecoverPublicProfile){clearInterval(ticker);window.__biglwaRecoverPublicProfile();return;}
      if(Date.now()-began>20000){
        const label=doc.querySelector('#biglwaStartupScreen .biglwa-startup-heading');
        if(label)label.textContent='Profile is taking longer to load. Retry this profile.';

@@ -277,7 +277,8 @@
       #studioApp .profile-card .profile-name-line h1{font-family:Georgia,"Times New Roman",serif!important;font-size:29px!important;line-height:1!important;font-weight:700!important;letter-spacing:-1px!important;color:var(--widget-ink,#171717)!important}
       #studioApp .profile-card .bio{font-family:Georgia,"Times New Roman",serif!important;font-size:13px!important;line-height:1.38!important;max-width:510px!important;margin:0 0 7px!important;color:var(--widget-ink,#2c2825)!important}
       #studioApp .profile-card .meta-row{margin:0 0 13px!important;font-size:10px!important}
-      #studioApp .profile-card .meta-row>span{display:none!important}
+      #studioApp .profile-card .meta-row>span{display:inline!important}
+      #studioApp .profile-card .profile-identity-rail>.profile-rail-location{display:none!important}
       #studioApp .profile-card .stats{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:0!important;margin:0!important;padding-top:11px!important;border-top:1px solid rgba(62,50,45,.11)!important}
       #studioApp .profile-card .stats span{display:flex!important;flex-direction:column!important;gap:2px!important;padding-right:16px!important;border-right:1px solid rgba(62,50,45,.10)!important;font-family:Georgia,"Times New Roman",serif!important;font-size:10px!important;color:var(--widget-muted,#6f6862)!important}
       #studioApp .profile-card .stats span:last-child{border-right:0!important}
@@ -1801,6 +1802,7 @@
     const handle=$('.profile-name-line h1',card);
     const bio=$('.bio',card);
     const meta=$('.meta-row',card);
+    if(meta&&handle){const nameLine=handle.closest('.profile-name-line');if(nameLine&&nameLine.nextElementSibling!==meta)nameLine.after(meta);}
     let rail=$('.profile-identity-rail',card);
     if(!rail){
     rail=document.createElement('div');rail.className='profile-identity-rail';

@@ -635,6 +635,7 @@ async function loadProfile(){
 }
 
 async function downloadAccountToDevice(){
+  if(window.__biglwaPublicStorageView)return false;
   window.__biglwaAccountHydrated=false;
   try{
   const {auth}=await getFirebase();

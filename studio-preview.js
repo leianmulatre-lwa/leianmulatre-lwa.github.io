@@ -1054,13 +1054,13 @@ document.addEventListener('biglwa:session-verified',()=>setTimeout(installOwnerP
 document.addEventListener('biglwa:studio-opened',()=>setTimeout(installOwnerPreviewEntry,150));
 document.addEventListener('DOMContentLoaded',()=>setTimeout(installOwnerPreviewEntry,500));
 async function boot(){
-const username=pathUsername();
+const username=window.__biglwaPublicEntryHandle||pathUsername();
 if(!username) return;
 preview.username=username;
 if(PREVIEW_REQUESTED)buildBanner();
 const moved=()=>{const live=pathUsername(location.pathname);return !!live && live!==username;};
 const dir=await waitFor(()=>window.BigLWAUserDirectory?.loadPublicProfile?window.BigLWAUserDirectory:null);
-if(!dir || moved()) return;
+if(!dir || moved()){if(!moved())window.__biglwaRecoverPublicProfile?.();return;}
 let mine=identity()||window.__biglwaIdentity||null;
 if(!mine)try{mine=await Promise.race([dir.loadProfile(),new Promise(resolve=>setTimeout(()=>resolve(null),1500))])}catch{}
 if(mine){
@@ -1076,6 +1076,7 @@ if(!profile || clean(profile.username).toLowerCase()!==username.toLowerCase() ||
 if(studioApp())studioApp().classList.remove("is-active");
 loginPage()?.classList.add("is-active");
 noticeMissing(username);
+if(window.__biglwaRecoverPublicProfile){window.__biglwaRecoverPublicProfile();return;}
 if(PREVIEW_REQUESTED){
 const banner=$('#biglwaPreviewBanner');
 const heading=banner?.querySelector('p strong'),caption=banner?.querySelector('p span');
@@ -1085,8 +1086,8 @@ if(caption)caption.textContent='The account directory is temporarily unavailable
 return;
 }
 const app=await waitFor(()=>studioApp()&&$("#studioApp .profile-card")?studioApp():null);
-if(!app || moved()) return;
-activate(profile);
+if(!app || moved()){if(!moved())window.__biglwaRecoverPublicProfile?.();return;}
+try{activate(profile)}catch(error){console.warn('[BIGLWA] Public widget rendering failed',error);window.__biglwaRecoverPublicProfile?.();}
 }
 window.BigLWAStudioPreview={
 state:()=>({active:preview.active,username:preview.username,promptOpen:preview.promptOpen,lastReason:preview.lastReason}),

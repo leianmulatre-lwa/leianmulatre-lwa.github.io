@@ -380,11 +380,11 @@
     .module-card.wide{grid-column:1/-1}.module-card h2{font:600 18px/1.1 Georgia,serif;margin:0 0 6px}.module-card>p{margin:0 0 14px;font-size:11px;line-height:1.55;color:#766c66}
     /* Feed composer: one readable workspace rather than a stack of import banners
        and full-width buttons. Buttons keep their intrinsic text width. */
-    .module-workspace[data-module-key="feed"] .biglwa-feed-compose-card{padding:clamp(14px,2vw,22px);overflow:visible}
+    .module-workspace[data-module-key="feed"] .biglwa-feed-compose-card{padding:clamp(8px,1vw,12px);overflow:visible;min-height:0!important;height:auto!important}
     .module-workspace[data-module-key="feed"] .biglwa-feed-compose-head{
-      display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px 16px;margin-bottom:12px
+      display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;margin-bottom:0
     }
-    .module-workspace[data-module-key="feed"] .biglwa-feed-compose-head h2{margin:0 0 6px}
+    .module-workspace[data-module-key="feed"] .biglwa-feed-compose-head h2{margin:0}
     .module-workspace[data-module-key="feed"] .biglwa-feed-compose-head p{
       font:500 11px/1.5 system-ui;margin:0;color:#736760;max-width:650px
     }
