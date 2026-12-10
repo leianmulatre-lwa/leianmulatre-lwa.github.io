@@ -86,7 +86,7 @@
   }else{
    // Never put someone's monogram in the Avatar: initials belong on the Journal cover.
    photo.replaceChildren();
-   const symbol=make('img');symbol.src='/sesa-wo-suban-medium.png';symbol.alt='';
+   const symbol=make('img');symbol.src='/sesa-wo-suban-medium.png';symbol.alt='Avatar not shared';
    const empty=make('div','','biglwa-avatar-empty');empty.append(symbol);photo.append(empty);
    photo.setAttribute('aria-label','This member has not published an Avatar');
   }

@@ -119,6 +119,7 @@ function mediaStore(account,mediaId,operation='get',blob){
 // The local IndexedDB remains the offline cache; cloud files are fetched only through
 // authenticated account routes or explicitly published profile routes on our own API host.
 const PORTFOLIO_API='https://api.biglwa.com/media/portfolio';
+let cloudFailures=0,cloudRetryAt=0,cloudGeneration=0;
 let portfolioAuth,cloudScope='',cloudPublicGroups=[],cloudLoadAt=0,cloudLoading=false;
 const profileUsername=()=>String(window.__biglwaViewedProfile?.username||window.__biglwaViewedProfile?.usernameLower||'').replace(/^@/,'').toLowerCase();
 const ownerUsername=()=>String(window.__biglwaIdentity?.username||window.__biglwaIdentity?.usernameLower||'').replace(/^@/,'').toLowerCase();
@@ -152,11 +153,16 @@ function fromCloud(row,old={},username=''){
 }
 function loadPortfolioCloud(){
  const account=owner(),name=visitor()&&window.__biglwaViewedProfile?.accountVisibility==='public'?profileUsername():'',scope=account?'owner:'+account:name?'public:'+name:'';
- if(scope!==cloudScope){cloudScope=scope;cloudPublicGroups=[];cloudLoadAt=0;cloudLoading=false;}
- if(!scope||cloudLoading||Date.now()-cloudLoadAt<60000)return;
+ if(scope!==cloudScope){cloudScope=scope;cloudPublicGroups=[];cloudLoadAt=0;cloudLoading=false;cloudFailures=cloudRetryAt=0;cloudGeneration++;}
+ // The inert login backdrop cannot open portfolios. Don't poll the directory
+ // there, on hidden tabs, or during upstream quota backoff.
+ if(!scope||cloudLoading||document.hidden||Date.now()<cloudRetryAt||Date.now()-cloudLoadAt<60000)return;
+ if(!account&&window.parent!==window&&window.frameElement?.title==='Live public Studio preview')return;
+ const generation=cloudGeneration;
  cloudLoading=true;cloudLoadAt=Date.now();
  cloudRequest(account,account?'/owner':'/public/'+encodeURIComponent(name),'GET',null,!account).then(data=>{
-  if(cloudScope!==scope||(account?owner()!==account:!visitor()||profileUsername()!==name))return;
+  if(generation!==cloudGeneration||cloudScope!==scope||(account?owner()!==account:!visitor()||profileUsername()!==name))return;
+  cloudFailures=cloudRetryAt=0;
   if(!account){cloudPublicGroups=(data.portfolios||[]).map(row=>fromCloud(row,{},name));signature='';schedule();return}
   let changed=false;
   for(const row of data.portfolios||[]){
@@ -167,7 +173,12 @@ function loadPortfolioCloud(){
    if(existing)Object.assign(existing,next);else state.groups.push(next);changed=true;
   }
   if(changed)save();
- }).catch(()=>{}).finally(()=>{if(cloudScope===scope)cloudLoading=false});
+ }).catch(()=>{
+  if(generation!==cloudGeneration)return;
+  cloudRetryAt=Date.now()+Math.min(1800000,60000*2**Math.min(++cloudFailures,5));
+  // Drop a previous public listing whenever its visibility cannot be confirmed.
+  if(!account&&cloudPublicGroups.length){cloudPublicGroups=[];signature='';schedule()}
+ }).finally(()=>{if(generation===cloudGeneration)cloudLoading=false});
 }
 async function syncPortfolio(g,shared,status){
  const account=owner();if(!account||!g.standalone||g.cloudPublic)throw Error('Only your own standalone portfolio can be synchronized.');

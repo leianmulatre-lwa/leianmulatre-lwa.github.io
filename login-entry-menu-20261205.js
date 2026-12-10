@@ -73,7 +73,7 @@ html body #loginPage #loginCard #loginSubmit:focus-visible{outline:2px solid #78
 #loginPage.lwa-entry.lwa-entry-auth .login-shell>.login-panel-wrap{transform:translateX(0)!important;visibility:visible!important;pointer-events:auto!important;overflow-y:auto!important;justify-content:safe center!important}
 #loginPage.lwa-entry.lwa-entry-auth #loginCard{display:block!important;visibility:visible!important;opacity:1!important;flex:none!important;width:min(450px,100%)!important;background:rgba(250,247,241,.96)!important;color:#302329!important;backdrop-filter:blur(8px)!important;box-shadow:0 14px 48px #1a071780!important;border-radius:10px!important}
 #loginPage.lwa-entry.lwa-entry-auth #biglwaEntryMenu [data-entry=studio]{background:#7f263b;color:#fff4e9}
-@media(max-width:700px){#loginPage.lwa-entry.lwa-entry-auth #biglwaEntryMenu{position:absolute!important;inset:0 0 auto 0!important;width:100%!important;height:145px!important;padding:10px 12px!important;gap:6px!important;justify-content:center!important;background:#27060eb8}#loginPage.lwa-entry.lwa-entry-auth #biglwaEntryMenu .lwa-entry-brand{height:63px!important;width:125px!important}#loginPage.lwa-entry.lwa-entry-auth #biglwaEntryMenu .lwa-entry-choices{grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,450px);gap:9px}#loginPage.lwa-entry.lwa-entry-auth #biglwaEntryMenu .lwa-entry-choice{font-size:16px!important;min-height:36px!important;padding:6px 3px!important}#loginPage.lwa-entry.lwa-entry-auth #biglwaEntryScene{clip-path:inset(145px 0 0 0)}#loginPage.lwa-entry.lwa-entry-auth .login-shell>.login-panel-wrap{inset:145px 0 0 0!important;width:100%!important;height:calc(100% - 145px)!important;padding:16px!important;justify-content:safe center!important}}
+@media(max-width:700px){#loginPage.lwa-entry.lwa-entry-auth #biglwaEntryMenu{position:absolute!important;inset:0 0 auto 0!important;width:100%!important;height:145px!important;padding:10px 12px!important;gap:6px!important;justify-content:center!important;background:#27060eb8}#loginPage.lwa-entry.lwa-entry-auth #biglwaEntryMenu .lwa-entry-brand{height:63px!important;width:125px!important}#loginPage.lwa-entry.lwa-entry-auth #biglwaEntryMenu .lwa-entry-choices{grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,450px);gap:9px}#loginPage.lwa-entry.lwa-entry-auth #biglwaEntryMenu .lwa-entry-choice{font-size:16px!important;min-height:48px!important;padding:6px 3px!important}#loginPage.lwa-entry.lwa-entry-auth #biglwaEntryScene{clip-path:inset(145px 0 0 0)}#loginPage.lwa-entry.lwa-entry-auth .login-shell>.login-panel-wrap{inset:145px 0 0 0!important;width:100%!important;height:calc(100% - 145px)!important;padding:16px!important;justify-content:safe center!important}}
 #loginPage.lwa-entry-auth #loginCard{max-width:100%!important;box-sizing:border-box!important}
 #biglwaEntryBack{display:block;align-self:flex-start;width:max-content;max-width:100%;margin:8px 0 10px auto;padding:6px 0;border:0!important;border-radius:7px;background:transparent!important;color:var(--login-ink,#523b42);font:600 12px system-ui;cursor:pointer;box-shadow:none!important;text-decoration:none}
 #biglwaEntryBack:hover{text-decoration:underline;text-underline-offset:3px}
@@ -97,7 +97,7 @@ style.textContent+=`
  #loginPage.lwa-entry #biglwaEntryMenu{gap:12px!important;padding:10px!important}
  #loginPage.lwa-entry #biglwaEntryMenu .lwa-entry-brand{height:66px!important;width:125px!important}
  #loginPage.lwa-entry #biglwaEntryMenu .lwa-entry-choices{gap:8px!important}
- #loginPage.lwa-entry #biglwaEntryMenu .lwa-entry-choice{min-height:34px!important;padding:5px 8px!important;font-size:17px!important}
+ #loginPage.lwa-entry #biglwaEntryMenu .lwa-entry-choice{min-height:48px!important;padding:5px 8px!important;font-size:17px!important}
  #loginPage.lwa-entry #loginCard::before{width:80px!important;height:54px!important;min-height:54px!important;margin-bottom:4px!important}
 }
 `;
@@ -137,6 +137,8 @@ style.textContent+=`
 }
 #loginPage.lwa-entry #biglwaEntryCurtain .lwa-curtain-plane{will-change:transform;backface-visibility:hidden}
 #loginPage.lwa-entry .login-shell>.login-panel-wrap{will-change:transform;backface-visibility:hidden}
+#loginPage.lwa-entry #loginCard :is(button,a[href],input:not([type=checkbox])),#loginPage.lwa-entry #biglwaEntryBack{min-height:48px!important;min-width:48px!important;box-sizing:border-box}
+#loginPage.lwa-entry #loginCard a[href]{display:inline-flex;align-items:center;justify-content:center}
 #loginPage.lwa-entry.lwa-entry-auth #loginCard{backdrop-filter:none!important;background:rgba(250,247,241,.98)!important}
 @media(prefers-reduced-motion:reduce){#loginPage.lwa-entry #biglwaEntryMenu,#loginPage.lwa-entry #biglwaEntryCurtain .lwa-curtain-plane,#loginPage.lwa-entry .login-shell>.login-panel-wrap{will-change:auto!important;transition:none!important}}
 `;
@@ -231,13 +233,13 @@ function inspect(){
  try{
   const w=frame.contentWindow,d=w.document,profile=w.__biglwaViewedProfile;
   const ready=d.documentElement.classList.contains('biglwa-preview-mode')&&!d.documentElement.classList.contains('biglwa-startup-protected')&&d.querySelector('#studioApp.is-active')&&!d.documentElement.classList.contains('biglwa-preview-private')&&String(profile?.username||'').toLowerCase()==='leian'&&/^\/leian\/?$/.test(w.location.pathname);
-  const readyValue=ready?'1':'0';if(bg.dataset.ready!==readyValue)bg.dataset.ready=readyValue;
   if(ready){
    const bar=d.querySelector('#studioApp .topbar'),banner=d.getElementById('biglwaPreviewBanner');
    const crop=Math.max(0,Math.ceil(bar?.getBoundingClientRect().bottom||banner?.getBoundingClientRect().bottom||0));
    // Crop both navigation bars only in the inert login background, not the real public Studio.
    const offset=crop+'px';if(frame.style.getPropertyValue('--entry-header-crop')!==offset)frame.style.setProperty('--entry-header-crop',offset);
   }
+  const readyValue=ready?'1':'0';if(bg.dataset.ready!==readyValue)bg.dataset.ready=readyValue;
   if(ready)for(const media of d.querySelectorAll('video,audio')){if(!media.muted)media.muted=true;if(!media.paused)media.pause()}
  }catch(_){bg.dataset.ready='0'}
 }
@@ -252,6 +254,9 @@ function preload(){
 // Let the root menu paint before warming the public preview. Studio hover/focus
 // still loads it immediately. Never speculatively fetch on constrained links.
 function queuePreload(){
+ // A full preview reads the public directory and widgets. Wait for intent
+ // on the signed-out production shell, including after pageshow.
+ if(window.__biglwaIntentPreview)return;
  // The real shell also emits pageshow while the privacy gate is pending.
  // Do not compete with authentication or open a hidden Studio on touch-only devices.
  if(document.documentElement.classList.contains('biglwa-startup-protected')||

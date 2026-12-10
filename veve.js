@@ -241,9 +241,9 @@
       const f=await fb();
       const constraints=[f.where('state','==','approved'),f.where('veveFeatured','==',true),f.where('veveOptOut','==',false)];
       if(!reset&&publicCursor)constraints.push(f.startAfter(publicCursor));
-      const rows=await f.getDocs(f.query(f.collection(f.db,'posts'),...constraints,f.limit(reset?160:publicPageSize)));
+      const rows=await f.getDocs(f.query(f.collection(f.db,'posts'),...constraints,f.limit(publicPageSize)));
       publicCursor=rows.docs[rows.docs.length-1]||null;
-      publicHasMore=rows.docs.length===(reset?160:publicPageSize);
+      publicHasMore=rows.docs.length===publicPageSize;
       const incoming=rows.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.state==='approved'&&p.visibility!=='private'&&p.veveOptOut!==true);
       const byId=new Map((reset?[]:state.items).map(p=>[p.id,p]));
       for(const post of incoming)byId.set(post.id,post);
@@ -263,6 +263,7 @@
     // Otherwise the later refresh paints an empty wall and discards the
     // earlier result due to its generation counter.
     if(inFlightLoad)return inFlightLoad;
+    if(!force&&state.lastCheckedAt&&Date.now()-state.lastCheckedAt<60000&&!state.loadError)return;
     inFlightLoad=(async()=>{
     state.loading=true;state.loadError='';
     loadProgress('Loading public posts…');

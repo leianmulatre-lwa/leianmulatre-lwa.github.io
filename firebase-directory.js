@@ -510,7 +510,8 @@ async function loadPublicProfile(rawUsername){
   if(!validUsername(username))return null;
   try{
   const {db,auth}=await getFirebase();
-  const {doc,getDoc}=await import("https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js");
+  const {doc,getDocFromServer:getDoc}=await import("https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js");
+  // Visibility and viewer grants must never fall back to offline snapshots.
   const snap=await getDoc(doc(db,"usernames",username));
   if(!snap.exists())return null;
   const data={...(snap.data()||{})};

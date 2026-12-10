@@ -1061,15 +1061,18 @@ if(PREVIEW_REQUESTED)buildBanner();
 const moved=()=>{const live=pathUsername(location.pathname);return !!live && live!==username;};
 const dir=await waitFor(()=>window.BigLWAUserDirectory?.loadPublicProfile?window.BigLWAUserDirectory:null);
 if(!dir || moved()){if(!moved())window.__biglwaRecoverPublicProfile?.();return;}
+const early=window.__biglwaEntryLookup;
+delete window.__biglwaEntryLookup;
+const lookup=early?.handle===username?early.result:Promise.resolve().then(()=>dir.loadPublicProfile(username)).catch(()=>null);
 let mine=identity()||window.__biglwaIdentity||null;
-if(!mine)try{mine=await Promise.race([dir.loadProfile(),new Promise(resolve=>setTimeout(()=>resolve(null),1500))])}catch{}
+if(!mine&&(!window.BigLWAAccountStorage?.isReady||window.BigLWAAccountStorage.verifiedUid))try{mine=await Promise.race([dir.loadProfile(),new Promise(resolve=>setTimeout(()=>resolve(null),1500))])}catch{}
 if(mine){
 const mineUsername=clean(mine.profile?.username||mine.username).toLowerCase();
 if(mineUsername===username.toLowerCase()&&!PREVIEW_REQUESTED&&window.BigLWAAccountStorage?.verifiedUid&&(mine.uid||mine.profile?.uid)===window.BigLWAAccountStorage.verifiedUid){location.replace('/studio');return;}
 preview.signedIn=true;
 }
 let profile=null;
-try{profile=await Promise.race([dir.loadPublicProfile(username),new Promise(resolve=>setTimeout(()=>resolve(null),18000))]);}catch(error){console.warn('[BIGLWA] Public profile lookup failed',error)}
+try{profile=await Promise.race([lookup,new Promise(resolve=>setTimeout(()=>resolve(null),18000))]);}catch(error){console.warn('[BIGLWA] Public profile lookup failed',error)}
 if(moved()) return;
 if(!profile || clean(profile.username).toLowerCase()!==username.toLowerCase() || !profile.uid){
 // A failed lookup must not leave the signed-in owner visible under another handle.

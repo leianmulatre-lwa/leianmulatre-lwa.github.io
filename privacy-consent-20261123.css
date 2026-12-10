@@ -10,7 +10,7 @@ body.night-mode #studioApp .site-policy-footer .biglwa-privacy-footer-link{color
 .biglwa-privacy-row>span:first-child,.biglwa-privacy-row>div{display:grid;gap:4px}.biglwa-privacy-row strong{font-size:14px}
 .biglwa-privacy-row small,.biglwa-privacy-row>span:last-child{color:#675861;font-size:12px}.biglwa-privacy-row input{width:20px;height:20px;accent-color:#aa354d;flex:none}
 .biglwa-privacy-ad-note{background:#f7edf0;border-left:3px solid #a7334b;padding:10px 13px;font-size:12px}
-.biglwa-privacy-actions{display:flex;flex-wrap:wrap;gap:8px}.biglwa-privacy-actions button{font:700 13px system-ui;cursor:pointer;border-radius:9px;min-height:39px;padding:9px 13px;border:1px solid #9d4d5b;background:#fff;color:#662331}
+.biglwa-privacy-actions{display:flex;flex-wrap:wrap;gap:8px}.biglwa-privacy-actions button{font:700 13px system-ui;cursor:pointer;border-radius:9px;min-height:48px;padding:9px 13px;border:1px solid #9d4d5b;background:#fff;color:#662331}
 .biglwa-privacy-actions [data-privacy-action=accept]{background:#64202e;color:#fff}.biglwa-privacy-links{font-size:12px}.biglwa-privacy-links a{color:#7c3040}
 .biglwa-privacy-footer-link:focus-visible,.biglwa-privacy-panel :focus-visible{outline:3px solid #bc3856;outline-offset:3px}
 @media(max-width:500px){.biglwa-privacy-actions button{flex:1 1 100%}}
@@ -21,3 +21,5 @@ html body #biglwaPrivacyChoices[open]{position:fixed!important;inset:0!important
 #biglwaPrivacyChoices .biglwa-privacy-panel{max-height:100%!important;max-width:100%!important;min-height:0!important;overscroll-behavior:contain;touch-action:pan-y}
 html.biglwa-privacy-modal-open body{overflow:hidden!important}
 @media(max-height:520px){#biglwaPrivacyChoices .biglwa-privacy-panel{padding:12px 16px!important}#biglwaPrivacyChoices .biglwa-privacy-row{padding:6px 0}#biglwaPrivacyChoices .biglwa-privacy-panel h2{font-size:24px}#biglwaPrivacyChoices .biglwa-privacy-panel p{margin:6px 0 9px}}
+
+#biglwaPrivacyChoices :is(a[href],label){min-height:48px;min-width:48px;display:inline-flex;align-items:center;box-sizing:border-box}

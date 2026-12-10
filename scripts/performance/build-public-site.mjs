@@ -5,6 +5,9 @@
    Does not rewrite tracked files. Cleans only its generated dist/public directory.
 */
 import fs from 'node:fs';
+import {entryDelivery} from './entry-delivery.mjs';
+import {gunzipSync} from 'node:zlib';
+import {Script} from 'node:vm';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {installOrbitIdleArt} from './orbit-idle-art.mjs';
@@ -109,6 +112,14 @@ if(build){
  }
  // Bundle the actual access gate in the generated shell. A failed secondary
  // request must never strand the curtain or cause a bypass of the UID checks.
+ // Package the five fixed gzip fragments with the base loader, retaining
+ // the original files for older open tabs. Validate before publishing.
+ const zipped=[1,2,3,4,5].map(i=>read('site-'+i+'.txt').trim()).join('');
+ if(!gunzipSync(Buffer.from(zipped,'base64')).toString().includes('id="loginCard"'))throw Error('Invalid Studio bundle');
+ const loader=read('base-v1.html').replace(/const p=\["\/site-1\.txt[\s\S]*?const bin=Uint8Array.from/,()=> 'const b64='+JSON.stringify(zipped)+';const bin=Uint8Array.from');
+ if(!loader.includes('const b64="'+zipped+'"'))throw Error('Base loader anchor changed');
+ const bootVersion=createHash('sha256').update(loader).digest('hex').slice(0,16);
+ fs.writeFileSync(path.join(destination,'base-v1.html'),loader);
  const gate=read('studio-account-boundary-20261019.js');
  if(!gate.trim()||/<\/script/i.test(gate))throw Error('Invalid inline Studio gate');
  const literal=JSON.stringify(gate).replaceAll('<','\\u003c');
@@ -122,12 +133,24 @@ if(build){
   const bundled=source.replace(tag,()=>"<script data-studio-boundary>'+"
     +literal.replaceAll('$',()=> '$$')+"+'");
   let versioned=bundled;
-  for(const script of ['login-entry-menu-20261205.js','module-pages.js','studio-appearance.js','ui-coherence.js']){
+  for(const script of ['login-entry-menu-20261205.js','module-pages.js','studio-appearance.js','ui-coherence.js','studio-preview.js','veve.js','firebase-directory.js','studio-views.js','public-profile-landing.js']){
    const revision=createHash('sha256').update(read(script)).digest('hex').slice(0,12);
    const href=new RegExp('src="/'+script.replaceAll('.','\\.')+'\\?[^"]+"','g');
    if(versioned.match(href)?.length!==1)throw Error('Missing or duplicate '+script+' in '+file);
    versioned=versioned.replace(href,url=>url.slice(0,-1)+'&revision='+revision+'"');
   }
+  for(const asset of ['account-storage.js','privacy-consent-20261123.css']){
+   const revision=createHash('sha256').update(read(asset)).digest('hex').slice(0,12);
+   versioned=versioned.replaceAll(asset+'?v=',asset+'?revision='+revision+'&v=');
+  }
+  const hook='    return html;\n  };\n  // Fetch independent startup';
+  if(!versioned.includes(hook))throw Error('Missing entry delivery hook '+file);
+  versioned=versioned.replace(hook,()=> '    html=('+entryDelivery.toString()+')(html);\n'+hook)
+   .replace('/base-v1.html?v=20261209-startup-recovery-4','/base-v1.html?v='+bootVersion)
+   .replace(bootVersion+"','default'",bootVersion+"','force-cache'")
+   .replace('<head>','<head><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js"><link rel="preload" href="/assets/fonts/cs-bergamot-stitched.otf?v=20260912-display-1" as="font" type="font/otf" crossorigin>')
+   .replace('as="image" href="/assets/login-curtain-film-grain-v2.webp?', 'as="image" fetchpriority="high" href="/assets/login-curtain-film-grain-v2.webp?');
+  new Script(versioned.match(/<script>\s*(\(async\(\)=>\{try\{[\s\S]*?)<\/script>/i)[1]);
   fs.writeFileSync(target,versioned);
  }
  installOrbitIdleArt(destination, final.map(file=>file.path));

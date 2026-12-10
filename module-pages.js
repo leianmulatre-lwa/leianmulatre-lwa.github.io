@@ -5260,7 +5260,7 @@ say('That connection is still loading. Try again in a moment.');return;}
       slot.replaceChildren();
       const image=document.createElement('img');image.className='studio-map-still';
       image.src='/assets/studio-defaults/map-bikini-bottom-fallback.webp';
-      image.alt='Bikini Bottom map · interactive map unavailable';
+      image.alt='Bikini Bottom map';image.width=720;image.height=405;image.loading='lazy';image.decoding='async';
       image.style.cssText='display:block;width:100%;height:auto;object-fit:contain';
       const mini=document.createElement('iframe');mini.id='biglwaStudioMiniMap';
       mini.title='Interactive map — drag to explore, plus and minus to zoom';
@@ -5285,7 +5285,12 @@ say('That connection is still loading. Try again in a moment.');return;}
         ready=true;clearTimeout(timeout);slot.dataset.mapPreviewState='ready';mini.classList.remove('biglwa-map-unavailable');mini.style.visibility='visible';failure.hidden=true;
       };
       window.addEventListener('message',listener);mini.addEventListener('error',fail);
-      retry.addEventListener('click',load);load();
+      retry.addEventListener('click',event=>{event.stopPropagation();load()});
+      const activate=document.createElement('button');
+      activate.type='button';activate.textContent='Explore map';
+      activate.style.cssText='position:absolute;z-index:2;bottom:8px;right:8px;min-height:48px;min-width:48px;padding:8px 14px;background:#fff7eb;color:#382129;border:1px dashed currentColor;border-radius:7px;cursor:pointer';
+      activate.addEventListener('click',event=>{event.stopPropagation();activate.remove();load()},{once:true});
+      slot.dataset.mapPreviewState='idle';slot.append(activate);
     }
     const mini=slot.querySelector('#biglwaStudioMiniMap'),pins=readMapPreviewPins();
     if(mini.dataset.pinCount!==String(pins.length)){
