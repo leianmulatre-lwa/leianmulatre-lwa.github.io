@@ -40,6 +40,8 @@ const SOCIAL_HOSTS={
   youtube:["youtube.com","www.youtube.com","m.youtube.com"],
   x:["x.com","www.x.com","twitter.com","www.twitter.com"],
   snapchat:["snapchat.com","www.snapchat.com"],
+  twitch:["twitch.tv","www.twitch.tv"],
+  deviantart:["deviantart.com","www.deviantart.com"],
   tumblr:["tumblr.com","www.tumblr.com"]
 };
 

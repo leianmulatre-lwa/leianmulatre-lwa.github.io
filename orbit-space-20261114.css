@@ -804,3 +804,7 @@ body:not(.night-mode) #studioApp #moduleWorkspace[data-module-key="orbit"] .bigl
 #studioApp #moduleWorkspace[data-module-key="orbit"] .biglwa-realm-player-controls button:disabled{opacity:.5;cursor:default}
 .biglwa-realm-dialog .biglwa-realm-media>a{display:block;min-width:0}
 .biglwa-realm-dialog .biglwa-realm-media>a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+
+/* The Minecraft header block temporarily replaces the space canvas only after video starts. */
+body #studioApp#studioApp #moduleWorkspace#moduleWorkspace[data-module-key="orbit"]>.biglwa-realm-backdrop{transition:opacity 220ms ease;pointer-events:none!important}
+body #studioApp#studioApp #moduleWorkspace#moduleWorkspace[data-module-key="orbit"]>.biglwa-realm-backdrop>span{display:none!important}

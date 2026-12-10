@@ -6,7 +6,7 @@
  'use strict';
  if(window.BigLWAOrbitOAuth)return;
  const base='https://api.biglwa.com';
- const providerNames={x:'X',snapchat:'Snapchat',tumblr:'Tumblr',threads:'Threads'};
+ const providerNames={x:'X',snapchat:'Snapchat',tumblr:'Tumblr',threads:'Threads',twitch:'Twitch',discord:'Discord',deviantart:'DeviantArt'};
  const providerIds=Object.keys(providerNames);
  // Provider scripts run before module-pages.js canonicalizes the Studio view.
  // Marking the return for one task keeps the router from treating a callback whose
@@ -179,7 +179,7 @@
            (id==='threads'&&['threads.com','www.threads.com','threads.net','www.threads.net'].includes(host)&&/^\/@[a-z0-9._]+\/?$/i.test(u.pathname)||
             id==='x'&&['x.com','www.x.com','twitter.com','www.twitter.com'].includes(host)||
             id==='tumblr'&&(host==='tumblr.com'||host==='www.tumblr.com'||host.endsWith('.tumblr.com'))||
-            id==='snapchat'&&['snapchat.com','www.snapchat.com'].includes(host)))link=u.href;
+            id==='snapchat'&&['snapchat.com','www.snapchat.com'].includes(host)||id==='twitch'&&['twitch.tv','www.twitch.tv'].includes(host)&&/^\/[a-z0-9_]{2,25}\/?$/i.test(u.pathname)||id==='deviantart'&&['deviantart.com','www.deviantart.com'].includes(host)&&/^\/[a-z0-9-]{1,50}\/?$/i.test(u.pathname)))link=u.href;
        }catch{}
        if(!link)continue;
        const prior=previous[id]||{};
@@ -193,7 +193,7 @@
          username:String(row.username||'').slice(0,80),
          ...(id==='tumblr'?{blogCount:Math.max(0,Number(row.blogCount)||0)}:{})};
        // Owner-only data. OAuth sessions/tokens never enter this record.
-       if(id==='x'&&(count!==null||existing!==null)){
+       if(['x','twitch'].includes(id)&&(count!==null||existing!==null)){
          profiles[id].followers=count??existing;
          profiles[id].countCheckedAt=count!==null&&prior.followers!==count?new Date().toISOString():String(prior.countCheckedAt||'');
        }
@@ -240,7 +240,7 @@
    notice(basicTest?'Opening X profile-only authentication test…':'Opening '+provider+' authorization…');
    const result=await query(provider,'start','POST',user.idToken,basicTest?{mode:'profile-only'}:null);
    const uri=new URL(String(result.authorizeUrl||''));
-   const valid=provider==='x'?['twitter.com','x.com']:provider==='tumblr'?['www.tumblr.com']:provider==='threads'?['www.threads.com']:['accounts.snapchat.com'];
+   const valid=provider==='x'?['twitter.com','x.com']:provider==='tumblr'?['www.tumblr.com']:provider==='threads'?['www.threads.com']:provider==='twitch'?['id.twitch.tv']:provider==='discord'?['discord.com']:provider==='deviantart'?['www.deviantart.com']:['accounts.snapchat.com'];
    if(uri.protocol!=='https:'||!valid.includes(uri.hostname))throw Error('Provider returned an invalid authorization destination.');
    window.location.assign(uri.href);
  }

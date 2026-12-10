@@ -352,6 +352,8 @@ const PUBLIC_HOSTS = {
   facebook: ["facebook.com", "www.facebook.com", "fb.com", "www.fb.com"],
   x: ["x.com", "www.x.com", "twitter.com", "www.twitter.com"],
   snapchat: ["snapchat.com", "www.snapchat.com"],
+  twitch: ["twitch.tv", "www.twitch.tv"],
+  deviantart: ["deviantart.com", "www.deviantart.com"],
   tumblr: ["tumblr.com", "www.tumblr.com"]
 };
 

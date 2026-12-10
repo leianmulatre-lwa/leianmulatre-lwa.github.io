@@ -55,10 +55,10 @@
     clearTimeout(p.timer);clearTimeout(p.deadline);p.observer?.disconnect();
     if(p.video){p.video.pause();p.video.removeAttribute('src');p.video.load()}
     p.node?.remove();
-
+    if(p.backdrop){workspace.removeAttribute('data-realm-backdrop');window.BigLWAOrbitSpace?.refresh?.()}
   }
   function positionRealmHover(p){
-    if(!p.node||!p.anchor.isConnected)return;
+    if(!p.node||!p.anchor.isConnected||p.backdrop)return;
     const rect=p.anchor.getBoundingClientRect(),width=Math.min(320,window.innerWidth-24),height=width*9/16+28;
     const x=Math.max(12,Math.min(window.innerWidth-width-12,rect.left+(rect.width-width)/2));
     const y=rect.top>height+20?rect.top-height-8:Math.max(12,Math.min(window.innerHeight-height-12,rect.bottom+8));
@@ -67,14 +67,14 @@
   async function startRealmHover(anchor){
     if(realmHover?.anchor===anchor||realmMotion?.matches||document.hidden||realmDialog?.open)return;
     stopRealmHover();
-    const p={anchor,timer:0,deadline:0,video:null,node:null,observer:null};realmHover=p;
+    const p={anchor,timer:0,deadline:0,video:null,node:null,observer:null,backdrop:workspace.dataset.moduleKey==='orbit'&&workspace.contains(anchor)};realmHover=p;
     const valid=()=>realmHover===p&&anchor.isConnected&&!document.hidden&&!realmMotion?.matches;
     const media=await realmMedia().catch(()=>[]);
     if(!valid())return;
     const videos=media.filter(m=>m.type==='video');if(!videos.length){stopRealmHover();return}
-    const node=document.createElement('div');node.className='biglwa-realm-hover-preview';node.setAttribute('aria-hidden','true');
+    const node=document.createElement('div');node.className=p.backdrop?'biglwa-realm-backdrop':'biglwa-realm-hover-preview';node.setAttribute('aria-hidden','true');
     const video=document.createElement('video');video.muted=true;video.defaultMuted=true;video.playsInline=true;video.preload='metadata';
-    const label=document.createElement('span');node.append(video,label);document.body.append(node);p.node=node;p.video=video;
+    const label=document.createElement('span');node.append(video,label);if(p.backdrop){label.hidden=true;workspace.prepend(node)}else document.body.append(node);p.node=node;p.video=video;
     positionRealmHover(p);
 
     p.observer=new MutationObserver(()=>{if(!anchor.isConnected)stopRealmHover()});p.observer.observe(document.body,{childList:true,subtree:true});
@@ -85,7 +85,7 @@
       clearTimeout(p.timer);clearTimeout(p.deadline);
       const turn=++serial,entry=videos[index];label.textContent='Realm · '+(index+1)+' / '+videos.length;
       const fail=()=>{if(!valid()||serial!==turn)return;clearTimeout(p.deadline);clearTimeout(p.timer);if(++failed>=videos.length){stopRealmHover();return}next()};
-      video.onplaying=()=>{if(!valid()||serial!==turn)return;failed=0;clearTimeout(p.deadline);node.dataset.ready='true';clearTimeout(p.timer);p.timer=setTimeout(next,5000)};
+      video.onplaying=()=>{if(!valid()||serial!==turn)return;failed=0;clearTimeout(p.deadline);node.dataset.ready='true';if(p.backdrop)workspace.dataset.realmBackdrop='active';clearTimeout(p.timer);p.timer=setTimeout(next,5000)};
       video.onended=()=>{if(valid()&&serial===turn)next()};
       video.onerror=fail;
       p.deadline=setTimeout(fail,8000);
@@ -107,6 +107,7 @@
   window.addEventListener('resize',()=>{if(realmHover)positionRealmHover(realmHover)},{passive:true});
   window.addEventListener('scroll',()=>{if(realmHover)positionRealmHover(realmHover)},{capture:true,passive:true});
   function detachRealmBackdrop(){
+    if(realmHover?.backdrop)stopRealmHover();
     for(const layer of workspace.querySelectorAll('.biglwa-realm-backdrop')){const video=layer.querySelector('video');if(video){video.pause();video.removeAttribute('src');video.load()}layer.remove()}
     workspace.removeAttribute('data-realm-backdrop');
   }
@@ -1635,7 +1636,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
     ['instagram','IG','Instagram','#ffab63'],['threads','@','Threads','#171717'],['facebook','FB','Facebook','#1658be'],
     ['tiktok','TT','TikTok','#772dcc'],['pinterest','P','Pinterest','#e60023'],
     ['x','𝕏','X','#080808'],['snapchat','SC','Snapchat','#ffeb00'],
-    ['tumblr','T','Tumblr','#1b304b'],['youtube','YT','YouTube','#d0202f']
+    ['tumblr','T','Tumblr','#1b304b'],['youtube','YT','YouTube','#d0202f'],['twitch','TW','Twitch','#9146ff'],['discord','DC','Discord','#5865f2']
   ];
   const PLANETARY_APPS=[
     ['soundcloud','SC','SoundCloud','#e2622a'],['spotify','SP','Spotify','#1db954'],
@@ -1648,7 +1649,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
   ,
     ['whatsapp','WA','WhatsApp','#25d366']
 ];
-  const ORBIT_OAUTH_PROVIDERS=['x','snapchat','tumblr','threads'];
+  const ORBIT_OAUTH_PROVIDERS=['x','snapchat','tumblr','threads','twitch','discord','deviantart'];
   async function unlinkOrbitProvider(k){
     const clients={instagram:window.__biglwaInstagramOrbit,tiktok:window.__biglwaTikTokOrbit,pinterest:window.__biglwaPinterest,youtube:window.__biglwaGoogleOrbit,calendar:window.__biglwaGoogleOrbit};
     if(ORBIT_OAUTH_PROVIDERS.includes(k)){if(!window.BigLWAOrbitOAuth?.disconnect)throw Error('Orbit provider is still loading.');await window.BigLWAOrbitOAuth.disconnect(k)}
@@ -2081,7 +2082,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
        `<div class="module-actions">${row&&ORBIT_OAUTH_PROVIDERS.includes(k)?'<button class="module-action ghost" type="button" data-orbit-verify="'+k+'">Verify status</button>':''}${k==='instagram'?'<button class="module-action" type="button" data-orbit-edit-link="instagram">'+urlLabel+'</button>':''}<button class="module-action${k==='instagram'?' ghost':''}" type="button" data-orbit-connect="${k}" ${(!ORBIT_HANDS(k)&&k!=='instagram')||k==='threads'&&pending?'disabled':''}>${connectLabel}</button>${k==='tiktok'?'<button class="module-action ghost" type="button" data-orbit-tiktok-sync="1" title="Refresh TikTok profile and sync authorized posts without reopening Login Kit">Sync now</button>':''}${k==='x'?'<button class="module-action ghost" type="button" data-orbit-x-basic="1" title="Diagnostic: request only X profile access, without Tweet or offline permissions">Test basic X login</button>':''}${k==='facebook'?'<button class="module-action ghost" type="button" data-facebook-legacy-connect="1">Meta Business</button>':''}${row?`<button class="module-action ghost" type="button" data-orbit-unlink="${k}">Unlink</button>`:''}${k==='instagram'?'':`<button class="module-action ghost orbit-inline-link" type="button" data-orbit-edit-link="${k}">${urlLabel}</button>`}${orbitBadge(g,t)}</div>`+
        (k==='instagram'&&secondary?.status==='verified'?secondInstagram():'')+(k==='tiktok'?'<section class="tiktok-secondary-slot" data-tiktok-secondary><strong>TikTok · second account</strong><button type="button" class="module-action ghost" data-orbit-tiktok-second>Connect another TikTok account</button></section>':'')+orbitLinkEditor(k,n,links[k]||'')+'</div>';
      }
-     return `<div class="module-orbit-row is-profile-link" id="orbit-card-${k}" data-orbit-row="${k}"><header><b>${n}</b><em class="orbit-state${links[k]?' is-on':''}">${links[k]?'Linked':'Not linked'}</em></header><div class="orbit-main"><div class="orbit-link-summary">${links[k]?'Your profile link is saved.':'Save your profile URL.'}</div></div><div class="module-actions"><button class="module-action" type="button" data-orbit-edit-link="${k}">${links[k]?'Edit URL':'Link via URL'}</button><button class="module-action ghost" type="button" data-orbit-open="${k}" ${links[k]?'':'disabled'}>Open</button>${orbitBadge(g,t)}</div>`+orbitLinkEditor(k,n,links[k]||'')+'</div>';
+     return `<div class="module-orbit-row is-profile-link" id="orbit-card-${k}" data-orbit-row="${k}"><header><b>${n}</b><em class="orbit-state${links[k]?' is-on':''}">${links[k]?'Linked':'Not linked'}</em></header><div class="orbit-main"><div class="orbit-link-summary">${k==='bereal'?'BeReal supports profile links and user-owned Memories downloads. Automatic account sync is not available.':links[k]?'Your profile link is saved.':'Save your profile URL.'}</div></div><div class="module-actions"><button class="module-action" type="button" data-orbit-edit-link="${k}">${links[k]?'Edit URL':'Link via URL'}</button><button class="module-action ghost" type="button" data-orbit-open="${k}" ${links[k]?'':'disabled'}>Open</button>${orbitBadge(g,t)}</div>`+orbitLinkEditor(k,n,links[k]||'')+'</div>';
      }).join('')}</div></div></section><section class="module-card wide" id="biglwaMessengerPackages" aria-label="Messenger packages"></section></div>`;
     enforceOrbitCardGeometry();
     detachRealmBackdrop();window.BigLWAOrbitSpace?.refresh?.();window.BigLWAFacebookPersonal?.renderSync?.();

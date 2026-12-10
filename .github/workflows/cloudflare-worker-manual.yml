@@ -3,6 +3,9 @@
 name: "BIG LWA Worker — check or deploy"
 
 on:
+  push:
+    branches: [main]
+    paths: [new-orbit-oauth.js]
   workflow_dispatch:
     inputs:
       operation:
@@ -48,6 +51,8 @@ jobs:
           node social-service-test.mjs
           node tiktok-connect-test.mjs
           node orbit-oauth-repair-test.mjs
+          node orbit-twitch-oauth.test.mjs
+          node orbit-discord-deviantart.test.mjs
           node x-oauth-pkce-end-to-end-test.mjs
           node orbit-session-stability-test.mjs
           node orbit-provider-feed-end-to-end-test.mjs
@@ -70,7 +75,7 @@ jobs:
   deploy:
     name: Publish existing Cloudflare Worker
     needs: validate
-    if: ${{ inputs.operation == 'deploy' && github.ref == 'refs/heads/main' }}
+    if: ${{ github.ref == 'refs/heads/main' && (inputs.operation == 'deploy' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-orbit-20261210]'))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: cloudflare-production
