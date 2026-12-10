@@ -84,7 +84,7 @@ html body #loginPage #loginCard #loginSubmit:focus-visible{outline:2px solid #78
 style.textContent+=`
 /* Stable shell-relative entry geometry. No viewport-width translation can push the menu off its half. */
 #loginPage.lwa-entry .login-shell{position:relative!important;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}
-#loginPage.lwa-entry #loginCard::before{position:absolute!important;inset:18px auto auto 18px!important;display:block!important;width:48px!important;height:48px!important;min-height:0!important;margin:0!important;transform:none!important;translate:none!important;-webkit-mask-size:contain!important;mask-size:contain!important;-webkit-mask-position:center!important;mask-position:center!important;flex:none!important}
+#loginPage.lwa-entry #loginCard::before{position:static!important;inset:auto!important;display:block!important;width:72px!important;height:54px!important;min-height:0!important;margin:0 auto 3px!important;transform:none!important;translate:none!important;-webkit-mask-size:contain!important;mask-size:contain!important;-webkit-mask-position:center!important;mask-position:center!important;flex:none!important}
 #loginPage.lwa-entry #loginCard #loginSubmit,#loginPage.lwa-entry #loginCard .login-tab{border-radius:7px!important}
 @media(min-width:701px),(orientation:landscape) and (min-width:560px){
  #loginPage.lwa-entry #biglwaEntryMenu{position:absolute!important;inset:auto!important;left:50%!important;top:50%!important;width:min(46%,560px)!important;max-width:100%!important;height:auto!important;transform:translate3d(-50%,-50%,0)!important;transition:left var(--entry-duration) var(--entry-ease),opacity var(--entry-fade) ease!important}
@@ -140,11 +140,13 @@ style.textContent+=`
 #loginPage.lwa-entry #loginCard :is(button,a[href],input:not([type=checkbox])),#loginPage.lwa-entry #biglwaEntryBack{min-height:48px!important;min-width:48px!important;box-sizing:border-box}
 #loginPage.lwa-entry #loginCard a[href]{display:inline-flex;align-items:center;justify-content:center}
 #loginPage.lwa-entry.lwa-entry-auth #loginCard{backdrop-filter:none!important;background:rgba(250,247,241,.98)!important;padding:18px 18px 10px!important;container-type:inline-size}
-#loginPage.lwa-entry #loginCard .login-card-head{padding:0 45px 0 56px;min-height:48px;margin:0 0 8px!important;align-items:center}
+#loginPage.lwa-entry #loginCard .login-card-head{padding:0!important;min-height:0!important;margin:0 0 9px!important;display:flex!important;justify-content:center!important;align-items:center!important;text-align:center!important;gap:0!important}
+ #loginPage.lwa-entry #loginCard .login-card-head>div:not(.login-card-lights){width:100%;text-align:center}
 #loginPage.lwa-entry #loginCard #loginTitle{font-size:clamp(21px,7cqi,29px)!important;line-height:1.1!important}
 #loginPage.lwa-entry #loginCard #loginSubtitle{margin:2px 0 0}
-#loginPage.lwa-entry #loginCard .login-tabs{border-radius:7px!important;margin:0 0 8px!important;gap:3px}
-#loginPage.lwa-entry #loginCard .login-tab{padding:6px 4px!important;border:1px dashed transparent}
+#loginPage.lwa-entry #loginCard .login-tabs{border-radius:7px!important;margin:0 0 8px!important;gap:3px;padding:2px!important;min-height:0!important;align-items:center}
+#loginPage.lwa-entry #loginCard .login-tabs .login-tab{padding:3px 4px!important;border:1px dashed transparent;min-height:36px!important;height:36px!important;line-height:1.2!important;box-sizing:border-box!important}
+ @media(max-width:700px),(pointer:coarse){#loginPage.lwa-entry #loginCard .login-tabs .login-tab{min-height:44px!important;height:44px!important}}
 #loginPage.lwa-entry #loginCard .login-tab.active{border-color:#956e66}
 #loginPage.lwa-entry #loginCard .login-field{margin:8px 0!important}
 #loginPage.lwa-entry #loginCard .login-field span{margin-bottom:3px!important}
@@ -158,7 +160,7 @@ style.textContent+=`
 #loginPage.lwa-entry #loginCard .login-policy-links{display:flex;align-items:center;gap:3px;justify-content:center;text-align:center}
 #loginPage.lwa-entry #loginCard #biglwaEntryBack{margin:0!important;font-size:11px}
 @container (max-width:300px){
- #loginPage.lwa-entry #loginCard .login-card-head{padding-right:0;padding-top:12px}
+ #loginPage.lwa-entry #loginCard .login-card-head{padding:0!important}
  #loginPage.lwa-entry #loginCard .login-policy-links{gap:1px}
 }
 @media(prefers-reduced-motion:reduce){#loginPage.lwa-entry #biglwaEntryMenu,#loginPage.lwa-entry #biglwaEntryCurtain .lwa-curtain-plane,#loginPage.lwa-entry .login-shell>.login-panel-wrap{will-change:auto!important;transition:none!important}}
