@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Script} from 'node:vm';
+import {JSDOM} from 'jsdom';
 const read=p=>readFileSync(new URL('./'+p,import.meta.url),'utf8');
 const client=read('guest-check-v2.js'),style=read('guest-check-v2.css'),
  rules=read('firestore.rules'),landing=read('public-profile-landing.js'),
@@ -21,7 +22,16 @@ assert.match(rules,/request\.auth\.uid in get\(/,'Connects-only enforced on serv
 assert.match(rules,/allow update: if false/,'No visitor can overwrite previous guest notes');
 assert.match(landing,/BigLWAGuestCheck\?\.summary\?\./,'Public Studio uses real published ledger');
 assert.match(landing,/BigLWAGuestCheck\?\.open\?\./,'Preview opens the same real Guest Check');
-assert.match(preview,/The new public Guest Check is read-only/,'Signed-out preview gate lets visitor open guest ledger');
+const dom=new JSDOM('<main id="studioApp"><div class="guest-check-card"><button data-open-guest><span></span></button><div class="guest-check-sheet"></div><button class="biglwa-public-guest-open"></button></div><button data-open-guest></button><form><input></form></main>');
+const app=dom.window.document.querySelector('main');
+const gate=new Script('('+preview.slice(preview.indexOf('function gateReason('),preview.indexOf('function stopEvent(',preview.indexOf('function gateReason(')))+')')
+ .runInNewContext({mayArrange:()=>false,studioApp:()=>app});
+for(const selector of ['[data-open-guest] span','.guest-check-sheet','.biglwa-public-guest-open']){
+ assert.equal(gate(app.querySelector(selector),'click'),'',selector+' opens the published ledger');
+}
+assert.equal(gate(app.querySelector(':scope > [data-open-guest]'),'click'),'leave a message');
+assert.equal(gate(app.querySelector('input'),'click'),'post in modules');
+dom.window.close();
 assert.match(style,/moduleWorkspace\[data-module-key="notes"\] \.module-heading/,'Sqwidz title below back button');
 assert.match(style,/#biglwaStartupScreen \.biglwa-startup-logo/,'Startup logo has transparent backing');
 assert.match(loading,/--lwa-loading-hero-height:clamp\(275px,43vh,355px\)/,'Existing bottom-half masking retained');

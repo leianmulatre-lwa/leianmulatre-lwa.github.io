@@ -373,7 +373,9 @@ html body #studioApp#studioApp #feed #biglwaFeedHero .biglwa-feed-world-source{f
 
 
 /* MyFeed's original curtain is independent of the scoreboard cabinet. */
-:root{
+html body.night-mode #studioApp#studioApp :is(.topbar,.sidebar,#biglwaSkeletonHub,.manifesto-card.is-skeleton-open),
+html body.night-mode .bl-search-panel.bl-search-panel,
+html body #studioApp#studioApp .masonry #feed.card:not(#orbit):not(#stream):not(#camera){
  --biglwa-red-pixel-cloth:repeating-linear-gradient(0deg,#00000024 0 2px,#d42c3324 2px 4px),repeating-linear-gradient(90deg,#00000026 0 3px,#ef526218 3px 6px),linear-gradient(90deg,#3d090f 0%,#5c121c 8%,#6a1520 13%,#4d0b13 19%,#37080e 25%,#5b111b 32%,#6b1520 38%,#480a12 45%,#36080e 50%,#5c121c 58%,#6a141f 64%,#480a12 71%,#37080e 76%,#5b111b 83%,#6a1520 89%,#490b13 96%,#3d090f 100%);
  --biglwa-red-pixel-size:4px 4px,6px 6px,100% 100%;
 }

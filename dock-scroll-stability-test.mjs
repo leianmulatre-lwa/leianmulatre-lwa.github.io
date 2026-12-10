@@ -15,21 +15,30 @@ const app={dataset:{},style:{
   setProperty:(key,val)=>props.set(key,val)
 }};
 const header={height:64,offsetHeight:64,getBoundingClientRect(){return{height:this.height,bottom:this.height}}};
-let observer;
+let observer,side='right';
 const context=createContext({
   $:selector=>selector==='#studioApp'?app:selector==='.topbar'?header:null,
-  window:{innerHeight:800,addEventListener:(event,callback)=>listeners.push([event,callback])},
+  Event,localStorage:{getItem:key=>key==='biglwaDesktopToolbarSideV1'?side:null},
+  window:{dispatchEvent:e=>listeners.find(([name])=>name===e.type)[1](e),innerHeight:800,addEventListener:(event,callback)=>listeners.push([event,callback])},
   ResizeObserver:class{constructor(callback){this.callback=callback;observer=this}observe(target){assert.equal(target,header)}},
   console
 });
 new Script(ui.slice(start,end)+'\nthis.synchronizeWidgetDockAnchor=synchronizeWidgetDockAnchor;').runInContext(context);
 context.synchronizeWidgetDockAnchor();
 assert.equal(props.get('--biglwa-dock-top'),'64px','Dock starts precisely at live topbar height');
-assert.deepEqual(listeners.map(([name])=>name),['resize'],'Dock follows only header resize; scroll bounce cannot move it');
+const events=['biglwa:desktop-toolbar-side','resize','storage'];
+assert.deepEqual(listeners.map(([name])=>name).sort(),events);
+assert.equal(app.dataset.lwaToolbarSide,'right');
+side='left';
+const storage=listeners.find(([name])=>name==='storage')[1];
+storage({key:'unrelated'});
+assert.equal(app.dataset.lwaToolbarSide,'right');
+storage({key:'biglwaDesktopToolbarSideV1'});
+assert.equal(app.dataset.lwaToolbarSide,'left');
 header.height=78;header.offsetHeight=78;observer.callback();
 assert.equal(props.get('--biglwa-dock-top'),'78px','Dock follows header resizing');
 context.synchronizeWidgetDockAnchor();
-assert.equal(listeners.length,1,'Repeated startup cannot multiply header resize handlers');
+assert.deepEqual(listeners.map(([name])=>name).sort(),events,'Repeated startup cannot multiply header resize handlers');
 assert.match(css,/#studioApp \.topbar\{position:fixed!important;top:0!important;left:0!important;/,'Topbar is fixed to screen alongside sidebar, not sticky in page flow');
 assert.match(css,/html,body\{overscroll-behavior-y:none\}/,'Elastic overscroll cannot drag site chrome apart');
 assert.ok(!ui.includes("window.addEventListener('scroll',sync"),'Scroll does not change header-to-dock offset');

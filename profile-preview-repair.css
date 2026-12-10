@@ -134,6 +134,11 @@ body.night-mode #studioBugDialog{background:#242229;color:#f8f4ef}
 
 /* Compact, adjacent to the bug button; the expanded mixer floats over content. */
 html #studioApp .topbar.profile-header-repaired:has(#studioAudioMixer).topbar{grid-template-columns:clamp(44px,6vw,76px) minmax(0,1fr) auto auto auto max-content max-content!important;gap:8px!important}
+@media(min-width:1000px) and (pointer:fine){
+ html #studioApp .topbar.profile-header-repaired:has(#studioAudioMixer):has(#biglwaHangingMic){
+  column-gap:clamp(12px,1.1vw,19px)!important
+ }
+}
 #studioApp .topbar #studioAudioMixer{grid-column:4!important;grid-row:1;display:flex;align-items:center;gap:4px;position:relative;min-width:0;color:inherit}
 #studioApp .topbar.profile-header-repaired:has(#studioAudioMixer) #lwaProfileLoading{grid-column:5!important}
 #studioApp .topbar.profile-header-repaired:has(#studioAudioMixer) #studioWeather{grid-column:6!important}

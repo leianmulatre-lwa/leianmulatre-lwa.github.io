@@ -373,6 +373,13 @@ body.night-mode #studioApp #notes .card-icon img{filter:brightness(0) invert(1)!
   #studioApp #moduleWorkspace .module-heading-copy>h1{font-size:clamp(26px,7.8cqi,34px)!important}
   #studioApp #moduleWorkspace .module-heading .module-heading-right{justify-content:flex-start!important}
  }
+ @container widget (max-width:520px){
+  #studioApp #moduleWorkspace[data-module-key="notes"] .module-heading-right .diary-section-nav{
+   flex:1 1 210px!important;width:auto!important;max-width:calc(100% - 64px)!important
+  }
+  #studioApp #moduleWorkspace[data-module-key="notes"] .diary-section-nav>button{padding-inline:4px!important}
+  #studioApp #moduleWorkspace[data-module-key="notes"] .lwazi-series-badge{flex:0 0 58px!important}
+ }
  @container widget (max-width:1250px){
   #studioApp #moduleWorkspace .module-heading .module-shadow-key{
    justify-content:flex-start!important;flex-wrap:nowrap!important;overflow-x:auto;overscroll-behavior-x:contain;

@@ -20,6 +20,7 @@ async function exercise(browser,touch){
  await page.route('**/*',route=>{
   const req=route.request(),path=decodeURIComponent(new URL(req.url()).pathname.slice(1));
   if(req.url()==='https://biglwa.test/')return route.fulfill({contentType:'text/html',body:shell});
+  if(path==='assets/bigapps/icons/sqwibblR.png')return route.fulfill({path});
   if(req.resourceType()==='font'&&path.startsWith('assets/fonts/')&&fs.existsSync(path))return route.fulfill({path});
   return route.abort();
  });
@@ -73,6 +74,14 @@ async function exercise(browser,touch){
    });
    assert.deepEqual(result.issues,[],key+' '+width+' '+result.issues);
    assert.ok(!result.checked&&result.back>0,key+' privacy or return control');
+   if(key==='notes'&&width<=390){
+    const badge=page.locator('.module-heading .lwazi-series-badge img');
+    await badge.evaluate(img=>img.decode());
+    const tabs=await page.locator('.module-heading .diary-section-nav').boundingBox();
+    const icon=await badge.boundingBox();
+    assert.ok(icon.x>=tabs.x+tabs.width&&icon.y<tabs.y+tabs.height,'Writing modes share the badge row');
+    assert.ok(await page.locator('.module-heading').evaluate(h=>h.offsetHeight<=260),'Keep portrait writing controls compact');
+   }
    if(key==='feed'){
     assert.ok(result.start<(width<700?420:250),'Feed starts at '+result.start+' on '+width);
     for(const expanded of [true,false]){

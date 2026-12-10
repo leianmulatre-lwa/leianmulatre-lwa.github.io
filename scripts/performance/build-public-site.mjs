@@ -134,13 +134,13 @@ if(build){
   const bundled=source.replace(tag,()=>"<script data-studio-boundary>'+"
     +literal.replaceAll('$',()=> '$$')+"+'");
   let versioned=bundled;
-  for(const script of ['login-entry-menu-20261205.js','module-pages.js','studio-appearance.js','ui-coherence.js','studio-preview.js','veve.js','firebase-directory.js','studio-views.js','public-profile-landing.js','account-boot.js']){
+  for(const script of ['studio-voice-capture-20261210.js','login-entry-menu-20261205.js','module-pages.js','studio-appearance.js','ui-coherence.js','studio-preview.js','veve.js','firebase-directory.js','studio-views.js','public-profile-landing.js','account-boot.js']){
    const revision=createHash('sha256').update(read(script)).digest('hex').slice(0,12);
    const href=new RegExp('src="/'+script.replaceAll('.','\\.')+'\\?[^"]+"','g');
    if(versioned.match(href)?.length!==1)throw Error('Missing or duplicate '+script+' in '+file);
    versioned=versioned.replace(href,url=>url.slice(0,-1)+'&revision='+revision+'"');
   }
-  for(const asset of ['account-storage.js','privacy-consent-20261123.css','studio-alignment-20261020.css','studio-type-politc-20261015.css','pinterest-created-feed-20261016.css']){
+  for(const asset of ['profile-preview-repair.css','studio-myfeed-filmstrip-20261029.css','account-storage.js','privacy-consent-20261123.css','studio-alignment-20261020.css','studio-type-politc-20261015.css','pinterest-created-feed-20261016.css']){
    const revision=createHash('sha256').update(read(asset)).digest('hex').slice(0,12);
    versioned=versioned.replaceAll(asset+'?v=',asset+'?revision='+revision+'&v=');
   }

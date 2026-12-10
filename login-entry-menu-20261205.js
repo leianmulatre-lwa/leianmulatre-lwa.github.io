@@ -84,7 +84,7 @@ html body #loginPage #loginCard #loginSubmit:focus-visible{outline:2px solid #78
 style.textContent+=`
 /* Stable shell-relative entry geometry. No viewport-width translation can push the menu off its half. */
 #loginPage.lwa-entry .login-shell{position:relative!important;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}
-#loginPage.lwa-entry #loginCard::before{position:relative!important;inset:auto!important;display:block!important;width:min(100%,112px)!important;height:76px!important;min-height:76px!important;margin:0 auto 8px!important;transform:none!important;translate:none!important;-webkit-mask-size:contain!important;mask-size:contain!important;-webkit-mask-position:center!important;mask-position:center!important;flex:none!important}
+#loginPage.lwa-entry #loginCard::before{position:absolute!important;inset:18px auto auto 18px!important;display:block!important;width:48px!important;height:48px!important;min-height:0!important;margin:0!important;transform:none!important;translate:none!important;-webkit-mask-size:contain!important;mask-size:contain!important;-webkit-mask-position:center!important;mask-position:center!important;flex:none!important}
 #loginPage.lwa-entry #loginCard #loginSubmit,#loginPage.lwa-entry #loginCard .login-tab{border-radius:7px!important}
 @media(min-width:701px),(orientation:landscape) and (min-width:560px){
  #loginPage.lwa-entry #biglwaEntryMenu{position:absolute!important;inset:auto!important;left:50%!important;top:50%!important;width:min(46%,560px)!important;max-width:100%!important;height:auto!important;transform:translate3d(-50%,-50%,0)!important;transition:left var(--entry-duration) var(--entry-ease),opacity var(--entry-fade) ease!important}
@@ -98,7 +98,7 @@ style.textContent+=`
  #loginPage.lwa-entry #biglwaEntryMenu .lwa-entry-brand{height:66px!important;width:125px!important}
  #loginPage.lwa-entry #biglwaEntryMenu .lwa-entry-choices{gap:8px!important}
  #loginPage.lwa-entry #biglwaEntryMenu .lwa-entry-choice{min-height:48px!important;padding:5px 8px!important;font-size:17px!important}
- #loginPage.lwa-entry #loginCard::before{width:80px!important;height:54px!important;min-height:54px!important;margin-bottom:4px!important}
+
 }
 `;
 /* The curtain is a real foreground plane, not a mask on the preview.
@@ -139,7 +139,28 @@ style.textContent+=`
 #loginPage.lwa-entry .login-shell>.login-panel-wrap{will-change:transform;backface-visibility:hidden}
 #loginPage.lwa-entry #loginCard :is(button,a[href],input:not([type=checkbox])),#loginPage.lwa-entry #biglwaEntryBack{min-height:48px!important;min-width:48px!important;box-sizing:border-box}
 #loginPage.lwa-entry #loginCard a[href]{display:inline-flex;align-items:center;justify-content:center}
-#loginPage.lwa-entry.lwa-entry-auth #loginCard{backdrop-filter:none!important;background:rgba(250,247,241,.98)!important}
+#loginPage.lwa-entry.lwa-entry-auth #loginCard{backdrop-filter:none!important;background:rgba(250,247,241,.98)!important;padding:18px 18px 10px!important;container-type:inline-size}
+#loginPage.lwa-entry #loginCard .login-card-head{padding:0 45px 0 56px;min-height:48px;margin:0 0 8px!important;align-items:center}
+#loginPage.lwa-entry #loginCard #loginTitle{font-size:clamp(21px,7cqi,29px)!important;line-height:1.1!important}
+#loginPage.lwa-entry #loginCard #loginSubtitle{margin:2px 0 0}
+#loginPage.lwa-entry #loginCard .login-tabs{border-radius:7px!important;margin:0 0 8px!important;gap:3px}
+#loginPage.lwa-entry #loginCard .login-tab{padding:6px 4px!important;border:1px dashed transparent}
+#loginPage.lwa-entry #loginCard .login-tab.active{border-color:#956e66}
+#loginPage.lwa-entry #loginCard .login-field{margin:8px 0!important}
+#loginPage.lwa-entry #loginCard .login-field span{margin-bottom:3px!important}
+#loginPage.lwa-entry #loginCard .login-field input{border-radius:7px!important;font-size:16px}
+#loginPage.lwa-entry #loginCard .login-username-help{margin:0!important;line-height:1.3}
+#loginPage.lwa-entry #loginCard #loginSubmit{margin-top:4px!important;padding:6px 10px!important}
+#loginPage.lwa-entry #loginCard .login-under{margin:4px 0 0!important;gap:5px;flex-wrap:wrap}
+#loginPage.lwa-entry #loginMessage{min-height:0;margin:0 0 6px}
+#loginPage.lwa-entry #loginMessage:empty{margin:0}
+#loginPage.lwa-entry #loginCard .login-privacy{margin:0!important;padding-top:7px!important;font-size:10px;color:#655850;line-height:1.35}
+#loginPage.lwa-entry #loginCard .login-policy-links{display:flex;align-items:center;gap:3px;justify-content:center;text-align:center}
+#loginPage.lwa-entry #loginCard #biglwaEntryBack{margin:0!important;font-size:11px}
+@container (max-width:300px){
+ #loginPage.lwa-entry #loginCard .login-card-head{padding-right:0;padding-top:12px}
+ #loginPage.lwa-entry #loginCard .login-policy-links{gap:1px}
+}
 @media(prefers-reduced-motion:reduce){#loginPage.lwa-entry #biglwaEntryMenu,#loginPage.lwa-entry #biglwaEntryCurtain .lwa-curtain-plane,#loginPage.lwa-entry .login-shell>.login-panel-wrap{will-change:auto!important;transition:none!important}}
 `;
 document.head.append(style);
@@ -151,7 +172,17 @@ const studio=menu.querySelector('[data-entry=studio]'),mag=menu.querySelector('[
 const logo=menu.querySelector('.lwa-entry-brand img');logo.addEventListener('error',()=>{logo.hidden=true},{once:true});
 const bg=scene.querySelector('.lwa-entry-studio');
 const back=document.createElement('button');back.type='button';back.id='biglwaEntryBack';back.textContent='← Main menu';
-form.append(back);
+const actions=form.querySelector('.login-under');
+if(actions)actions.append(back);
+else form.append(back);
+// Keep the original policy anchors, prose and handlers together in one tap row.
+const privacy=form.querySelector('.login-privacy');
+const terms=privacy?.querySelector(':scope > a');
+if(terms){
+ const links=document.createElement('span');links.className='login-policy-links';
+ while(terms.nextSibling)links.append(terms.nextSibling);
+ links.prepend(terms);privacy.append(links);
+}
 const curtain=document.createElement('div');curtain.id='biglwaEntryCurtain';curtain.setAttribute('aria-hidden','true');
 const plane=document.createElement('div');plane.className='lwa-curtain-plane';curtain.append(plane);
 shell.append(curtain,scene,menu);
