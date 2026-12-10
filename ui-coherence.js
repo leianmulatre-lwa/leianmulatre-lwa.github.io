@@ -283,6 +283,12 @@
       html body #studioApp#studioApp#studioApp#studioApp .profile-card .profile-identity-rail>.profile-rail-location{display:block!important;visibility:visible!important;order:3!important;position:static!important;inset:auto!important;flex:0 0 auto!important;align-self:center!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:0 2px!important;text-align:center!important;font-size:11px!important;line-height:1.3!important;white-space:normal!important;overflow-wrap:anywhere!important;color:inherit!important}
       html body #studioApp#studioApp#studioApp#studioApp .profile-card .profile-identity-rail>.profile-rail-location:empty{display:none!important}
       #studioApp .profile-rail-location:not(:empty)::before{content:'⌖ ';}
+      html body #studioApp#studioApp#studioApp#studioApp .profile-card:not(.profile-is-editing) .profile-copy .profile-name-line{margin-bottom:4px!important}
+      html body #studioApp#studioApp#studioApp#studioApp .profile-card:not(.profile-is-editing) .profile-copy .bio{margin:0!important;line-height:1.25!important}
+      html body #studioApp#studioApp#studioApp#studioApp .profile-card:not(.profile-is-editing) .profile-copy .meta-row{margin:0!important;padding:0!important;gap:0!important;line-height:1.25!important}
+      html body #studioApp#studioApp#studioApp#studioApp .profile-card:not(.profile-is-editing) .biglwa-bio-website-layout:has(>.bio):has(>.meta-row){row-gap:4px!important}
+      html body #studioApp#studioApp#studioApp#studioApp .profile-card:not(.profile-is-editing) .profile-copy .meta-row a{overflow-wrap:anywhere!important}
+
       #studioApp .profile-card .stats{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:0!important;margin:0!important;padding-top:11px!important;border-top:1px solid rgba(62,50,45,.11)!important}
       #studioApp .profile-card .stats span{display:flex!important;flex-direction:column!important;gap:2px!important;padding-right:16px!important;border-right:1px solid rgba(62,50,45,.10)!important;font-family:Georgia,"Times New Roman",serif!important;font-size:10px!important;color:var(--widget-muted,#6f6862)!important}
       #studioApp .profile-card .stats span:last-child{border-right:0!important}
@@ -1806,7 +1812,7 @@
     const handle=$('.profile-name-line h1',card);
     const bio=$('.bio',card);
     const meta=$('.meta-row',card);
-    if(meta&&handle){const nameLine=handle.closest('.profile-name-line');if(nameLine&&nameLine.nextElementSibling!==meta)nameLine.after(meta);}
+    if(meta&&bio&&bio.parentElement){if(bio.nextElementSibling!==meta)bio.after(meta);bio.parentElement.classList.add('biglwa-bio-website-layout');}else if(meta&&handle){const nameLine=handle.closest('.profile-name-line');if(nameLine&&nameLine.nextElementSibling!==meta)nameLine.after(meta);}
     let rail=$('.profile-identity-rail',card);
     if(!rail){
     rail=document.createElement('div');rail.className='profile-identity-rail';
