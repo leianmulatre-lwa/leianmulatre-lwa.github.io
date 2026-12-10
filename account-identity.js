@@ -31,18 +31,24 @@ function validUsername(value) {
   return name.length >= 5 && name.length <= 24 && /^[a-z0-9._-]+$/.test(name);
 }
 
-async function firebase() {
-  if (!authPromise || !dbPromise) {
-    const [{ initializeApp, getApps }, { getFirestore }, { getAuth }] = await Promise.all([
-      import("https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js"),
-      import(FIRESTORE),
-      import(AUTH)
-    ]);
-    const app = getApps()[0] || initializeApp(FIREBASE_CONFIG);
-    dbPromise = Promise.resolve(getFirestore(app));
-    authPromise = Promise.resolve(getAuth(app));
+async function authOnly() {
+  if (!authPromise) {
+    authPromise = Promise.all([
+      import("https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js"), import(AUTH)
+    ]).then(([{ initializeApp, getApps }, { getAuth }]) => {
+      return getAuth(getApps()[0] || initializeApp(FIREBASE_CONFIG));
+    }).catch(error => { authPromise = null; throw error; });
   }
-  return { db: await dbPromise, auth: await authPromise };
+  return authPromise;
+}
+
+async function firebase() {
+  const auth = await authOnly();
+  if (!dbPromise) {
+    dbPromise = import(FIRESTORE).then(({ getFirestore }) => getFirestore(auth.app))
+      .catch(error => { dbPromise = null; throw error; });
+  }
+  return { db: await dbPromise, auth };
 }
 
 function cacheKey(uid) {
@@ -107,7 +113,7 @@ export function patchIdentity(patch) {
 }
 
 export async function refreshIdentity() {
-  const { db, auth } = await firebase();
+  const auth = await authOnly();
   // Provider authorization is not the BIG LWA session. An interim null while
   // Firebase restores its saved account must never paint a signed-out user.
   await auth.authStateReady();
@@ -124,10 +130,14 @@ export async function refreshIdentity() {
   emit();
   let account = {};
   try {
-    const { doc, getDoc } = await import(FIRESTORE);
-    const snap = await Promise.race([getDoc(doc(db, "users", user.uid)),new Promise((_,reject)=>setTimeout(()=>reject(Error("Account read timed out")),8000))]);
+    let timeout;
+    const snap = await Promise.race([
+      firebase().then(async ({db}) => { const {doc,getDoc}=await import(FIRESTORE); return getDoc(doc(db,"users",user.uid)); }),
+      new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error("Account read timed out")),8000)})
+    ]).finally(()=>clearTimeout(timeout));
     if (snap.exists()) account = snap.data() || {};
   } catch {}
+  if(auth.currentUser?.uid!==user.uid)return null;
   const username = normalize(account.usernameLower || record.username || "");
   current = {
     uid: user.uid,
@@ -212,11 +222,10 @@ export function startIdentity() {
   if (started) return;
   started = true;
   (async () => {
-    const { auth } = await firebase();
-    try { await auth.authStateReady(); } catch {}
-    await refreshIdentity();
-    auth.onAuthStateChanged(() => { refreshIdentity(); });
-  })();
+    const auth = await authOnly();
+    await auth.authStateReady();
+    auth.onAuthStateChanged(() => { refreshIdentity().catch(error=>console.warn("[BIGLWA] Identity refresh failed",error)); });
+  })().catch(error=>{started=false;console.warn("[BIGLWA] Identity initialization failed",error);});
 }
 
 export default { identity, onIdentityChange, identityUsername, patchIdentity, refreshIdentity, claimUsername, startIdentity };
