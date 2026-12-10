@@ -1024,6 +1024,7 @@ studioApp()?.querySelector('.main')?.classList.remove('module-view');
 document.documentElement.classList.toggle("biglwa-preview-private",profile.accountVisibility==='private');
 showStudioScreen();
 applyIdentity(profile);
+window.__biglwaPublicProfileBootReady={uid:profile.uid,username:profile.username};
 window.dispatchEvent(new CustomEvent('biglwa:public-profile-ready',{detail:{uid:profile.uid,username:profile.username,profile}}));
 renderSocials(profile);
 applyLook(profile.look);
@@ -1063,10 +1064,11 @@ let mine=identity()||window.__biglwaIdentity||null;
 if(!mine)try{mine=await Promise.race([dir.loadProfile(),new Promise(resolve=>setTimeout(()=>resolve(null),1500))])}catch{}
 if(mine){
 const mineUsername=clean(mine.profile?.username||mine.username).toLowerCase();
-if(mineUsername===username.toLowerCase()&&!PREVIEW_REQUESTED){window.__biglwaPublicStorageView=false;return;}
+if(mineUsername===username.toLowerCase()&&!PREVIEW_REQUESTED&&window.BigLWAAccountStorage?.verifiedUid&&(mine.uid||mine.profile?.uid)===window.BigLWAAccountStorage.verifiedUid){location.replace('/studio');return;}
 preview.signedIn=true;
 }
-const profile=await Promise.race([dir.loadPublicProfile(username),new Promise(resolve=>setTimeout(()=>resolve(null),10000))]);
+let profile=null;
+try{profile=await Promise.race([dir.loadPublicProfile(username),new Promise(resolve=>setTimeout(()=>resolve(null),18000))]);}catch(error){console.warn('[BIGLWA] Public profile lookup failed',error)}
 if(moved()) return;
 if(!profile || clean(profile.username).toLowerCase()!==username.toLowerCase() || !profile.uid){
 // A failed lookup must not leave the signed-in owner visible under another handle.

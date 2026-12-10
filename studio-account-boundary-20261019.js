@@ -7,7 +7,7 @@
  const owner=()=>String(window.BigLWAAccountStorage?.uid||'').trim();
  const verifiedOwner=()=>String(window.BigLWAAccountStorage?.verifiedUid||'').trim();
  const isPrivateEntry=()=>/^\/(?:studio\/?|index\.html)?$/.test(location.pathname)&&!new URLSearchParams(location.search).has('route')&&!new URLSearchParams(location.search).has('preview');
- const isPublicProfile=()=>/^[a-z0-9._-]{5,24}$/i.test((new URLSearchParams(location.search).get('route')||location.pathname).replace(/^\/+|\/+$/g,''))&&!/^\/(?:studio|login|settings|privacy|about|terms|rights|archive)/i.test(location.pathname);
+ const isPublicProfile=()=>Boolean(window.__biglwaPublicEntryHandle)||/^[a-z0-9._-]{5,24}$/i.test((new URLSearchParams(location.search).get('route')||location.pathname).replace(/^\/+|\/+$/g,''))&&!/^\/(?:studio|login|settings|privacy|about|terms|rights|archive)/i.test(location.pathname);
  let sanitized=false,revealed=false;
  const began=Date.now();
  let identityRequest=null,lastIdentityAttempt=0;
@@ -78,12 +78,19 @@
    if(window.__biglwaAccountBoundaryRoot!==html){clearInterval(ticker);return;}
    if(revealed){recoverVerifiedRoute();if(!window.__biglwaExpectInitialRoute||window.__biglwaInitialRouteReady||Date.now()-began>30000)clearInterval(ticker);return;}
    const app=doc.getElementById('studioApp');
-   if(!app || !window.BigLWAAccountStorage?.isReady)return;
+   if(!app)return;
    if(isPublicProfile()){
-     if(html.classList.contains('biglwa-preview-mode')){reveal();return;}
-     if(Date.now()-began>20000){const studio=doc.getElementById('studioApp');if(studio){studio.hidden=true;studio.style.setProperty('display','none','important');}const login=doc.getElementById('loginPage');if(login){login.hidden=false;login.classList.add('is-active');const message=login.querySelector('#loginMessage');if(message)message.textContent='This profile could not be loaded safely. Refresh to try again.';}reveal();}
+     // A published directory record, not the visitor's auth/backup state, authorizes this view.
+     const profile=window.__biglwaPublicProfileBootReady;
+     const expected=window.__biglwaPublicEntryHandle||String(new URLSearchParams(location.search).get('route')||location.pathname).replace(/^\/+|\/+$/g,'').toLowerCase();
+     if(profile?.uid&&String(profile.username||'').toLowerCase()===expected&&html.classList.contains('biglwa-preview-mode')&&app.classList.contains('is-active')){markRouteReady();reveal();return;}
+     if(Date.now()-began>20000){
+       const label=doc.querySelector('#biglwaStartupScreen .biglwa-startup-heading');
+       if(label)label.textContent='Profile is taking longer to load. Retry this profile.';
+     }
      return;
    }
+   if(!window.BigLWAAccountStorage?.isReady)return;
    const uid=owner();
    if(!uid){reveal();return;}
    if(verifiedOwner()!==uid)return;

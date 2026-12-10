@@ -515,7 +515,11 @@ async function loadPublicProfile(rawUsername){
   await mergePublicMedia(data);
   applyPublicRecordVisibility(data);
   // The grant is a separate per-viewer document, never part of public directory data.
-  try{await auth.authStateReady();const viewer=auth.currentUser;if(viewer&&data.uid&&viewer.uid!==data.uid){const grant=await getDoc(doc(db,'users',data.uid,'chosenNameViewers',viewer.uid));if(grant.exists()&&auth.currentUser?.uid===viewer.uid)data.name=safeText(grant.data()?.name,60)||data.name}}catch{}
+  try{
+    // A viewer-specific chosen-name grant is optional; never hold the public profile open for it.
+    const granted=await Promise.race([(async()=>{await auth.authStateReady();const viewer=auth.currentUser;if(!viewer||!data.uid||viewer.uid===data.uid)return null;const grant=await getDoc(doc(db,'users',data.uid,'chosenNameViewers',viewer.uid));return grant.exists()&&auth.currentUser?.uid===viewer.uid?{viewerUid:viewer.uid,name:safeText(grant.data()?.name,60)}:null})(),new Promise(resolve=>setTimeout(()=>resolve(null),2500))]);
+    if(granted?.name&&auth.currentUser?.uid===granted.viewerUid)data.name=granted.name;
+  }catch{}
   const chosenImages=chosenPublicRecordImages(data);
   const look=data.look&&typeof data.look==="object"?data.look:null;
   return {
