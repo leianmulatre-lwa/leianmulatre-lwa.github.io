@@ -341,12 +341,20 @@ const scripts='<link rel="stylesheet" href="/profile-role-stickers-20261127.css?
   };
   // Fetch independent startup resources concurrently; evaluate account scripts
   // in order, and never mount the Studio before the verified account gate.
-  const files=['account-storage-policy.js?v=20261207-stationery&playlists=20261209-3','account-sync-client.js?v=20261125-account-fallback-1&audit=20261129-2','account-storage.js?v=20261209-startup-recovery-5'];
+  const files=['account-storage-policy.js?v=20261207-stationery&playlists=20261209-3','account-sync-client.js?v=20261125-account-fallback-1&audit=20261129-2','account-storage.js?v=20261209-startup-recovery-6'];
   const fetchText=async(url,cache)=>{
-    const controller=new AbortController();
-    const timer=setTimeout(()=>controller.abort(),15000);
-    try{const response=await fetch(url,{cache,signal:controller.signal});if(!response.ok)throw Error('Startup resource '+response.status);return await response.text();}
-    finally{clearTimeout(timer)}
+    let lastError;
+    for(let attempt=0;attempt<2;attempt++){
+      const controller=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),attempt===0?10000:15000);
+      try{
+        const response=await fetch(url,{cache:attempt?'reload':cache,signal:controller.signal});
+        if(!response.ok)throw Error('Startup resource '+response.status+' '+new URL(url,location.origin).pathname);
+        return await response.text();
+      }catch(error){lastError=error;console.warn('[BIGLWA] Startup resource retry',new URL(url,location.origin).pathname,error);}
+      finally{clearTimeout(timer)}
+    }
+    throw lastError;
   };
   const baseSource=fetchText('/base-v1.html?v=20261209-startup-recovery-4','default');
   baseSource.catch(()=>{});
