@@ -10,6 +10,7 @@ import {gunzipSync} from 'node:zlib';
 import {Script} from 'node:vm';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
+import {installFaviconAssets} from './favicon-assets.mjs';
 import {installOrbitIdleArt} from './orbit-idle-art.mjs';
 import {installRealmMedia,isRealmMediaPath} from './realm-media.mjs';
 import path from 'node:path';
@@ -153,6 +154,7 @@ if(build){
   new Script(versioned.match(/<script>\s*(\(async\(\)=>\{try\{[\s\S]*?)<\/script>/i)[1]);
   fs.writeFileSync(target,versioned);
  }
+ installFaviconAssets(root,destination,final.map(file=>file.path));
  installOrbitIdleArt(destination, final.map(file=>file.path));
  installRealmMedia(root,destination);
  if(process.env.GITHUB_ACTIONS==='true'){
