@@ -9,7 +9,7 @@ const clean=(links)=>{
     try{
       const url=new URL(String(v||'').trim());
       const domain=url.hostname.toLowerCase();
-      const providers={vsco:['vsco.co','vsco.com'],bereal:['bere.al','bereal.com'],substack:['substack.com'],xbox:['xbox.com','xboxlive.com']};
+      const providers={twitch:['twitch.tv','www.twitch.tv'],vsco:['vsco.co','vsco.com'],bereal:['bere.al','bereal.com'],substack:['substack.com'],xbox:['xbox.com','xboxlive.com']};
       if(['tiktok','tiktok2'].includes(k)&&(!['tiktok.com','www.tiktok.com','m.tiktok.com'].includes(domain)||!/^\/@[a-z0-9._]{2,40}\/?$/i.test(url.pathname)))continue;
       if(k==='threads'&&(!['threads.com','www.threads.com','threads.net','www.threads.net'].includes(domain)||
           !/^\/@[a-z0-9._]{1,30}\/?$/i.test(url.pathname)))continue;

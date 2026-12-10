@@ -4,6 +4,7 @@
  * Callback is https://api.biglwa.com/{provider}/callback.
  */
 const PROVIDERS={
+ twitch:{id:'TWITCH_CLIENT_ID',secret:'TWITCH_CLIENT_SECRET',authorize:'https://id.twitch.tv/oauth2/authorize',token:'https://id.twitch.tv/oauth2/token',scope:''},
  x:{id:'X_CLIENT_ID',secret:'X_CLIENT_SECRET',authorize:'https://x.com/i/oauth2/authorize',
     token:'https://api.x.com/2/oauth2/token',scope:'users.read tweet.read offline.access'},
  tumblr:{id:'TUMBLR_CONSUMER_KEY',secret:'TUMBLR_CONSUMER_SECRET',authorize:'https://www.tumblr.com/oauth2/authorize',
@@ -85,7 +86,7 @@ async function oaExchange(provider,code,verifier,env,callback){
  if(provider==='x'){
   form.set('code_verifier',verifier);
   headers.Authorization='Basic '+btoa(env[c.id]+':'+env[c.secret]);
- }else if(provider==='tumblr'||provider==='threads'){
+ }else if(provider==='tumblr'||provider==='threads'||provider==='twitch'){
   form.set('client_secret',env[c.secret]);
  }else{
   form.set('client_secret',env[c.secret]);
@@ -126,7 +127,7 @@ async function oaRefreshSaved(provider,saved,env,key){
    return next;
   }catch{return saved}
  }
- if(!saved||!['x','tumblr'].includes(provider)||!saved.refreshToken||
+ if(!saved||!['x','tumblr','twitch'].includes(provider)||!saved.refreshToken||
     !saved.expiresAt||saved.expiresAt>Date.now()+60000)return saved;
  const conf=PROVIDERS[provider],form=new URLSearchParams({
   grant_type:'refresh_token',refresh_token:saved.refreshToken
@@ -149,11 +150,14 @@ async function oaRefreshSaved(provider,saved,env,key){
 function oaPhoto(url){
  try{const parsed=new URL(String(url||''));return parsed.protocol==='https:'?parsed.href:''}catch{return ''}
 }
-async function oaProfile(provider,token){
+async function oaProfile(provider,token,env){
  const headers={Authorization:'Bearer '+token,'Accept':'application/json',
   'User-Agent':'BIGLWA/1.0 (+https://biglwa.com; Tumblr OAuth integration)'};
  let endpoint,options={headers};
- if(provider==='x'){
+ if(provider==='twitch'){
+  endpoint='https://api.twitch.tv/helix/users';
+  headers['Client-Id']=String(env.TWITCH_CLIENT_ID);
+ }else if(provider==='x'){
   endpoint='https://api.x.com/2/users/me?user.fields=name,username,profile_image_url,public_metrics';
  }else if(provider==='tumblr'){
   endpoint='https://api.tumblr.com/v2/user/info';
@@ -172,6 +176,15 @@ async function oaProfile(provider,token){
    oaError(oaXFailure(error,resp.status,'profile lookup'),502);
   }
   oaError(provider+' authorized, but its profile API could not be read. Confirm the app has the requested permissions.',502);
+ }
+ if(provider==='twitch'){
+   const u=data.data?.[0]||{},username=String(u.login||'').toLowerCase();
+   if(!/^\d+$/.test(String(u.id||''))||!/^[a-z0-9_]{2,25}$/.test(username))oaError('Twitch did not return an authorized profile.',502);
+   let followers=null;
+   try{const response=await fetch('https://api.twitch.tv/helix/channels/followers?'+new URLSearchParams({broadcaster_id:String(u.id),first:'1'}),{headers,redirect:'error',signal:AbortSignal.timeout(5000)});
+    if(response.ok){const count=(await response.json()).total;if(Number.isSafeInteger(count)&&count>=0)followers=count}
+   }catch{}
+   return {id:'twitch',sourceUserId:String(u.id),name:String(u.display_name||username).slice(0,100),username,avatarUrl:oaPhoto(u.profile_image_url),link:'https://www.twitch.tv/'+username,followers};
  }
  if(provider==='threads'){
    const username=String(data.username||'');
@@ -325,10 +338,10 @@ export async function handleAdditionalOrbit(request,env,getFirebaseUser){
    const code=url.searchParams.get('code')||'';
    if(!code)return oaRedirect(provider,'failed','No authorization code received.');
    const result=await oaExchange(provider,code,saved.verifier||'',env,oaCallback(provider,env));
-   const profile=await oaProfile(provider,result.access_token);
+   const profile=await oaProfile(provider,result.access_token,env);
    await env.OAUTH_SESSIONS.put('new-orbit:'+provider+':account:'+saved.uid,JSON.stringify({
      profile,scopes:saved.scopes||PROVIDERS[provider].scope,accessToken:result.access_token,refreshToken:result.refresh_token||'',
-     expiresAt:Date.now()+Math.max(60,Number(result.expires_in)||3600)*1000,createdAt:Date.now()
+     expiresAt:Date.now()+Math.max(60,Number(result.expires_in)||3600)*1000,createdAt:Date.now(),...(provider==='twitch'?{validatedAt:Date.now()}: {})
    }),{expirationTtl:7776000});
    return oaRedirect(provider,'connected');
   }
@@ -369,19 +382,29 @@ export async function handleAdditionalOrbit(request,env,getFirebaseUser){
 
   const accountKey='new-orbit:'+provider+':account:'+user.uid;
   if(action==='session'){
-   const saved=await oaRefreshSaved(provider,await env.OAUTH_SESSIONS.get(accountKey,'json'),env,accountKey);
+   let saved=await oaRefreshSaved(provider,await env.OAUTH_SESSIONS.get(accountKey,'json'),env,accountKey);
+   if(provider==='twitch'&&saved?.accessToken&&saved.expiresAt>Date.now()&&Date.now()-Number(saved.validatedAt||0)>=3600000){
+    try{
+     const response=await fetch('https://id.twitch.tv/oauth2/validate',{headers:{Authorization:'OAuth '+saved.accessToken},redirect:'error',signal:AbortSignal.timeout(5000)});
+     if(response.status===401){saved={...saved,expiresAt:0,accessToken:'',refreshToken:''};await env.OAUTH_SESSIONS.put(accountKey,JSON.stringify(saved),{expirationTtl:7776000});}
+     else if(response.ok){const check=await response.json();if(check.client_id!==env.TWITCH_CLIENT_ID||String(check.user_id)!==saved.profile?.sourceUserId)oaError('Twitch identity verification failed.',401);
+      const profile=await oaProfile(provider,saved.accessToken,env);
+      saved={...saved,profile,validatedAt:Date.now()};await env.OAUTH_SESSIONS.put(accountKey,JSON.stringify(saved),{expirationTtl:7776000});}
+    }catch(error){if(error.status===401)throw error;}
+   }
    const fresh=Boolean(saved?.expiresAt&&saved.expiresAt>Date.now());
    return oaReply({connected:!!saved,needsReauth:!!saved&&!fresh,profile:saved?.profile||null,
     scopes:saved?.scopes||PROVIDERS[provider].scope},200,request);
   }
   if(action==='imports'){
-    if(provider==='threads')return oaReply({error:'Threads in Orbit supports profile connections.'},404,request);
+    if(['threads','twitch'].includes(provider))return oaReply({error:'This provider currently supports profile connections, not text imports.'},404,request);
     const saved=await oaRefreshSaved(provider,await env.OAUTH_SESSIONS.get(accountKey,'json'),env,accountKey);
     if(!saved)return oaReply({error:'Connect '+provider+' from Orbit before importing posts.'},401,request);
     const result=await oaTextImports(provider,saved,env);
     return oaReply(result,200,request);
   }
   if(action==='disconnect'){
+   if(provider==='twitch'){const saved=await env.OAUTH_SESSIONS.get(accountKey,'json');if(saved?.accessToken){try{await fetch('https://id.twitch.tv/oauth2/revoke',{method:'POST',body:new URLSearchParams({client_id:env.TWITCH_CLIENT_ID,token:saved.accessToken}),signal:AbortSignal.timeout(5000)})}catch{}}}
    await env.OAUTH_SESSIONS.delete(accountKey);
    return oaReply({ok:true,connected:false},200,request);
   }
