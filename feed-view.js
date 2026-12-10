@@ -608,8 +608,10 @@ return [];
 }
 let rootPosts = [];
 let profilePosts = [];
+let rootComplete=false;
 if(user)try {
 const publicSnap = await getDocs(query(collection(db, "posts"), where("uid", "==", user.uid),where("state", "==", "approved"), limit(FEED_SIZE)));
+rootComplete=publicSnap.docs.length<FEED_SIZE&&publicSnap.metadata?.fromCache===false;
 rootPosts = publicSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
 } catch (error) {
 console.error("BIGLWA collective feed root load:", error);
@@ -622,7 +624,7 @@ profilePosts = profileSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
            happened before the account Feed persistence module was ready. */
 const instagram = window.__biglwaInstagramOrbit;
 const hasInstagram = profilePosts.some((p) => p.orbitImported && String(p.source || "").toLowerCase() === "instagram");
-if (!hasInstagram && !rootPosts.some((p) => p.orbitImported && String(p.source || "").toLowerCase() === "instagram")
+if (rootComplete && auth.currentUser?.uid===user.uid && !hasInstagram && !rootPosts.some((p) => p.orbitImported && String(p.source || "").toLowerCase() === "instagram")
 && instagram?.state?.connected && Array.isArray(instagram.state.media) && instagram.state.media.length && !instagramHydrating
 && typeof instagram.restore === "function") {
 instagramHydrating = true;
@@ -636,21 +638,11 @@ profilePosts = refreshed.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 const profileApproved = profilePosts.filter((p) => p.uid===user.uid && p.state === "approved");
 const rootIds = new Set(rootPosts.map((p) => p.id));
-const repair = window.__biglwaOrbitPosts?.savePostRecords;
+// Merge the local view only. A capped or failed query cannot prove a post was deleted.
 for (const profilePost of profileApproved) {
 if (rootIds.has(profilePost.id)) continue;
 rootIds.add(profilePost.id);
 rootPosts.push(profilePost);
-/* A card that reached the profile index but never the canonical record is written
-             back through the shared writer, so the repair stamps the same owner fields and
-             lands in the Archive too. Writing doc(db,"posts") directly from a reader is what
-             left the two paths disagreeing. */
-if (!profilePost.orbitImported || typeof repair !== "function") continue;
-try {
-await repair(user.uid, profilePost.id, { ...profilePost, id: undefined }, { archiveState: profilePost.archiveState || "collective" });
-} catch (error) {
-console.warn("BIGLWA Orbit profile-to-feed repair:", error);
-}
 }
 } catch (error) {
 console.warn("BIGLWA account post load:", error);
@@ -677,6 +669,7 @@ where("uid", "==", user.uid),
 where("state", "==", "draft"),
 limit(40)
 ));
+if(auth.currentUser?.uid!==user.uid||window.__biglwaPublicStorageView){posts=[];studioOwnerUid="";studioOwnPosts=[];draftPosts=[];return [];}
 draftPosts = draftSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
 .sort((a, b) => timestampMs(b.updatedAt || b.createdAt) - timestampMs(a.updatedAt || a.createdAt));
 }

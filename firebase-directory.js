@@ -455,9 +455,18 @@ async function publishJournal(rawText,viewable){
 }
 
 // Only explicitly published posts are guest-readable. Never query private account posts.
+const photoReads=new Map();
 async function loadPublicFeedPhotos(profile){
  const uid=String(profile?.uid||'');
  if(!uid||profile.accountVisibility==='private'||profile.widgetAudience?.['privacy-reset-20261204']!=='private'||profile.widgetAudience?.feed!=='everyone')return [];
+ // Booth and MyFeed often request the same set during the same paint.
+ // Each caller still passes its own visibility check. Forget settled reads.
+ if(photoReads.has(uid))return photoReads.get(uid);
+ const pending=readPublishedPhotos(uid);
+ photoReads.set(uid,pending);
+ try{return await pending}finally{photoReads.delete(uid)}
+}
+async function readPublishedPhotos(uid){
  const {db}=await getFirebase();
  const {collection,query,where,limit,getDocs}=await import("https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js");
  const snap=await getDocs(query(collection(db,'posts'),where('uid','==',uid),where('state','==','approved'),where('veveFeatured','==',true),where('veveOptOut','==',false),limit(40)));
@@ -749,19 +758,23 @@ async function loadArchiveForUsername(rawUsername){
   const username=normalize(rawUsername);
   if(!validUsername(username))return [];
   try{
-  const {db}=await getFirebase();
+  const {db,auth}=await getFirebase();await auth.authStateReady();
+  // Archives only allow the owner or an approved signed-in friend.
+  const viewer=auth.currentUser?.uid;
+  if(!viewer)return [];
   const {doc,getDoc,collection,getDocs,query,where}=await import("https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js");
   const directorySnap=await getDoc(doc(db,"usernames",username));
   if(!directorySnap.exists())return [];
   const uid=clean(directorySnap.data()?.uid);
   if(!uid)return [];
   const ref=collection(db,"users",uid,"archive");
-  const {auth}=await getFirebase();await auth.authStateReady();
+  if(auth.currentUser?.uid!==viewer)return [];
   let snap;
   if(auth.currentUser?.uid===uid)snap=await getDocs(ref);
   else{
   try{snap=await getDocs(ref)}catch{snap=await getDocs(query(ref,where('state','==','approved')))}
   }
+  if(auth.currentUser?.uid!==viewer)return [];
   return snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.sourceCreatedAt||"").localeCompare(String(a.sourceCreatedAt||"")));
   }catch(err){
   console.warn("[BIGLWA] Archive unavailable:",err);

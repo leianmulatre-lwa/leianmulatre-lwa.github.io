@@ -263,7 +263,7 @@
     // Otherwise the later refresh paints an empty wall and discards the
     // earlier result due to its generation counter.
     if(inFlightLoad)return inFlightLoad;
-    if(!force&&state.lastCheckedAt&&Date.now()-state.lastCheckedAt<60000&&!state.loadError)return;
+    if(!force&&state.lastCheckedAt&&Date.now()-state.lastCheckedAt<60000){state.loading=false;return;}
     inFlightLoad=(async()=>{
     state.loading=true;state.loadError='';
     loadProgress('Loading public posts…');
@@ -277,7 +277,7 @@
         const pub=await window.BigLWASqwibs.publicSqwibs(70).catch(()=>[]);
         const fresh=await window.BigLWASocial?.veve?.().catch(()=>[])||[];
         state.sqwibs=pub.concat(fresh);
-        const resh=await window.BigLWASqwibs.publicResqwibs().catch(()=>[]);
+        const resh=pub.some(p=>p.allowResqwib===true)?await window.BigLWASqwibs.publicResqwibs().catch(()=>[]):[];
         state.resqwibs=resh.filter(r=>pub.some(p=>p.id===r.sourceId&&p.allowResqwib===true));
       }else{state.sqwibs=[];state.resqwibs=[]}
     }catch(err){state.sqwibs=[];state.resqwibs=[];state.loadError+=(state.loadError?' ':'')+'Sqwib discovery is not available until its security rules are published.';}
@@ -869,8 +869,8 @@
   let listenersInstalled=false;
   function bind(){
     if(listenersInstalled)return;listenersInstalled=true;
-    document.addEventListener('biglwa:sqwib-published',()=>{if(state.mounted?.isConnected)refresh()});
-    document.addEventListener('biglwa:sqwib-reshared',()=>{if(state.mounted?.isConnected)refresh()});
+    document.addEventListener('biglwa:sqwib-published',()=>{state.lastCheckedAt=0;if(state.mounted?.isConnected)refresh(true)});
+    document.addEventListener('biglwa:sqwib-reshared',()=>{state.lastCheckedAt=0;if(state.mounted?.isConnected)refresh(true)});
     document.addEventListener('biglwa:feed-ready',()=>{if(state.mounted?.isConnected)refresh()});
     window.addEventListener('biglwa:discovery-preferences-updated',event=>{
       state.interests=Array.isArray(event.detail?.interests)?event.detail.interests.filter(v=>INTEREST_TERMS[v]):[];
@@ -884,8 +884,13 @@
       refresh(true).catch(()=>{});
     });
   }
-  // Refresh visible discovery every five minutes, not just after navigation.
-  setInterval(()=>{if(document.visibilityState==='visible'&&state.mounted?.isConnected&&!state.loading&&!scrollBusy&&scrollSeen.size<=batchSize&&!state.mounted.closest('[hidden]')&&!document.querySelector('dialog[open]')&&Date.now()-(state.lastCheckedAt||0)>=300000)refresh(true).catch(()=>{});},60000);
+  // Passive tabs must not poll hundreds of documents every five minutes.
+  // Keep manual refresh, return-to-tab and refresh after recent interaction.
+  let lastInput=0;
+  for(const event of ['pointerdown','keydown','wheel','touchmove']){
+    document.addEventListener(event,e=>{if(state.mounted?.contains(e.target))lastInput=Date.now()},{passive:true,capture:true});
+  }
+  setInterval(()=>{if(Date.now()-lastInput<60000&&document.visibilityState==='visible'&&state.mounted?.getClientRects().length&&!state.loading&&!scrollBusy&&scrollSeen.size<=batchSize&&!state.mounted.closest('[hidden]')&&!document.querySelector('dialog[open]')&&Date.now()-(state.lastCheckedAt||0)>=300000)refresh(true).catch(()=>{});},60000);
   async function refresh(force=false){
     const generation=++state.renderGen;
     say('Refreshing public discovery…');
