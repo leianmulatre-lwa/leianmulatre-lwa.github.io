@@ -314,8 +314,9 @@ body.night-mode #studioApp #notes .card-icon img{filter:brightness(0) invert(1)!
  #studioApp #moduleWorkspace .module-top{margin:0 0 6px!important}
  #studioApp #moduleWorkspace .module-heading>.module-top{display:contents!important}
  #studioApp #moduleWorkspace .module-heading .module-route{
-  grid-area:route!important;justify-self:start!important;line-height:1.35;font-size:10px;font-weight:700;color:inherit
+  grid-area:route!important;justify-self:start!important;line-height:1.35;font-size:10px;font-weight:700;color:#fff8ed!important;background:#24191add;padding:1px 5px;border-radius:3px;width:fit-content
  }
+ #studioApp #moduleWorkspace[data-module-key="notes"] .module-heading-copy>h1{padding-top:.38em!important}
  #studioApp #moduleWorkspace .module-heading #moduleBack{grid-area:back!important;justify-self:start!important}
  #studioApp #moduleWorkspace #moduleBack{
   display:inline-flex;justify-content:center;align-items:center;box-sizing:border-box;
