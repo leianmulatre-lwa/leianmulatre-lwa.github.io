@@ -110,6 +110,7 @@
     id:'gutenberg:'+number,kind:'book',title,author,
     url:'https://www.gutenberg.org/ebooks/'+number,source:'Project Gutenberg'
   }));
+  readingPicks.push({id:'isbn:9780807047408',kind:'book',title:'White Fragility',author:'Robin DiAngelo',url:'https://www.penguinrandomhouse.com/books/566247/white-fragility-by-robin-diangelo/',source:'Publisher · editorial reading pick',detail:'Explore the author’s account of white defensiveness alongside Black scholarship.',external:true},{id:'gutenberg:408',kind:'book',title:'The Souls of Black Folk',author:'W. E. B. Du Bois',url:'https://www.gutenberg.org/ebooks/408',source:'Project Gutenberg',detail:'Race, citizenship and double consciousness.'});
   const state={items:[],sqwibs:[],resqwibs:[],daily:[],interests:[],sensitivity:'general',loadError:'',prefs:null,uid:'',loading:false,mounted:null,renderGen:0,showSettings:false,active:'all',sourceCounts:new Map(),initialReady:false,loadStage:'Connecting to public collections…'};
   let firebasePromise=null;
   async function fb(){
@@ -442,8 +443,9 @@
     }
     if(key==='rooms')return quickCard('lounge','the lounge','Browse the room list and join a conversation. Current room messages are local prototypes, not verified live streams.','rooms','Live status will appear only when real room synchronization is available.');
     if(key==='politc'){
+      const accountability=quickCard('hunting-season','WANTED · corporate accountability','Follow documented corporate ownership, lobbying and consumer ethics in Hunting Season.','politc','Public records · no personal targeting')+quickCard('cunting-season','WANTED · community changemakers','Discover community organizers, researchers and public-interest initiatives in Cunting Season.','politc','Editorial spotlight');
       const x=nextFederalElection();
-      return quickCard('politc',x.days+' days until the next U.S. federal general election',x.label+' · Election dates and eligibility vary by jurisdiction. See politc for resources.','politc');
+      return accountability+quickCard('politc',x.days+' days until the next U.S. federal general election',x.label+' · Election dates and eligibility vary by jurisdiction. See politc for resources.','politc');
     }
     if(key==='mcm'){
       const posts=rank(state.items).filter(p=>String(p.source||'').toLowerCase()==='mcm'&&picture(p));
@@ -461,15 +463,15 @@
       '</button>'+
       '<div class="veve-game-info"><span class="veve-eyebrow">arcade · playable here</span>'+
       '<h3>'+e(game.label)+'</h3><p>'+e(game.description)+'</p>'+
-      '<button type="button" data-veve-game="'+e(game.id)+'">Play here ▶</button></div></article>').join('');
+      '<button type="button" data-veve-game="'+e(game.id)+'">Play here ▶</button></div></article>').join('')+['Papers, Please','1979 Revolution: Black Friday','Never Alone (Kisima Inŋitchuŋa)'].map((title,i)=>'<article class="veve-tile veve-resource"><span class="veve-eyebrow">editorial game pick</span><h3>'+e(title)+'</h3><p>'+e(['Borders, bureaucracy and moral choices.','Political upheaval through an interactive historical narrative.','Iñupiat storytelling and cultural knowledge.'][i])+'</p><a href="https://store.steampowered.com/search/?term='+encodeURIComponent(title)+'" target="_blank" rel="noopener noreferrer">Find game ↗</a></article>').join('');
     if(key==='books'){
       return readingPicks.map(book=>{
         const saved=Boolean(window.__biglwaLibraryCatalog?.hasTitle(book));
         return '<article class="veve-tile veve-book"><div class="veve-book-header">'+
-          '<span class="veve-eyebrow">public-domain reading pick</span>'+
+          '<span class="veve-eyebrow">'+e(book.external?'editorial reading pick':'public-domain reading pick')+'</span>'+
           '<button class="veve-bookmark" type="button" data-veve-bookmark="'+e(book.id)+'" aria-pressed="'+saved+'" aria-label="Bookmark '+e(book.title)+' in Library" title="'+(saved?'Saved to Library':'Save to Library')+'">'+
           '<svg aria-hidden="true" width="17" height="19" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 2.5h12v17l-6-4-6 4z"/></svg></button></div>'+
-          '<h3>'+e(book.title)+'</h3><p>'+e(book.author)+'</p><button type="button" data-veve-reader="'+e(book.url)+'">Preview reading ↗</button></article>';
+          '<h3>'+e(book.title)+'</h3><p>'+e(book.author)+'</p>'+(book.detail?'<p>'+e(book.detail)+'</p>':'')+(book.external?'<a href="'+e(book.url)+'" target="_blank" rel="noopener noreferrer">Publisher / reading options ↗</a>':'<button type="button" data-veve-reader="'+e(book.url)+'">Preview reading ↗</button>')+'</article>';
       }).join('');
     }
     if(key==='cinema')return cinemaRows().map(cinemaMarkup).join('');
@@ -480,6 +482,9 @@
 
   // Reviewed chart selections, not a live IMDb ranking or paid placements.
   const cinemaPicks=[
+    {id:'cinema:getout',title:'Get Out',year:'2017',source:'BIG LWA editorial · race and horror',credit:'Universal Pictures',videoId:'DzfpyUB60YY',color:'history'},
+    {id:'cinema:darwin',title:"Darwin's Nightmare",year:'2004',source:'BIG LWA editorial · globalization',color:'history'},
+    {id:'cinema:13th',title:'13th',year:'2016',source:'BIG LWA editorial · criminal justice',color:'history'},
     {id:'cinema:hunger',title:'The Hunger Games: Sunrise on the Reaping',year:'2026',source:'IMDb chart pick · Nov 30, 2026',credit:'Lionsgate Movies',videoId:'fS35YSjopjE',color:'imdb'},
     {id:'cinema:odyssey',title:'The Odyssey',year:'2026',source:'IMDb chart pick · Nov 30, 2026',credit:'Universal Pictures',videoId:'f_bKjZeJBBI',color:'imdb'},
     {id:'cinema:st5',title:'Stranger Things 5',year:'2025',source:'Stream · television',credit:'Netflix',videoId:'PssKpzB0Ah0',color:'stream'},
@@ -500,7 +505,7 @@
     return [...personal,...cinemaPicks.filter(p=>!used.has(filmTitle(p.title)+'|'+p.year))];
   }
   function cinemaMarkup(item){
-    const image=/^[\w-]{11}$/.test(item.videoId||'')?'https://i.ytimg.com/vi/'+item.videoId+'/hqdefault.jpg':'';
+    const image=/^[\w-]{11}$/.test(item.videoId||'')?'https://i.ytimg.com/vi/'+item.videoId+'/mqdefault.jpg':'';
     return '<article class="veve-tile veve-cinema" data-cinema-color="'+e(item.color)+'"><button type="button" class="veve-film-case" data-veve-cinema="'+e(item.id)+'" aria-haspopup="dialog" aria-label="Open trailer for '+e(item.title)+'"><span class="veve-case-spine" aria-hidden="true"></span><span class="veve-case-cap" aria-hidden="true"><img src="/assets/loading-blocks-pixel-20261029.png" alt="" width="24" height="24"></span><span class="veve-case-face"><span class="veve-case-art">'+(image?'<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="'+e(image)+'" alt="">':'')+'<span class="veve-case-play" aria-hidden="true">▶</span></span><strong>'+e(item.title)+'</strong><small>'+e(item.year||'Film')+' · '+e(image?'Official trailer':'Find trailer')+'</small></span></button><span class="veve-case-source">'+e(item.source)+'</span></article>';
   }
   function showCinemaTrailer(item,videoId,credit){
