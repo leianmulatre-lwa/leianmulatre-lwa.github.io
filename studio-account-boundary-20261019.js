@@ -1,12 +1,27 @@
 /* BIGLWA startup privacy gate: never expose embedded prototype/profile data while auth restores. */
 (()=>{'use strict';
- if(window.__biglwaAccountBoundaryStarted)return;
- window.__biglwaAccountBoundaryStarted=true;
  const doc=document,html=doc.documentElement;
+ if(window.__biglwaAccountBoundaryRoot===html)return;
+ window.__biglwaAccountBoundaryRoot=html;
+ window.__biglwaAccountBoundaryStarted=true;
  const owner=()=>String(window.BigLWAAccountStorage?.uid||'').trim();
+ const verifiedOwner=()=>String(window.BigLWAAccountStorage?.verifiedUid||'').trim();
  const isPublicProfile=()=>/^[a-z0-9._-]{5,24}$/i.test((new URLSearchParams(location.search).get('route')||location.pathname).replace(/^\/+|\/+$/g,''))&&!/^\/(?:studio|login|settings|privacy|about|terms|rights|archive)/i.test(location.pathname);
  let sanitized=false,revealed=false;
  const began=Date.now();
+ let identityRequest=null,lastIdentityAttempt=0;
+ // The account-boot module also imports photos, feeds and Orbit. A delayed
+ // or failed optional dependency must not prevent the core identity gate.
+ function ensureIdentity(uid){
+   if(!uid||uid!==verifiedOwner()||identityRequest||Date.now()-lastIdentityAttempt<2500)return;
+   lastIdentityAttempt=Date.now();
+   identityRequest=import('/account-identity.js').then(mod=>mod.refreshIdentity()).catch(error=>console.warn('[BIGLWA] Core identity restore delayed:',error)).finally(()=>{identityRequest=null;check()});
+ }
+ function markRouteReady(){
+   if(window.__biglwaInitialRouteReady)return;
+   window.__biglwaInitialRouteReady=true;
+   window.dispatchEvent(new Event('biglwa:initial-route-ready'));
+ }
  function text(selector,value){
    doc.querySelectorAll('#studioApp '+selector).forEach(node=>{node.textContent=value});
  }
@@ -56,10 +71,10 @@
    if(!app?.querySelector('.main')||!app.querySelector('.topbar .search-wrap'))return;
    if(login)login.classList.remove('is-active');
    app.classList.add('is-active');
-   window.__biglwaInitialRouteReady=true;
-   window.dispatchEvent(new Event('biglwa:initial-route-ready'));
+   markRouteReady();
  }
  function check(){
+   if(window.__biglwaAccountBoundaryRoot!==html){clearInterval(ticker);return;}
    if(revealed){recoverVerifiedRoute();if(!window.__biglwaExpectInitialRoute||window.__biglwaInitialRouteReady||Date.now()-began>30000)clearInterval(ticker);return;}
    const app=doc.getElementById('studioApp');
    if(!app || !window.BigLWAAccountStorage?.isReady)return;
@@ -70,8 +85,12 @@
    }
    const uid=owner();
    if(!uid){reveal();return;}
+   if(verifiedOwner()!==uid)return;
    clearSeed();
-   if(window.__biglwaIdentity?.uid!==uid)return;
+   if(window.__biglwaIdentity?.uid!==uid){ensureIdentity(uid);return;}
+   // A verified session can already have activated Studio without firing the
+   // legacy route callback (for example after session restoration).
+   if(/^\/studio\/?$/.test(location.pathname)&&app.classList.contains('is-active')&&!html.classList.contains('biglwa-preview-mode')&&!window.__biglwaPublicStorageView)markRouteReady();
    // Firebase has proved the account; wait for its own data before showing any cards.
    if(window.__biglwaAccountHydrated===true || Date.now()-began>7000)reveal();
    // The legacy route module can be delayed by unrelated scripts. A verified
