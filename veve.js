@@ -613,7 +613,7 @@
   let pastWindows=[],futureWindows=[];
   const veveGrid=()=>state.mounted?.querySelector('.veve-masonry');
   const atWindowLimit=()=> (veveGrid()?.children.length||0)>=maxRenderedTiles;
-  const gridMarkup=grid=>[...grid.children].map(node=>node.outerHTML);
+  const gridMarkup=grid=>{stopPan();return [...grid.children].map(node=>node.outerHTML)};
   function switchWindow(markup){const grid=veveGrid();if(!grid)return;stopPan();grid.innerHTML=markup.join('');grid.scrollIntoView({block:'start',behavior:'instant'});scrollStatus();}
   function previousWindow(){const grid=veveGrid();if(!grid||!pastWindows.length||scrollBusy)return;futureWindows.unshift(gridMarkup(grid));switchWindow(pastWindows.pop());bindInfiniteVeve();}
   function tileKey(markup){
@@ -635,7 +635,7 @@
     const sc=panScroller(grid),view=panViewport(sc);
     const anchor=[...grid.children].find(n=>n.getBoundingClientRect().bottom>view.top&&n.getBoundingClientRect().top<view.bottom);
     const before=anchor?.getBoundingClientRect().top;
-    const batch=scrollCards.splice(0,batchSize);
+    const batch=scrollCards.splice(0,Math.min(batchSize,Math.max(0,maxRenderedTiles-grid.children.length)));
     for(const markup of batch)scrollSeen.add(tileKey(markup));
     grid.insertAdjacentHTML('beforeend',batch.join(''));
     if(anchor&&Number.isFinite(before)){const shift=anchor.getBoundingClientRect().top-before;if(Math.abs(shift)>1)sc.scrollTop+=shift;}
@@ -654,7 +654,7 @@
         if(epoch!==scrollEpoch)return;
         scrollCards=buildTiles().filter(markup=>!scrollSeen.has(tileKey(markup)));
       }
-      if(epoch===scrollEpoch&&scrollCards.length){if(atWindowLimit()){pastWindows.push(gridMarkup(grid));if(pastWindows.length>maxHistory)pastWindows.shift();stopPan();grid.replaceChildren();grid.scrollIntoView({block:'start',behavior:'instant'});}appendVeveBatch();}
+      if(epoch===scrollEpoch&&scrollCards.length){if(atWindowLimit()){pastWindows.push(gridMarkup(grid));if(pastWindows.length>maxHistory)pastWindows.shift();stopPan();grid.replaceChildren();appendVeveBatch();grid.scrollIntoView({block:'start',behavior:'instant'});}else appendVeveBatch();}
     }catch(error){
       if(epoch===scrollEpoch){publicHasMore=false;say('More public posts could not load. Refresh to retry.');}
     }finally{
