@@ -21,7 +21,8 @@
  const PATH='/games%20bg/';
  const url=name=>PATH+encodeURIComponent(name);
  const ready=new Map();
- let index=0,version=0,observed=null,styled=null,observer=null;
+ let index=0,version=0,observed=null,styled=null,observer=null,frame=0,rotation=0;
+ const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
 
  function workspace(){
   return document.querySelector('#studioApp #moduleWorkspace');
@@ -74,30 +75,30 @@
    console.warn('[BIG LWA Games] No background images loaded from /games%20bg/. Check the Pages asset build.');
   }
  }
+ function rotationAllowed(root){return !!root&&!root.hidden&&root.dataset.moduleKey==='games'&&!document.hidden&&!motion?.matches}
+ function syncRotation(root){
+  if(!rotationAllowed(root)){if(rotation)clearInterval(rotation);rotation=0;return}
+  if(!rotation)rotation=setInterval(()=>{if(!rotationAllowed(workspace())){syncRotation(workspace());return}index=(index+1)%FILES.length;void paint()},24000);
+ }
  function synchronize(){
+  frame=0;
   const root=workspace();
   if(root!==observed){
    observer?.disconnect();
    observed=root;
    if(root&&typeof MutationObserver==='function'){
-    observer=new MutationObserver(()=>{void paint()});
-    observer.observe(root,{attributes:true,attributeFilter:['data-module-key']});
+    observer=new MutationObserver(schedule);
+    observer.observe(root,{attributes:true,attributeFilter:['data-module-key','hidden']});
    }
   }
-  void paint();
+  syncRotation(root);void paint();
  }
- function schedule(){requestAnimationFrame(synchronize)}
+ function schedule(){if(!frame)frame=requestAnimationFrame(synchronize)}
  document.addEventListener('biglwa:module-open',schedule);
  document.addEventListener('biglwa:module-close',schedule);
  window.addEventListener('biglwa:module-open',schedule);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()});
- setInterval(()=>{
-  const root=workspace();
-  if(!root||root.dataset.moduleKey!=='games'||document.hidden||
-     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
-  index=(index+1)%FILES.length;
-  void paint();
- },24000);
+ document.addEventListener('visibilitychange',()=>{syncRotation(workspace());if(!document.hidden)schedule()});
+ motion?.addEventListener?.('change',()=>syncRotation(workspace()));
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',schedule,{once:true});
  else schedule();
 })();
