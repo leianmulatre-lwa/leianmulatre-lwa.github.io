@@ -247,7 +247,18 @@ search.value='';showEntry([...entries].sort((a,b)=>Date.parse(b.updatedAt)-Date.
 area.value=active().content;
 commit();renderList();notify();
 void hydrateCloud();
-return Object.freeze({saveCurrent,getCurrent:()=>({...active()}),count:()=>entries.length});
+function createVoiceEntry(content,expectedUid){
+ if(!expectedUid||uid!==expectedUid||userId()!==uid||window.BigLWAAccountStorage?.verifiedUid!==uid||window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode')||!form.isConnected)throw Error('Open your verified private Journal first.');
+ if(!isJournal)throw Error('Open Journal first.');
+ if(entries.length>=500)throw Error('Journal is full. Your voice transcript is still available.');
+ const value=String(content||'').trim();if(!value||value.length>8000)throw Error('Voice transcript must contain 1–8000 characters.');
+ saveCurrent();
+ const previous=currentId,next={id:identifier(),content:value,createdAt:timestamp(),updatedAt:timestamp()};
+ entries.push(next);search.value='';
+ try{showEntry(next.id,false)}catch(error){entries=entries.filter(e=>e.id!==next.id);currentId=previous;area.value=active().content;throw error}
+ return next.id;
+}
+return Object.freeze({saveCurrent,createVoiceEntry,getCurrent:()=>({...active()}),count:()=>entries.length});
 }
 window.BigLWAWritingCollections=Object.freeze({mount});
 })();

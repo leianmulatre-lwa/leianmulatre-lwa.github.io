@@ -2380,6 +2380,7 @@ say('That connection is still loading. Try again in a moment.');return;}
         kind:key,form,area,status,
         onSelection:()=>{clearTimeout(t)},
       });
+      if(key==='diary'&&collection?.createVoiceEntry)form.biglwaCreateVoiceEntry=collection.createVoiceEntry;
     }
     if(key==='diary'){
       // Journal's page list may be taller than the writing form. Keep the
