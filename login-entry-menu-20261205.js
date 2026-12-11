@@ -58,7 +58,7 @@ html body #loginPage #loginCard #loginSubmit:focus-visible{outline:2px solid #78
 #biglwaEntryScene .lwa-entry-studio::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,#14080a42 0%,#16050c55 45%,#14060c32 100%)}
 #biglwaEntryScene .lwa-entry-mag{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 35%,#9c3853,#471326 60%,#230811);text-align:center;color:#f8e9de}
 #biglwaEntryScene .lwa-entry-mag strong{position:absolute;top:12%;left:0;right:0;font:400 clamp(52px,13vw,190px)/1 "CS Bergamot Stitched",Georgia,serif;letter-spacing:-.04em;opacity:.38}
-#biglwaEntryScene .lwa-entry-mag span{position:absolute;bottom:13%;left:0;right:0;font:normal 400 clamp(25px,5vw,72px)/1.1 "Times New Roman",Times,serif!important;font-style:normal!important;letter-spacing:normal}
+#biglwaEntryScene .lwa-entry-mag span{position:absolute;bottom:13%;left:0;right:0;font:normal 400 clamp(8.75px,1.75vw,25.2px)/1.1 "Times New Roman",Times,serif!important;font-style:normal!important;letter-spacing:normal}
 #loginPage.lwa-entry[data-entry-scene=studio] .lwa-entry-studio,#loginPage.lwa-entry[data-entry-scene=femsculin] .lwa-entry-mag{opacity:1;visibility:visible;transition:opacity var(--entry-fade) ease,visibility 0s}
 #biglwaEntryScene .lwa-entry-studio{background:#191417 url('/assets/tv-no-signal.svg') center/cover no-repeat}
 #biglwaEntryScene .lwa-entry-studio[data-ready="0"]::after{background:#16050c22}
