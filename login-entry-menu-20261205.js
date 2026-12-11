@@ -40,6 +40,7 @@ html body #loginPage #loginCard #loginSubmit:focus-visible{outline:2px solid #78
 #loginPage.lwa-entry[data-entry-scene=studio] .lwa-entry-studio[data-ready="0"]~.lwa-entry-pending{display:block}
 #biglwaEntryMenu .lwa-entry-choices{display:grid;gap:15px;width:min(100%,340px)}
 #biglwaEntryMenu .lwa-entry-choice{box-sizing:border-box;display:grid;place-items:center;min-height:48px;width:100%;padding:10px 18px;border:1px dashed #a32436;border-radius:7px;outline:1px solid #a32436;outline-offset:2px;background:#ded6c9;color:#26191c;box-shadow:0 2px 0 #17050a;font:400 22px/1.2 "CS Bergamot Stitched",Georgia,serif!important;text-align:center;text-decoration:none;cursor:pointer;transition:background 200ms ease,color 200ms ease,box-shadow 200ms ease}
+#biglwaEntryMenu .lwa-entry-beta{font-family:"Times New Roman",Times,serif!important;font-weight:400;font-style:normal;font-size:inherit;white-space:nowrap}
 #biglwaEntryMenu .lwa-entry-choice[data-entry=femsculin]{border-color:#d65a93;outline-color:#d65a93}
 #biglwaEntryMenu .lwa-entry-choice:is(:hover,:focus-visible,[aria-pressed=true]){background:#7f263b;color:#fff4e9;box-shadow:0 2px 0 #17050a;outline-offset:2px}
 /* Curtain depth is independent of the interactive menu and auth form. */
@@ -173,7 +174,7 @@ document.head.append(style);
 const scene=document.createElement('div');scene.id='biglwaEntryScene';scene.setAttribute('aria-hidden','true');
 scene.innerHTML='<div class="lwa-entry-studio" data-ready="0"></div><div class="lwa-entry-mag"><strong>femsculin</strong><span>magazine coming soon</span></div><span class="lwa-entry-pending">Connecting to public Studio…</span>';
 const menu=document.createElement('section');menu.id='biglwaEntryMenu';menu.setAttribute('aria-label','BIG LWA main menu');
-menu.innerHTML='<h1 class="lwa-entry-brand" aria-label="BIG LWA"><img src="/assets/brand/entry-logo-20261205.webp" alt="BIG LWA" width="256" height="84" fetchpriority="high" decoding="async"></h1><nav class="lwa-entry-choices" aria-label="Main menu"><button type="button" class="lwa-entry-choice" data-entry="studio">Studio (beta)</button><button type="button" class="lwa-entry-choice" data-entry="femsculin" aria-pressed="false">femsculin</button><a class="lwa-entry-choice" data-entry="about" href="/about/">About</a></nav>';
+menu.innerHTML='<h1 class="lwa-entry-brand" aria-label="BIG LWA"><img src="/assets/brand/entry-logo-20261205.webp" alt="BIG LWA" width="256" height="84" fetchpriority="high" decoding="async"></h1><nav class="lwa-entry-choices" aria-label="Main menu"><button type="button" class="lwa-entry-choice" data-entry="studio"><span>Studio <span class="lwa-entry-beta">(beta)</span></span></button><button type="button" class="lwa-entry-choice" data-entry="femsculin" aria-pressed="false">femsculin</button><a class="lwa-entry-choice" data-entry="about" href="/about/">About</a></nav>';
 const studio=menu.querySelector('[data-entry=studio]'),mag=menu.querySelector('[data-entry=femsculin]');
 const logo=menu.querySelector('.lwa-entry-brand img');logo.addEventListener('error',()=>{logo.hidden=true},{once:true});
 const bg=scene.querySelector('.lwa-entry-studio');
