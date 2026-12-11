@@ -40,6 +40,28 @@ const {chromium}=require('playwright');
   assert.equal(await error.isVisible(),true);
   assert.equal(await slot.locator('.studio-map-still').isVisible(),true);
   console.log('PASS one map preview across load, failure, retry, readiness and refresh');
+  await page.route('**/assets/studio-defaults/map-bikini-bottom-fallback.webp',route=>route.fulfill({contentType:'image/webp',body:fs.readFileSync('assets/studio-defaults/map-bikini-bottom-fallback.webp')}));
+  await page.setContent('<html class="biglwa-preview-mode"><style>*{box-sizing:border-box}body{margin:0}#map{width:min(350px,95vw);padding:12px;display:grid;grid-template-columns:1fr auto}.card-head{grid-column:1/-1;display:flex;justify-content:space-between}.public-widget-safe-face{min-height:150px}</style><style>'+fs.readFileSync('profile-preview-repair.css','utf8')+'</style><main id="studioApp"><div class="masonry"><article id="map" class="card studio-header-only" data-widget-id="map"><header class="card-head"><h2>Map</h2><button data-open="map">Open</button></header><div class="studio-map-preview-slot">Private map</div></article></div></main></html>');
+  await page.evaluate(()=>{window.__biglwaViewedProfile={uid:'owner',username:'leian'}});
+  await page.addScriptTag({content:fs.readFileSync('public-profile-landing.js','utf8')});
+  const cover=page.locator('#map > .biglwa-public-map-card');
+  await cover.waitFor();
+  const checkArt=async selector=>{
+   await page.waitForFunction(s=>{const img=document.querySelector(s);return img?.complete&&img.naturalWidth>0},selector);
+   const geometry=await page.locator(selector).evaluate(img=>{const r=img.getBoundingClientRect(),p=img.parentElement.getBoundingClientRect(),card=img.closest('#map'),style=getComputedStyle(card),c=card.getBoundingClientRect();return {ratioError:Math.abs(r.width/r.height-img.naturalWidth/img.naturalHeight),widthError:Math.abs(r.width-(c.width-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight))),topGap:Math.abs(r.top-p.top),visible:r.width>0&&r.height>0}});
+   assert(geometry.visible&&geometry.ratioError<.03&&geometry.widthError<2&&geometry.topGap<2,JSON.stringify(geometry));
+  };
+  await checkArt('#map > .biglwa-public-map-card img');
+  const repair=fs.readFileSync('profile-preview-repair.js','utf8'),fragment=repair.slice(repair.indexOf('const PUBLIC_FACE_ART='),repair.indexOf('function paintLocks('));
+  await page.evaluate(code=>{new Function('const $=(s,r=document)=>r.querySelector(s);const visitor=()=>true;let publicProfile,viewerGrant={owner:"owner"},loadingGrant="owner";const audienceLevel=()=>"private";'+code+';previewFaces({uid:"owner",username:"leian",accountVisibility:"public"});')()},fragment);
+  assert.equal(await cover.count(),0,'Privacy renderer removes the duplicate fallback');
+  for(const width of [1200,390,280]){
+   await page.setViewportSize({width,height:800});
+   await checkArt('#map > .public-widget-safe-face img');
+   assert.equal(await page.locator('#map > .studio-map-preview-slot').isVisible(),false);
+   assert.match(await page.locator('#map .public-widget-stock-caption').textContent(),/Private widget/);
+  }
+  console.log('PASS visitor Map art full-width, native ratio, no letterbox, private map hidden');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
 

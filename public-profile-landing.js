@@ -181,7 +181,9 @@
   all('.biglwa-public-map-open',card).forEach(el=>el.remove());
   card.dataset.publicMap='1';
   let tile=$('.biglwa-public-map-card',card);
-  if(!tile){
+  const safeFace=card.querySelector(':scope > .public-widget-safe-face:not([hidden])');
+  if(safeFace){tile?.remove();tile=null;}
+  else if(!tile){
     tile=make('div','','biglwa-public-map-card');
     tile.setAttribute('aria-label','Map preview; exact locations are not shared');
     const image=make('img','','biglwa-public-map-islands');
@@ -189,9 +191,11 @@
     image.alt='Illustrated tropical islands map';image.loading='lazy';image.decoding='async';
     tile.append(image);
     // Original owner map remains untouched; preview-only CSS hides it.
-    const button=card.querySelector('[data-open="map"],[data-widget-route="map"],.card-cta');
+    // A header arrow is not the thumbnail's parent. Mount in the card body.
+    const button=card.querySelector(':scope > .card-cta');
     if(button)button.before(tile);else card.append(tile);
   }
+  if(tile&&tile.parentElement!==card)card.append(tile);
   const entry=card.querySelector('[data-open="map"],[data-widget-route="map"],.card-cta');
   if(entry&&!entry.dataset.publicMapBound){
     entry.dataset.publicMapBound='1';
@@ -337,11 +341,11 @@
  html.biglwa-preview-mode #studioApp #map .biglwa-public-map-card{
   display:flex!important;flex-direction:column!important;align-items:center!important;
   justify-content:center!important;gap:0!important;
-  min-height:0!important;aspect-ratio:4/3;padding:0!important;margin:8px 0!important;
-  border:1px solid #8ca9a0!important;border-radius:4px!important;overflow:hidden!important;
-  background:#e8eef1!important;
+  min-height:0!important;height:auto!important;aspect-ratio:auto!important;padding:0!important;margin:8px 0 0!important;
+  border:0!important;border-radius:8px!important;overflow:hidden!important;
+  background:transparent!important;grid-column:1/-1!important;align-self:stretch!important;
  }
- html.biglwa-preview-mode #studioApp #map .biglwa-public-map-islands{display:block!important;width:100%!important;height:100%!important;min-height:0!important;object-fit:contain!important;object-position:center!important}
+ html.biglwa-preview-mode #studioApp #map .biglwa-public-map-islands{display:block!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:center!important;margin:0!important;padding:0!important}
  /* When the audience renderer supplies the approved islands art and lock label,
     it owns the face. Otherwise use the single static visitor thumbnail. */
  html.biglwa-preview-mode #studioApp #map:has(>.public-widget-safe-face:not([hidden]))>.biglwa-public-map-card{display:none!important}
@@ -350,7 +354,7 @@
  html.biglwa-preview-mode #studioApp #map .map-preview,
  html.biglwa-preview-mode #studioApp #map .map-thumb,
  html.biglwa-preview-mode #studioApp #map .map-widget-preview{display:none!important}
- html.biglwa-preview-mode #studioApp #map .public-widget-safe-face .public-widget-stock-art{object-fit:contain!important;object-position:center!important}
+ /* The privacy renderer owns its own natural-ratio cover geometry. */
  html.biglwa-preview-mode #studioApp #map .biglwa-public-map-open,
  html.biglwa-preview-mode #studioApp #map iframe,
  html.biglwa-preview-mode #studioApp #map .map-widget-frame{display:none!important}

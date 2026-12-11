@@ -36,7 +36,7 @@ assert.ok(preview.includes('html.biglwa-preview-mode #studioApp .main{margin-lef
 assert.ok(preview.includes('top:var(--biglwa-preview-banner-h,0px)!important'),'Sticky header uses the measured preview notice height');
 assert.ok(preview.includes('decorateVisitorShortcuts()'),'Visitor shortcut rail stays populated');
 assert.ok(!landing.includes("make('button','View Orbit connections'"),'No duplicate View Orbit CTA on visitors');
-const dom=new JSDOM('<!doctype html><html><head></head><body><main id="studioApp"><article id="boards"><div class="card-head"><h2>Boards</h2></div><div id="connect-pinterest">Connect Pinterest</div></article><article id="diary"><button class="diary-page"><img src="/assets/diary-notebook-closeup.svg"></button></article><article id="orbit"><div id="orbitGrid"></div><p class="orbit-note"></p></article><article class="guest-check-card"></article><article id="map"><button type="button" data-open="map">Open Map</button></article><article id="studioAvatarCard"><div class="biglwa-avatar-media"><iframe title="Private Avatar"></iframe></div></article></main></body></html>',{url:'https://biglwa.com/leian',runScripts:'outside-only',pretendToBeVisual:true});
+const dom=new JSDOM('<!doctype html><html><head></head><body><main id="studioApp"><article id="boards"><div class="card-head"><h2>Boards</h2></div><div id="connect-pinterest">Connect Pinterest</div></article><article id="diary"><button class="diary-page"><img src="/assets/diary-notebook-closeup.svg"></button></article><article id="orbit"><div id="orbitGrid"></div><p class="orbit-note"></p></article><article class="guest-check-card"></article><article id="map"><header class="card-head"><h2>Map</h2><button type="button" data-open="map">Open Map</button></header><div class="studio-map-preview-slot">Owner map</div></article><article id="studioAvatarCard"><div class="biglwa-avatar-media"><iframe title="Private Avatar"></iframe></div></article></main></body></html>',{url:'https://biglwa.com/leian',runScripts:'outside-only',pretendToBeVisual:true});
 const w=dom.window,doc=w.document;
 doc.documentElement.classList.add('biglwa-preview-mode');
 w.BigLWAUserDirectory={loadArchiveForUsername:async()=>[
@@ -86,6 +86,7 @@ assert.equal(w.getComputedStyle(doc.querySelector('#studioAvatarCard .biglwa-ava
 assert.equal(w.getComputedStyle(doc.querySelector('#studioAvatarCard .biglwa-avatar-media iframe')).visibility,'hidden','Private embedded avatar cannot overlap the published avatar');
 assert.equal(doc.querySelectorAll('#map [data-open="map"]').length,1,'Map has one existing CTA');
 assert.equal(doc.querySelectorAll('#map .biglwa-public-map-card').length,1,'Exactly one static preview');
+assert.equal(doc.querySelector('#map .biglwa-public-map-card').parentElement,doc.querySelector('#map'),'Thumbnail mounts in the widget body, never beside the header arrow');
 assert.equal(doc.querySelector('#map .biglwa-public-map-islands').getAttribute('src'),'/assets/studio-defaults/map-bikini-bottom-fallback.webp','Approved islands artwork is used');
 assert.equal(doc.querySelector('#map .biglwa-public-map-mark'),null,'No generic crosshair placeholder');
 assert.match(landing,/\.studio-map-preview-slot,[\s\S]*?\.map-widget-preview\{display:none!important\}/,'Owner preview frame stays hidden from visitors');

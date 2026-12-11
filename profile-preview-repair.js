@@ -160,12 +160,13 @@ function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=prof
   card.classList.toggle('public-widget-locked',restricted);
   const head=ensurePreviewHeading(card,key);
   // Journal and trophy artwork are decorative and should never collapse into anonymous strips.
-  card.classList.toggle('preview-artwork-expanded',card.classList.contains('studio-header-only')&&(['diary','trophies'].includes(key)||['feed','boards'].includes(key)));
+  card.classList.toggle('preview-artwork-expanded',card.classList.contains('studio-header-only')&&(['diary','trophies'].includes(key)||['feed','boards','map'].includes(key)));
   if(key==='camera'){paintPublicBooth(card,restricted,access,profile);continue}
   if(['diary','feed','boards'].includes(key)||card.classList.contains('preview-artwork-expanded')||(personalized.has(key)&&!['boards','orbit','diary'].includes(key))||restricted||$('.public-widget-safe-face',card)?.textContent.startsWith('🔒')){
   if(['diary','feed','boards'].includes(key)||card.classList.contains('preview-artwork-expanded')||!['boards','orbit','diary'].includes(key)||restricted){
   for(const child of [...card.children]){if(child===head||child.matches('.widget-window-controls,[data-studio-drag-handle],.sv-shell,.public-widget-safe-face,.preview-owner-audience'))continue;child.hidden=true;child.dataset.privatePreviewHidden='1'}
   let face=$('.public-widget-safe-face',card);if(!face){face=document.createElement('div');face.className='public-widget-safe-face';card.append(face)}face.hidden=false;delete face.dataset.privatePreviewHidden;
+  if(key==='map')card.querySelectorAll('.biglwa-public-map-card').forEach(tile=>tile.remove());
   paintSafeArtwork(face,key,restricted?'🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget'):({diary:'Journal',feed:'MyFeed',boards:'Boards',notes:'Sqwidz',calendar:'Calendar',projects:'Visualeyez · Visualslidez',archive:'Archive',library:'Library',closet:'Shop',trophies:'Achievements',map:'Shared places'}[key]||'Read-only preview'),profile);
   }
   card.dataset.publicFaceSanitized='1';
