@@ -25,7 +25,10 @@ export async function bibRoute(request,env,{user,json,preflight,allowed}){
   if(!allowed(request,env))return send({error:'Origin not allowed.'},403);
   const path=new URL(request.url).pathname,db=env.BIGLWA_ACCOUNT_DB;
   const ready=env.BIB_ENABLED==='true'&&Boolean(env.HYPERBEAM_API_KEY)&&Boolean(db);
-  if(path==='/bib/health'&&request.method==='GET')return send({enabled:ready,maxSeconds:MAX_SECONDS});
+  if(path==='/bib/health'&&request.method==='GET'){
+    let schema=false;if(ready)try{await db.prepare('SELECT reservation FROM bib_sessions LIMIT 1').first();schema=true}catch{}
+    return send({enabled:ready&&schema,maxSeconds:MAX_SECONDS});
+  }
   if(!ready&&path!=='/bib/end')return send({error:'BIB cloud browser is not enabled yet.'},503);
   if(!db||!env.HYPERBEAM_API_KEY)return send({error:'BIB is unavailable.'},503);
   if(request.method!=='POST')return send({error:'Method not allowed.'},405);
