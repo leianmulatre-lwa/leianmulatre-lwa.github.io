@@ -219,9 +219,30 @@ function portfolioPages(g){return Array.isArray(g.pages)&&g.pages.length?g.pages
 function pageIndex(g){return Math.max(0,Math.min(portfolioPages(g).length-1,Number.isInteger(g.activePage)?g.activePage:0));}
 function onPage(item,i){return (Number.isInteger(item.page)?item.page:0)===i;}
 function pageTabs(g,choose,named=false){const tabs=el('div','sv-page-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Portfolio pages');portfolioPages(g).forEach((p,i)=>{const b=button(named?p.title:String(i+1),()=>choose(i),'sv-page-tab');b.style.setProperty('--tab',pageColors[i]);b.title=p.title;b.setAttribute('aria-label','Page '+(i+1)+': '+p.title);b.setAttribute('aria-pressed',String(i===pageIndex(g)));tabs.append(b)});return tabs;}
-const tileUrls=new Map();
-function releaseTileUrls(){for(const [node,url] of tileUrls)if(!node.isConnected){URL.revokeObjectURL(url);tileUrls.delete(node)}}
-new MutationObserver(releaseTileUrls).observe(document.documentElement,{childList:true,subtree:true});
+const tileUrls=new Map(), pendingMedia=new Map();
+const mediaObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+ for(const entry of entries){
+  if(!entry.isIntersecting)continue;
+  const load=pendingMedia.get(entry.target);if(!load)continue;
+  pendingMedia.delete(entry.target);mediaObserver.unobserve(entry.target);
+  if(entry.target.isConnected)load();
+ }
+},{rootMargin:'320px 0px'}):null;
+function whenMediaVisible(cell,load){
+ if(!mediaObserver){load();return}
+ pendingMedia.set(cell,load);mediaObserver.observe(cell);
+}
+function releaseMediaUrl(node){
+ const url=tileUrls.get(node);if(!url)return;
+ tileUrls.delete(node);
+ if(node.matches('video,audio')){node.pause();node.removeAttribute('src');node.load()}else node.removeAttribute('src');
+ URL.revokeObjectURL(url);
+}
+function releaseTileUrls(){
+ for(const [node] of tileUrls)if(!node.isConnected)releaseMediaUrl(node);
+ for(const [cell] of pendingMedia)if(!cell.isConnected){mediaObserver?.unobserve(cell);pendingMedia.delete(cell)}
+}
+new MutationObserver(records=>{if(records.some(r=>r.removedNodes.length))releaseTileUrls()}).observe(document.documentElement,{childList:true,subtree:true});
 function movePageMedia(media,page,from,to){
  const rows=Array.isArray(media)?media:[],a=rows.findIndex(m=>m.id===from&&onPage(m,page)),b=rows.findIndex(m=>m.id===to&&onPage(m,page));
  if(a<0||b<0||a===b)return rows;
@@ -297,32 +318,33 @@ function coverMedia(host,g,account,onMove=null){
   const status=el('small','sv-portfolio-media-status','Loading…');cell.append(status);
   const handle=onMove&&items.length>1?bindPortfolioMove(box,cell,m,onMove):null;
   const active=()=>cell.isConnected&&(g.cloudPublic?visitor()&&profileUsername()===g.cloudUsername:owner()===account);
+  whenMediaVisible(cell,()=>{if(!active())return;
   (g.cloudPublic?portfolioBlob(g,account,m):mediaStore(account,m.id).then(blob=>blob||(g.cloudRevision?portfolioBlob(g,account,m):null))).then(blob=>{
    if(!active())return;if(!blob){status.textContent='Media saved on another device';return;}
    const tag=m.type.startsWith('image/')?'img':m.type.startsWith('video/')?'video':'audio',node=el(tag,'sv-portfolio-media');
-   if(tag==='img'){node.alt=m.name||'Portfolio media';node.loading='eager';node.decoding='async';}
+   if(tag==='img'){node.alt=m.name||'Portfolio media';node.loading='lazy';node.decoding='async';}
    else{node.controls=false;node.preload='metadata';if(tag==='video'){node.playsInline=true;node.muted=true;}}
    const url=URL.createObjectURL(blob);tileUrls.set(node,url);node.src=url;
    const visual=croppedMedia(node,m.crop);cell.replaceChildren(visual);if(handle)cell.append(handle);
    if(tag==='video'){node.loop=true;node.preload='none';node.setAttribute('data-viewport-autoplay','');cell.append(playbackControl(node));}
 
-  }).catch(()=>{if(active())status.textContent='Media unavailable on this device';});
+  }).catch(()=>{if(active())status.textContent='Media unavailable on this device';});});
  }
 }
 function mediaPreview(host,d,account,m,file,group){
  const item=el('div','sv-media-item'),name=el('span','sv-media-name',m.name||'Media'),status=el('small','sv-media-status','Loading media…');item.append(name,status);host.append(item);
  Promise.resolve(file||(group?portfolioBlob(group,account,m):mediaStore(account,m.id))).then(blob=>{
-  if(!d.isConnected||!item.isConnected||(group?.cloudPublic?(!visitor()||profileUsername()!==group.cloudUsername):owner()!==account))return;
+  if(!d.open||!d.isConnected||!item.isConnected||(group?.cloudPublic?(!visitor()||profileUsername()!==group.cloudUsername):owner()!==account))return;
   if(!blob){status.textContent='File not on this device.';return}
   const url=URL.createObjectURL(blob),tag=m.type.startsWith('image/')?'img':m.type.startsWith('video/')?'video':'audio',preview=el(tag,'sv-media-preview');
-  if(tag==='img'){preview.alt=m.name||'Portfolio image';preview.loading='lazy'}else{preview.controls=true;preview.preload='metadata';if(tag==='video')preview.playsInline=true}
-  preview.src=url;
+  if(tag==='img'){preview.alt=m.name||'Portfolio image';preview.loading='lazy';preview.decoding='async'}else{preview.controls=true;preview.preload='metadata';if(tag==='video')preview.playsInline=true}
+  tileUrls.set(preview,url);preview.src=url;
   if(tag==='video'){preview.muted=true;preview.loop=true;preview.autoplay=!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;}
   const visual=croppedMedia(preview,m.crop);item.insertBefore(visual,name);
   if(tag==='video'&&visual!==preview){preview.controls=false;visual.append(playbackControl(preview));const sound=button('Sound off',()=>{preview.muted=!preview.muted;sound.textContent=preview.muted?'Sound off':'Sound on';sound.setAttribute('aria-pressed',String(!preview.muted))},'sv-video-sound');sound.setAttribute('aria-label','Toggle video sound');sound.setAttribute('aria-pressed','false');visual.append(sound);}
   if(tag==='video'&&preview.autoplay)preview.play().catch(()=>{});
   status.remove();
-  d.addEventListener('close',()=>URL.revokeObjectURL(url),{once:true});
+  // Shared detached-node cleanup releases media when a row or dialog is removed.
  }).catch(()=>{status.textContent='Unable to open media.'});
  return item;
 }
