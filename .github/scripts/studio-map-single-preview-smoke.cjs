@@ -62,6 +62,26 @@ const {chromium}=require('playwright');
    assert.match(await page.locator('#map .public-widget-stock-caption').textContent(),/Private widget/);
   }
   console.log('PASS visitor Map art full-width, native ratio, no letterbox, private map hidden');
+  // All assets are bundled catalog images; reproduce late legacy display rules.
+  await page.route('**/assets/**',async route=>{const file=decodeURIComponent(new URL(route.request().url()).pathname).slice(1);if(!fs.existsSync(file))return route.abort();const ext=file.split('.').pop();return route.fulfill({contentType:({svg:'image/svg+xml',png:'image/png',jpg:'image/jpeg',webp:'image/webp'})[ext]||'application/octet-stream',body:fs.readFileSync(file)})});
+  await page.setContent('<html class="biglwa-preview-mode"><style>'+fs.readFileSync('retro-browser-frames-20261029.css','utf8')+fs.readFileSync('studio-lwazi-horizontal-20261029.css','utf8')+fs.readFileSync('studio-trophy-versions-symbol-bounds-20261029.css','utf8')+fs.readFileSync('profile-preview-repair.css','utf8')+'</style><main id="studioApp"><div class="masonry">'+['games','tools','projects','trophies'].map(key=>'<article id="'+key+'" data-widget-id="'+key+'" class="card" style="width:min(360px,90vw)"><header class="card-head">'+key+'</header><div '+(key==='trophies'?'id="trophyPreview" class="trophy-preview"':key==='games'?'class="games-library"':key==='tools'?'class="lwazi-cabinet-thumb"':'class="studio-widget-scene"')+'>Private original</div></article>').join('')+'</div></main></html>');
+  await page.evaluate(code=>{new Function('const $=(s,r=document)=>r.querySelector(s);const visitor=()=>true;let publicProfile,viewerGrant={owner:"owner"},loadingGrant="owner";const audienceLevel=()=>"private";'+code+';window.paintVisitor=()=>previewFaces({uid:"owner",username:"leian",accountVisibility:"public"});window.paintVisitor();window.paintVisitor();')()},fragment);
+  for(const width of [1200,390]){
+   await page.setViewportSize({width,height:800});
+   for(const key of ['games','tools','projects','trophies']){
+    assert.equal(await page.locator('#'+key+' > .public-widget-safe-face').count(),1);
+    assert.equal(await page.locator('#'+key+' > [data-private-preview-hidden="1"]').isVisible(),false);
+    assert.equal(await page.locator('#'+key+' > .public-widget-safe-face').isVisible(),true);
+   }
+   for(const [key,asset] of [['games','retro-browser-games-20261029.svg'],['tools','retro-browser-lwazi-wide-20261029.svg']]){
+    const frame=page.locator('#'+key+' .public-retro-frame');assert((await frame.getAttribute('src')).includes(asset));assert.equal(await page.locator('#'+key+' .public-retro-tile').count(),6);
+   }
+   assert.match(await page.locator('#projects .public-widget-stock-art').getAttribute('src'),/visualizr-dotted-canvas/);
+   assert.equal(await page.locator('#trophies .public-widget-stock-art').count(),1);
+  }
+  await page.evaluate(()=>{document.querySelector('#trophies').append(Object.assign(document.createElement('div'),{className:'public-widget-safe-face'}));window.paintVisitor()});
+  assert.equal(await page.locator('#trophies > .public-widget-safe-face').count(),1);
+  console.log('PASS current Games/Lwazi browser artwork, current Projects art, single Trophies face, private originals hidden');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
 

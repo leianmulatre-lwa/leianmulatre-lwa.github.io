@@ -79,8 +79,8 @@ function paintPublicBooth(card,restricted,access,profile){
 const PUBLIC_FACE_ART=Object.freeze({
  politc:'/assets/politc-lwa-order-thumbnail-20261112.png',politic:'/assets/politc-lwa-order-thumbnail-20261112.png',
  diary:'/assets/diary-notebook-closeup.svg',camera:'/assets/biglwa-booth-light-20261110.webp',
- games:'/assets/arcade/studio-games-cabinet-open-20261026.png',tools:'/assets/arcade/studio-lwazi-cabinet-open-20261026.png',
- projects:'/assets/studio-defaults/visualizr-stick-animation.webp',archive:'/assets/studio-defaults/archive-windows-hill.webp',
+ games:'/assets/frames/retro-browser-games-20261029.svg',tools:'/assets/frames/retro-browser-lwazi-wide-20261029.svg?v=20261029-compact-2',
+ projects:'/assets/studio-defaults/visualizr-dotted-canvas.webp?v=20261030-cropped-page-2',archive:'/assets/studio-defaults/archive-windows-hill.webp',
  map:'/assets/studio-defaults/map-bikini-bottom-fallback.webp',trophies:'/assets/studio-defaults/trophy-achievement-made.webp',
  room:'/assets/room-light-20261110.webp'
 });
@@ -112,11 +112,21 @@ function syncPublicFeed(face,profile){
   };next();
  }).catch(()=>{if(current())aperture.textContent='Published photos unavailable'});
 }
+// Use only bundled catalog artwork in the browser apertures. Never clone
+// the signed-in viewer's interactive widget or account-specific state.
+function paintPublicBrowser(face,key,src){
+ const stage=document.createElement('div');stage.className='public-retro-browser public-retro-'+key;
+ const frame=document.createElement('img');frame.className='public-retro-frame';frame.src=src;frame.alt=key==='games'?'Games retro browser':'Lwazi Workshop retro browser';frame.decoding='async';
+ const screen=document.createElement('div');screen.className='public-retro-screen';screen.setAttribute('aria-hidden','true');
+ const tiles=key==='games'?[['2048','/assets/arcade/2048.svg'],['Chess','/assets/arcade/chess.jpg'],['Snake','/assets/arcade/snake.svg'],['Sudoku','/assets/arcade/sudoku.jpg'],['Cookie Clicker','/assets/arcade/cookie-clicker.jpg'],['Run 3','/assets/arcade/run-3.png']]:['sqwibblR','visualizr','lightR','paintR','keyframeR','fileR'].map(name=>[name,'/assets/bigapps/icons/'+name+'.png']);
+ for(const [name,path] of tiles){const tile=document.createElement('div');tile.className='public-retro-tile';const img=document.createElement('img');img.src=path;img.alt='';img.decoding='async';const title=document.createElement('span');title.textContent=name;tile.append(img,title);screen.append(tile)}
+ stage.append(screen,frame);face.append(stage);
+}
 function paintSafeArtwork(face,key,label,profile){
  const src=PUBLIC_FACE_ART[key];
  const initial=key==='diary'?(Array.from(String(profile?.name||profile?.username||'').trim())[0]?.toLocaleUpperCase()||''):'';
- if(face.dataset.faceKey===key&&face.dataset.faceLabel===label&&(face.dataset.coverInitial||'')===initial){if(key==='feed')syncPublicFeed(face,profile);return;}
- face.dataset.faceKey=key;face.dataset.faceLabel=label;face.dataset.coverInitial=initial;face.replaceChildren();
+ if(face.dataset.faceKey===key&&face.dataset.faceLabel===label&&(face.dataset.coverInitial||'')===initial&&face.dataset.faceArtRevision==='20261211-browser-1'){if(key==='feed')syncPublicFeed(face,profile);return;}
+ face.dataset.faceArtRevision='20261211-browser-1';face.dataset.faceKey=key;face.dataset.faceLabel=label;face.dataset.coverInitial=initial;face.replaceChildren();
  if(key==='diary'){
   const cover=document.createElement('div');cover.className='public-journal-cover';
   const img=document.createElement('img');img.src=src;img.alt='Journal composition notebook cover';img.className='public-journal-art';cover.append(img);
@@ -133,6 +143,7 @@ function paintSafeArtwork(face,key,label,profile){
    const img=document.createElement('img');img.src='/boards%20temp%20thumbnail/'+path;img.alt='';img.decoding='async';collage.append(img);
   }
   face.append(collage);
+ }else if(key==='games'||key==='tools'){paintPublicBrowser(face,key,src);
  }else if(src){const img=document.createElement('img');img.className='public-widget-stock-art';img.src=src;img.alt='';img.decoding='async';face.append(img)}
  else{const icon=document.createElement('span');icon.className='public-widget-stock-symbol';icon.setAttribute('aria-hidden','true');icon.textContent=({notes:'✎',calendar:'▦',library:'▥',boards:'▧',orbit:'◉',closet:'◇',feed:'▤',stream:'▣'})[key]||'◇';face.append(icon)}
  const caption=document.createElement('span');caption.className='public-widget-stock-caption';caption.textContent=label;face.append(caption);if(key==='feed')syncPublicFeed(face,profile);
@@ -149,7 +160,7 @@ function ensurePreviewHeading(card,key){
  head.classList.add('studio-collapse-keep');
  return head;
 }
-function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=profile;const viewedUid=String(profile.uid||'');const self=!!viewedUid&&String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'')===viewedUid;if(!self&&viewedUid&&viewerGrant.owner!==viewedUid&&loadingGrant!==viewedUid)resolveGrant(viewedUid,profile);const grid=$('#studioApp .masonry');if(!grid)return;if(self)restoreBoothChildren();const personalized=new Set(['boards','orbit','diary','archive','projects','library','closet','trophies','notes','calendar','map','camera','stream']);
+function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=profile;const viewedUid=String(profile.uid||'');const self=!!viewedUid&&String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'')===viewedUid;if(!self&&viewedUid&&viewerGrant.owner!==viewedUid&&loadingGrant!==viewedUid)resolveGrant(viewedUid,profile);const grid=$('#studioApp .masonry');if(!grid)return;if(self)restoreBoothChildren();const personalized=new Set(['boards','orbit','diary','archive','projects','library','closet','trophies','notes','calendar','map','camera','stream','games','tools']);
  for(const card of grid.querySelectorAll(':scope > .card,:scope > article,:scope > [data-widget-id]')){
   if(card.matches('.manifesto-card')){card.dataset.biglwaPublicVisible='0';card.hidden=true;card.inert=true;continue;}
   const key=String(card.dataset.widgetId||card.id||'');if(!key)continue;
@@ -165,7 +176,7 @@ function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=prof
   if(['diary','feed','boards'].includes(key)||card.classList.contains('preview-artwork-expanded')||(personalized.has(key)&&!['boards','orbit','diary'].includes(key))||restricted||$('.public-widget-safe-face',card)?.textContent.startsWith('🔒')){
   if(['diary','feed','boards'].includes(key)||card.classList.contains('preview-artwork-expanded')||!['boards','orbit','diary'].includes(key)||restricted){
   for(const child of [...card.children]){if(child===head||child.matches('.widget-window-controls,[data-studio-drag-handle],.sv-shell,.public-widget-safe-face,.preview-owner-audience'))continue;child.hidden=true;child.dataset.privatePreviewHidden='1'}
-  let face=$('.public-widget-safe-face',card);if(!face){face=document.createElement('div');face.className='public-widget-safe-face';card.append(face)}face.hidden=false;delete face.dataset.privatePreviewHidden;
+  let face=card.querySelector(':scope > .public-widget-safe-face');if(!face){face=document.createElement('div');face.className='public-widget-safe-face';card.append(face)}for(const duplicate of card.querySelectorAll(':scope > .public-widget-safe-face'))if(duplicate!==face)duplicate.remove();face.hidden=false;delete face.dataset.privatePreviewHidden;
   if(key==='map')card.querySelectorAll('.biglwa-public-map-card').forEach(tile=>tile.remove());
   paintSafeArtwork(face,key,restricted?'🔒 '+({members:'Members only',boos:'Boos only',bookiniz:'Bookiniz only'}[access]||'Private widget'):({diary:'Journal',feed:'MyFeed',boards:'Boards',notes:'Sqwidz',calendar:'Calendar',projects:'Visualeyez · Visualslidez',archive:'Archive',library:'Library',closet:'Shop',trophies:'Achievements',map:'Shared places'}[key]||'Read-only preview'),profile);
   }

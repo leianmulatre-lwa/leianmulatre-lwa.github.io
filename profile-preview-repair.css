@@ -313,3 +313,25 @@ html.biglwa-preview-mode body #studioApp#studioApp#studioApp #map:has(>.public-w
 html.biglwa-preview-mode body #studioApp#studioApp#studioApp #map:is([data-sv-anchor],[data-sv-away])>:is(.public-widget-safe-face,.biglwa-public-map-card),
 html.biglwa-preview-mode body #studioApp#studioApp#studioApp #map>:is(.studio-map-preview-slot,.studio-map-visual,.map-preview,.map-thumb,.map-widget-preview),
 html.biglwa-preview-mode body #studioApp#studioApp#studioApp #map>[data-private-preview-hidden="1"]{display:none!important}
+
+/* Public thumbnail rendering must win over legacy widget !important display
+   rules, but only while a sanitized visitor face actually owns that widget. */
+html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp#studioApp .masonry>:is(#games,#tools,#projects,#trophies).public-widget-face>[data-private-preview-hidden="1"],
+html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp#studioApp .masonry>#trophies.public-widget-face:has(>.public-widget-safe-face)>#trophyPreview{
+ display:none!important;visibility:hidden!important;pointer-events:none!important;
+}
+html.biglwa-preview-mode body #studioApp#studioApp#studioApp .masonry>:is(#games,#tools):not(.studio-header-only):not([data-sv-anchor]):not([data-sv-away])>.public-widget-safe-face{
+ display:block!important;min-height:0!important;height:auto!important;padding:0!important;border:0!important;background:transparent!important;margin:8px 0 0!important;
+}
+.public-retro-browser{position:relative;width:100%;isolation:isolate;overflow:hidden;aspect-ratio:1000/720}
+.public-retro-tools{aspect-ratio:1000/420}
+.public-retro-frame{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:2;pointer-events:none}
+.public-retro-screen{position:absolute;left:3.4%;width:91.2%;top:19.03%;height:71.39%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:4px;padding:5px;box-sizing:border-box;overflow:hidden;background:#10182a;z-index:1}
+.public-retro-tools .public-retro-screen{top:32.62%;height:50.95%;display:flex;gap:4px;background:#f1eae6}
+.public-retro-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;background:#fff4e5;border:1px solid #e2c7ae;border-radius:2px;color:#321b1b;font:600 clamp(6px,0.75vw,10px)/1.1 system-ui;padding:2px}
+.public-retro-tools .public-retro-tile{flex:0 0 24%;box-sizing:border-box}
+.public-retro-tile img{display:block;width:100%;height:0;flex:1;min-height:0;object-fit:contain}
+.public-retro-tile span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.biglwa-preview-mode body #studioApp#studioApp#studioApp .masonry>:is(#projects,#trophies).public-widget-face>.public-widget-safe-face>.public-widget-stock-art{
+ width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;object-fit:contain!important;margin:0!important;padding:0!important;
+}
