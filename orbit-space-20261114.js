@@ -438,15 +438,17 @@
   const bound=auraLimit=auraBounds();ax=Math.min(ax,bound.x);ay=Math.min(ay,bound.y);
   aura?.style.setProperty('--aura-dvd-x',ax+'px');aura?.style.setProperty('--aura-dvd-y',ay+'px');wakeAura();
  }):null;
+ function auraKeydown(event){if(event.key==='Enter'||event.key===' ')toggleCursor(event)}
  function syncAura(){
   const next=document.querySelector('#studioApp .aura-card #auraOrb');
   if(next===aura){wakeAura();return}
   auraResize?.disconnect();auraVisibility?.disconnect();if(auraFrame)cancelAnimationFrame(auraFrame);auraFrame=0;stopCursor();
+  aura?.removeEventListener('click',toggleCursor);aura?.removeEventListener('keydown',auraKeydown);
   aura=next;auraCard=next?.closest('.aura-card');if(!aura||!auraCard)return;
   auraCard.classList.add('biglwa-aura-dvd');aura.setAttribute('role','button');aura.tabIndex=0;
   aura.setAttribute('aria-label','Use Aura as cursor; click again or press Escape to return');aura.setAttribute('aria-pressed','false');
   aura.addEventListener('click',toggleCursor);
-  aura.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' ')toggleCursor(event)});
+  aura.addEventListener('keydown',auraKeydown);
   const bound=auraLimit=auraBounds();auraVisible=!auraVisibility;ax=bound.x*.35;ay=bound.y*.35;vx=66;vy=48;
   aura.style.setProperty('--aura-dvd-x',ax+'px');aura.style.setProperty('--aura-dvd-y',ay+'px');
   auraResize?.observe(auraCard);auraResize?.observe(aura);auraVisibility?.observe(auraCard);wakeAura();
