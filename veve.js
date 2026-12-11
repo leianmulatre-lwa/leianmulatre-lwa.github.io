@@ -726,7 +726,7 @@
     const first=scrollCards.splice(0,batchSize);
     for(const markup of first)scrollSeen.add(tileKey(markup));
     const sectionHtml='<section class="veve-section"><div class="veve-masonry">'+
-      first.join('')+'</div><button type="button" data-veve-previous hidden style="display:inline-block;margin:8px auto" aria-label="Previous collection">← Previous collection</button><button type="button" data-veve-scroll-status class="veve-source-status" style="display:block;margin:16px auto;min-height:32px;background:transparent;border:0;color:inherit" aria-live="polite">Scroll for more inspiration</button></section>';
+      first.join('')+'</div><button type="button" data-veve-previous hidden style="margin:8px auto" aria-label="Previous collection">← Previous collection</button><button type="button" data-veve-scroll-status class="veve-source-status" style="display:block;margin:16px auto;min-height:32px;background:transparent;border:0;color:inherit" aria-live="polite">Scroll for more inspiration</button></section>';
     const select=['for-you','latest','popular','daily'].map(k=>'<option value="'+k+'" '+(state.prefs.sort===k?'selected':'')+'>'+ 
        ({'for-you':'for you · chosen interests',latest:'most recent',popular:'most activity',daily:'daily mix'}[k])+'</option>').join('');
     const scope=['all',...state.prefs.sections.filter(k=>state.prefs.enabled.includes(k))];
@@ -909,7 +909,7 @@
     const root=state.mounted;
     if(!root?.isConnected){
       clearVeveTimers();mountObserver?.disconnect();mountObserver=null;
-      if(root){stopPan();state.mounted=null;state.renderGen++;scrollEpoch++;scrollBusy=false;scrollObserver?.disconnect();scrollObserver=null;scrollCards=[];scrollSeen.clear();pastWindows=[];futureWindows=[];state.items=[];state.lastCheckedAt=0;publicCursor=null;publicHasMore=false;}
+      if(root){stopPan();state.mounted=null;state.renderGen++;scrollEpoch++;scrollBusy=false;scrollObserver?.disconnect();scrollObserver=null;scrollCards=[];scrollSeen.clear();pastWindows=[];futureWindows=[];if(!inFlightLoad&&!publicPagePending){state.items=[];state.sourceCounts.clear();state.lastCheckedAt=0;publicCursor=null;publicHasMore=false;}}
       return;
     }
     if(document.hidden||root.closest('[hidden],[inert]')){clearVeveTimers();stopPan();return;}
