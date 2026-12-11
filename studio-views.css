@@ -393,3 +393,22 @@ html body #studioApp#studioApp .module-view #moduleWorkspace .sv-rail.sv-module-
 #studioApp#studioApp .sv-section-label{font:600 10px/1.3 system-ui;opacity:.8;margin-right:auto}
 #studioApp#studioApp .sv-module-sections .sv-section-choice{font:600 11px/1.25 system-ui;padding:6px 9px;border:1px dashed currentColor;border-radius:4px;background:transparent;color:inherit}
 #studioApp#studioApp .sv-module-sections .sv-section-choice[aria-pressed=true]{background:rgb(var(--aura-rgb,216,95,109));color:#211a18}
+
+/* Non-destructive visual crop editor, shared by images and videos. */
+.sv-crop-dialog{width:min(720px,94vw)!important}
+.sv-crop-stage{position:relative;width:min(100%,calc(48dvh * var(--source-ratio,1)));aspect-ratio:var(--source-ratio,1);margin:14px auto;background:#241e22;overflow:hidden;touch-action:none}
+.sv-crop-stage>.sv-crop-source{display:block;width:100%;height:100%;object-fit:fill;max-width:none!important;max-height:none!important;pointer-events:none}
+.sv-crop-selection{position:absolute;box-sizing:border-box;border:2px solid #fff;box-shadow:0 0 0 150vmax #0008;cursor:move;touch-action:none;outline:1px solid #222}
+.sv-crop-selection:before,.sv-crop-selection:after{content:'';position:absolute;inset:33.333% 0;border-block:1px solid #ffffff80;pointer-events:none}.sv-crop-selection:after{inset:0 33.333%;border-block:0;border-inline:1px solid #ffffff80}
+.sv-crop-grip{position:absolute;width:22px;height:22px;border:2px solid #fff;background:#1f1826a0;z-index:2;touch-action:none}
+.sv-crop-nw{left:0;top:0;cursor:nwse-resize}.sv-crop-ne{right:0;top:0;cursor:nesw-resize}.sv-crop-sw{left:0;bottom:0;cursor:nesw-resize}.sv-crop-se{right:0;bottom:0;cursor:nwse-resize}
+.sv-crop-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}.sv-crop-seek{flex:1 1 120px;min-width:0}
+.sv-cropped-display{position:relative;display:grid;place-items:center;min-width:0;width:100%;overflow:hidden}
+.sv-cropped-window{position:relative;overflow:hidden;width:min(100%,calc(190px * var(--sv-crop-ratio)));aspect-ratio:var(--sv-crop-ratio);max-width:100%;border-radius:4px}
+.sv-cropped-window>:is(img,video){max-width:none!important;max-height:none!important;border-radius:0!important;object-fit:fill!important}
+#studioApp .sv-portfolio-embed .sv-cropped-display{position:absolute;inset:0;container-type:size}
+#studioApp .sv-portfolio-embed .sv-cropped-window{width:min(100cqw,calc(100cqh * var(--sv-crop-ratio)));height:auto;max-width:100%;max-height:100%}
+.sv-video-play{position:absolute;right:5px;bottom:5px;z-index:5;min-width:30px;min-height:30px;border:1px solid #fff8;border-radius:4px;background:#241a22d9;color:white;cursor:pointer;pointer-events:auto!important}
+.sv-crop-actions>.sv-video-play{position:static}
+html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed .sv-portfolio-media-cell{position:relative}
+html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed .sv-video-play{pointer-events:auto!important;position:absolute!important;right:4px!important;bottom:4px!important;top:auto!important;width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;padding:0!important}

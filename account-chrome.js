@@ -51,6 +51,7 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp
 #studioApp#studioApp .topbar .search-wrap .biglwa-search-recap-copy{position:static!important;inset:auto!important;transform:none!important;order:1!important;display:block!important;flex:1 1 0!important;width:auto!important;max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important;margin:0!important;padding:0!important}
 #studioApp#studioApp .topbar .search-wrap .biglwa-search-recap-mark{position:static!important;inset:auto!important;transform:none!important;order:0!important;display:grid!important;place-items:center!important;align-self:center!important;flex:0 0 22px!important;width:22px!important;min-width:22px!important;max-width:22px!important;height:22px!important;margin:0!important;padding:0!important;overflow:hidden!important}
 #studioApp#studioApp .topbar .search-wrap .biglwa-search-recap-mark:empty{display:none!important}
+#studioApp#studioApp .topbar .search-wrap .biglwa-search-recap-mark[data-recap-politics]{translate:0 3px!important}
 #studioApp#studioApp .topbar .search-wrap .biglwa-search-recap-mark :is(img,svg){position:static!important;inset:auto!important;display:block!important;width:20px!important;height:20px!important;min-width:0!important;max-width:20px!important;max-height:20px!important;object-fit:contain!important;margin:0!important;transform:none!important;translate:none!important}
 html body.night-mode #studioApp .biglwa-search-recap-mark :is(img,svg){filter:brightness(0) invert(1)!important}
 `;
@@ -89,7 +90,7 @@ html body.night-mode #studioApp .biglwa-search-recap-mark :is(img,svg){filter:br
     const previous=overlay.firstElementChild;
     const row=document.createElement('span');row.className='biglwa-search-recap-row';
     const text=document.createElement('span');text.className='biglwa-search-recap-copy';text.textContent=copy;
-    const mark=document.createElement('span');mark.className='biglwa-search-recap-mark';
+    const mark=document.createElement('span');mark.className='biglwa-search-recap-mark';if(model.key==='politc')mark.dataset.recapPolitics='true';
     if(model.key)mark.append(...Array.from(sourceIcon.childNodes,n=>n.cloneNode(true)));
     row.append(mark,text);
     overlay.replaceChildren(row);overlay.dataset.signature=signature;

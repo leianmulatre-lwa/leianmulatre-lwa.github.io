@@ -27,7 +27,7 @@ async function publicProfile(env,username){
  if(!p||p.accountVisibility!=='public'||!uidPattern.test(p.uid||''))fail('Portfolio not found.',404);
  return p;
 }
-function cleanCrop(value){if(!value||typeof value!=='object')return undefined;const number=(v,f,min,max)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Number(v))):f;return {x:number(value.x,50,0,100),y:number(value.y,50,0,100),zoom:number(value.zoom,1,1,2.5),fit:value.fit==='contain'?'contain':'cover'}}
+function cleanCrop(value){if(!value||typeof value!=='object')return undefined;const number=(v,f,min,max)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Number(v))):f;const result={x:number(value.x,50,0,100),y:number(value.y,50,0,100),zoom:number(value.zoom,1,1,2.5),fit:value.fit==='contain'?'contain':'cover'};const r=value.rect;if(r&&[r.x,r.y,r.w,r.h,r.ratio].every(v=>Number.isFinite(Number(v)))){const x=number(r.x,0,0,.98),y=number(r.y,0,0,.98);result.rect={x,y,w:number(r.w,1,.02,1-x),h:number(r.h,1,.02,1-y),ratio:number(r.ratio,1,.02,50)}}return result}
 function publicManifest(m){return {id:m.id,name:m.name,color:m.color,pages:m.pages,media:m.media.map(({id,type,page,crop})=>({id,type,page,...(crop?{crop:cleanCrop(crop)}:{})})),activePage:0,public:true}}
 async function sendFile(bucket,uid,id,file,request,env,h){
  const object=await bucket.get(mediaKey(uid,id,file));

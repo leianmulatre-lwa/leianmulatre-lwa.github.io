@@ -5,7 +5,7 @@ name: "BIG LWA Worker — check or deploy"
 on:
   push:
     branches: [main]
-    paths: [new-orbit-oauth.js, social-service.js]
+    paths: [new-orbit-oauth.js, social-service.js, portfolio-media.js]
   workflow_dispatch:
     inputs:
       operation:
