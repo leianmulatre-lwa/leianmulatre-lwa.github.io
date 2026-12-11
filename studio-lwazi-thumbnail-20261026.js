@@ -88,12 +88,10 @@
    viewport.appendChild(track);
    // Native scrolling keeps swipes, trackpad and keyboard access functional.
    // A second identical set makes continuous motion seamless.
-   let pausedUntil=0,hovered=false,visible=true,previous=0,fraction=0;
+   let pausedUntil=0,hovered=false,visible=typeof IntersectionObserver!=='function',previous=0,fraction=0,animation=0,cycle=0,watch=null;
    const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
-   const cycleLength=()=>{
-     const original=track.children[0],repeat=track.children[BLOCKS.length];
-     return original&&repeat?Math.max(0,repeat.offsetLeft-original.offsetLeft):0;
-   };
+   const measureCycle=()=>{const original=track.children[0],repeat=track.children[BLOCKS.length];cycle=original&&repeat?Math.max(0,repeat.offsetLeft-original.offsetLeft):0;};
+   const cycleLength=()=>cycle;
    function shift(delta){
      pausedUntil=performance.now()+4000;
      const cycle=cycleLength();
@@ -107,37 +105,38 @@
      shift((event.key==='ArrowRight'?1:-1)*Math.max(75,viewport.clientWidth*.55));
    });
    viewport.addEventListener('pointerenter',()=>{hovered=true;});
-   viewport.addEventListener('pointerleave',()=>{hovered=false;});
-   viewport.addEventListener('pointercancel',()=>{hovered=false;});
-   window.addEventListener('blur',()=>{hovered=false;previous=0;});
+   viewport.addEventListener('pointerleave',()=>{hovered=false;wake();});
+   viewport.addEventListener('pointercancel',()=>{hovered=false;wake();});
+   viewport.addEventListener('focusout',()=>queueMicrotask(wake));
    viewport.addEventListener('scroll',()=>{
      const cycle=cycleLength();
      if(cycle>0 && viewport.scrollLeft>=cycle)viewport.scrollLeft-=cycle;
    },{passive:true});
    if(typeof IntersectionObserver==='function'){
-     const visibility=new IntersectionObserver(entries=>{
-       visible=entries.some(entry=>entry.isIntersecting);
-       if(!viewport.isConnected)visibility.disconnect();
-     },{threshold:.01});
-     visibility.observe(viewport);
+     watch=new IntersectionObserver(entries=>{visible=entries.some(entry=>entry.isIntersecting);if(!viewport.isConnected){dispose();return}if(visible){measureCycle();wake()}else sleep();},{threshold:.01});
+     watch.observe(viewport);
    }
-   function animate(now){
-     if(!viewport.isConnected)return; // Stop on widget re-mount; no orphaned loops.
-     const dt=previous?Math.min(50,now-previous):0;
-     previous=now;
-     const keyboardFocus=viewport.matches(':focus-visible')||viewport.querySelector(':focus-visible');
-     if(visible&&!hovered&&!keyboardFocus&&!reducedMotion?.matches&&!document.hidden&&now>pausedUntil){
-       const cycle=cycleLength();
-       if(cycle>0){
-         fraction+=dt*.012; // 12px/second, with subpixels retained between frames.
-         const pixels=Math.floor(fraction);fraction-=pixels;
-         if(pixels)viewport.scrollLeft+=pixels;
-         if(viewport.scrollLeft>=cycle)viewport.scrollLeft-=cycle;
-       }
+   function sleep(){if(animation)clearTimeout(animation);animation=0;previous=0}
+   function wake(){if(!animation&&viewport.isConnected&&visible&&!document.hidden&&!reducedMotion?.matches)animation=setTimeout(animate,80)}
+   function animate(){
+     animation=0;if(!viewport.isConnected){dispose();return}
+     if(!visible||document.hidden||reducedMotion?.matches){sleep();return}
+     const now=performance.now(),dt=previous?Math.min(160,now-previous):0;previous=now;
+     const keyboardFocus=viewport.contains(document.activeElement);
+     if(!hovered&&!keyboardFocus&&now>pausedUntil&&cycle>0){
+       fraction+=dt*.012;const pixels=Math.floor(fraction);fraction-=pixels;
+       if(pixels){viewport.scrollLeft+=pixels;if(viewport.scrollLeft>=cycle)viewport.scrollLeft-=cycle}
      }
-     requestAnimationFrame(animate);
+     wake();
    }
-   requestAnimationFrame(animate);
+   const resized=typeof ResizeObserver==='function'?new ResizeObserver(()=>{measureCycle();wake()}):null;
+   const visibilityChanged=()=>{if(document.hidden||reducedMotion?.matches)sleep();else wake()};
+   function dispose(){sleep();watch?.disconnect();resized?.disconnect();removal.disconnect();document.removeEventListener('visibilitychange',visibilityChanged);reducedMotion?.removeEventListener?.('change',visibilityChanged)}
+   const removal=new MutationObserver(()=>{if(!viewport.isConnected)dispose()});
+   removal.observe(card,{childList:true,subtree:true});
+   document.addEventListener('visibilitychange',visibilityChanged);reducedMotion?.addEventListener?.('change',visibilityChanged);
+   resized?.observe(track);resized?.observe(viewport);
+   requestAnimationFrame(()=>{measureCycle();wake()});
    frame.appendChild(viewport);
    const nav=document.createElement('nav');
    nav.className='lwazi-carousel-controls';

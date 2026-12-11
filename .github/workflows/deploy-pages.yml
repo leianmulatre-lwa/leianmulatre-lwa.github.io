@@ -268,6 +268,7 @@ jobs:
           node .github/scripts/login-split-layout-smoke.cjs
           node .github/scripts/portfolio-media-layout-smoke.cjs
           node .github/scripts/studio-slide-live-widgets-smoke.cjs
+          node .github/scripts/studio-scroll-performance-smoke.cjs
           node .github/scripts/studio-rank-layout-smoke.cjs
           node .github/scripts/studio-stereo-layout-smoke.cjs
           node .github/scripts/veve-viewer-layout-smoke.cjs

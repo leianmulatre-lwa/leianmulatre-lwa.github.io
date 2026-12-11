@@ -16,6 +16,7 @@
 
   function ensureStyles(){
   let style=$('#biglwa-studio-appearance-style');
+  if(style?.textContent)return; // Static stylesheet: never rebuild the entire CSS on a refresh.
   if(!style){style=document.createElement('style');style.id='biglwa-studio-appearance-style';document.head.appendChild(style)}
     style.textContent=`
 
@@ -174,8 +175,15 @@
   function directionValue(value){const n=Number(value);return value==null||value===''||!Number.isFinite(n)?90:((Math.round(n)%360)+360)%360}
   function shadowVector(depth,angle){const r=directionValue(angle)*Math.PI/180;return {x:Math.round(Math.cos(r)*depth*.16),y:Math.round(Math.sin(r)*depth*.16),edgeX:Math.round(Math.cos(r)*depth*.07),edgeY:Math.round(Math.sin(r)*depth*.07)}}
   function wallpaperFadeOpacity(scroll,available,viewport){const span=Math.max(1,available,viewport*4);const start=Math.max(span*.55,viewport*2);const p=Math.max(0,Math.min(1,(scroll-start)/Math.max(1,span-start)));return 1-.12*p*p*(3-2*p)}
-  let fadeFrame=0;
-  function scheduleWallpaperFade(){if(fadeFrame)return;fadeFrame=requestAnimationFrame(()=>{fadeFrame=0;const root=document.documentElement,scroller=document.scrollingElement||root;const viewport=window.innerHeight||root.clientHeight;const opacity=wallpaperFadeOpacity(Math.max(0,scroller.scrollTop||window.scrollY||0),Math.max(0,scroller.scrollHeight-viewport),viewport);root.style.setProperty('--widget-wallpaper-scroll-opacity',opacity.toFixed(4))})}
+  let fadeFrame=0,fadeViewport=0,fadeAvailable=0,fadeDirty=true;
+  function invalidateWallpaperFade(){fadeDirty=true;scheduleWallpaperFade()}
+  function scheduleWallpaperFade(){if(fadeFrame)return;fadeFrame=requestAnimationFrame(()=>{
+   fadeFrame=0;const root=document.documentElement,scroller=document.scrollingElement||root,wall=$('#pageWallpaper');if(!wall)return;
+   if(fadeDirty){fadeViewport=window.innerHeight||root.clientHeight;fadeAvailable=Math.max(0,scroller.scrollHeight-fadeViewport);fadeDirty=false}
+   const opacity=wallpaperFadeOpacity(Math.max(0,scroller.scrollTop||window.scrollY||0),fadeAvailable,fadeViewport).toFixed(3);
+   // Local paint property, not an inherited custom property on the whole page.
+   if(wall.style.getPropertyValue('--widget-wallpaper-scroll-opacity')!==opacity)wall.style.setProperty('--widget-wallpaper-scroll-opacity',opacity);
+  })}
   function paintDirection(angle){const dial=$('#widgetShadowDial');if(!dial)return;const r=directionValue(angle)*Math.PI/180;dial.style.setProperty('--dial-x',(50+31*Math.cos(r))+'%');dial.style.setProperty('--dial-y',(50+31*Math.sin(r))+'%');dial.setAttribute('aria-valuenow',String(directionValue(angle)));dial.setAttribute('aria-valuetext',directionValue(angle)+' degrees');}
   function ensureShadowDial(widgets){
   if($('#widgetShadowDial',widgets))return;
@@ -789,8 +797,8 @@
   }
   function run(){ensureStyles();ensureWallpaperRoom();ensureWidgetConnection();ensureWallpaperEditor();removeWallpaperAuraControl();bindEditorState();scheduleWallpaperFade()}
   if(document.body){let night=document.body.classList.contains('night-mode');new MutationObserver(()=>{const next=document.body.classList.contains('night-mode');if(next!==night){night=next;applyAppearance(false)}}).observe(document.body,{attributes:true,attributeFilter:['class']})}
-  window.addEventListener('scroll',scheduleWallpaperFade,{passive:true});window.addEventListener('resize',scheduleWallpaperFade);document.addEventListener('biglwa:module-open',scheduleWallpaperFade);document.addEventListener('biglwa:module-close',scheduleWallpaperFade);
-  if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(scheduleWallpaperFade);observer.observe(document.documentElement);if(document.body)observer.observe(document.body)}
+  window.addEventListener('scroll',scheduleWallpaperFade,{passive:true});window.addEventListener('resize',invalidateWallpaperFade);document.addEventListener('biglwa:module-open',invalidateWallpaperFade);document.addEventListener('biglwa:module-close',invalidateWallpaperFade);
+  if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(invalidateWallpaperFade);observer.observe(document.documentElement);if(document.body)observer.observe(document.body)}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run,{once:true});else run();
   purgeLegacyWallpaper();
   /* The cloud module is a separate script, so give it a moment before deciding the

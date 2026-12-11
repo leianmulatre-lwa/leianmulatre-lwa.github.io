@@ -391,7 +391,7 @@
  window.BigLWAOrbitSpace=Object.freeze({version:'20261205-touch-safe-orbit-1',refresh:schedule,detachPage});
  // Aura: DVD-style motion within the actual card, not the viewport. Use the
  // existing orb and its live theme color; no replacement widget or data writes.
- let aura=null,auraCard=null,auraFrame=0,auraLast=0,ax=0,ay=0,vx=66,vy=48,cursor=null,cursorMode=false;
+ let aura=null,auraCard=null,auraFrame=0,auraLast=0,ax=0,ay=0,vx=66,vy=48,cursor=null,cursorMode=false,auraVisible=true,auraLimit={x:0,y:0};
  const pointerFine=window.matchMedia?.('(pointer:fine)');
  function auraBounds(){
   if(!aura||!auraCard)return {x:0,y:0};
@@ -405,15 +405,15 @@
  }
  function renderAura(time){
   auraFrame=0;
-  if(!aura?.isConnected||!auraCard?.getClientRects().length||document.hidden||reduced?.matches)return;
+  if(!aura?.isConnected||!auraVisible||document.hidden||reduced?.matches)return;
   const dt=Math.min(.05,(time-(auraLast||time))/1000);auraLast=time;
-  const bound=auraBounds();
+  const bound=auraLimit;
   [ax,vx]=reflect(ax,vx,bound.x,dt);[ay,vy]=reflect(ay,vy,bound.y,dt);
   aura.style.setProperty('--aura-dvd-x',ax+'px');aura.style.setProperty('--aura-dvd-y',ay+'px');
   auraFrame=requestAnimationFrame(renderAura);
  }
  function wakeAura(){
-  if(!auraFrame&&aura?.isConnected&&!document.hidden&&!reduced?.matches){auraLast=0;auraFrame=requestAnimationFrame(renderAura)}
+  if(!auraFrame&&aura?.isConnected&&auraVisible&&!document.hidden&&!reduced?.matches){auraLast=0;auraFrame=requestAnimationFrame(renderAura)}
  }
  function stopCursor(){
   cursorMode=false;cursor?.remove();cursor=null;document.documentElement.classList.remove('biglwa-aura-cursor');
@@ -433,22 +433,23 @@
   document.body.append(cursor);cursorMode=true;aura.setAttribute('aria-pressed','true');
   if(event&&Number.isFinite(event.clientX)&&event.detail!==0)moveCursor(event);
  }
+ const auraVisibility=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{auraVisible=entries.some(e=>e.isIntersecting);if(auraVisible)wakeAura();else{if(auraFrame)cancelAnimationFrame(auraFrame);auraFrame=0;}},{rootMargin:'80px'}):null;
  const auraResize=typeof ResizeObserver==='function'?new ResizeObserver(()=>{
-  const bound=auraBounds();ax=Math.min(ax,bound.x);ay=Math.min(ay,bound.y);
+  const bound=auraLimit=auraBounds();ax=Math.min(ax,bound.x);ay=Math.min(ay,bound.y);
   aura?.style.setProperty('--aura-dvd-x',ax+'px');aura?.style.setProperty('--aura-dvd-y',ay+'px');wakeAura();
  }):null;
  function syncAura(){
   const next=document.querySelector('#studioApp .aura-card #auraOrb');
   if(next===aura){wakeAura();return}
-  auraResize?.disconnect();if(auraFrame)cancelAnimationFrame(auraFrame);auraFrame=0;stopCursor();
+  auraResize?.disconnect();auraVisibility?.disconnect();if(auraFrame)cancelAnimationFrame(auraFrame);auraFrame=0;stopCursor();
   aura=next;auraCard=next?.closest('.aura-card');if(!aura||!auraCard)return;
   auraCard.classList.add('biglwa-aura-dvd');aura.setAttribute('role','button');aura.tabIndex=0;
   aura.setAttribute('aria-label','Use Aura as cursor; click again or press Escape to return');aura.setAttribute('aria-pressed','false');
   aura.addEventListener('click',toggleCursor);
   aura.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' ')toggleCursor(event)});
-  const bound=auraBounds();ax=bound.x*.35;ay=bound.y*.35;vx=66;vy=48;
+  const bound=auraLimit=auraBounds();auraVisible=!auraVisibility;ax=bound.x*.35;ay=bound.y*.35;vx=66;vy=48;
   aura.style.setProperty('--aura-dvd-x',ax+'px');aura.style.setProperty('--aura-dvd-y',ay+'px');
-  auraResize?.observe(auraCard);auraResize?.observe(aura);wakeAura();
+  auraResize?.observe(auraCard);auraResize?.observe(aura);auraVisibility?.observe(auraCard);wakeAura();
  }
  let auraQueued=false;
  function scheduleAura(){if(auraQueued)return;auraQueued=true;requestAnimationFrame(()=>{auraQueued=false;syncAura()})}

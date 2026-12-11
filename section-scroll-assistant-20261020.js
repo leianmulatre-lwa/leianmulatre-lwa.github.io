@@ -4,7 +4,7 @@
 if(window.BigLWAScrollAssistant)return;
 const qs=(sel,root=document)=>[...root.querySelectorAll(sel)];
 const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
-let root=null,prev=null,next=null,label=null,frame=0;
+let root=null,prev=null,next=null,label=null,frame=0,dirty=true,items=[],positions=[],observedWorkspace=null,layoutObserver=null,previousTarget=null,nextTarget=null;
 function targets(){
  const workspace=document.querySelector('#studioApp.is-active #moduleWorkspace:not([hidden])');
  let nodes=workspace
@@ -25,20 +25,26 @@ function jump(el){
 function update(){
  frame=0;
  if(!root)return;
- const items=targets();
+ if(dirty){dirty=false;items=targets();const y=window.scrollY;positions=items.map(el=>y+el.getBoundingClientRect().top);}
  if(items.length<2){if(!root.hidden)root.hidden=true;return}
  const threshold=window.scrollY+95;
- const positions=items.map(el=>window.scrollY+el.getBoundingClientRect().top);
  let current=0;for(let i=0;i<positions.length;i++)if(positions[i]<=threshold)current=i;
  const previousIndex=Math.max(0,current-1),nextIndex=Math.min(items.length-1,current+1);
- prev.disabled=threshold<=positions[0];next.disabled=current>=items.length-1;
- prev.onclick=()=>jump(items[previousIndex]);next.onclick=()=>jump(items[nextIndex]);
- next.title='Next: '+String(items[nextIndex]?.textContent||'section').trim().slice(0,70);
+ const atStart=threshold<=positions[0],atEnd=current>=items.length-1;
+ if(prev.disabled!==atStart)prev.disabled=atStart;if(next.disabled!==atEnd)next.disabled=atEnd;
+ previousTarget=items[previousIndex];nextTarget=items[nextIndex];
+ const title='Next: '+String(nextTarget?.textContent||'section').trim().slice(0,70);if(next.title!==title)next.title=title;
  const text='Sections '+(current+1)+' / '+items.length;
  if(label.textContent!==text)label.textContent=text;
  if(root.hidden)root.hidden=false;
 }
 function schedule(){if(frame)return;frame=requestAnimationFrame(update)}
+function invalidate(){
+ dirty=true;
+ const ws=document.querySelector('#moduleWorkspace:not([hidden])')||(!document.querySelector('#studioApp')?document.querySelector('main'):null);
+ if(ws!==observedWorkspace){layoutObserver?.disconnect();observedWorkspace=ws;if(ws)layoutObserver?.observe(ws)}
+ schedule();
+}
 function mount(){
  if(root)return;
  const css=document.createElement('style');css.id='biglwaScrollAssistantCSS';
@@ -60,15 +66,20 @@ function mount(){
  prev=document.createElement('button');prev.type='button';prev.textContent='↑';prev.setAttribute('aria-label','Previous heading');
  next=document.createElement('button');next.type='button';next.textContent='↓';next.setAttribute('aria-label','Next heading');
  label=document.createElement('span');label.textContent='Sections';root.append(prev,label,next);document.body.append(root);
- new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','data-module-key']});
+ prev.onclick=()=>jump(previousTarget);next.onclick=()=>jump(nextTarget);
+ if(typeof ResizeObserver==='function')layoutObserver=new ResizeObserver(invalidate);
+ const headingSelector='.module-heading,section[id],#moduleWorkspace,#moduleWorkspaceBody,main';
+ new MutationObserver(records=>{
+  if(records.some(r=>!root.contains(r.target)&&(r.target.matches?.(headingSelector)||[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&(n.matches?.(headingSelector)||n.querySelector?.('.module-heading,section[id]'))))))invalidate();
+ }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','data-module-key']});
  window.addEventListener('scroll',schedule,{passive:true});
- window.addEventListener('resize',schedule,{passive:true});
- document.addEventListener('biglwa:module-open',schedule);
- document.addEventListener('biglwa:module-close',schedule);
- window.addEventListener('popstate',schedule);
- schedule();
+ window.addEventListener('resize',invalidate,{passive:true});
+ document.addEventListener('biglwa:module-open',invalidate);
+ document.addEventListener('biglwa:module-close',invalidate);
+ window.addEventListener('popstate',invalidate);
+ document.fonts?.ready?.then(invalidate);invalidate();
 }
-window.BigLWAScrollAssistant={refresh:schedule};
+window.BigLWAScrollAssistant={refresh:invalidate};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});
 else mount();
 })();

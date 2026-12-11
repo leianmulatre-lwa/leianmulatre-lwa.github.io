@@ -134,7 +134,7 @@ if(build){
   const bundled=source.replace(tag,()=>"<script data-studio-boundary>'+"
     +literal.replaceAll('$',()=> '$$')+"+'");
   let versioned=bundled;
-  for(const script of ['studio-voice-capture-20261210.js','login-entry-menu-20261205.js','module-pages.js','studio-appearance.js','ui-coherence.js','studio-preview.js','veve.js','firebase-directory.js','studio-views.js','public-profile-landing.js','account-boot.js']){
+  for(const script of ['studio-voice-capture-20261210.js','login-entry-menu-20261205.js','module-pages.js','studio-appearance.js','ui-coherence.js','studio-preview.js','veve.js','firebase-directory.js','studio-views.js','public-profile-landing.js','account-boot.js','section-scroll-assistant-20261020.js','studio-lwazi-thumbnail-20261026.js','orbit-space-20261114.js']){
    const revision=createHash('sha256').update(read(script)).digest('hex').slice(0,12);
    const href=new RegExp('src="/'+script.replaceAll('.','\\.')+'\\?[^"]+"','g');
    if(versioned.match(href)?.length!==1)throw Error('Missing or duplicate '+script+' in '+file);
