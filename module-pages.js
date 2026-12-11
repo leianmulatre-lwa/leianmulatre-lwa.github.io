@@ -5114,7 +5114,7 @@ say('That connection is still loading. Try again in a moment.');return;}
     const openedKey=key;
     requestAnimationFrame(()=>{
       if(workspace.hidden||activeModuleKey!==openedKey)return;
-      const target=$('.module-heading',workspace)||$('#moduleWorkspaceBody',workspace)||workspace;
+      const target=$('.sv-module-crossbar',workspace)||$('.module-heading',workspace)||$('#moduleWorkspaceBody',workspace)||workspace;
       // The fixed header changes with orientation and the Studio toolbar.
       // Keep the original offset for embedded shells without a measured dock.
       const dock=$('#studioApp .topbar')?.getBoundingClientRect().bottom;

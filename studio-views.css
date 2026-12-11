@@ -344,9 +344,9 @@ html body #studioApp#studioApp#studioApp #biglwaSkeletonHub>.skeleton-quick-acti
 /* Slide mode is the real Body, not a green icon-only imitation. Preserve the
    account wallpaper and every mounted widget, including its window lights. */
 html body #studioApp#studioApp#studioApp#studioApp .masonry[data-sv-slide]{
- --sv-card-width:clamp(260px,35vw,440px);--sv-overlap:clamp(24px,5vw,72px);
- display:flex!important;flex-flow:row nowrap!important;align-items:flex-start!important;
- gap:0!important;position:relative!important;inset:auto!important;height:auto!important;min-height:0!important;max-height:none!important;
+ --sv-card-width:clamp(260px,35vw,440px);--sv-overlap:clamp(80px,13vw,172px);--sv-floor-height:clamp(300px,32vw,420px);
+ display:flex!important;flex-flow:row nowrap!important;align-items:flex-end!important;
+ gap:0!important;position:relative!important;inset:auto!important;height:calc(var(--sv-floor-height) + 52px)!important;min-height:0!important;max-height:none!important;
  width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;
  overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory;scroll-padding-inline:16px;
  background:none!important;backdrop-filter:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:20px 16px 24px!important;
@@ -355,8 +355,9 @@ html body #studioApp#studioApp#studioApp#studioApp .masonry[data-sv-slide]{
 html body #studioApp#studioApp#studioApp#studioApp .masonry[data-sv-slide]::after{content:'';display:block;flex:0 0 max(0px,calc(100% - var(--sv-card-width)));height:1px;pointer-events:none}
 html body #studioApp#studioApp#studioApp#studioApp .masonry[data-sv-slide]>:is([data-widget-id],[data-sv-standalone],[data-sv-paper],.manifesto-card.is-skeleton-open):not([data-sv-away]):not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(.widget-is-expanded){
  position:relative!important;inset:auto!important;float:none!important;flex:0 0 var(--sv-card-width)!important;width:var(--sv-card-width)!important;max-width:var(--sv-card-width)!important;min-width:0!important;
- grid-area:auto!important;order:0!important;align-self:flex-start!important;margin:0 calc(-1 * var(--sv-overlap)) 0 0!important;
- transform:none!important;translate:none!important;scroll-snap-align:start;z-index:calc(20 - min(19,var(--sv-stack-depth,0)))!important;
+ grid-area:auto!important;order:0!important;align-self:flex-end!important;margin:0 calc(-1 * var(--sv-overlap)) 0 0!important;
+ max-height:var(--sv-floor-height)!important;overflow:auto!important;box-sizing:border-box!important;
+ transform:scale(var(--sv-stack-scale,1))!important;transform-origin:var(--sv-stack-origin,left bottom)!important;translate:none!important;scroll-snap-align:start;z-index:calc(20 - min(19,var(--sv-stack-depth,0)))!important;transition:transform .24s ease,filter .24s ease;filter:brightness(calc(1 - min(.16,var(--sv-stack-depth,0)*.035)))!important;
 }
 html body #studioApp#studioApp#studioApp#studioApp .masonry[data-sv-slide]>[data-sv-slide-active]{z-index:30!important}
 html body #studioApp#studioApp#studioApp#studioApp .masonry[data-sv-slide]>.manifesto-card.is-skeleton-open{order:-1000!important;z-index:32!important;margin-right:12px!important;max-height:none!important}
@@ -370,10 +371,25 @@ html body #studioApp#studioApp#studioApp#studioApp .masonry[data-sv-icons]>.mani
 #studioApp .sv-rail .sv-foot{flex-wrap:wrap;gap:8px}
 #studioApp .sv-rail .sv-tile .sv-folder{width:1.22em;height:1em;max-width:calc(100% - 12px);overflow:visible;filter:drop-shadow(0 .045em .045em #0003)}
 #studioApp .sv-rail .sv-tile .sv-clipboard{font-size:calc(var(--size)*.48);max-width:100%}
-@media(max-width:700px){html body #studioApp#studioApp#studioApp#studioApp .masonry[data-sv-slide]{--sv-card-width:min(78vw,340px);--sv-overlap:clamp(14px,5vw,36px);padding-inline:8px!important;scroll-padding-inline:8px}}
+@media(max-width:700px){html body #studioApp#studioApp#studioApp#studioApp .masonry[data-sv-slide]{--sv-card-width:min(78vw,340px);--sv-overlap:clamp(66px,24vw,124px);--sv-floor-height:clamp(280px,76vw,370px);padding-inline:8px!important;scroll-padding-inline:8px}}
 
 /* The tab is on the right, just like the full-size Studio folder. Keep both
    sides of the silhouette inside the icon's own box at every size. */
 .sv-folder{box-sizing:border-box;overflow:visible;transform:none}
 .sv-folder:not(.sv-cover>.sv-folder)::before{clip-path:polygon(0 10%,58% 10%,63% 8%,69% 0,94% 0,100% 7%,100% 100%,0 100%)}
 #studioApp .sv-icons .sv-tile .sv-folder{font-size:calc(var(--size)*.45)}
+
+/* Bottom-anchored depth, with no fake green floor or altered wallpaper. */
+html body #studioApp#studioApp#studioApp#studioApp .masonry[data-sv-slide]>[data-sv-slide-active]{filter:none!important;box-shadow:0 12px 18px -12px #000a}
+html body #studioApp#studioApp#studioApp#studioApp .masonry[data-sv-slide]>.manifesto-card.is-skeleton-open{align-self:flex-end!important;transform:none!important;max-height:var(--sv-floor-height)!important;overflow:auto!important}
+@media(prefers-reduced-motion:reduce){html body #studioApp#studioApp#studioApp#studioApp .masonry[data-sv-slide]>*{transition:none!important}}
+/* The same icon crossbar follows the active widget, including its real section
+   actions. Section proxies never replace or duplicate the original IDs. */
+html body #studioApp#studioApp .module-view #moduleWorkspace .sv-rail.sv-module-crossbar{display:block!important;margin:0 0 8px!important;padding:4px 0 8px!important;max-width:100%;overflow:visible}
+#studioApp#studioApp .sv-module-crossbar .sv-strip{--size:clamp(44px,5vw,68px);padding:4px 0 7px;gap:6px}
+#studioApp#studioApp .sv-module-crossbar .sv-foot{font-size:11px}
+#studioApp#studioApp .sv-module-crossbar .sv-tile[aria-current="page"]{opacity:1;outline:1px dashed currentColor;outline-offset:-2px;border-radius:5px}
+#studioApp#studioApp .sv-module-sections{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:5px;padding:5px 0 0}
+#studioApp#studioApp .sv-section-label{font:600 10px/1.3 system-ui;opacity:.8;margin-right:auto}
+#studioApp#studioApp .sv-module-sections .sv-section-choice{font:600 11px/1.25 system-ui;padding:6px 9px;border:1px dashed currentColor;border-radius:4px;background:transparent;color:inherit}
+#studioApp#studioApp .sv-module-sections .sv-section-choice[aria-pressed=true]{background:rgb(var(--aura-rgb,216,95,109));color:#211a18}
