@@ -267,6 +267,7 @@ jobs:
           "$RUNNER_TEMP/biglwa-playwright/node_modules/.bin/playwright" install --with-deps chromium
           node .github/scripts/login-split-layout-smoke.cjs
           node .github/scripts/portfolio-media-layout-smoke.cjs
+          node .github/scripts/studio-views-smoke.cjs
           node .github/scripts/studio-rank-layout-smoke.cjs
           node .github/scripts/studio-stereo-layout-smoke.cjs
           node .github/scripts/veve-viewer-layout-smoke.cjs

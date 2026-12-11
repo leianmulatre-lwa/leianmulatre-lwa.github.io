@@ -139,6 +139,7 @@
   const parent=findParent();
   if(!parent)return;
   watch(parent);
+  if(parent.hasAttribute('data-sv-slide')||parent.hasAttribute('data-sv-icons')){if(parent.classList.contains('biglwa-free-layout'))resetLayout(parent);return;}
   if(!mayLayout()){if(parent.classList.contains('biglwa-free-layout'))resetLayout(parent);return;}
   // The module router hides Studio's masonry while other pages are open.
   // Never measure its 0px hidden box or write stale widths back into widgets.
@@ -287,7 +288,7 @@
   const widget=handle?.closest?.('[data-widget-id],[data-sv-standalone],[data-sv-paper]');
   if(isPreview()&&standalone(widget))return;
   const parent=widget?.parentElement;
-  if(!parent?.matches?.(APP+' .masonry')||!shown(widget)||widePolitique(widget))return;
+  if(!parent?.matches?.(APP+' .masonry')||parent.hasAttribute('data-sv-slide')||parent.hasAttribute('data-sv-icons')||!shown(widget)||widePolitique(widget))return;
   if(e.target.closest?.('input,textarea,select'))return;
   e.preventDefault();e.stopImmediatePropagation();
   layout();
