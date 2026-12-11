@@ -697,7 +697,7 @@ document.addEventListener('click',e=>{
   dialog?.close();const d=dialog=el('dialog','sv-dialog sv-add-body');d.setAttribute('aria-label','Add Body widget');
   const make=kind=>{d.close();if(['sticky','check'].includes(kind)){addPaper(kind);return;}edit({name:kind==='portfolio'?'Portfolio':'Folder',kind,standalone:crypto.randomUUID(),members:[],links:[],color:'auto'})};
   const close=button('×',()=>d.close(),'sv-close');close.setAttribute('aria-label','Close add widget');d.append(close,el('h3','','Add to Body'));
-  for(const [kind,title] of [['folder','Folder'],['portfolio','Clipboard / Portfolio'],['sticky','Sticky Note'],['check','Check']]){const b=button(title,()=>make(kind),'sv-add-choice');b.prepend(['sticky','check'].includes(kind)?el('span','sv-paper-choice sv-paper-choice-'+kind,kind==='sticky'?'▰':'✓'):groupMark({kind,color:'auto'}));d.append(b)}
+  for(const [kind,title] of [['folder','Folder'],['portfolio','Clipboard / Portfolio'],['sticky','Sticky Note'],['check','Check']]){const b=button(title,()=>make(kind),'sv-add-choice');const mark=['sticky','check'].includes(kind)?el('span','sv-paper-choice sv-paper-choice-'+kind,kind==='sticky'?'▰':'✓'):groupMark({kind,color:'auto'});mark.setAttribute('aria-hidden','true');b.setAttribute('aria-label',title);b.prepend(mark);d.append(b)}
   document.body.append(d);d.onclose=()=>{d.remove();if(dialog===d)dialog=null};d.showModal();
  }
 });

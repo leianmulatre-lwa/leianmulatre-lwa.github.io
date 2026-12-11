@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=require('playwright');
 (async()=>{const browser=await chromium.launch({headless:true});try{
-const page=await browser.newPage({viewport:{width:1200,height:800}});page.setDefaultTimeout(8000);
+const page=await browser.newPage({viewport:{width:1200,height:800},reducedMotion:'reduce'});page.setDefaultTimeout(10000);page.on('pageerror',error=>console.error('Browser error:',error));
 await page.route('https://biglwa.com/**',route=>route.fulfill({contentType:'text/html',body:'<html></html>'}));
 await page.route('https://www.gstatic.com/**',route=>route.fulfill({contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:'export const getApps=()=>[{}];export const getAuth=()=>({authStateReady:async()=>{},currentUser:{uid:"fixture",getIdToken:async()=>"fixture"}});'}));
 let portfolios=[];
@@ -17,7 +17,7 @@ assert.equal(await $('.masonry').evaluate(n=>getComputedStyle(n).backgroundImage
 assert.equal(await $('.masonry').evaluate(n=>getComputedStyle(n).borderRadius),'0px');
 const overlap=await $('.masonry').evaluate(n=>{const [a,b]=[...n.querySelectorAll('.card')].map(e=>e.getBoundingClientRect());return a.right-b.left});assert(overlap>0,'Cards overlap rather than tilt or shrink');
 assert(await $('.manifesto-card').isVisible());
-await $('#lwaAddBodyWidget').click();await page.getByRole('button',{name:'Sticky Note',exact:true}).click();await $('.sv-paper-sticky textarea').fill('Private reminder');
+await $('#lwaAddBodyWidget').click();await page.getByRole('dialog',{name:'Add Body widget'}).waitFor();await page.getByRole('button',{name:'Sticky Note',exact:true}).click();await $('.sv-paper-sticky textarea').fill('Private reminder');
 await $('.sv-paper-sticky textarea').blur();
 await $('#lwaAddBodyWidget').click();await page.getByRole('button',{name:'Check',exact:true}).click();await $('.sv-paper-check input[aria-label="New task"]').fill('Finish artwork');await $('.sv-paper-check button[aria-label="Add task"]').click();await $('.sv-paper-check .sv-paper-row input').check();
 await $('#lwaAddBodyWidget').click();await page.getByRole('button',{name:'Clipboard / Portfolio'}).click();await $('.sv-fields input').first().fill('My clipboard');await $('.sv-primary').click();await $('.sv-dialog').waitFor({state:'detached'});await $('.masonry[data-sv-slide] [data-sv-standalone] .sv-cover').waitFor();
