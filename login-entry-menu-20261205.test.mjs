@@ -348,7 +348,9 @@ test('entry transitions share a smooth duration and immediately conceal an unver
 test('entry foreground curtain uses horizontal translation and login hardware matches menu',()=>{
  const s=read('login-entry-menu-20261205.js');
  assert.match(s,/lwa-entry-auth #biglwaEntryCurtain\{transform:translate3d\(-50%,0,0\)/);assert.doesNotMatch(s,/data-entry-scene=(?:studio|femsculin)[^\n]*#biglwaEntryCurtain/);assert.match(s,/not\(\.lwa-entry-auth\):not\(\.lwa-entry-closing\) #biglwaEntryScene\{z-index:3!important/);
- assert.match(s,/lwa-entry-closing #biglwaEntryCurtain\{transform:translate3d\(0,0,0\)!important/);
+ assert.match(s,/lwa-entry-closing #biglwaEntryCurtain\{transform:translate3d\(-100%,0,0\)!important/);
+ assert.match(s,/lwa-entry-staging #biglwaEntryCurtain\{transform:translate3d\(-100%,0,0\)!important;transition:none!important/);
+ assert.match(s,/page\.classList\.add\('lwa-entry-staging'\);\s*curtain\.getBoundingClientRect\(\);\s*authPanel\(true\);\s*page\.classList\.remove\('lwa-entry-staging'\)/);
  assert.match(s,/#biglwaEntryScene\{clip-path:none!important/);
  assert.match(s,/#loginCard \.login-card-lights\{[^}]*right:20px!important;left:auto!important/);
  assert.match(s,/#loginSubmit\.login-submit\{border-radius:7px!important;border:1px dashed/);

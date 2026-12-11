@@ -105,7 +105,8 @@ style.textContent+=`
    Keep its texture and pointer parallax independent from the travelling edge. */
 style.textContent+=`
 #loginPage.lwa-entry{--entry-duration:760ms;--entry-ease:cubic-bezier(.22,.72,.20,1)}
-#loginPage.lwa-entry #biglwaEntryCurtain{z-index:2!important;transform:translate3d(0,0,0);transition:transform var(--entry-duration) var(--entry-ease);box-shadow:10px 0 22px -8px rgba(15,3,7,.66);will-change:transform}
+#loginPage.lwa-entry #biglwaEntryCurtain{z-index:2!important;transform:translate3d(0,0,0);transition:none;box-shadow:10px 0 22px -8px rgba(15,3,7,.66);will-change:transform}
+#loginPage.lwa-entry:is(.lwa-entry-auth,.lwa-entry-closing) #biglwaEntryCurtain{transition:transform var(--entry-duration) var(--entry-ease)}
 /* Hover previews crossfade above the stationary curtain; only auth changes its position. */
 #loginPage.lwa-entry:not(.lwa-entry-auth):not(.lwa-entry-closing) #biglwaEntryScene{z-index:3!important}
 #loginPage.lwa-entry.lwa-entry-auth #biglwaEntryScene,#loginPage.lwa-entry.lwa-entry-closing #biglwaEntryScene{z-index:1!important}
@@ -117,17 +118,20 @@ style.textContent+=`
 #loginPage.lwa-entry.lwa-entry-auth #biglwaEntryCurtain{transform:translate3d(-50%,0,0)}
 #loginPage.lwa-entry #biglwaEntryScene,#loginPage.lwa-entry.lwa-entry-auth #biglwaEntryScene{clip-path:none!important;transition:none!important}
 #loginPage.lwa-entry.lwa-entry-closing .lwa-entry-studio{opacity:1!important;visibility:visible!important;transition:none!important}
-#loginPage.lwa-entry.lwa-entry-closing #biglwaEntryCurtain{transform:translate3d(0,0,0)!important}
+#loginPage.lwa-entry.lwa-entry-closing #biglwaEntryCurtain{transform:translate3d(-100%,0,0)!important}
+/* Stage the foreground offscreen before changing layers. Hover alone never moves it. */
+#loginPage.lwa-entry.lwa-entry-staging #biglwaEntryCurtain{transform:translate3d(-100%,0,0)!important;transition:none!important;box-shadow:none!important}
 #loginPage.lwa-entry #loginCard .login-card-lights{position:absolute!important;top:17px!important;right:20px!important;left:auto!important;inset-inline-start:auto!important;inset-inline-end:20px!important;justify-content:flex-end!important}
 html body #loginPage#loginPage.lwa-entry #loginCard#loginCard #loginSubmit.login-submit{border-radius:7px!important;border:1px dashed #9f2c3b!important;outline:1px solid #9f2c3b!important;outline-offset:2px!important;background:#ded6c9!important;color:#302329!important;box-shadow:0 2px 0 #17050a38!important;min-height:44px!important;font:400 22px/1.2 "CS Bergamot Stitched",Georgia,serif!important;text-shadow:none!important}
 html body #loginPage#loginPage.lwa-entry #loginCard#loginCard #loginSubmit.login-submit:is(:hover,:focus-visible):not(:disabled){background:#7f263b!important;color:#fff4e9!important}
 html body #loginPage#loginPage.lwa-entry #loginCard#loginCard #loginSubmit.login-submit:focus-visible{outline:2px solid #7f263b!important;outline-offset:3px!important}
 @media(max-width:700px) and (orientation:portrait), (max-width:559px){
  #loginPage.lwa-entry.lwa-entry-auth #biglwaEntryCurtain{transform:translate3d(0,calc(-100% + 145px),0)}
+ #loginPage.lwa-entry:is(.lwa-entry-staging,.lwa-entry-closing) #biglwaEntryCurtain{transform:translate3d(-100%,calc(-100% + 145px),0)!important}
  #loginPage.lwa-entry #biglwaEntryCurtain{box-shadow:0 9px 18px -6px rgba(15,3,7,.6)}
  #loginPage.lwa-entry.lwa-entry-auth #biglwaEntryMenu{background:transparent!important}
 }
-@media(prefers-reduced-motion:reduce){#loginPage.lwa-entry #biglwaEntryCurtain{transition:none!important;will-change:auto!important}}
+@media(prefers-reduced-motion:reduce){#loginPage.lwa-entry #biglwaEntryCurtain,#loginPage.lwa-entry:is(.lwa-entry-auth,.lwa-entry-closing) #biglwaEntryCurtain{transition:none!important;will-change:auto!important}}
 `;
 style.textContent+=`
 /* Animate only compositor properties: no left/top layout animation during the curtain slide. */
@@ -311,7 +315,18 @@ for(const control of menu.querySelectorAll('[data-entry]')){
  control.addEventListener('focus',()=>show(kind==='about'?'curtain':kind));
  control.addEventListener('blur',()=>{pinned=false;show('curtain')});
 }
-studio.addEventListener('click',()=>{finishClose();pinned=true;show('studio');authPanel(true);requestAnimationFrame(()=>document.getElementById('loginEmail')?.focus({preventScroll:true}))});
+studio.addEventListener('click',()=>{
+ if(authOpen())return;
+ finishClose();pinned=true;show('studio');
+ // Move the curtain entirely offscreen while it is still behind the hover
+ // scene. Commit that starting pose before revealing the foreground layer.
+ // Both the card and the leading curtain edge then share the same easing.
+ page.classList.add('lwa-entry-staging');
+ curtain.getBoundingClientRect();
+ authPanel(true);
+ page.classList.remove('lwa-entry-staging');
+ requestAnimationFrame(()=>{if(authOpen())document.getElementById('loginEmail')?.focus({preventScroll:true})});
+});
 mag.addEventListener('click',e=>{finishClose();if(authOpen()){authPanel(false);pinned=true;show('femsculin');return}if(lastPointer==='mouse'&&e.detail>0){pinned=false;show('femsculin');return}pinned=!pinned;show(pinned?'femsculin':'curtain')});
 shell.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'&&!e.target.closest?.('[data-entry]')&&page.dataset.entryScene!=='curtain'){pinned=false;show('curtain')}},{passive:true});
 shell.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'){pinned=false;show('curtain')}},{passive:true});
@@ -320,7 +335,9 @@ back.addEventListener('click',()=>{
  finishClose();page.classList.add('lwa-entry-closing');authPanel(false);pinned=false;
  page.dataset.entryScene='curtain';mag.setAttribute('aria-pressed','false');
  studio.focus({preventScroll:true});centerCurtain();
- // Keep the public preview painted until the travelling curtain completely covers it.
+ // Keep the public preview painted while the curtain retracts left and the card
+ // exits right. Once finished, reset the full curtain behind the scene and fade
+ // the preview away without a second moving edge.
  if(motionPreference?.matches)finishClose();else closeTimer=setTimeout(finishClose,820);
 });
 curtain.addEventListener('transitionend',e=>{if(e.target===curtain&&e.propertyName==='transform'&&page.classList.contains('lwa-entry-closing'))finishClose()});
