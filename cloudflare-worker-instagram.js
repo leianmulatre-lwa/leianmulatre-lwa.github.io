@@ -619,6 +619,11 @@ export default {
         : {error:'Social login and account data are disabled in this isolated preview.'},
         {status:health?200:503,headers:{'Cache-Control':'no-store'}});
     }
+    if (new URL(request.url).pathname.startsWith('/bib/')) {
+      const config={...env,SITE_URL:env.SITE_URL||'https://biglwa.com'};
+      try{const {bibRoute}=await import('./bib-cloud-service.js');return await bibRoute(request,config,{user:accountSyncUser,json,preflight:corsPreflight,allowed:allowedOrigin})}
+      catch{return json({error:'BIB service is unavailable.'},503,request,config)}
+    }
     if (new URL(request.url).pathname.startsWith('/social/')) {
       const config={...env,SITE_URL:env.SITE_URL||'https://biglwa.com'};
       try{const {socialRoute}=await import('./social-service.js');return await socialRoute(request,config,{user:mediaUser,json,preflight:corsPreflight,allowed:allowedOrigin})}

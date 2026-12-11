@@ -20,6 +20,32 @@
    anchor.setAttribute('rel','noopener noreferrer');
    if(!anchor.title)anchor.title='Opens '+url.hostname+' in a new tab';
  }
+ // BIB handles ordinary public web links only; preserve app auth, signed URLs,
+ // downloads, explicit original links, modified clicks, and public-profile previews.
+ function bibDestination(raw){
+   try{
+     const u=new URL(raw,location.href),h=u.hostname.toLowerCase().replace(/\.$/,'');
+     if(!['https:','http:'].includes(u.protocol)||u.origin===location.origin||u.username||u.password||u.port)return null;
+     if(!h.includes('.')||h.includes(':')||/^\d+(?:\.\d+){3}$/.test(h)||/(?:^|\.)(?:biglwa\.com|workers\.dev|localhost|local|internal|lan|home|test|invalid|onion)$/.test(h))return null;
+     if(/(?:^|\/)(?:oauth2?|authorize|login|signin|sign-in|auth|callback|logout|checkout|password|reset|verify)(?:\/|$)/i.test(u.pathname)||/\.(?:pdf|zip|rar|7z|exe|dmg|apk|mp3|mp4|csv|docx?|xlsx?)$/i.test(u.pathname))return null;
+     for(const k of u.searchParams.keys())if(/token|secret|signature|^code$|^state$|^key$|^sig$|^auth$|^x-amz-|^x-goog-/i.test(k))return null;
+     if(/(?:token|secret|access_token|id_token)=/i.test(u.hash))return null;
+     return u;
+   }catch{return null}
+ }
+ window.BigLWABIBOpen=raw=>{
+   const u=bibDestination(raw);
+   if(!u||!window.BigLWAAccountStorage?.verifiedUid||window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode')||typeof window.openBIGLWAModule!=='function')return false;
+   window.openBIGLWAModule('bib',u.href);return true;
+ };
+ // Bubble after widget-specific click handlers. Never rewrite OAuth/window.open
+ // globally, and keep the native new-tab behavior for modifier clicks.
+ document.addEventListener('click',e=>{
+   if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+   const a=e.target?.closest?.('a[href]');
+   if(!a||a.hasAttribute('download')||a.hasAttribute('onclick')||a.hasAttribute('data-bib-external')||a.closest('[data-bib-external]')||a.matches('[data-orbit-connect],[data-oauth]'))return;
+   if(window.BigLWABIBOpen(a.href))e.preventDefault();
+ });
  // Capture before native link navigation. Leave JS auth redirects untouched.
  document.addEventListener('click',e=>{
    const a=e.target?.closest?.('a[href]');
