@@ -18,7 +18,7 @@ function targets(){
  });
 }
 function jump(el){
- if(!el)return;
+ if(!el?.isConnected)return;
  const top=Math.max(0,window.scrollY+el.getBoundingClientRect().top-86);
  window.scrollTo({top,behavior:reduced()?'instant':'smooth'});
 }
@@ -26,7 +26,7 @@ function update(){
  frame=0;
  if(!root)return;
  if(dirty){dirty=false;items=targets();const y=window.scrollY;positions=items.map(el=>y+el.getBoundingClientRect().top);}
- if(items.length<2){if(!root.hidden)root.hidden=true;return}
+ if(items.length<2){previousTarget=null;nextTarget=null;if(!root.hidden)root.hidden=true;return}
  const threshold=window.scrollY+95;
  let current=0;for(let i=0;i<positions.length;i++)if(positions[i]<=threshold)current=i;
  const previousIndex=Math.max(0,current-1),nextIndex=Math.min(items.length-1,current+1);
