@@ -459,7 +459,7 @@ function slideControls(items){
  const nav=el('section','sv-rail sv-slide'),foot=el('div','sv-foot'),caption=el('strong','');
  nav.setAttribute('aria-label','Studio slide controls');
  const cards=items.map(x=>x.w);let at=Math.max(0,cards.findIndex(w=>nodeKey(w)===(revealSelection||slideSelection)));revealSelection='';
- const left=w=>w.offsetLeft-cards[0].offsetLeft;
+ const left=w=>Math.max(0,w.offsetLeft-(parseFloat(getComputedStyle(parent).paddingLeft)||0));
  const choose=(i,scroll=false)=>{
   if(!cards.length){caption.textContent='No widgets yet';return}
   at=Math.max(0,Math.min(i,cards.length-1));slideSelection=nodeKey(cards[at]);
@@ -503,6 +503,7 @@ function launcher(items){
   if(scroll)strip.scrollTo({left:tiles[at].offsetLeft-tiles[0].offsetLeft,behavior:'instant'});
   menu.hidden=true;menu.replaceChildren();
   if(g){
+   menu.append(button(g.kind==='portfolio'?'Open clipboard':'Open folder',()=>browse(g)));
    for(const member of widgets().filter(v=>g.members.includes(id(v))))menu.append(button(label(member),()=>launch(member)));
    menu.append(button('Edit folder',()=>edit(g)));
   }else{
@@ -573,7 +574,7 @@ function writePaper(items){if(!paperReady()){alert('Wait for your account to fin
 function changePaper(id,fn){const all=readPaper(),item=all.find(p=>p.id===id);if(!item)return false;fn(item,all);return writePaper(all)}
 function addPaper(kind){if(readPaper().length>=30){alert('You can add up to 30 paper widgets.');return}const all=readPaper(),paper={id:crypto.randomUUID(),kind,title:kind==='sticky'?'Sticky Note':'Things to do',text:'',tasks:[],syncCalendar:false,weekly:false,week:weekBounds()[0],calendarDone:{}};all.push(paper);if(writePaper(all)){if(state.mode==='slide')revealSelection='paper:'+paper.id;if(state.mode==='icons')focus='paper:'+paper.id;signature='';schedule();}}
 function personalCalendar(){return plannerRecords().filter(r=>r?.recordType==='personal-calendar-event'&&r.source==='member')}
-function syncPaper(){if(!parent)return;const existing=[...parent.querySelectorAll(':scope > [data-sv-paper]')];if(!uid||uid!==owner()){existing.forEach(n=>n.remove());return}const all=readPaper(),bounds=weekBounds(),calendar=ownCalendarRows(personalCalendar(),...bounds);let rolled=false;for(const p of all){if(p.kind==='check'&&p.weekly&&p.week!==bounds[0]){p.week=bounds[0];p.tasks=(p.tasks||[]).map(t=>({...t,done:false}));p.calendarDone={};rolled=true;}}if(rolled)writePaper(all);for(const n of existing)if(!all.some(p=>p.id===n.dataset.svPaper))n.remove();for(const p of all){let tile=existing.find(n=>n.dataset.svPaper===p.id);const stamp=JSON.stringify([p,p.syncCalendar?calendar:[]]);if(tile?.dataset.paperStamp===stamp)continue;if(tile?.contains(document.activeElement)&&document.activeElement.matches('input[type=text],textarea'))continue;const next=paperTile(p,calendar);next.dataset.paperStamp=stamp;if(tile)tile.replaceWith(next);else parent.append(next);}}
+function syncPaper(){if(!parent)return;const existing=[...parent.querySelectorAll(':scope > [data-sv-paper]')];if(!uid||uid!==owner()){existing.forEach(n=>n.remove());return}const all=readPaper(),bounds=weekBounds(),calendar=ownCalendarRows(personalCalendar(),...bounds);let rolled=false;for(const p of all){if(p.kind==='check'&&p.weekly&&p.week!==bounds[0]){p.week=bounds[0];p.tasks=(p.tasks||[]).map(t=>({...t,done:false}));p.calendarDone={};rolled=true;}}if(rolled)writePaper(all);for(const n of existing)if(!all.some(p=>p.id===n.dataset.svPaper))n.remove();for(const p of all){let tile=existing.find(n=>n.dataset.svPaper===p.id);const stamp=JSON.stringify([p,p.syncCalendar?calendar:[]]);if(tile?.dataset.paperStamp===stamp)continue;if(tile?.contains(document.activeElement)&&document.activeElement.matches('input[type=text],textarea'))continue;const next=paperTile(p,calendar);next.dataset.paperStamp=stamp;if(tile)tile.replaceWith(next);else parent.append(next);signature='';}}
 function standaloneHandle(name){const b=el('button','widget-drag-handle sv-standalone-handle');b.innerHTML='<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="3" cy="3" r="1" fill="currentColor"/><circle cx="9" cy="3" r="1" fill="currentColor"/><circle cx="3" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="9" r="1" fill="currentColor"/></svg>';b.type='button';b.dataset.studioDragHandle='';b.title='Move '+name;b.setAttribute('aria-label','Move '+name);return b;}
 function paperTile(p,calendar){const tile=el('article','sv-standalone-tile sv-paper sv-paper-'+p.kind);tile.dataset.svPaper=p.id;const title=el('input','sv-paper-title');title.type='text';title.maxLength=80;title.value=p.title||'';title.setAttribute('aria-label','Widget title');const update=fn=>{if(changePaper(p.id,fn)){signature='';schedule();}};title.onchange=()=>update(q=>q.title=title.value.trim()|| (q.kind==='sticky'?'Sticky Note':'Things to do'));const close=button('×',()=>{if(confirm('Remove this '+(p.kind==='sticky'?'sticky note':'check')+'?')){const all=readPaper().filter(q=>q.id!==p.id);if(writePaper(all))schedule();}},'sv-paper-remove');close.setAttribute('aria-label','Remove '+p.title);const head=el('header','sv-paper-header');head.append(title,close);tile.append(standaloneHandle(p.title||'note'),head);
  if(p.kind==='sticky'){const note=el('textarea','sv-paper-note');note.value=p.text||'';note.maxLength=12000;note.placeholder='Leave yourself a little reminder…';note.setAttribute('aria-label','Sticky note text');note.oninput=()=>{changePaper(p.id,q=>q.text=note.value)};note.onblur=schedule;tile.append(note);return tile;}
@@ -675,6 +676,7 @@ function render(){
   const tile=el('article','sv-standalone-tile');tile.dataset.svStandalone=g.standalone;if(visitor()&&g.cloudPublic){tile.dataset.svPublicPortfolio=g.cloudUsername;tile.dataset.biglwaPublicVisible='1';}tile.append(folderTile(g));if(!visitor())tile.append(standaloneHandle(g.name));parent.append(tile);items.push({w:tile,g});
  }
  for(const w of papers)items.push({w,g:null});
+ items.sort((a,b)=>a.w.compareDocumentPosition(b.w)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1);
  const sliding=state.mode==='slide'&&!focus,icons=state.mode==='icons'&&!focus;
  parent.toggleAttribute('data-sv-slide',sliding);parent.toggleAttribute('data-sv-icons',icons);
  if(sliding)parent.tabIndex=0;else parent.removeAttribute('tabindex');

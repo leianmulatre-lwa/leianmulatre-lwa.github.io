@@ -371,3 +371,9 @@ html body #studioApp#studioApp#studioApp#studioApp .masonry[data-sv-icons]>.mani
 #studioApp .sv-rail .sv-tile .sv-folder{width:1.22em;height:1em;max-width:calc(100% - 12px);overflow:visible;filter:drop-shadow(0 .045em .045em #0003)}
 #studioApp .sv-rail .sv-tile .sv-clipboard{font-size:calc(var(--size)*.48);max-width:100%}
 @media(max-width:700px){html body #studioApp#studioApp#studioApp#studioApp .masonry[data-sv-slide]{--sv-card-width:min(78vw,340px);--sv-overlap:clamp(14px,5vw,36px);padding-inline:8px!important;scroll-padding-inline:8px}}
+
+/* The tab is on the right, just like the full-size Studio folder. Keep both
+   sides of the silhouette inside the icon's own box at every size. */
+.sv-folder{box-sizing:border-box;overflow:visible;transform:none}
+.sv-folder:not(.sv-cover>.sv-folder)::before{clip-path:polygon(0 10%,58% 10%,63% 8%,69% 0,94% 0,100% 7%,100% 100%,0 100%)}
+#studioApp .sv-icons .sv-tile .sv-folder{font-size:calc(var(--size)*.45)}
