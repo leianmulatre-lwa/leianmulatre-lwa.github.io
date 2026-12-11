@@ -925,7 +925,7 @@ const app=studioApp(),profile=preview.profile;
 if(!preview.active||!app||!profile)return;
 const cards=app.querySelectorAll('.masonry > .card,.masonry > article,.masonry > [data-widget-id]');
 cards.forEach(node=>{if(node.matches('.manifesto-card')){node.dataset.biglwaPublicVisible='0';node.inert=true;node.hidden=true;}});
-if(isOwnerPreview()){cards.forEach(node=>{if(!node.matches('.manifesto-card'))node.dataset.biglwaPublicVisible='1';});return;}
+if(isOwnerPreview()){cards.forEach(node=>{if(node.matches('[data-sv-standalone],[data-sv-paper]')){node.dataset.biglwaPublicVisible=profile.accountVisibility==='public'&&node.dataset.svPublicPortfolio===String(profile.username||'').toLowerCase()?'1':'0';}else if(!node.matches('.manifesto-card'))node.dataset.biglwaPublicVisible='1';});return;}
 const visible=new Set();
 if(profile.accountVisibility!=='private'){
 if(profile.journalVisibility==='public')visible.add('diary');
@@ -935,7 +935,8 @@ if(profile.archiveVisibility==='public')visible.add('archive');
 }
 cards.forEach(node=>{
 const key=String(node.id||node.dataset.widgetId||'').toLowerCase();
-node.dataset.biglwaPublicVisible=visible.has(key)&&!node.matches('.manifesto-card')?'1':'0';
+const publishedPortfolio=profile.accountVisibility==='public'&&node.matches('[data-sv-standalone][data-sv-public-portfolio]')&&node.dataset.svPublicPortfolio===String(profile.username||'').toLowerCase();
+node.dataset.biglwaPublicVisible=(visible.has(key)||publishedPortfolio)&&!node.matches('.manifesto-card')?'1':'0';
 });
 }
 let booAvatarObserver=null,booAvatarTarget=null;

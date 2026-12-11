@@ -634,7 +634,7 @@ function render(){
   }
  }
  for(const g of state.groups.filter(g=>g.standalone&&!g.members.length&&!g.closed&&(!visitor()||g.cloudPublic))){
-  const tile=el('article','sv-standalone-tile');tile.dataset.svStandalone=g.standalone;tile.append(folderTile(g));if(!visitor())tile.append(standaloneHandle(g.name));parent.append(tile);
+  const tile=el('article','sv-standalone-tile');tile.dataset.svStandalone=g.standalone;if(visitor()&&g.cloudPublic){tile.dataset.svPublicPortfolio=g.cloudUsername;tile.dataset.biglwaPublicVisible='1';}tile.append(folderTile(g));if(!visitor())tile.append(standaloneHandle(g.name));parent.append(tile);
  }
  parent.toggleAttribute('data-sv-replaced',state.mode!=='grid'&&!focus&&items.length>0);
  if((focus||state.mode!=='grid')&&items.length){rail=launcher(items);parent.before(rail)}
@@ -669,7 +669,7 @@ window.BigLWAViews={aura,folder,hover,drop,cancel,shortcut,shortcutEditor,
  snapshotFolders(){if(!uid||uid!==owner())return {};return {widgetFolders:dedupeGroups(state.groups,state.removedStandalone),folderStyles:state.shortcuts};},
  restoreFolders(layout){if(!uid||uid!==owner())return;let changed=false;if(Array.isArray(layout.widgetFolders)){const next=mergeGroups(state.groups,layout.widgetFolders,state.removedStandalone);if(JSON.stringify(next)!==JSON.stringify(state.groups)){state.groups=next;changed=true}}if(layout.folderStyles&&typeof layout.folderStyles==='object'){state.shortcuts=layout.folderStyles;changed=true}if(changed){try{localStorage.setItem(key(),JSON.stringify(state))}catch{}signature='';schedule();}}
 };
-window.addEventListener('biglwa:personal-calendar-changed',schedule);window.addEventListener('storage',schedule);setInterval(()=>{if(owner()&&!document.hidden)schedule()},60000);window.addEventListener('biglwa:public-mirror-ready',schedule);window.addEventListener('biglwa:public-profile-ended',schedule);
+window.addEventListener('biglwa:personal-calendar-changed',schedule);window.addEventListener('storage',schedule);setInterval(()=>{if((owner()||visitor())&&!document.hidden)schedule()},60000);window.addEventListener('biglwa:public-mirror-ready',schedule);window.addEventListener('biglwa:public-profile-ended',schedule);
 // Migrate pre-existing owner-only folder state without copying any visitor storage.
 window.addEventListener('biglwa:customization-remote',e=>{if(!owner()||e.detail?.uid!==owner())return;setTimeout(()=>{const layout=e.detail?.customization?.layout||{};if(!owner()||e.detail?.uid!==owner()||window.__biglwaAccountHydrated!==true)return;const stamp=owner();if(migrated===stamp)return;const local=window.BigLWAViews.snapshotFolders();let shortcutGroups=[];try{shortcutGroups=JSON.parse(localStorage.getItem('biglwaShortcutFoldersV1')||'[]')}catch{}if((!Array.isArray(layout.widgetFolders)&&local.widgetFolders?.length)||(!Array.isArray(layout.shortcutFolders)&&shortcutGroups.length)||(!layout.folderStyles&&Object.keys(local.folderStyles||{}).length)){migrated=stamp;window.BigLWAStudioLayout?.save?.();}},1000)});
 schedule();

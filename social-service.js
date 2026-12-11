@@ -1,5 +1,6 @@
 /* First-party Sqwidz, presence and private DMs. All private paths are derived
    from a verified Firebase UID. R2 records are independent to avoid lost appends. */
+import {firestoreGet,createGuestCheckEntry} from './public-record.js';
 const ROOT='social-v1/';
 const fail=(message,status=400)=>{throw Object.assign(Error(message),{publicMessage:message,status})};
 const clean=(v,n=2000)=>String(v||'').trim().slice(0,n);
@@ -238,6 +239,25 @@ export async function socialRoute(request,env,{user,json,preflight,allowed}){
   const boo=pair?.status==='accepted'&&[pair.from.uid,pair.to.uid].includes(uid)&&[pair.from.uid,pair.to.uid].includes(owner);
   return {boo,bookini:boo&&Array.isArray(kin?.uids)&&kin.uids.includes(uid)};
  };
+ if(path==='guest-check'){
+  const owner=clean(request.method==='POST'?input.owner:url.searchParams.get('owner'),128);
+  const handle=normalizeHandle(request.method==='POST'?input.username:url.searchParams.get('username'));
+  if(!validMember(owner)||!validHandle(handle))fail('Choose a verified Studio.');
+  const [profile,ownerDoc]=await Promise.all([firestoreGet(env,'usernames/'+handle),firestoreGet(env,'users/'+owner)]);
+  if(!profile||profile.uid!==owner||!ownerDoc)fail('Studio could not be verified.',404);
+  const mode=ownerDoc.guestCheckPermission==='connects'?'connects':'anyone';
+  const grant=await permitted(owner);
+  const canWrite=owner===uid||mode==='anyone'||grant.boo;
+  if(request.method==='GET')return reply({canWrite,mode});
+  requirePost();if(!canWrite)fail('Only accepted Boos and Bookiniz can check in here.',403);
+  const note=String(input.note||'').trim(),emoji=String(input.emoji||'✿');
+  if(!note||note.length>450||emoji.length>10)fail('Write a note of 1–450 characters and choose an emoji.');
+  const author=await meProfile(request,uid,env,b);
+  const name=clean(author.name?.stringValue||author.username?.stringValue,60);
+  if(!name)fail('Complete your BIG LWA profile before checking in.');
+  await createGuestCheckEntry(env,owner,{ownerUid:owner,authorUid:uid,name,note,emoji,visibility:'public'});
+  return reply({});
+ }
  if(path==='audience'){
   const owner=clean(url.searchParams.get('owner'),128);
   if(!/^[A-Za-z0-9_-]{1,128}$/.test(owner))fail('Choose a valid profile.');

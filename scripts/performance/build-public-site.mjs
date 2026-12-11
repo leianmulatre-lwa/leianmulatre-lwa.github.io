@@ -171,6 +171,13 @@ if(build){
   const after=before.replace(/(social-hub\.js\?)([^"'\s<>\\]*)/g,(all,asset,query)=>asset+query+'&dmRevision='+socialRevision);
   if(after!==before)fs.writeFileSync(target,after);
  }
+ const guestRevision=createHash('sha256').update(read('guest-check-v2.js')).digest('hex').slice(0,12);
+ for(const file of final.filter(f=>f.path.endsWith('.html'))){
+  const target=path.join(destination,file.path);if(!fs.existsSync(target))continue;
+  const before=fs.readFileSync(target,'utf8');
+  const after=before.replace(/(guest-check-v2\.js\?)([^"'\s<>\\]*)/g,(all,asset,query)=>asset+query+'&guestRevision='+guestRevision);
+  if(after!==before)fs.writeFileSync(target,after);
+ }
  installFaviconAssets(root,destination,final.map(file=>file.path));
  installOrbitIdleArt(destination, final.map(file=>file.path));
  installRealmMedia(root,destination);

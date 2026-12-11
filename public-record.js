@@ -111,6 +111,17 @@ export async function firestoreGet(env, path) {
   if (!response.ok) storageFail();
   return fromFields((await response.json().catch(() => ({}))).fields || {});
 }
+// Write to the existing public ledger using server credentials and server time.
+export async function createGuestCheckEntry(env,ownerUid,entry){
+  if(!/^[A-Za-z0-9_-]{1,128}$/.test(ownerUid))fail('Invalid Studio.',400);
+  const token=await serviceToken(env);
+  const url=new URL(documentUrl(env,'guestCheckEntries/'+ownerUid+'/entries'));
+  url.searchParams.set('documentId',crypto.randomUUID());
+  const fields=Object.fromEntries(Object.entries(entry).map(([key,value])=>[key,toFirestore(value)]));
+  fields.createdAt={timestampValue:new Date().toISOString()};
+  const response=await fetch(url.toString(),{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({fields})});
+  if(!response.ok)fail('Guest Check storage is temporarily unavailable.',503);
+}
 async function firestorePatch(env, path, patch) {
   const keys = Object.keys(patch);
   if (!keys.length) return;

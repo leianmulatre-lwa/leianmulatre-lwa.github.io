@@ -72,20 +72,22 @@
  async function add(f,t,name,note,emoji){
   const user=f.auth.currentUser;
   if(!user?.uid)throw Error('Sign in to leave a Guest Check. Signed-out visitors can only read.');
-  const author=await f.getDoc(f.doc(f.db,'users',user.uid));
-  if(!author.exists())throw Error('Complete your BIG LWA profile before checking in.');
-  const who=String(author.data()?.name||author.data()?.usernameLower||'').trim().slice(0,60);
-  if(!who)throw Error('Add your name in Settings first.');
   if(!t?.uid||!t?.username)throw Error('This Studio has no verified public username.');
   const message=String(note||'').trim();
   if(!message||message.length>450)throw Error('Write a note of 1–450 characters.');
-  const record={ownerUid:t.uid,authorUid:user.uid,name:who,note:message,emoji:String(emoji||'✿').slice(0,5),visibility:'public',createdAt:f.serverTimestamp()};
-  await f.addDoc(f.collection(f.db,'guestCheckEntries',t.uid,'entries'),record);
+  await guestRequest(f,t,{note:message,emoji:String(emoji||'✿').slice(0,5)});
+ }
+ async function guestRequest(f,t,body){
+  const user=f.auth.currentUser;if(!user)throw Error('Sign in to check in.');
+  const response=await fetch('https://api.biglwa.com/social/guest-check'+(body?'':'?owner='+encodeURIComponent(t.uid)+'&username='+encodeURIComponent(t.username)),{method:body?'POST':'GET',cache:'no-store',headers:{Authorization:'Bearer '+await user.getIdToken(),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify({owner:t.uid,username:t.username,...body})}:{})});
+  const result=await response.json();if(f.auth.currentUser?.uid!==user.uid)throw Error('Account changed. Reopen Guest Check.');
+  if(!response.ok)throw Error(result.error||'Guest Check is temporarily unavailable.');
+  return result;
  }
  function makeDialog(){
   let dialog=$('#biglwaGuestCheckV2');if(dialog)return dialog;
   dialog=el('dialog','biglwa-guest-v2');dialog.id='biglwaGuestCheckV2';
-  dialog.innerHTML='<header class="biglwa-guest-v2-title"><h2>Guest Check</h2><button type="button" class="biglwa-guest-v2-close" aria-label="Close Guest Check">×</button></header><section class="biglwa-guest-v2-content"><div class="biglwa-guest-v2-permissions" hidden><label for="biglwaGuestPermission">Who can check in?</label><select id="biglwaGuestPermission"><option value="anyone">Anyone</option><option value="connects">Connects only</option></select><small>“Connects only” uses your approved Archive friends list. Visitors can still read published entries.</small></div><p class="biglwa-guest-v2-status" role="status" aria-live="polite"></p><div class="biglwa-guest-v2-entries" aria-label="Published guest check-ins"></div><form class="biglwa-guest-v2-form" hidden><label>Note<textarea name="note" maxlength="450" rows="3" placeholder="Leave a note…" required></textarea></label><label>Emoji<select name="emoji"><option value="💐">💐</option><option value="❤️">❤️</option><option value="✨">✨</option><option value="🖤">🖤</option><option value="✿">✿</option></select></label><button type="submit">Add check-in</button></form></section>';
+  dialog.innerHTML='<header class="biglwa-guest-v2-title"><h2>Guest Check</h2><button type="button" class="biglwa-guest-v2-close" aria-label="Close Guest Check">×</button></header><section class="biglwa-guest-v2-content"><div class="biglwa-guest-v2-permissions" hidden><label for="biglwaGuestPermission">Who can check in?</label><select id="biglwaGuestPermission"><option value="anyone">Any signed-in member</option><option value="connects">Boos &amp; Bookiniz only</option></select><small>Only accepted Boos and Bookiniz can check in when restricted. Everyone can read published entries.</small></div><p class="biglwa-guest-v2-status" role="status" aria-live="polite"></p><div class="biglwa-guest-v2-entries" aria-label="Published guest check-ins"></div><form class="biglwa-guest-v2-form" hidden><label>Note<textarea name="note" maxlength="450" rows="3" placeholder="Leave a note…" required></textarea></label><label>Emoji<select name="emoji"><option value="💐">💐</option><option value="❤️">❤️</option><option value="✨">✨</option><option value="🖤">🖤</option><option value="✿">✿</option></select></label><button type="submit">Add check-in</button></form></section>';
   dialog.querySelector('.biglwa-guest-v2-close').addEventListener('click',()=>dialog.close());
   document.body.append(dialog);return dialog;
  }
@@ -113,8 +115,9 @@
    // Anyone may view; only signed-in members may write. Firestore rules enforce
    // the selected access setting, even if the browser UI is bypassed.
    form.hidden=!signedIn||(!visitor&&t.isPreview);
+   let access=null;if(signedIn&&visitor&&role==='connects'){try{access=await guestRequest(f,t);form.hidden=!access.canWrite}catch(error){form.hidden=true;status.textContent=error.message;return}}
    status.textContent=!signedIn?'Viewing only · sign in to check in.':
-    role==='connects'&&visitor?'Only approved connects can check in.':
+    role==='connects'&&visitor?(access?.canWrite?'You’re a Boo! Leave your mark.':'Only accepted Boos and Bookiniz can check in here.'):
     owner?'These entries are visible on your public preview.':'Only published check-ins are shown.';
    form.onsubmit=async event=>{
     event.preventDefault();
@@ -124,7 +127,7 @@
     try{
      await add(f,t,'',form.elements.note.value,form.elements.emoji.value);
      form.reset();await refresh();status.textContent='Check-in added.';
-    }catch(error){status.textContent=error.code==='permission-denied'?'You are not on this member’s approved connects list.':error.message||'Check-in unavailable'}
+    }catch(error){status.textContent=error.message||'Check-in unavailable'}
     finally{submit.disabled=false}
    };
   }catch(error){status.textContent=error?.message||'Guest Check unavailable.';rows(list,[])}
