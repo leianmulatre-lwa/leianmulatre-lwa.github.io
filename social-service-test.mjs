@@ -19,6 +19,17 @@ try{
  current='bob';assert.equal((await call('fish')).items.length,0,'Withdrawn text is excluded from bookmarks');
  await call('post/legacy-id/reply',{text:'Legacy replies work'});assert.equal((await call('post/legacy-id')).replies.length,1);
  await call('presence',{online:true});current='alice';let roster=await call('presence',{online:true});assert.equal(roster.people.length,0);assert.equal(roster.outgoing[0].uid,'bob');await assert.rejects(call('friends/respond',{uid:'bob',action:'accept'}),/Only the recipient/);current='eve';await assert.rejects(call('friends/respond',{uid:'alice',action:'accept'}),/Only the recipient/);current='bob';assert.equal((await call('friends')).incoming[0].uid,'alice');await call('friends/respond',{uid:'alice',action:'accept'});current='alice';roster=await call('presence',{online:true});assert.deepEqual(roster.online,['bob']);assert.equal(roster.people[0].username,'bob');quota=true;assert.deepEqual((await call('presence',{online:true})).online,['bob']);assert.equal((await call('friends')).people[0].uid,'bob');assert.equal((await call('friends',{username:'bob'})).status,'accepted');await assert.rejects(call('friends',{username:'never-verified'}),/backup directory/);quota=false;
+ // Reproduce an accepted Boo whose directory and own profile caches have expired.
+ for(const key of [...data.keys()])if(key.startsWith('social-v1/identity/'))data.delete(key);
+ quota=true;current='alice';
+ await assert.rejects(call('messages',{to:'bob',toUid:'eve',text:'wrong recipient'}),/lookup is temporarily/);
+ await assert.rejects(call('messages',{to:'eve',toUid:'eve',text:'unknown member'}),/lookup is temporarily/);
+ assert.equal((await call('messages?to=bob&toUid=bob')).person.uid,'bob');
+ await call('messages',{to:'bob',toUid:'bob',text:'Offline directory delivery'});
+ current='bob';assert.equal((await call('messages?to=alice&toUid=alice')).items[0].text,'Offline directory delivery');
+ current='eve';await assert.rejects(call('messages?to=alice&toUid=alice'),/lookup is temporarily/);
+ current='alice';assert.equal((await call('messages?to=bob')).person.uid,'bob');
+ quota=false;await assert.rejects(call('messages',{to:'bob',toUid:'eve',text:'mismatched live handle'}),/username has changed/);
  await assert.rejects(call('posts',{text:'x',kind:'video',media:'javascript:alert(1)'}),/HTTPS/);
  await assert.rejects(call('posts',{text:'x'.repeat(30001),kind:'essay'}),/30,000/);
 

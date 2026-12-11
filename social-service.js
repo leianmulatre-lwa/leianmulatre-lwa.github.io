@@ -93,14 +93,45 @@ async function directory(request,username,env,b){
  if(r&&!transient(r.status))fail(r.status===404?'That member could not be found.':'Member lookup is unavailable.',r.status===404?404:503);
  const durable=await durableIdentity(env,'username',name);if(durable)return durable;
  const cached=await cachedIdentity(b,'by-name/'+segment(name));if(cached){const own=await cachedIdentity(b,'by-uid/'+segment(cached.uid));const durableOwn=await durableIdentity(env,'uid',cached.uid);if(own?.username===name&&(!durableOwn||durableOwn.username===name))return cached}
- fail('Member identity is not yet available in the backup directory. Try again when account lookup recovers.',503);
+ throw Object.assign(Error('Member identity is not yet available in the backup directory. Try again when account lookup recovers.'),{publicMessage:'Member identity is not yet available in the backup directory. Try again when account lookup recovers.',status:503,identityFallback:true});
 }
-async function meProfile(request,uid,env,b,{optional=false}={}){
+async function meProfile(request,uid,env,b,{optional=false,connectionIdentity=null}={}){
  const r=await fetch('https://firestore.googleapis.com/v1/projects/biglwa/databases/(default)/documents/users/'+segment(uid),{headers:{Authorization:request.headers.get('Authorization')||''}}).catch(()=>null);
  if(r?.ok){const fields=(await r.json()).fields||{};await verifiedCache(env,b,{uid,username:fields.username?.stringValue,name:fields.name?.stringValue});return fields}
- if(!r||transient(r.status)){const person=await durableIdentity(env,'uid',uid)||await cachedIdentity(b,'by-uid/'+segment(uid));if(person&&person.uid===uid)return {...identityFields(person),backupIdentity:true};if(optional)return {}}
+ if(!r||transient(r.status)){const person=await durableIdentity(env,'uid',uid)||await cachedIdentity(b,'by-uid/'+segment(uid));if(person&&person.uid===uid)return {...identityFields(person),backupIdentity:true};if(connectionIdentity?.uid===uid&&validHandle(normalizeHandle(connectionIdentity.username)))return {...identityFields(connectionIdentity),backupIdentity:true};if(optional)return {}}
  if(optional)return {};
  fail('Your verified profile is not yet available in account backup. Try again when account lookup recovers.',503);
+}
+// During a transient directory outage, recover an established DM from server-owned
+// connection records. A supplied UID is only a lookup key, not authorization.
+async function dmIdentity(request,uid,username,selectedUid,env,b){
+ const name=normalizeHandle(username);
+ if(!validHandle(name))fail('Choose a BIG LWA username.');
+ if(selectedUid!=null&&selectedUid!==''&&(!validMember(selectedUid)||selectedUid===uid))fail('Choose another member.');
+ let live;
+ try{live=await directory(request,name,env,b)}catch(error){if(!error.identityFallback)throw error}
+ if(live){
+  if(selectedUid&&live.uid!==selectedUid)fail('This username has changed. Refresh your connections before messaging.',409);
+  return {target:live};
+ }
+ const ids=selectedUid?[selectedUid]:[...new Set([
+  ...(await list(b,'members/'+segment(uid)+'/friend-index/',1000)).items.map(x=>x.uid),
+  ...(await list(b,'members/'+segment(uid)+'/inbox/',100)).items.filter(x=>normalizeHandle(x.username)===name).map(x=>x.uid)
+ ])];
+ const candidates=await Promise.all(ids.filter(id=>validMember(id)&&id!==uid).map(async id=>{
+  const pair=await get(b,friendKey(uid,id));
+  if(pair?.status==='accepted'&&pair.from&&pair.to&&[pair.from.uid,pair.to.uid].includes(uid)&&[pair.from.uid,pair.to.uid].includes(id)){
+   const target=pair.from.uid===id?pair.from:pair.to,sender=pair.from.uid===uid?pair.from:pair.to;
+   if(normalizeHandle(target.username)===name)return {target:friendPerson(target),sender:friendPerson(sender)};
+  }
+  const entry=await get(b,'members/'+segment(uid)+'/inbox/'+segment(id)+'.json');
+  const reverseEntry=await get(b,'members/'+segment(id)+'/inbox/'+segment(uid)+'.json');
+  if(entry?.uid===id&&reverseEntry?.uid===uid&&normalizeHandle(entry.username)===name)return {target:friendPerson(entry),sender:friendPerson(reverseEntry)};
+  return null;
+ }));
+ const matches=candidates.filter(Boolean);
+ if(matches.length===1)return matches[0];
+ fail(matches.length?'Several connections share this handle. Select the member again.':'Member lookup is temporarily unavailable. Choose an existing connection or try again shortly.',503);
 }
 function mediaURL(v){if(!v)return '';try{const u=new URL(v);if(u.protocol==='https:'&&!u.username&&!u.password&&u.href.length<1800)return u.href}catch{}fail('Use an HTTPS media link.')}
 async function sourcePost(b,id,request){
@@ -289,11 +320,11 @@ export async function socialRoute(request,env,{user,json,preflight,allowed}){
  }
  if(path==='inbox')return reply(await list(b,own+'inbox/',100));
  if(path==='messages'){
-  const target=await directory(request,request.method==='POST'?input.to:url.searchParams.get('to'),env,b);if(target.uid===uid)fail('Choose another member.');
+  const resolved=await dmIdentity(request,uid,request.method==='POST'?input.to:url.searchParams.get('to'),request.method==='POST'?input.toUid:url.searchParams.get('toUid'),env,b),target=resolved.target;if(target.uid===uid)fail('Choose another member.');
   const thread=[uid,target.uid].sort().map(segment).join('/'),prefix='dm/'+thread+'/';
   if(request.method==='GET')return reply({...await list(b,prefix,60,url.searchParams.get('cursor')||undefined),person:target});
   const text=clean(input.text);if(!text)fail('Write a message first.');
-  const profile=await meProfile(request,uid,env,b),sender={uid,username:profile.username?.stringValue||'',name:profile.name?.stringValue||''};
+  const profile=await meProfile(request,uid,env,b,{connectionIdentity:resolved.sender}),sender={uid,username:profile.username?.stringValue||'',name:profile.name?.stringValue||''};
   if(!sender.username)fail('Set your BIG LWA username before sending.');
   const id=reverse(),message={id,uid,text,createdAt:Date.now()};await put(b,prefix+id+'.json',message);
   await Promise.all([put(b,own+'inbox/'+segment(target.uid)+'.json',{...target,updatedAt:message.createdAt}),put(b,'members/'+segment(target.uid)+'/inbox/'+segment(uid)+'.json',{...sender,updatedAt:message.createdAt})]);return reply({message});
