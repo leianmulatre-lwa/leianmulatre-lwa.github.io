@@ -229,7 +229,7 @@ const mediaObserver=typeof IntersectionObserver==='function'?new IntersectionObs
  }
 },{rootMargin:'320px 0px'}):null;
 function whenMediaVisible(cell,load){
- if(!mediaObserver){load();return}
+ if(!mediaObserver){queueMicrotask(load);return}
  pendingMedia.set(cell,load);mediaObserver.observe(cell);
 }
 function releaseMediaUrl(node){
