@@ -377,7 +377,7 @@
       (Number(post.imageWidth)>0&&Number(post.imageHeight)>0?Number(post.imageWidth)/Number(post.imageHeight):0));
     const validRatio=Number.isFinite(displayRatio)&&displayRatio>=.35&&displayRatio<=3;
     const videoMarkup=direct&&match
-      ?'<video class="veve-inline-video" src="'+e(direct)+'" '+(url?'poster="'+e(url)+'" ':'')+'autoplay muted loop playsinline controls preload="metadata"></video>'
+      ?'<video class="veve-inline-video" src="'+e(direct)+'" '+(url?'poster="'+e(url)+'" ':'')+'data-viewport-autoplay muted loop playsinline controls preload="none"></video>'
       :url?'<img src="'+e(url)+'"'+(validRatio?' data-media-aspect="'+displayRatio+'"':'')+' loading="lazy" decoding="async" alt="'+e(caption||'Published collective media')+'">':
          '<div class="veve-video-fallback">Video preview</div>';
     const sourceKind=src==='pinterest'&&post.pinterestOriginVerified===true&&
@@ -605,11 +605,17 @@
    for(const event of ['scroll','wheel','touchstart','pointerdown','pointermove','keydown','focusin'])document.addEventListener(event,input,{capture:true,passive:true});
    document.addEventListener('visibilitychange',stopPan);window.addEventListener('blur',stopPan);window.addEventListener('resize',stopPan);
    window.matchMedia?.('(prefers-reduced-motion: reduce)')?.addEventListener?.('change',stopPan);
-   setInterval(idlePan,500);
+   // Route-scoped polling is started by mount(), not on application boot.
   }
   bindPan();
   let scrollObserver=null, scrollEpoch=0, scrollBusy=false, scrollCards=[], scrollSeen=new Set();
-  const batchSize=24;
+  const batchSize=24, maxRenderedTiles=96, maxHistory=2;
+  let pastWindows=[],futureWindows=[];
+  const veveGrid=()=>state.mounted?.querySelector('.veve-masonry');
+  const atWindowLimit=()=> (veveGrid()?.children.length||0)>=maxRenderedTiles;
+  const gridMarkup=grid=>{stopPan();return [...grid.children].map(node=>node.outerHTML)};
+  function switchWindow(markup){const grid=veveGrid();if(!grid)return;stopPan();grid.innerHTML=markup.join('');grid.scrollIntoView({block:'start',behavior:'instant'});scrollStatus();}
+  function previousWindow(){const grid=veveGrid();if(!grid||!pastWindows.length||scrollBusy)return;futureWindows.unshift(gridMarkup(grid));switchWindow(pastWindows.pop());bindInfiniteVeve();}
   function tileKey(markup){
     const node=document.createElement('template');node.innerHTML=markup;
     const tile=node.content.firstElementChild;
@@ -619,23 +625,27 @@
   function scrollStatus(){
     const footer=state.mounted?.querySelector('[data-veve-scroll-status]');
     if(!footer)return;
-    const more=scrollCards.length>0||canFetchPublic();
-    footer.hidden=state.loading;
-    footer.textContent=scrollBusy?'Loading more public inspiration…':more?'Scroll for more inspiration':'You’re all caught up.';
+    const more=futureWindows.length>0||scrollCards.length>0||canFetchPublic();
+    const previous=state.mounted?.querySelector('[data-veve-previous]');if(previous){previous.hidden=!pastWindows.length;previous.disabled=scrollBusy;}
+    footer.hidden=state.loading;footer.disabled=scrollBusy||!more;
+    footer.textContent=scrollBusy?'Loading more public inspiration…':more?(atWindowLimit()||futureWindows.length?'Next collection →':'Scroll for more inspiration'):'You’re all caught up.';
   }
   function appendVeveBatch(){
     const grid=state.mounted?.querySelector('.veve-masonry');if(!grid)return;
     const sc=panScroller(grid),view=panViewport(sc);
     const anchor=[...grid.children].find(n=>n.getBoundingClientRect().bottom>view.top&&n.getBoundingClientRect().top<view.bottom);
     const before=anchor?.getBoundingClientRect().top;
-    const batch=scrollCards.splice(0,batchSize);
+    const batch=scrollCards.splice(0,Math.min(batchSize,Math.max(0,maxRenderedTiles-grid.children.length)));
     for(const markup of batch)scrollSeen.add(tileKey(markup));
     grid.insertAdjacentHTML('beforeend',batch.join(''));
     if(anchor&&Number.isFinite(before)){const shift=anchor.getBoundingClientRect().top-before;if(Math.abs(shift)>1)sc.scrollTop+=shift;}
     if(pan.running)pan.groups=panGroups(grid);
   }
-  async function moreVeve(){
+  async function moreVeve(explicit=false){
     if(scrollBusy||state.loading||!state.mounted?.isConnected||state.mounted.closest('[hidden],[inert]'))return;
+    if(!explicit&&(atWindowLimit()||futureWindows.length))return;
+    const grid=veveGrid();if(!grid)return;
+    if(futureWindows.length){pastWindows.push(gridMarkup(grid));if(pastWindows.length>maxHistory)pastWindows.shift();switchWindow(futureWindows.shift());bindInfiniteVeve();return;}
     if(!scrollCards.length&&!canFetchPublic())return;
     const epoch=scrollEpoch;scrollBusy=true;scrollStatus();
     try{
@@ -644,11 +654,11 @@
         if(epoch!==scrollEpoch)return;
         scrollCards=buildTiles().filter(markup=>!scrollSeen.has(tileKey(markup)));
       }
-      if(epoch===scrollEpoch&&scrollCards.length)appendVeveBatch();
+      if(epoch===scrollEpoch&&scrollCards.length){if(atWindowLimit()){pastWindows.push(gridMarkup(grid));if(pastWindows.length>maxHistory)pastWindows.shift();stopPan();grid.replaceChildren();appendVeveBatch();grid.scrollIntoView({block:'start',behavior:'instant'});}else appendVeveBatch();}
     }catch(error){
       if(epoch===scrollEpoch){publicHasMore=false;say('More public posts could not load. Refresh to retry.');}
     }finally{
-      if(epoch===scrollEpoch){scrollBusy=false;scrollStatus();const marker=state.mounted?.querySelector('[data-veve-scroll-status]');if(marker&&scrollObserver){scrollObserver.unobserve(marker);if(scrollCards.length||canFetchPublic())scrollObserver.observe(marker);}}
+      if(epoch===scrollEpoch){scrollBusy=false;scrollStatus();const marker=state.mounted?.querySelector('[data-veve-scroll-status]');if(marker&&scrollObserver){scrollObserver.unobserve(marker);if(!atWindowLimit()&&!futureWindows.length&&(scrollCards.length||canFetchPublic()))scrollObserver.observe(marker);}}
     }
   }
   function bindInfiniteVeve(){
@@ -658,7 +668,7 @@
     scrollStatus();
     if(typeof IntersectionObserver==='function'){
       scrollObserver=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting))moreVeve();},{rootMargin:'500px 0px'});
-      if(scrollCards.length||canFetchPublic())scrollObserver.observe(marker);
+      if(!atWindowLimit()&&!futureWindows.length&&(scrollCards.length||canFetchPublic()))scrollObserver.observe(marker);
     }
   }
   function buildTiles(){
@@ -712,11 +722,11 @@
   function draw(){
     const root=state.mounted;if(!root?.isConnected)return;
     if(pan.running)stopPan();
-    scrollEpoch++;scrollBusy=false;scrollSeen=new Set();scrollCards=buildTiles();
+    scrollEpoch++;scrollBusy=false;scrollSeen=new Set();pastWindows=[];futureWindows=[];scrollCards=buildTiles();
     const first=scrollCards.splice(0,batchSize);
     for(const markup of first)scrollSeen.add(tileKey(markup));
     const sectionHtml='<section class="veve-section"><div class="veve-masonry">'+
-      first.join('')+'</div><button type="button" data-veve-scroll-status class="veve-source-status" style="display:block;margin:16px auto;min-height:32px;background:transparent;border:0;color:inherit" aria-live="polite">Scroll for more inspiration</button></section>';
+      first.join('')+'</div><button type="button" data-veve-previous hidden style="margin:8px auto" aria-label="Previous collection">← Previous collection</button><button type="button" data-veve-scroll-status class="veve-source-status" style="display:block;margin:16px auto;min-height:32px;background:transparent;border:0;color:inherit" aria-live="polite">Scroll for more inspiration</button></section>';
     const select=['for-you','latest','popular','daily'].map(k=>'<option value="'+k+'" '+(state.prefs.sort===k?'selected':'')+'>'+ 
        ({'for-you':'for you · chosen interests',latest:'most recent',popular:'most activity',daily:'daily mix'}[k])+'</option>').join('');
     const scope=['all',...state.prefs.sections.filter(k=>state.prefs.enabled.includes(k))];
@@ -890,7 +900,37 @@
   for(const event of ['pointerdown','keydown','wheel','touchmove']){
     document.addEventListener(event,e=>{if(state.mounted?.contains(e.target))lastInput=Date.now()},{passive:true,capture:true});
   }
-  setInterval(()=>{if(Date.now()-lastInput<60000&&document.visibilityState==='visible'&&state.mounted?.getClientRects().length&&!state.loading&&!scrollBusy&&scrollSeen.size<=batchSize&&!state.mounted.closest('[hidden]')&&!document.querySelector('dialog[open]')&&Date.now()-(state.lastCheckedAt||0)>=300000)refresh(true).catch(()=>{});},60000);
+  let idleTimer=0,refreshTimer=0,mountObserver=null;
+  function clearVeveTimers(){
+    if(idleTimer)clearInterval(idleTimer);if(refreshTimer)clearInterval(refreshTimer);
+    idleTimer=refreshTimer=0;
+  }
+  function checkVeveMount(){
+    const root=state.mounted;
+    if(!root?.isConnected){
+      clearVeveTimers();mountObserver?.disconnect();mountObserver=null;
+      if(root){stopPan();state.mounted=null;state.renderGen++;scrollEpoch++;scrollBusy=false;scrollObserver?.disconnect();scrollObserver=null;scrollCards=[];scrollSeen.clear();pastWindows=[];futureWindows=[];if(!inFlightLoad&&!publicPagePending){state.items=[];state.sourceCounts.clear();state.lastCheckedAt=0;publicCursor=null;publicHasMore=false;}}
+      return;
+    }
+    if(document.hidden||root.closest('[hidden],[inert]')){clearVeveTimers();stopPan();return;}
+    if(!idleTimer)idleTimer=setInterval(idlePan,500);
+    if(!refreshTimer)refreshTimer=setInterval(()=>{
+      if(Date.now()-lastInput<60000&&document.visibilityState==='visible'&&state.mounted?.getClientRects().length&&!state.loading&&!scrollBusy&&scrollSeen.size<=batchSize&&!state.mounted.closest('[hidden]')&&!document.querySelector('dialog[open]')&&Date.now()-(state.lastCheckedAt||0)>=300000)refresh(true).catch(()=>{});
+    },60000);
+  }
+  function watchVeveMount(){
+    mountObserver?.disconnect();
+    mountObserver=new MutationObserver(records=>{
+      if(records.some(r=>r.type==='attributes'||r.removedNodes.length))checkVeveMount();
+    });
+    for(let node=state.mounted;node;node=node.parentElement){
+      mountObserver.observe(node,{childList:true,attributes:true,attributeFilter:['hidden','inert']});
+    }
+    checkVeveMount();
+  }
+  document.addEventListener('visibilitychange',checkVeveMount);
+  document.addEventListener('biglwa:module-close',()=>queueMicrotask(checkVeveMount));
+  document.addEventListener('biglwa:module-open',()=>queueMicrotask(checkVeveMount));
   async function refresh(force=false){
     const generation=++state.renderGen;
     say('Refreshing public discovery…');
@@ -904,7 +944,7 @@
   async function mount(root){
     if(!root)return;
     if(state.mounted!==root)stopPan();
-    state.mounted=root;state.initialReady=false;state.loading=true;bind();
+    state.mounted=root;state.initialReady=false;state.loading=true;bind();watchVeveMount();
     loadProgress('Connecting to public collections…');
     root.innerHTML='<p class="veve-loading" role="status">Opening Veve · loading public collections…</p>';
     state.active='all';
@@ -919,7 +959,7 @@
       loadProgress('Veve needs attention. You can still browse.');
       try{draw()}catch{root.innerHTML='<p role="alert">Veve could not load. Refresh to try again.</p>'}
     }
-    if(root.dataset.veveBound)return;
+    if(state.mounted!==root||!root.isConnected||root.dataset.veveBound)return;
     root.dataset.veveBound='1';
     root.addEventListener('change',async ev=>{
       const t=ev.target;
@@ -985,7 +1025,8 @@
       if(b.hasAttribute('data-veve-pan-start')){startPan();return}
       if(b.hasAttribute('data-veve-pan-later')){stopPan();return}
       if(b.hasAttribute('data-veve-pan')){if(pan.running)stopPan();else startPan();return}
-      if(b.hasAttribute('data-veve-scroll-status')){await moreVeve();return}
+      if(b.hasAttribute('data-veve-previous')){previousWindow();return}
+      if(b.hasAttribute('data-veve-scroll-status')){await moreVeve(true);return}
       if(b.hasAttribute('data-veve-refresh')){await refresh(true);return}
       if(b.hasAttribute('data-veve-settings')){state.showSettings=!state.showSettings;draw();return}
       if(b.hasAttribute('data-veve-move')){
@@ -1024,7 +1065,7 @@
     panel.replaceChildren();
     for(const post of items){
       const img=document.createElement('img'),action=document.createElement('button');action.type='button';
-      img.src=picture(post);img.alt=post.caption||'Open Veve media';img.loading='lazy';img.width=96;img.height=110;img.style.objectFit='cover';
+      img.src=picture(post);img.alt=post.caption||'Open Veve media';img.loading='lazy';img.decoding='async';img.width=96;img.height=110;img.style.objectFit='cover';
       action.append(img);action.onclick=()=>openMedia(post);panel.append(action);
     }
     if(!items.length)for(const book of readingPicks.slice(0,3)){
