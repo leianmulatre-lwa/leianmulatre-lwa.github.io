@@ -377,7 +377,7 @@
       (Number(post.imageWidth)>0&&Number(post.imageHeight)>0?Number(post.imageWidth)/Number(post.imageHeight):0));
     const validRatio=Number.isFinite(displayRatio)&&displayRatio>=.35&&displayRatio<=3;
     const videoMarkup=direct&&match
-      ?'<video class="veve-inline-video" src="'+e(direct)+'" '+(url?'poster="'+e(url)+'" ':'')+'autoplay muted loop playsinline controls preload="metadata"></video>'
+      ?'<video class="veve-inline-video" src="'+e(direct)+'" '+(url?'poster="'+e(url)+'" ':'')+'data-viewport-autoplay muted loop playsinline controls preload="none"></video>'
       :url?'<img src="'+e(url)+'"'+(validRatio?' data-media-aspect="'+displayRatio+'"':'')+' loading="lazy" decoding="async" alt="'+e(caption||'Published collective media')+'">':
          '<div class="veve-video-fallback">Video preview</div>';
     const sourceKind=src==='pinterest'&&post.pinterestOriginVerified===true&&
@@ -605,7 +605,7 @@
    for(const event of ['scroll','wheel','touchstart','pointerdown','pointermove','keydown','focusin'])document.addEventListener(event,input,{capture:true,passive:true});
    document.addEventListener('visibilitychange',stopPan);window.addEventListener('blur',stopPan);window.addEventListener('resize',stopPan);
    window.matchMedia?.('(prefers-reduced-motion: reduce)')?.addEventListener?.('change',stopPan);
-   setInterval(idlePan,500);
+   // Route-scoped polling is started by mount(), not on application boot.
   }
   bindPan();
   let scrollObserver=null, scrollEpoch=0, scrollBusy=false, scrollCards=[], scrollSeen=new Set();
@@ -890,7 +890,37 @@
   for(const event of ['pointerdown','keydown','wheel','touchmove']){
     document.addEventListener(event,e=>{if(state.mounted?.contains(e.target))lastInput=Date.now()},{passive:true,capture:true});
   }
-  setInterval(()=>{if(Date.now()-lastInput<60000&&document.visibilityState==='visible'&&state.mounted?.getClientRects().length&&!state.loading&&!scrollBusy&&scrollSeen.size<=batchSize&&!state.mounted.closest('[hidden]')&&!document.querySelector('dialog[open]')&&Date.now()-(state.lastCheckedAt||0)>=300000)refresh(true).catch(()=>{});},60000);
+  let idleTimer=0,refreshTimer=0,mountObserver=null;
+  function clearVeveTimers(){
+    if(idleTimer)clearInterval(idleTimer);if(refreshTimer)clearInterval(refreshTimer);
+    idleTimer=refreshTimer=0;
+  }
+  function checkVeveMount(){
+    const root=state.mounted;
+    if(!root?.isConnected){
+      clearVeveTimers();mountObserver?.disconnect();mountObserver=null;
+      if(root){stopPan();state.mounted=null;state.renderGen++;scrollEpoch++;scrollBusy=false;scrollObserver?.disconnect();scrollObserver=null;scrollCards=[];scrollSeen.clear();}
+      return;
+    }
+    if(document.hidden||root.closest('[hidden],[inert]')){clearVeveTimers();stopPan();return;}
+    if(!idleTimer)idleTimer=setInterval(idlePan,500);
+    if(!refreshTimer)refreshTimer=setInterval(()=>{
+      if(Date.now()-lastInput<60000&&document.visibilityState==='visible'&&state.mounted?.getClientRects().length&&!state.loading&&!scrollBusy&&scrollSeen.size<=batchSize&&!state.mounted.closest('[hidden]')&&!document.querySelector('dialog[open]')&&Date.now()-(state.lastCheckedAt||0)>=300000)refresh(true).catch(()=>{});
+    },60000);
+  }
+  function watchVeveMount(){
+    mountObserver?.disconnect();
+    mountObserver=new MutationObserver(records=>{
+      if(records.some(r=>r.type==='attributes'||r.removedNodes.length))checkVeveMount();
+    });
+    for(let node=state.mounted;node;node=node.parentElement){
+      mountObserver.observe(node,{childList:true,attributes:true,attributeFilter:['hidden','inert']});
+    }
+    checkVeveMount();
+  }
+  document.addEventListener('visibilitychange',checkVeveMount);
+  document.addEventListener('biglwa:module-close',()=>queueMicrotask(checkVeveMount));
+  document.addEventListener('biglwa:module-open',()=>queueMicrotask(checkVeveMount));
   async function refresh(force=false){
     const generation=++state.renderGen;
     say('Refreshing public discovery…');
@@ -904,7 +934,7 @@
   async function mount(root){
     if(!root)return;
     if(state.mounted!==root)stopPan();
-    state.mounted=root;state.initialReady=false;state.loading=true;bind();
+    state.mounted=root;state.initialReady=false;state.loading=true;bind();watchVeveMount();
     loadProgress('Connecting to public collections…');
     root.innerHTML='<p class="veve-loading" role="status">Opening Veve · loading public collections…</p>';
     state.active='all';
@@ -919,7 +949,7 @@
       loadProgress('Veve needs attention. You can still browse.');
       try{draw()}catch{root.innerHTML='<p role="alert">Veve could not load. Refresh to try again.</p>'}
     }
-    if(root.dataset.veveBound)return;
+    if(state.mounted!==root||!root.isConnected||root.dataset.veveBound)return;
     root.dataset.veveBound='1';
     root.addEventListener('change',async ev=>{
       const t=ev.target;
@@ -1024,7 +1054,7 @@
     panel.replaceChildren();
     for(const post of items){
       const img=document.createElement('img'),action=document.createElement('button');action.type='button';
-      img.src=picture(post);img.alt=post.caption||'Open Veve media';img.loading='lazy';img.width=96;img.height=110;img.style.objectFit='cover';
+      img.src=picture(post);img.alt=post.caption||'Open Veve media';img.loading='lazy';img.decoding='async';img.width=96;img.height=110;img.style.objectFit='cover';
       action.append(img);action.onclick=()=>openMedia(post);panel.append(action);
     }
     if(!items.length)for(const book of readingPicks.slice(0,3)){
