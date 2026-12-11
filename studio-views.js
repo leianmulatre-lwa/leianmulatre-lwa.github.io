@@ -120,7 +120,7 @@ function mediaStore(account,mediaId,operation='get',blob){
 // authenticated account routes or explicitly published profile routes on our own API host.
 const PORTFOLIO_API='https://api.biglwa.com/media/portfolio';
 let cloudFailures=0,cloudRetryAt=0,cloudGeneration=0;
-let portfolioAuth,cloudScope='',cloudPublicGroups=[],cloudLoadAt=0,cloudLoading=false;
+let portfolioAuth,cloudScope='',cloudPublicGroups=[],cloudLoadAt=0,cloudLoading=false,cloudPublicStatus='idle';
 const profileUsername=()=>String(window.__biglwaViewedProfile?.username||window.__biglwaViewedProfile?.usernameLower||'').replace(/^@/,'').toLowerCase();
 const ownerUsername=()=>String(window.__biglwaIdentity?.username||window.__biglwaIdentity?.usernameLower||'').replace(/^@/,'').toLowerCase();
 async function cloudRequest(account,path,method='GET',body=null,publicRead=false){
@@ -151,19 +151,31 @@ async function portfolioBlob(g,account,m){
 function fromCloud(row,old={},username=''){
  return {...old,kind:'portfolio',standalone:row.id,name:row.name,color:row.color,pages:row.pages,media:row.media,members:old.members||[],links:old.links||[],activePage:0,cloudRevision:row.revision||'',cloudShared:row.public===true,...(username?{cloudPublic:true,cloudUsername:username}:{})};
 }
+function publishedPortfolioGroups(rows,name){
+ return (Array.isArray(rows)?rows:[]).filter(row=>row?.public===true&&typeof row.id==='string'&&/^[a-f0-9-]{36}$/i.test(row.id)&&Array.isArray(row.pages)&&Array.isArray(row.media)).map(row=>fromCloud(row,{},name));
+}
+function paintPortfolioPreviewStatus(){
+ const banner=$('#biglwaPreviewBanner'),prior=$('#biglwaPortfolioPreviewStatus');
+ const profile=window.__biglwaViewedProfile;
+ const ownPreview=visitor()&&document.documentElement.classList.contains('biglwa-owner-self-preview')&&!document.documentElement.classList.contains('biglwa-preview-owner-guest')&&profile?.accountVisibility==='public'&&profile?.uid===String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.verifiedUid||'');
+ if(!ownPreview||!banner||cloudPublicGroups.length||cloudPublicStatus==='idle'){prior?.remove();return}
+ const note=prior||el('small','sv-cloud-status');note.id='biglwaPortfolioPreviewStatus';note.setAttribute('role','status');
+ const message=cloudPublicStatus==='error'?'Clipboard preview unavailable — cloud listing could not be verified.':cloudPublicStatus==='empty'?'No published clipboards yet. In Studio, open a clipboard and choose Show on public Studio, then Sync / publish.':'Checking published clipboards…';
+ if(note.textContent!==message)note.textContent=message;
+ if(!prior)banner.append(note);
+}
 function loadPortfolioCloud(){
- const account=owner(),name=visitor()&&window.__biglwaViewedProfile?.accountVisibility==='public'?profileUsername():'',scope=account?'owner:'+account:name?'public:'+name:'';
- if(scope!==cloudScope){cloudScope=scope;cloudPublicGroups=[];cloudLoadAt=0;cloudLoading=false;cloudFailures=cloudRetryAt=0;cloudGeneration++;}
- // The inert login backdrop cannot open portfolios. Don't poll the directory
- // there, on hidden tabs, or during upstream quota backoff.
- if(!scope||cloudLoading||document.hidden||Date.now()<cloudRetryAt||Date.now()-cloudLoadAt<60000)return;
- if(!account&&window.parent!==window&&window.frameElement?.title==='Live public Studio preview')return;
+ const account=owner(),name=visitor()&&window.__biglwaViewedProfile?.accountVisibility==='public'?profileUsername():'',scope=account?'owner:'+account:name?'public:'+String(window.__biglwaViewedProfile?.uid||'')+':'+name:'';
+ if(scope!==cloudScope){cloudScope=scope;cloudPublicGroups=[];cloudLoadAt=0;cloudLoading=false;cloudFailures=cloudRetryAt=0;cloudPublicStatus='idle';cloudGeneration++;signature='';}
+ // The login backdrop may show published covers, but only fetch once there.
+ const backdrop=!account&&window.parent!==window&&window.frameElement?.title==='Live public Studio preview';
+ if(!scope||cloudLoading||document.hidden||(backdrop&&cloudLoadAt&&cloudPublicStatus!=='error')||Date.now()<cloudRetryAt||Date.now()-cloudLoadAt<60000)return;
  const generation=cloudGeneration;
- cloudLoading=true;cloudLoadAt=Date.now();
+ cloudLoading=true;cloudLoadAt=Date.now();if(!account){cloudPublicStatus='loading';paintPortfolioPreviewStatus()}
  cloudRequest(account,account?'/owner':'/public/'+encodeURIComponent(name),'GET',null,!account).then(data=>{
   if(generation!==cloudGeneration||cloudScope!==scope||(account?owner()!==account:!visitor()||profileUsername()!==name))return;
   cloudFailures=cloudRetryAt=0;
-  if(!account){cloudPublicGroups=(data.portfolios||[]).map(row=>fromCloud(row,{},name));signature='';schedule();return}
+  if(!account){cloudPublicGroups=publishedPortfolioGroups(data.portfolios,name);cloudPublicStatus=cloudPublicGroups.length?'ready':'empty';signature='';schedule();return}
   let changed=false;
   for(const row of data.portfolios||[]){
    if(state.removedStandalone.includes(row.id))continue;
@@ -177,7 +189,7 @@ function loadPortfolioCloud(){
   if(generation!==cloudGeneration)return;
   cloudRetryAt=Date.now()+Math.min(1800000,60000*2**Math.min(++cloudFailures,5));
   // Drop a previous public listing whenever its visibility cannot be confirmed.
-  if(!account&&cloudPublicGroups.length){cloudPublicGroups=[];signature='';schedule()}
+  if(!account){cloudPublicStatus='error';cloudPublicGroups=[];signature='';schedule()}
  }).finally(()=>{if(generation===cloudGeneration)cloudLoading=false});
 }
 async function syncPortfolio(g,shared,status){
@@ -560,7 +572,7 @@ function render(){
   }catch{}
   for(const b of document.querySelectorAll('.sv-shortcut')){const group=b.dataset.folderMembers.split(',');shortcut(b,group,b.dataset.svDefault||'Folder')}
  }
- loadPortfolioCloud();
+ loadPortfolioCloud();paintPortfolioPreviewStatus();
  if(visitor()){state={mode:'grid',groups:dedupeGroups([...cloudPublicGroups,...(publicLayout().widgetFolders||[]).filter(g=>g.kind!=='portfolio').map(g=>({...g,links:[],media:[]}))]),shortcuts:publicLayout().folderStyles||{}};}
  const select=$('#lwaStudioView'),create=$('#lwaNewFolder'),add=$('#lwaAddBodyWidget');
  if(add){add.disabled=!uid||!current;add.textContent='+ Add to Body';add.title='Add a folder, clipboard, sticky note or check';add.setAttribute('aria-label','Add to Body');}
@@ -669,7 +681,7 @@ window.BigLWAViews={aura,folder,hover,drop,cancel,shortcut,shortcutEditor,
  snapshotFolders(){if(!uid||uid!==owner())return {};return {widgetFolders:dedupeGroups(state.groups,state.removedStandalone),folderStyles:state.shortcuts};},
  restoreFolders(layout){if(!uid||uid!==owner())return;let changed=false;if(Array.isArray(layout.widgetFolders)){const next=mergeGroups(state.groups,layout.widgetFolders,state.removedStandalone);if(JSON.stringify(next)!==JSON.stringify(state.groups)){state.groups=next;changed=true}}if(layout.folderStyles&&typeof layout.folderStyles==='object'){state.shortcuts=layout.folderStyles;changed=true}if(changed){try{localStorage.setItem(key(),JSON.stringify(state))}catch{}signature='';schedule();}}
 };
-window.addEventListener('biglwa:personal-calendar-changed',schedule);window.addEventListener('storage',schedule);setInterval(()=>{if((owner()||visitor())&&!document.hidden)schedule()},60000);window.addEventListener('biglwa:public-mirror-ready',schedule);window.addEventListener('biglwa:public-profile-ended',schedule);
+window.addEventListener('biglwa:personal-calendar-changed',schedule);window.addEventListener('storage',schedule);setInterval(()=>{if((owner()||visitor())&&!document.hidden)schedule()},60000);window.addEventListener('biglwa:public-mirror-ready',schedule);window.addEventListener('biglwa:public-profile-ended',schedule);window.addEventListener('biglwa:public-profile-ready',schedule);window.addEventListener('biglwa:preview-owner-state',schedule);window.addEventListener('biglwa:preview-arrangement-mode',schedule);document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()});
 // Migrate pre-existing owner-only folder state without copying any visitor storage.
 window.addEventListener('biglwa:customization-remote',e=>{if(!owner()||e.detail?.uid!==owner())return;setTimeout(()=>{const layout=e.detail?.customization?.layout||{};if(!owner()||e.detail?.uid!==owner()||window.__biglwaAccountHydrated!==true)return;const stamp=owner();if(migrated===stamp)return;const local=window.BigLWAViews.snapshotFolders();let shortcutGroups=[];try{shortcutGroups=JSON.parse(localStorage.getItem('biglwaShortcutFoldersV1')||'[]')}catch{}if((!Array.isArray(layout.widgetFolders)&&local.widgetFolders?.length)||(!Array.isArray(layout.shortcutFolders)&&shortcutGroups.length)||(!layout.folderStyles&&Object.keys(local.folderStyles||{}).length)){migrated=stamp;window.BigLWAStudioLayout?.save?.();}},1000)});
 schedule();

@@ -7,7 +7,7 @@ const read=p=>readFileSync(new URL('./'+p,import.meta.url),'utf8');
 test('voice Journal handoff creates a private new page and preserves existing writing',async()=>{
  const dom=new JSDOM('<main id="studioApp"><div class="main"><article id="diary" class="card"></article></div></main>',{url:'https://biglwa.com/studio',runScripts:'outside-only',pretendToBeVisual:true});
  try{
- const w=dom.window,d=w.document;w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=()=>{};
+ const w=dom.window,d=w.document;w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=()=>{};w.matchMedia=query=>({matches:false,media:query,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}});
  w.BigLWAAccountStorage={verifiedUid:'alice'};w.__biglwaIdentity={uid:'alice'};
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'))};
  w.eval(read('writing-collections.js'));w.eval(read('module-pages.js'));w.openBIGLWAModule('diary');
