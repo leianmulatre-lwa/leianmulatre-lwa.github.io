@@ -10,7 +10,7 @@ test('existing login shell has exactly three entries and preserves the credentia
   const w=dom.window,d=w.document,page=d.getElementById('loginPage'),form=d.getElementById('loginCard');
   w.eval(read('login-entry-menu-20261205.js'));
   const entries=[...d.querySelectorAll('#biglwaEntryMenu [data-entry]')];
-  assert.deepEqual(entries.map(n=>n.textContent),['Studio','femsculin','About']);
+  assert.deepEqual(entries.map(n=>n.textContent),['Studio (beta)','femsculin','About']);
   assert.equal(d.getElementById('loginCard'),form);assert.equal(d.getElementById('biglwaEntryBack').parentElement,form);
   assert(!page.classList.contains('lwa-entry-auth'));
   const logo=d.querySelector('.lwa-entry-brand img');assert.equal(logo.alt,'BIG LWA');assert.equal(logo.getAttribute('src'),'/assets/brand/entry-logo-20261205.webp');
