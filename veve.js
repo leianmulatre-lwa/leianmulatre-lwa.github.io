@@ -609,7 +609,13 @@
   }
   bindPan();
   let scrollObserver=null, scrollEpoch=0, scrollBusy=false, scrollCards=[], scrollSeen=new Set();
-  const batchSize=24;
+  const batchSize=24, maxRenderedTiles=96, maxHistory=2;
+  let pastWindows=[],futureWindows=[];
+  const veveGrid=()=>state.mounted?.querySelector('.veve-masonry');
+  const atWindowLimit=()=> (veveGrid()?.children.length||0)>=maxRenderedTiles;
+  const gridMarkup=grid=>[...grid.children].map(node=>node.outerHTML);
+  function switchWindow(markup){const grid=veveGrid();if(!grid)return;stopPan();grid.innerHTML=markup.join('');grid.scrollIntoView({block:'start',behavior:'instant'});scrollStatus();}
+  function previousWindow(){const grid=veveGrid();if(!grid||!pastWindows.length||scrollBusy)return;futureWindows.unshift(gridMarkup(grid));switchWindow(pastWindows.pop());bindInfiniteVeve();}
   function tileKey(markup){
     const node=document.createElement('template');node.innerHTML=markup;
     const tile=node.content.firstElementChild;
@@ -619,9 +625,10 @@
   function scrollStatus(){
     const footer=state.mounted?.querySelector('[data-veve-scroll-status]');
     if(!footer)return;
-    const more=scrollCards.length>0||canFetchPublic();
-    footer.hidden=state.loading;
-    footer.textContent=scrollBusy?'Loading more public inspiration…':more?'Scroll for more inspiration':'You’re all caught up.';
+    const more=futureWindows.length>0||scrollCards.length>0||canFetchPublic();
+    const previous=state.mounted?.querySelector('[data-veve-previous]');if(previous){previous.hidden=!pastWindows.length;previous.disabled=scrollBusy;}
+    footer.hidden=state.loading;footer.disabled=scrollBusy||!more;
+    footer.textContent=scrollBusy?'Loading more public inspiration…':more?(atWindowLimit()||futureWindows.length?'Next collection →':'Scroll for more inspiration'):'You’re all caught up.';
   }
   function appendVeveBatch(){
     const grid=state.mounted?.querySelector('.veve-masonry');if(!grid)return;
@@ -634,8 +641,11 @@
     if(anchor&&Number.isFinite(before)){const shift=anchor.getBoundingClientRect().top-before;if(Math.abs(shift)>1)sc.scrollTop+=shift;}
     if(pan.running)pan.groups=panGroups(grid);
   }
-  async function moreVeve(){
+  async function moreVeve(explicit=false){
     if(scrollBusy||state.loading||!state.mounted?.isConnected||state.mounted.closest('[hidden],[inert]'))return;
+    if(!explicit&&(atWindowLimit()||futureWindows.length))return;
+    const grid=veveGrid();if(!grid)return;
+    if(futureWindows.length){pastWindows.push(gridMarkup(grid));if(pastWindows.length>maxHistory)pastWindows.shift();switchWindow(futureWindows.shift());bindInfiniteVeve();return;}
     if(!scrollCards.length&&!canFetchPublic())return;
     const epoch=scrollEpoch;scrollBusy=true;scrollStatus();
     try{
@@ -644,11 +654,11 @@
         if(epoch!==scrollEpoch)return;
         scrollCards=buildTiles().filter(markup=>!scrollSeen.has(tileKey(markup)));
       }
-      if(epoch===scrollEpoch&&scrollCards.length)appendVeveBatch();
+      if(epoch===scrollEpoch&&scrollCards.length){if(atWindowLimit()){pastWindows.push(gridMarkup(grid));if(pastWindows.length>maxHistory)pastWindows.shift();stopPan();grid.replaceChildren();grid.scrollIntoView({block:'start',behavior:'instant'});}appendVeveBatch();}
     }catch(error){
       if(epoch===scrollEpoch){publicHasMore=false;say('More public posts could not load. Refresh to retry.');}
     }finally{
-      if(epoch===scrollEpoch){scrollBusy=false;scrollStatus();const marker=state.mounted?.querySelector('[data-veve-scroll-status]');if(marker&&scrollObserver){scrollObserver.unobserve(marker);if(scrollCards.length||canFetchPublic())scrollObserver.observe(marker);}}
+      if(epoch===scrollEpoch){scrollBusy=false;scrollStatus();const marker=state.mounted?.querySelector('[data-veve-scroll-status]');if(marker&&scrollObserver){scrollObserver.unobserve(marker);if(!atWindowLimit()&&!futureWindows.length&&(scrollCards.length||canFetchPublic()))scrollObserver.observe(marker);}}
     }
   }
   function bindInfiniteVeve(){
@@ -658,7 +668,7 @@
     scrollStatus();
     if(typeof IntersectionObserver==='function'){
       scrollObserver=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting))moreVeve();},{rootMargin:'500px 0px'});
-      if(scrollCards.length||canFetchPublic())scrollObserver.observe(marker);
+      if(!atWindowLimit()&&!futureWindows.length&&(scrollCards.length||canFetchPublic()))scrollObserver.observe(marker);
     }
   }
   function buildTiles(){
@@ -712,11 +722,11 @@
   function draw(){
     const root=state.mounted;if(!root?.isConnected)return;
     if(pan.running)stopPan();
-    scrollEpoch++;scrollBusy=false;scrollSeen=new Set();scrollCards=buildTiles();
+    scrollEpoch++;scrollBusy=false;scrollSeen=new Set();pastWindows=[];futureWindows=[];scrollCards=buildTiles();
     const first=scrollCards.splice(0,batchSize);
     for(const markup of first)scrollSeen.add(tileKey(markup));
     const sectionHtml='<section class="veve-section"><div class="veve-masonry">'+
-      first.join('')+'</div><button type="button" data-veve-scroll-status class="veve-source-status" style="display:block;margin:16px auto;min-height:32px;background:transparent;border:0;color:inherit" aria-live="polite">Scroll for more inspiration</button></section>';
+      first.join('')+'</div><button type="button" data-veve-previous hidden style="display:inline-block;margin:8px auto" aria-label="Previous collection">← Previous collection</button><button type="button" data-veve-scroll-status class="veve-source-status" style="display:block;margin:16px auto;min-height:32px;background:transparent;border:0;color:inherit" aria-live="polite">Scroll for more inspiration</button></section>';
     const select=['for-you','latest','popular','daily'].map(k=>'<option value="'+k+'" '+(state.prefs.sort===k?'selected':'')+'>'+ 
        ({'for-you':'for you · chosen interests',latest:'most recent',popular:'most activity',daily:'daily mix'}[k])+'</option>').join('');
     const scope=['all',...state.prefs.sections.filter(k=>state.prefs.enabled.includes(k))];
@@ -899,7 +909,7 @@
     const root=state.mounted;
     if(!root?.isConnected){
       clearVeveTimers();mountObserver?.disconnect();mountObserver=null;
-      if(root){stopPan();state.mounted=null;state.renderGen++;scrollEpoch++;scrollBusy=false;scrollObserver?.disconnect();scrollObserver=null;scrollCards=[];scrollSeen.clear();}
+      if(root){stopPan();state.mounted=null;state.renderGen++;scrollEpoch++;scrollBusy=false;scrollObserver?.disconnect();scrollObserver=null;scrollCards=[];scrollSeen.clear();pastWindows=[];futureWindows=[];state.items=[];state.lastCheckedAt=0;publicCursor=null;publicHasMore=false;}
       return;
     }
     if(document.hidden||root.closest('[hidden],[inert]')){clearVeveTimers();stopPan();return;}
@@ -1015,7 +1025,8 @@
       if(b.hasAttribute('data-veve-pan-start')){startPan();return}
       if(b.hasAttribute('data-veve-pan-later')){stopPan();return}
       if(b.hasAttribute('data-veve-pan')){if(pan.running)stopPan();else startPan();return}
-      if(b.hasAttribute('data-veve-scroll-status')){await moreVeve();return}
+      if(b.hasAttribute('data-veve-previous')){previousWindow();return}
+      if(b.hasAttribute('data-veve-scroll-status')){await moreVeve(true);return}
       if(b.hasAttribute('data-veve-refresh')){await refresh(true);return}
       if(b.hasAttribute('data-veve-settings')){state.showSettings=!state.showSettings;draw();return}
       if(b.hasAttribute('data-veve-move')){
