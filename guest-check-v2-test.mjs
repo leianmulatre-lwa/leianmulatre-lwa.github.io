@@ -15,8 +15,10 @@ assert.match(client,/form.hidden=!signedIn/,'Visitor composer hidden without a m
 assert.match(client,/guestCheckPermission/,'Owner preference persisted');
 assert.match(client,/Boos &amp; Bookiniz only/,'Guest Check matches accepted connections');
 assert.match(client,/guestRequest\(f,t,\{note:message/);
-assert.match(read('social-service.js'),/mode==='anyone'\|\|grant\.boo/);
-assert.match(read('social-service.js'),/createGuestCheckEntry\(env,owner/);
+assert.match(read('social-service.js'),/grant\.boo\|\|\(modeVerified&&mode==='anyone'\)/);
+assert.match(read('social-service.js'),/guest-check-public/);
+assert.match(read('social-service.js'),/onlyIf:\{etagDoesNotMatch:'\*'\}/);
+assert.match(client,/Check-in saved\. The ledger could not refresh yet/);
 assert.match(rules,/archiveFriends/,'Server checks approved connects from owner record');
 assert.match(client,/f\.where\('visibility','==','public'\)/,'Preview only queries published entries');
 assert.match(rules,/match \/guestCheckEntries\/\{ownerUid\}\/entries\/\{entryId\}/,'Dedicated public Guest Check records');

@@ -29,7 +29,17 @@ try{
  current='bob';assert.equal((await call('messages?to=alice&toUid=alice')).items[0].text,'Offline directory delivery');
  current='eve';await assert.rejects(call('messages?to=alice&toUid=alice'),/lookup is temporarily/);
  current='alice';assert.equal((await call('messages?to=bob')).person.uid,'bob');
- quota=false;await assert.rejects(call('messages',{to:'bob',toUid:'eve',text:'mismatched live handle'}),/username has changed/);
+ // Guest Check remains usable for accepted Boos even with Firebase quota and
+ // no admin credentials; strangers cannot exploit a permissive fallback.
+ const requestId=String(9999999999999-Date.now()).padStart(13,'0')+'_'+crypto.randomUUID();
+ current='alice';assert.equal((await call('guest-check?owner=bob&username=bob')).canWrite,true);
+ await call('guest-check',{owner:'bob',username:'bob',note:'love ya',emoji:'💐',requestId});
+ await call('guest-check',{owner:'bob',username:'bob',note:'love ya',emoji:'💐',requestId});
+ const ledger=await call('guest-check-public?owner=bob');assert.equal(ledger.items.length,1);assert.equal(ledger.items[0].note,'love ya');assert.equal(ledger.items[0].authorUid,undefined);
+ current='eve';await assert.rejects(call('guest-check',{owner:'bob',username:'bob',note:'unauthorized'}),/cannot be verified/);
+ current='alice';await assert.rejects(call('guest-check',{owner:'bob',username:'eve',note:'wrong handle'}),/cannot be verified/);
+ quota=false;await assert.rejects(call('guest-check',{owner:'bob',username:'eve',note:'wrong handle'}),/identity changed/);
+ await assert.rejects(call('messages',{to:'bob',toUid:'eve',text:'mismatched live handle'}),/username has changed/);
  await assert.rejects(call('posts',{text:'x',kind:'video',media:'javascript:alert(1)'}),/HTTPS/);
  await assert.rejects(call('posts',{text:'x'.repeat(30001),kind:'essay'}),/30,000/);
 

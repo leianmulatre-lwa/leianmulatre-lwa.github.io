@@ -28,17 +28,21 @@
   }
   const me=f.auth.currentUser;
   if(!me)return null;
-  const doc=await f.getDoc(f.doc(f.db,'users',me.uid));
-  const account=doc.data()||{};
+  let account={};try{const doc=await f.getDoc(f.doc(f.db,'users',me.uid));account=doc.data()||{}}catch{if(window.BigLWAAccountStorage?.verifiedUid!==me.uid&&window.__biglwaIdentity?.uid!==me.uid)throw Error('Your account is not verified yet.');}
   const username=verified(account.usernameLower||account.username||window.__biglwaIdentity?.username);
   return {uid:me.uid,username,display:String(account.name||username||'Your Studio'),isPreview:false};
  }
  function permission(v){return v==='connects'?'connects':'anyone'}
  async function profileDoc(f,t){if(!t?.username)return null;const doc=await f.getDoc(f.doc(f.db,'usernames',t.username));if(!doc.exists()||doc.data()?.uid!==t.uid)return null;return doc}
+ const timeOf=value=>value?.toMillis?.()||Number(value)||Date.parse(value)||0;
  async function entries(f,t){
-  const ref=f.collection(f.db,'guestCheckEntries',t.uid,'entries');
-  const snapshot=await f.getDocs(f.query(ref,f.where('visibility','==','public'),f.limit(80)));
-  return snapshot.docs.map(x=>({id:x.id,...x.data()})).filter(x=>x.ownerUid===t.uid&&x.visibility==='public').sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)).slice(0,40);
+  const cloud=fetch('https://api.biglwa.com/social/guest-check-public?owner='+encodeURIComponent(t.uid),{cache:'no-store',signal:AbortSignal.timeout(7000)}).then(async response=>{if(!response.ok)throw Error('Cloud Guest Check unavailable');const data=await response.json();if(!Array.isArray(data.items))throw Error('Invalid ledger');return data.items.filter(x=>x.visibility==='public')});
+  const legacy=(async()=>{const ref=f.collection(f.db,'guestCheckEntries',t.uid,'entries');const snapshot=await f.getDocs(f.query(ref,f.where('visibility','==','public'),f.limit(80)));return snapshot.docs.map(x=>({id:x.id,...x.data()})).filter(x=>x.ownerUid===t.uid&&x.visibility==='public')})();
+  let timer;const bounded=Promise.race([legacy,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Older entries unavailable')),3500)})]).finally(()=>clearTimeout(timer));
+  const [a,b]=await Promise.allSettled([cloud,bounded]);
+  if(a.status!=='fulfilled'&&b.status!=='fulfilled')throw Error('Guest Check is temporarily unavailable. Your note stays here.');
+  const items=[...new Map([...(a.value||[]),...(b.value||[])].map(x=>[x.id,x])).values()].sort((a,b)=>timeOf(b.createdAt)-timeOf(a.createdAt)).slice(0,40);
+  return {items,partial:a.status!=='fulfilled'||b.status!=='fulfilled'};
  }
  function rows(parent,items){
   parent.replaceChildren();
@@ -69,13 +73,13 @@
   batch.update(publicRef,{guestCheckPermission:permission(val),updatedAt:f.serverTimestamp()});
   await batch.commit();
  }
- async function add(f,t,name,note,emoji){
+ async function add(f,t,name,note,emoji,requestId){
   const user=f.auth.currentUser;
   if(!user?.uid)throw Error('Sign in to leave a Guest Check. Signed-out visitors can only read.');
   if(!t?.uid||!t?.username)throw Error('This Studio has no verified public username.');
   const message=String(note||'').trim();
   if(!message||message.length>450)throw Error('Write a note of 1–450 characters.');
-  await guestRequest(f,t,{note:message,emoji:String(emoji||'✿').slice(0,5)});
+  await guestRequest(f,t,{note:message,emoji:String(emoji||'✿').slice(0,5),requestId});
  }
  async function guestRequest(f,t,body){
   const user=f.auth.currentUser;if(!user)throw Error('Sign in to check in.');
@@ -94,13 +98,15 @@
  async function open(explicit){
   if(opening)return;opening=true;
   const dialog=makeDialog(),status=$('.biglwa-guest-v2-status',dialog),controls=$('.biglwa-guest-v2-permissions',dialog),list=$('.biglwa-guest-v2-entries',dialog),form=$('.biglwa-guest-v2-form',dialog);
-  status.textContent='Loading published check-ins…';form.hidden=true;controls.hidden=true;
+  status.textContent='Loading published check-ins…';form.hidden=true;form.onsubmit=null;controls.hidden=true;
   if(!dialog.open){if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','')}
   try{
    const f=await sdk(),t=explicit||await target(f);if(!t?.uid)throw Error('This profile is not available.');
-   const publicDoc=await profileDoc(f,t);if(!publicDoc)throw Error('The public profile could not be verified.');
-   const role=permission(publicDoc.data()?.guestCheckPermission);
-   const owner=own(t,f);controls.hidden=!owner;
+   const signedIn=!!f.auth.currentUser,visitor=f.auth.currentUser?.uid!==t.uid;
+   let access=null,accessError='';
+   if(signedIn){try{access=await guestRequest(f,t)}catch(error){accessError=error.message}}
+   const role=permission(access?.mode);
+   const owner=own(t,f);controls.hidden=!owner||!access?.modeVerified;
    const dropdown=$('#biglwaGuestPermission',dialog);dropdown.value=role;
    dropdown.onchange=async()=>{
     dropdown.disabled=true;status.textContent='Saving who can check in…';
@@ -108,25 +114,28 @@
     catch(error){dropdown.value=role;status.textContent=error.message||'Could not save access'}
     finally{dropdown.disabled=false}
    };
-   const refresh=async()=>rows(list,await entries(f,t));
-   await refresh();
-   const visitor=f.auth.currentUser?.uid!==t.uid;
-   const signedIn=!!f.auth.currentUser;
-   // Anyone may view; only signed-in members may write. Firestore rules enforce
-   // the selected access setting, even if the browser UI is bypassed.
-   form.hidden=!signedIn||(!visitor&&t.isPreview);
-   let access=null;if(signedIn&&visitor&&role==='connects'){try{access=await guestRequest(f,t);form.hidden=!access.canWrite}catch(error){form.hidden=true;status.textContent=error.message;return}}
-   status.textContent=!signedIn?'Viewing only · sign in to check in.':
-    role==='connects'&&visitor?(access?.canWrite?'You’re a Boo! Leave your mark.':'Only accepted Boos and Bookiniz can check in here.'):
-    owner?'These entries are visible on your public preview.':'Only published check-ins are shown.';
+   const refresh=async()=>{const result=await entries(f,t);rows(list,result.items);return result};
+   // Permission checks and ledger reads are separate: a legacy storage outage
+   // must not block a verified member from writing to the new ledger.
+   form.hidden=!signedIn||!access?.canWrite||(!visitor&&t.isPreview);
+   let ledgerWarning='';try{const result=await refresh();if(result.partial)ledgerWarning=' Some older check-ins may be temporarily unavailable.'}catch(error){ledgerWarning=' '+error.message;rows(list,[]);list.querySelector('.biglwa-guest-v2-empty').textContent='Check-ins could not load.'}
+   status.textContent=(accessError||(!signedIn?'Viewing only · sign in to check in.':
+    !access?.canWrite?'Only accepted Boos and Bookiniz can check in here.':
+    role==='connects'&&visitor?'You’re a Boo! Leave your mark.':
+    owner?'These entries are visible on your public preview.':'Only published check-ins are shown.'))+ledgerWarning;
+   let draft=null;
    form.onsubmit=async event=>{
     event.preventDefault();
     if(!f.auth.currentUser){status.textContent='Sign in to check in.';return}
     const submit=form.querySelector('button[type="submit"]');
     submit.disabled=true;status.textContent='Adding your check-in…';
     try{
-     await add(f,t,'',form.elements.note.value,form.elements.emoji.value);
-     form.reset();await refresh();status.textContent='Check-in added.';
+     const note=form.elements.note.value,emoji=form.elements.emoji.value;
+     if(!draft||draft.note!==note||draft.emoji!==emoji||draft.uid!==f.auth.currentUser.uid)draft={note,emoji,uid:f.auth.currentUser.uid,id:String(9999999999999-Date.now()).padStart(13,'0')+'_'+crypto.randomUUID()};
+     await add(f,t,'',note,emoji,draft.id);
+     draft=null;form.reset();status.textContent='Check-in added.';
+     try{const result=await refresh();if(result.partial)status.textContent='Check-in added. Some older entries may be unavailable.'}catch{status.textContent='Check-in saved. The ledger could not refresh yet.'}
+     for(const node of document.querySelectorAll('.biglwa-guest-v2-preview,.biglwa-owner-guest-receipt')){delete node.dataset.guestOwner;void summary(node,{uid:t.uid,username:t.username})}
     }catch(error){status.textContent=error.message||'Check-in unavailable'}
     finally{submit.disabled=false}
    };
@@ -143,7 +152,7 @@
    const f=await sdk(),t={uid:profile.uid,username:verified(profile.username)};
    const latest=await entries(f,t);
    if(node.dataset.guestOwner!==version)return;
-   rows(node,latest.slice(0,3));
+   rows(node,latest.items.slice(0,3));if(latest.partial&&!latest.items.length){const empty=node.querySelector('.biglwa-guest-v2-empty');if(empty)empty.textContent='Some check-ins are temporarily unavailable.';}
   }catch(error){if(node.dataset.guestOwner===version){
    rows(node,[]);const status=node.querySelector('.biglwa-guest-v2-empty');
    if(status)status.textContent=error.code==='resource-exhausted'?'Check-ins temporarily unavailable. Please try again later.':'Could not load check-ins. Open Guest Check to retry.';

@@ -1,6 +1,6 @@
 /* First-party Sqwidz, presence and private DMs. All private paths are derived
    from a verified Firebase UID. R2 records are independent to avoid lost appends. */
-import {firestoreGet,createGuestCheckEntry} from './public-record.js';
+import {firestoreGet} from './public-record.js';
 const ROOT='social-v1/';
 const fail=(message,status=400)=>{throw Object.assign(Error(message),{publicMessage:message,status})};
 const clean=(v,n=2000)=>String(v||'').trim().slice(0,n);
@@ -157,6 +157,15 @@ export async function socialRoute(request,env,{user,json,preflight,allowed}){
  const url=new URL(request.url),path=url.pathname.replace(/^\/social\//,''),b=env.WALLPAPER_BUCKET;
  if(!b)fail('Account storage is unavailable.',503);
  if(!['GET','POST'].includes(request.method))fail('Unsupported request.',405);
+ // Guest Check entries are intentionally public, just like the legacy
+ // Firestore ledger. Only return the public fields, never author account IDs.
+ if(path==='guest-check-public'&&request.method==='GET'){
+  const owner=String(url.searchParams.get('owner')||'');
+  if(!validMember(owner))fail('Choose a verified Studio.');
+  const page=await list(b,'guest-check/'+segment(owner)+'/',80);
+  const items=page.items.filter(row=>row.ownerUid===owner&&row.visibility==='public').sort((a,z)=>z.createdAt-a.createdAt).slice(0,40).map(({id,name,note,emoji,createdAt})=>({id,name,note,emoji,createdAt,visibility:'public'}));
+  return json({ok:true,items},200,request,env);
+ }
  const member=await user(request,env),uid=member.uid,own='members/'+segment(uid)+'/';
  if(path==='upload'&&request.method==='POST'){
   const data=await bytes(request,25*1024*1024),type=(request.headers.get('Content-Type')||'').split(';')[0];
@@ -240,23 +249,48 @@ export async function socialRoute(request,env,{user,json,preflight,allowed}){
   return {boo,bookini:boo&&Array.isArray(kin?.uids)&&kin.uids.includes(uid)};
  };
  if(path==='guest-check'){
-  const owner=clean(request.method==='POST'?input.owner:url.searchParams.get('owner'),128);
-  const handle=normalizeHandle(request.method==='POST'?input.username:url.searchParams.get('username'));
+  const owner=String(request.method==='POST'?input.owner:url.searchParams.get('owner')||''),handle=normalizeHandle(request.method==='POST'?input.username:url.searchParams.get('username'));
   if(!validMember(owner)||!validHandle(handle))fail('Choose a verified Studio.');
-  const [profile,ownerDoc]=await Promise.all([firestoreGet(env,'usernames/'+handle),firestoreGet(env,'users/'+owner)]);
-  if(!profile||profile.uid!==owner||!ownerDoc)fail('Studio could not be verified.',404);
-  const mode=ownerDoc.guestCheckPermission==='connects'?'connects':'anyone';
   const grant=await permitted(owner);
-  const canWrite=owner===uid||mode==='anyone'||grant.boo;
-  if(request.method==='GET')return reply({canWrite,mode});
+  const pair=owner!==uid&&grant.boo?await get(b,friendKey(owner,uid)):null;
+  const ownerIdentity=pair?(pair.from.uid===owner?pair.from:pair.to):null;
+  const senderIdentity=pair?(pair.from.uid===uid?pair.from:pair.to):null;
+  // Both existing permission modes allow accepted Boos. The pair is written
+  // by the server only after consent. It cannot grant access to a stranger.
+  // Prefer a live username lookup and reject a changed/reassigned handle.
+  const live=await fetch('https://firestore.googleapis.com/v1/projects/biglwa/databases/(default)/documents/usernames/'+segment(handle),{headers:{Authorization:request.headers.get('Authorization')||''}}).catch(()=>null);
+  let mode='connects',modeVerified=false;
+  if(live?.ok){
+   const fields=(await live.json()).fields||{};
+   if(fields.uid?.stringValue!==owner)fail('Studio identity changed. Reopen Guest Check.',409);
+   if(owner===uid||!grant.boo){
+    // Outsiders need the authoritative owner preference, not a cached
+    // permissive default. Owner can still check in if this read fails.
+    try{const doc=await firestoreGet(env,'users/'+owner);if(!doc)fail('Studio could not be verified.',404);mode=doc.guestCheckPermission==='connects'?'connects':'anyone';modeVerified=true}catch(error){if(owner!==uid||error.status!==503)throw error}
+   }else if(['anyone','connects'].includes(fields.guestCheckPermission?.stringValue)){mode=fields.guestCheckPermission.stringValue;modeVerified=true}
+  }else{
+   if(live&&!transient(live.status))fail(live.status===404?'Studio could not be verified.':'Studio lookup is unavailable.',live.status===404?404:503);
+   if(owner===uid){const person=await meProfile(request,uid,env,b);if(normalizeHandle(person.username?.stringValue)!==handle)fail('Studio could not be verified.',503)}
+   else if(!grant.boo||normalizeHandle(ownerIdentity?.username)!==handle)fail('Guest Check access cannot be verified right now. Try again when account lookup recovers.',503);
+  }
+  const canWrite=owner===uid||grant.boo||(modeVerified&&mode==='anyone');
+  if(request.method==='GET')return reply({canWrite,mode,modeVerified});
   requirePost();if(!canWrite)fail('Only accepted Boos and Bookiniz can check in here.',403);
   const note=String(input.note||'').trim(),emoji=String(input.emoji||'✿');
   if(!note||note.length>450||emoji.length>10)fail('Write a note of 1–450 characters and choose an emoji.');
-  const author=await meProfile(request,uid,env,b);
+  const author=await meProfile(request,uid,env,b,{connectionIdentity:senderIdentity});
   const name=clean(author.name?.stringValue||author.username?.stringValue,60);
   if(!name)fail('Complete your BIG LWA profile before checking in.');
-  await createGuestCheckEntry(env,owner,{ownerUid:owner,authorUid:uid,name,note,emoji,visibility:'public'});
-  return reply({});
+  const id=input.requestId===undefined?reverse():String(input.requestId);
+  if(!/^\d{13}_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id))fail('Invalid check-in identifier.');
+  const key='guest-check/'+segment(owner)+'/'+id+'.json';
+  const entry={id,ownerUid:owner,authorUid:uid,name,note,emoji,visibility:'public',createdAt:Date.now()};
+  const prior=await get(b,key);
+  if(prior){if(prior.authorUid!==uid||prior.note!==note||prior.emoji!==emoji)fail('Check-in identifier already used.',409);return reply({id})}
+  if(Math.abs(9999999999999-Number(id.slice(0,13))-Date.now())>86400000)fail('This draft is too old to submit. Reopen Guest Check.',409);
+  const saved=await b.put(ROOT+key,JSON.stringify(entry),{httpMetadata:{contentType:'application/json',cacheControl:'private, no-store'},onlyIf:{etagDoesNotMatch:'*'}});
+  if(!saved){const row=await get(b,key);if(row?.authorUid!==uid||row?.note!==note||row?.emoji!==emoji)fail('Check-in identifier already used.',409)}
+  return reply({id});
  }
  if(path==='audience'){
   const owner=clean(url.searchParams.get('owner'),128);
