@@ -17,7 +17,7 @@ const rankCss=readFileSync(new URL('./profile-highlight-editor.css',import.meta.
 const appearance=readFileSync(new URL('./studio-appearance.js',import.meta.url),'utf8');
 const menu=readFileSync(new URL('./account-menu.js',import.meta.url),'utf8');
 assert.ok(preview.includes("function syncPublicWidgets()"),'Public preview has explicit shared-widget visibility');
-assert.ok(preview.includes("visible.has(key)&&!node.matches('.manifesto-card')?'1':'0'"),'Unshared widgets and Skeleton Key do not become public automatically');
+assert.ok(preview.includes("(visible.has(key)||publishedPortfolio)&&!node.matches('.manifesto-card')?'1':'0'"),'Unshared widgets stay filtered; published portfolios may appear');
 assert.ok(preview.includes('biglwa-preview-mode #studioApp .masonry >'),'Public grid is filtered');
 assert.ok(preview.includes("if(!document.getElementById('biglwaPreviewBanner'))buildBanner()"),'Preview notice restores after late Studio hydration');
 assert.ok(preview.includes('function isPublicProfilePath')&&preview.includes('PREVIEW_FILE')&&!preview.includes('segment.includes(".")'),'Dotted public usernames stay addresses while file-like paths are rejected');
@@ -85,6 +85,10 @@ assert.equal(doc.querySelectorAll('.biglwa-public-avatar-preview').length,1,'Onl
 assert.equal(w.getComputedStyle(doc.querySelector('#studioAvatarCard .biglwa-avatar-media')).visibility,'hidden','Private Avatar is hidden in public preview');
 assert.equal(w.getComputedStyle(doc.querySelector('#studioAvatarCard .biglwa-avatar-media iframe')).visibility,'hidden','Private embedded avatar cannot overlap the published avatar');
 assert.equal(doc.querySelectorAll('#map [data-open="map"]').length,1,'Map has one existing CTA');
+assert.equal(doc.querySelectorAll('#map .biglwa-public-map-card').length,1,'Exactly one static preview');
+assert.equal(doc.querySelector('#map .biglwa-public-map-islands').getAttribute('src'),'/assets/studio-defaults/map-bikini-bottom-fallback.webp','Approved islands artwork is used');
+assert.equal(doc.querySelector('#map .biglwa-public-map-mark'),null,'No generic crosshair placeholder');
+assert.match(landing,/\.studio-map-preview-slot,[\s\S]*?\.map-widget-preview\{display:none!important\}/,'Owner preview frame stays hidden from visitors');
 doc.querySelector('#map [data-open="map"]').click();
 assert.equal(w.lastPrompt,'view this member’s published map','Map gated until account creation');
 assert.equal(w.summaryOwner,'ownerA','Visitor sheet reads the owner-scoped published entries');
@@ -93,6 +97,7 @@ doc.querySelector('.biglwa-public-guest-open').click();
 assert.equal(w.guestOpens,1,'Read-only visitor opens the actual shared Guest Check rather than a fake dialog');
 w.dispatchEvent(new w.Event('biglwa:public-profile-ended'));
 assert.equal(doc.querySelector('.biglwa-public-boards-home'),null,'Leaving preview removes visitor data');
+assert.equal(doc.querySelector('.biglwa-public-map-card'),null,'Leaving preview removes only the visitor map artwork');
 doc.documentElement.classList.remove('biglwa-preview-mode');
 assert.equal(doc.querySelector('.biglwa-public-avatar-preview'),null,'Public Avatar is removed on exit');
 assert.equal(doc.querySelector('#studioAvatarCard').hasAttribute('data-public-avatar'),false,'Public Avatar marker is cleared');

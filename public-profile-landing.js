@@ -184,11 +184,11 @@
   if(!tile){
     tile=make('div','','biglwa-public-map-card');
     tile.setAttribute('aria-label','Map preview; exact locations are not shared');
-    const label=make('div','⌖','biglwa-public-map-mark');
-    const message=make('p','Shared places · read-only preview');
-    tile.append(label,message);
-    const original=card.querySelector('.map-preview,.map-thumb,.map-widget-preview');
-    if(original)original.setAttribute('aria-hidden','true');
+    const image=make('img','','biglwa-public-map-islands');
+    image.src='/assets/studio-defaults/map-bikini-bottom-fallback.webp';
+    image.alt='Illustrated tropical islands map';image.loading='lazy';image.decoding='async';
+    tile.append(image);
+    // Original owner map remains untouched; preview-only CSS hides it.
     const button=card.querySelector('[data-open="map"],[data-widget-route="map"],.card-cta');
     if(button)button.before(tile);else card.append(tile);
   }
@@ -336,14 +336,21 @@
  html.biglwa-preview-mode .biglwa-guest-paper-head{font:700 10px/1.5 system-ui;color:#614459;padding:4px}
  html.biglwa-preview-mode #studioApp #map .biglwa-public-map-card{
   display:flex!important;flex-direction:column!important;align-items:center!important;
-  justify-content:center!important;gap:9px!important;
-  min-height:150px!important;padding:16px!important;margin:12px 0!important;
-  border:1px solid #8ca9a0!important;border-radius:14px!important;
-  background:repeating-linear-gradient(25deg,#e6eee5 0 16px,#d4ded2 17px 18px,#e6eee5 19px 34px)!important;
-  color:#34545c!important;text-align:center!important
+  justify-content:center!important;gap:0!important;
+  min-height:0!important;aspect-ratio:4/3;padding:0!important;margin:8px 0!important;
+  border:1px solid #8ca9a0!important;border-radius:4px!important;overflow:hidden!important;
+  background:#e8eef1!important;
  }
- html.biglwa-preview-mode #studioApp #map .biglwa-public-map-mark{font:400 40px Georgia,serif!important}
- html.biglwa-preview-mode #studioApp #map .biglwa-public-map-card p{font:700 12px/1.4 system-ui!important;margin:0!important}
+ html.biglwa-preview-mode #studioApp #map .biglwa-public-map-islands{display:block!important;width:100%!important;height:100%!important;min-height:0!important;object-fit:contain!important;object-position:center!important}
+ /* When the audience renderer supplies the approved islands art and lock label,
+    it owns the face. Otherwise use the single static visitor thumbnail. */
+ html.biglwa-preview-mode #studioApp #map:has(>.public-widget-safe-face:not([hidden]))>.biglwa-public-map-card{display:none!important}
+ html.biglwa-preview-mode #studioApp #map .studio-map-preview-slot,
+ html.biglwa-preview-mode #studioApp #map .studio-map-visual,
+ html.biglwa-preview-mode #studioApp #map .map-preview,
+ html.biglwa-preview-mode #studioApp #map .map-thumb,
+ html.biglwa-preview-mode #studioApp #map .map-widget-preview{display:none!important}
+ html.biglwa-preview-mode #studioApp #map .public-widget-safe-face .public-widget-stock-art{object-fit:contain!important;object-position:center!important}
  html.biglwa-preview-mode #studioApp #map .biglwa-public-map-open,
  html.biglwa-preview-mode #studioApp #map iframe,
  html.biglwa-preview-mode #studioApp #map .map-widget-frame{display:none!important}
