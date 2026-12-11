@@ -412,3 +412,5 @@ html body #studioApp#studioApp .module-view #moduleWorkspace .sv-rail.sv-module-
 .sv-crop-actions>.sv-video-play{position:static}
 html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed .sv-portfolio-media-cell{position:relative}
 html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed .sv-video-play{pointer-events:auto!important;position:absolute!important;right:4px!important;bottom:4px!important;top:auto!important;width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;padding:0!important}
+
+.sv-video-sound{position:absolute;left:5px;bottom:5px;z-index:5;min-height:30px;font-size:10px;padding:3px 6px;border:1px solid #fff8;border-radius:4px;background:#241a22d9;color:white;cursor:pointer}

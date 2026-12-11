@@ -319,7 +319,7 @@ function mediaPreview(host,d,account,m,file,group){
   preview.src=url;
   if(tag==='video'){preview.muted=true;preview.loop=true;preview.autoplay=!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;}
   const visual=croppedMedia(preview,m.crop);item.insertBefore(visual,name);
-  if(tag==='video'&&visual!==preview){preview.controls=false;visual.append(playbackControl(preview));}
+  if(tag==='video'&&visual!==preview){preview.controls=false;visual.append(playbackControl(preview));const sound=button('Sound off',()=>{preview.muted=!preview.muted;sound.textContent=preview.muted?'Sound off':'Sound on';sound.setAttribute('aria-pressed',String(!preview.muted))},'sv-video-sound');sound.setAttribute('aria-label','Toggle video sound');sound.setAttribute('aria-pressed','false');visual.append(sound);}
   if(tag==='video'&&preview.autoplay)preview.play().catch(()=>{});
   status.remove();
   d.addEventListener('close',()=>URL.revokeObjectURL(url),{once:true});
