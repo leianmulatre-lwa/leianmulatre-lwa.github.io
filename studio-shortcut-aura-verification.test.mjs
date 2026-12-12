@@ -18,7 +18,7 @@ test('verification readiness is private and fail-closed until providers exist',(
  const source=read('verification-readiness.js');
  assert.match(source,/state:'not_configured'/);
  assert.match(source,/providerConfigured:false/);
- assert.match(source,/canDisplayVerifiedBadge:()=>false/);
+ assert.match(source,/canDisplayVerifiedBadge:\(\)=>false/);
  assert.match(source,/No approved verification provider is connected yet/);
  assert.doesNotMatch(source,/getUserMedia|type=['"]file['"]|upload/i);
  assert.match(read('verification/PROVIDER-INTEGRATION.md'),/server-side/);
