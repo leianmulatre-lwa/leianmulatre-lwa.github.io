@@ -43,7 +43,7 @@ assert.match(photo,/getUserMedia\(\{audio:audioConstraint,video:false\}\)/,'Micr
 assert.match(pages,/media\.enumerateDevices\(\)/,'Device list is refreshed from the browser');
 assert.match(photo,/createMediaStreamSource\(stream\)/,'Microphone test reads a local audio source');
 assert.match(photo,/getByteTimeDomainData\(data\)/,'Microphone test shows a live input level');
-assert.match(photo,/function stopVideoMicTest\(\)/,'Microphone test has explicit track and audio-context cleanup');
+assert.match(pages,/function stopVideoMicTest\(\)/,'Microphone test has explicit track and audio-context cleanup');
 assert.match(photo,/stopVideoMicTest\(\)/,'Switching modules and tabs stops microphone testing');
 assert.match(photo,/pagehide/,'Local Booth media is stopped when the page exits');
 assert.match(photo,/const boothObserver=new MutationObserver/,'Leaving the camera module releases local media');
