@@ -18,7 +18,7 @@ test('Lounge account boundaries and inbox',async t=>{
   if(url.includes('/users/'))return json({fields:{communityProfile:{mapValue:{fields:{age:{stringValue:url.includes('minor')?'Under 18':'18–24'},roles:{arrayValue:{values:[{stringValue:'Student'}]}},location:{stringValue:'Private location'}}}}}});
   if(url.includes('/me?'))return json({id:'1',username:'alice'});
   if(url.includes('/conversations?'))return json({data:[{id:'authorized',participants:{data:[{id:'1',username:'alice'},{id:'recipient-1',username:'bob'}]}}]});
-  if(url.includes('/authorized?'))return json({messages:{data:[{id:'incoming-1',message:'hello',from:{username:'bob'}},{id:'outgoing-1',message:'hi back',from:{username:'alice'}}]}});
+  if(url.includes('/authorized?'))return json({messages:{data:[{id:'outgoing-1',message:'hi back',from:{username:'alice'}},{id:'incoming-1',message:'hello',from:{username:'bob'}}]}});
   if(String(url).endsWith('/1/messages')){assert.equal(options.method,'POST');assert.deepEqual(JSON.parse(options.body),{recipient:{id:'recipient-1'},message:{text:'Reply from BIG LWA'}});return json({recipient_id:'recipient-1',message_id:'sent-1'});}
   throw Error('unexpected request');
  });
