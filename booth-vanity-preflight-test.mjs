@@ -39,12 +39,27 @@ assert.match(photo,/if\(document\.documentElement\.classList\.contains\('biglwa-
 assert.match(photo,/stopCamera\(\);flip\.disabled=true;latestPhotoBlob=f/,'Selecting a file releases any active camera');
 assert.match(photo,/if\(!video\)stopVideoTest\(\)/,'Leaving the Video Booth stops local media');
 assert.match(photo,/videoTestStatus\.textContent='Your local camera preview is on\. No matching or video call is active\.'/,'Test preview does not pretend a call is connected');
-assert.match(photo,/getUserMedia\(\{audio:true,video:false\}\)/,'Microphone preflight requires an explicit click');
+assert.match(photo,/getUserMedia\(\{audio:audioConstraint,video:false\}\)/,'Microphone test uses the selected local device after an explicit click');
+assert.match(photo,/id="videoBoothCameraDevice"/,'Video Booth offers camera selection');
+assert.match(photo,/id="videoBoothMicDevice"/,'Video Booth offers microphone selection');
+assert.match(photo,/navigator\.mediaDevices\.enumerateDevices/,'Device list is refreshed from the browser');
+assert.match(photo,/createMediaStreamSource\(stream\)/,'Microphone test reads a local audio source');
+assert.match(photo,/getByteTimeDomainData\(data\)/,'Microphone test shows a live input level');
+assert.match(photo,/function stopVideoMicTest\(\)/,'Microphone test has explicit track and audio-context cleanup');
+assert.match(photo,/stopVideoMicTest\(\)/,'Switching modules and tabs stops microphone testing');
+assert.match(photo,/pagehide/,'Local Booth media is stopped when the page exits');
+assert.match(photo,/activeBoothObserver=new MutationObserver/,'Leaving the camera module releases local media');
 
 const video=pages.slice(end,pages.indexOf('  const TRENDING_ROOMS',end));
 assert.match(video,/id="videoBoothOwnPhoto"/,'Video Booth profile card can show the member portrait');
 assert.match(video,/id="videoBoothSelfPreview"/,'Video Booth has its own local-only media element');
 assert.match(video,/id="videoBoothRequestConnect" type="button" disabled/,'Random calls remain gated by consent and safety work');
+assert.match(video,/LOCAL PREVIEW/,'Video Booth is presented as a usable local setup mode');
+assert.match(video,/videoBoothMicMeter/,'Video Booth presents a live microphone meter');
+assert.doesNotMatch(video,/Coming soon/,'Local Video Booth setup is not mislabeled as coming soon');
+const boothSafety=read('booth-safety-20261203.js');
+assert.match(boothSafety,/data\.verified!==true/,'A saved birthday is never treated as independent age verification');
+assert.match(boothSafety,/data\.matching!==true/,'Matching stays closed until the verified service is live');
 assert.doesNotMatch(video,/photobooth-before-use\.webp/,'No fake person photo is shown for a stranger');
 assert.match(pages,/function stopCamera\(\)\{[\s\S]{0,260}stopVideoTest\(\)/,'Leaving the module stops local camera preview');
 assert.doesNotMatch(thumb,/#studioApp \.photobooth-stage \.photobooth-intro/,'Thumbnail CSS cannot replace the Booth profile image');

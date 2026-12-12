@@ -2827,18 +2827,79 @@ say('That connection is still loading. Try again in a moment.');return;}
     $('#shareBiglwaInvite',body).onclick=async()=>{if(!navigator.share){await copy();return}try{await navigator.share({title:'Join BIGLWA',text:'Join me on BIGLWA — a space for creativity, culture, and connection.',url:invite});status.textContent='Invitation shared.'}catch(e){if(e.name!=='AbortError')await copy()}};
   }
 
-  let activeCameraStream=null,activeVideoTestStream=null;
+  let activeCameraStream=null,activeVideoTestStream=null,activeVideoTestMicStream=null,activeVideoTestMicContext=null,activeVideoTestMicFrame=0,activeBoothLifecycle=null,activeBoothObserver=null;
   function stopVideoTest(){
-    if(activeVideoTestStream){activeVideoTestStream.getTracks().forEach(track=>track.stop());activeVideoTestStream=null;}
+    const stream=activeVideoTestStream;activeVideoTestStream=null;
+    if(stream)stream.getTracks().forEach(track=>track.stop());
     const preview=$('#videoBoothSelfPreview',body);if(preview){preview.pause();preview.srcObject=null;preview.hidden=true;}
-    const button=$('#videoBoothTestCamera',body);if(button)button.textContent='Test camera locally';
+    const button=$('#videoBoothTestCamera',body);if(button){button.textContent='Test camera locally';button.disabled=false;}
   }
-  function stopCamera(){if(activeCameraStream){activeCameraStream.getTracks().forEach(t=>t.stop());activeCameraStream=null;}stopVideoTest();}
+  function stopVideoMicTest(){
+    if(activeVideoTestMicFrame){cancelAnimationFrame(activeVideoTestMicFrame);activeVideoTestMicFrame=0;}
+    const stream=activeVideoTestMicStream;activeVideoTestMicStream=null;
+    if(stream)stream.getTracks().forEach(track=>track.stop());
+    const context=activeVideoTestMicContext;activeVideoTestMicContext=null;
+    if(context&&context.state!=='closed')context.close().catch(()=>{});
+    const meter=$('#videoBoothMicMeter',body),level=$('#videoBoothMicLevel',body),button=$('#videoBoothTestMic',body);
+    if(meter)meter.value=0;if(level)level.textContent='Idle';if(button){button.textContent='Check microphone';button.disabled=false;}
+  }
+  function stopCamera(){
+    if(activeCameraStream){activeCameraStream.getTracks().forEach(t=>t.stop());activeCameraStream=null;}
+    stopVideoTest();stopVideoMicTest();
+  }
+  function boothMediaError(error,device){
+    const name=error?.name||'';
+    if(name==='NotAllowedError'||name==='PermissionDeniedError')return `Allow this site's ${device} in your browser permissions, then try again.`;
+    if(name==='NotFoundError'||name==='DevicesNotFoundError')return `No ${device} was found. Connect one or choose another device.`;
+    if(name==='NotReadableError'||name==='TrackStartError')return `The ${device} is busy in another app or browser tab. Close it there and retry.`;
+    if(name==='OverconstrainedError'||name==='ConstraintNotSatisfiedError')return `That ${device} is unavailable. Choose Default and retry.`;
+    if(name==='SecurityError'||!window.isSecureContext)return 'Device access requires a secure HTTPS page. Reopen BIG LWA at biglwa.com.';
+    return error?.message||`Could not start the ${device}. Check browser permissions and try again.`;
+  }
+  async function refreshVideoBoothDevices(){
+    const camera=$('#videoBoothCameraDevice',body),microphone=$('#videoBoothMicDevice',body),media=navigator.mediaDevices;
+    if(!camera||!microphone||!media?.enumerateDevices)return;
+    const devices=await media.enumerateDevices();
+    const fill=(select,items,label)=>{
+      const prior=select.value,options=[];
+      const fallback=document.createElement('option');fallback.value='';fallback.textContent='Default '+label.toLowerCase();options.push(fallback);
+      items.forEach((item,index)=>{const option=document.createElement('option');option.value=item.deviceId;option.textContent=item.label||`${label} ${index+1}`;options.push(option);});
+      select.replaceChildren(...options);
+      if(prior&&items.some(item=>item.deviceId===prior))select.value=prior;
+    };
+    fill(camera,devices.filter(item=>item.kind==='videoinput'),'Camera');
+    fill(microphone,devices.filter(item=>item.kind==='audioinput'),'Microphone');
+  }
   function renderCamera(){
     stopCamera();
-    body.innerHTML=heading('camera')+`<div class="booth-tabs" role="tablist" aria-label="Choose booth mode"><button type="button" class="booth-tab" id="boothPhotoTab" role="tab" aria-selected="true" aria-controls="boothPhotoPanel" tabindex="0">photo·booth</button><button type="button" class="booth-tab" id="boothVideoTab" role="tab" aria-selected="false" aria-controls="boothVideoPanel" tabindex="-1">video·booth <span class="booth-tab-soon">soon</span></button></div><div class="module-grid booth-content"><section class="module-card wide booth-panel" id="boothPhotoPanel" role="tabpanel" aria-labelledby="boothPhotoTab"><h2>photo·booth</h2><p>Your camera feed stays in the browser. Nothing is uploaded by starting the booth or taking a frame.</p><div class="booth-vanity" id="boothVanity" data-lights="on" style="--vanity-light:.72;--vanity-energy:.72"><div class="booth-vanity-lights" aria-hidden="true"><div class="vanity-bulb-column left"><span class="vanity-bulb"></span><span class="vanity-bulb"></span><span class="vanity-bulb"></span></div><div class="vanity-bulb-column right"><span class="vanity-bulb"></span><span class="vanity-bulb"></span><span class="vanity-bulb"></span></div></div><div class="photobooth-stage has-intro" id="photoStage"><div class="booth-avatar-prompt"><img id="boothProfilePhoto" alt="Your profile picture" hidden><span id="boothProfileFallback" aria-hidden="true">◉</span><strong id="boothProfileName">Your profile</strong><small>Look good, feel good, bookini.</small></div></div></div><div class="booth-light-controls"><label for="boothLightLevel">Vanity lighting <output id="boothLightValue" for="boothLightLevel">72%</output></label><input id="boothLightLevel" type="range" min="0" max="100" value="72" step="1" aria-label="Vanity screen light brightness"><button type="button" class="module-action secondary" id="boothLightToggle" aria-pressed="true">Lights on</button></div><div class="module-actions"><button class="module-action" id="photoStart" type="button">Start camera</button><button class="module-action secondary" id="photoCapture" type="button" disabled>Capture</button><button class="module-action ghost" id="photoFlip" type="button" disabled>Flip camera</button><label class="module-action ghost">Use existing photo<input id="cameraFile" type="file" accept="image/*" hidden></label></div><div class="photo-strip" id="photoStrip"></div><div class="module-status" id="photoStatus">Signed-in captures save privately to your account. Camera permission is requested only when you press Start camera.</div></section>${renderVideoBooth()}</div>`;
+    activeBoothObserver?.disconnect();activeBoothObserver=null;
+    activeBoothLifecycle?.abort();activeBoothLifecycle=new AbortController();
+    body.innerHTML=heading('camera')+`<div class="booth-tabs" role="tablist" aria-label="Choose booth mode"><button type="button" class="booth-tab" id="boothPhotoTab" role="tab" aria-selected="true" aria-controls="boothPhotoPanel" tabindex="0">photo·booth</button><button type="button" class="booth-tab" id="boothVideoTab" role="tab" aria-selected="false" aria-controls="boothVideoPanel" tabindex="-1">video·booth</button></div><div class="module-grid booth-content"><section class="module-card wide booth-panel" id="boothPhotoPanel" role="tabpanel" aria-labelledby="boothPhotoTab"><h2>photo·booth</h2><p>Your camera feed stays in the browser. Nothing is uploaded by starting the booth or taking a frame.</p><div class="booth-vanity" id="boothVanity" data-lights="on" style="--vanity-light:.72;--vanity-energy:.72"><div class="booth-vanity-lights" aria-hidden="true"><div class="vanity-bulb-column left"><span class="vanity-bulb"></span><span class="vanity-bulb"></span><span class="vanity-bulb"></span></div><div class="vanity-bulb-column right"><span class="vanity-bulb"></span><span class="vanity-bulb"></span><span class="vanity-bulb"></span></div></div><div class="photobooth-stage has-intro" id="photoStage"><div class="booth-avatar-prompt"><img id="boothProfilePhoto" alt="Your profile picture" hidden><span id="boothProfileFallback" aria-hidden="true">◉</span><strong id="boothProfileName">Your profile</strong><small>Look good, feel good, bookini.</small></div></div></div><div class="booth-light-controls"><label for="boothLightLevel">Vanity lighting <output id="boothLightValue" for="boothLightLevel">72%</output></label><input id="boothLightLevel" type="range" min="0" max="100" value="72" step="1" aria-label="Vanity screen light brightness"><button type="button" class="module-action secondary" id="boothLightToggle" aria-pressed="true">Lights on</button></div><div class="module-actions"><button class="module-action" id="photoStart" type="button">Start camera</button><button class="module-action secondary" id="photoCapture" type="button" disabled>Capture</button><button class="module-action ghost" id="photoFlip" type="button" disabled>Flip camera</button><label class="module-action ghost">Use existing photo<input id="cameraFile" type="file" accept="image/*" hidden></label></div><div class="photo-strip" id="photoStrip"></div><div class="module-status" id="photoStatus">Signed-in captures save privately to your account. Camera permission is requested only when you press Start camera.</div></section>${renderVideoBooth()}</div>`;
     const photoTab=$('#boothPhotoTab',body),videoTab=$('#boothVideoTab',body);
     const photoPanel=$('#boothPhotoPanel',body),videoPanel=$('#boothVideoPanel',body);
+    const boothLifecycle=activeBoothLifecycle;
+    const boothObserver=new MutationObserver(()=>{
+      if(!videoPanel.isConnected){
+        boothObserver.disconnect();if(activeBoothObserver===boothObserver)activeBoothObserver=null;
+        stopCamera();boothLifecycle?.abort();if(activeBoothLifecycle===boothLifecycle)activeBoothLifecycle=null;
+      }
+    });
+    activeBoothObserver=boothObserver;boothObserver.observe(body,{childList:true,subtree:true});
+    document.addEventListener('visibilitychange',()=>{
+      if(!document.hidden)return;
+      const hadMedia=!!(activeCameraStream||activeVideoTestStream||activeVideoTestMicStream);
+      stopCamera();
+      if(hadMedia){
+        const message=$('#videoBoothPanel .video-booth-status',body);
+        if(message)message.textContent='Local media stopped while this tab was hidden. Start a test again when you return.';
+        const photoStatus=$('#photoStatus',body);
+        if(photoStatus&&photoPanel.isConnected)photoStatus.textContent='Camera paused while this tab was hidden. Press Start camera to resume.';
+      }
+    },{signal:boothLifecycle.signal});
+    window.addEventListener('pagehide',stopCamera,{signal:boothLifecycle.signal});
+    const refreshDevicesOnChange=()=>refreshVideoBoothDevices().catch(()=>{});
+    navigator.mediaDevices?.addEventListener?.('devicechange',refreshDevicesOnChange);
+    boothLifecycle.signal.addEventListener('abort',()=>navigator.mediaDevices?.removeEventListener?.('devicechange',refreshDevicesOnChange),{once:true});
     // UID-scoped owner portrait. Never fall back to an unrelated signed-in account,
     // a public-profile visitor, or the Studio Booth thumbnail.
     const ownBoothProfile=()=>{
@@ -2907,8 +2968,11 @@ say('That connection is still loading. Try again in a moment.');return;}
       videoTab.setAttribute('aria-selected',String(video));
       photoTab.tabIndex=video?-1:0;videoTab.tabIndex=video?0:-1;
       photoPanel.hidden=video;videoPanel.hidden=!video;
-      if(video)import('/booth-safety-20261203.js?v=3').then(m=>{if(!videoPanel.hidden)m.rehearsal(videoPanel)}).catch(()=>{});
-      if(!video)stopVideoTest();
+      if(video){
+        refreshVideoBoothDevices().catch(()=>{});
+        import('/booth-safety-20261203.js?v=20261212-localvideo-1').then(m=>{if(!videoPanel.hidden)m.rehearsal(videoPanel)}).catch(()=>{});
+      }
+      if(!video){stopVideoTest();stopVideoMicTest();}
       if(video&&activeCameraStream){
         stopCamera();
         const cameraStage=$('#photoStage',body);
@@ -2934,29 +2998,60 @@ say('That connection is still loading. Try again in a moment.');return;}
     const videoTestStatus=$('#boothVideoPanel .video-booth-status',body);
     $('#videoBoothTestCamera',body).onclick=async()=>{
       if(activeVideoTestStream){stopVideoTest();videoTestStatus.textContent='Local camera preview stopped. No footage was sent or saved.';return;}
-      const button=$('#videoBoothTestCamera',body);
-      button.disabled=true;
+      const button=$('#videoBoothTestCamera',body),device=$('#videoBoothCameraDevice',body)?.value;button.disabled=true;
       try{
-        if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera not available in this browser.');
-        activeVideoTestStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
-        if(!videoPanel.isConnected||videoPanel.hidden){stopVideoTest();return;}
-        const preview=$('#videoBoothSelfPreview',body);
-        preview.srcObject=activeVideoTestStream;preview.hidden=false;
+        if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw Error('Camera access requires a modern browser on HTTPS.');
+        const video={width:{ideal:1280},height:{ideal:720}};
+        if(device)video.deviceId={exact:device};else video.facingMode={ideal:'user'};
+        const stream=await navigator.mediaDevices.getUserMedia({video,audio:false});
+        if(!videoPanel.isConnected||videoPanel.hidden){stream.getTracks().forEach(track=>track.stop());return;}
+        activeVideoTestStream=stream;
+        const preview=$('#videoBoothSelfPreview',body);preview.srcObject=stream;preview.hidden=false;
         try{await preview.play();}catch{}
+        stream.getVideoTracks()[0]?.addEventListener('ended',()=>{
+          if(activeVideoTestStream!==stream)return;
+          stopVideoTest();videoTestStatus.textContent='Camera disconnected. Choose a device and start the local preview again.';
+        },{once:true});
         button.textContent='Stop local preview';
-        videoTestStatus.textContent='Your local camera preview is on. No matching or video call is active.';
-      }catch(error){stopVideoTest();videoTestStatus.textContent=error?.message||'Camera check failed. Review your browser permissions.';}
+        videoTestStatus.textContent='Camera preview is live on this device only. It is not being recorded, uploaded or shared.';
+        await refreshVideoBoothDevices().catch(()=>{});
+      }catch(error){stopVideoTest();videoTestStatus.textContent=boothMediaError(error,'camera');}
       finally{button.disabled=false;}
     };
     $('#videoBoothTestMic',body).onclick=async()=>{
-      const button=$('#videoBoothTestMic',body);button.disabled=true;
-      let testStream=null;
+      const button=$('#videoBoothTestMic',body);
+      if(activeVideoTestMicStream){stopVideoMicTest();videoTestStatus.textContent='Microphone test stopped. No audio was recorded or sent.';return;}
+      button.disabled=true;
       try{
-        if(!navigator.mediaDevices?.getUserMedia)throw Error('Microphone not available in this browser.');
-        testStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
-        videoTestStatus.textContent='Microphone access works. The test stopped immediately; no audio was saved or shared.';
-      }catch(error){videoTestStatus.textContent=error?.message||'Microphone access was not granted.';}
-      finally{testStream?.getTracks().forEach(track=>track.stop());button.disabled=false;}
+        if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw Error('Microphone access requires a modern browser on HTTPS.');
+        const device=$('#videoBoothMicDevice',body)?.value,audioConstraint=device?{deviceId:{exact:device}}:true;
+        const stream=await navigator.mediaDevices.getUserMedia({audio:audioConstraint,video:false});
+        if(!videoPanel.isConnected||videoPanel.hidden){stream.getTracks().forEach(track=>track.stop());return;}
+        activeVideoTestMicStream=stream;
+        const Audio=window.AudioContext||window.webkitAudioContext;
+        if(!Audio)throw Error('This browser does not support a live microphone level meter.');
+        const context=new Audio(),analyser=context.createAnalyser();activeVideoTestMicContext=context;
+        analyser.fftSize=512;await context.resume();
+        const source=context.createMediaStreamSource(stream);source.connect(analyser);
+        const data=new Uint8Array(analyser.fftSize),meter=$('#videoBoothMicMeter',body),level=$('#videoBoothMicLevel',body);
+        button.textContent='Stop microphone test';
+        videoTestStatus.textContent='Microphone is on for this local test. Speak to see the input meter; no audio is recorded or shared.';
+        const draw=()=>{
+          if(activeVideoTestMicStream!==stream||!videoPanel.isConnected||videoPanel.hidden)return;
+          analyser.getByteTimeDomainData(data);let sum=0;
+          for(const value of data){const sample=(value-128)/128;sum+=sample*sample;}
+          const power=Math.min(1,Math.sqrt(sum/data.length)*3);
+          if(meter)meter.value=power;if(level)level.textContent=power>.035?'Input detected':'Speak to test input';
+          activeVideoTestMicFrame=requestAnimationFrame(draw);
+        };
+        draw();
+        stream.getAudioTracks()[0]?.addEventListener('ended',()=>{
+          if(activeVideoTestMicStream!==stream)return;
+          stopVideoMicTest();videoTestStatus.textContent='Microphone disconnected. Check your selected device and retry.';
+        },{once:true});
+        await refreshVideoBoothDevices().catch(()=>{});
+      }catch(error){stopVideoMicTest();videoTestStatus.textContent=boothMediaError(error,'microphone');}
+      finally{button.disabled=false;}
     };
     const stage=$('#photoStage',body),cap=$('#photoCapture',body),flip=$('#photoFlip',body),status=$('#photoStatus',body),strip=$('#photoStrip',body);let facing='user',latestPhotoBlob=null;
     const start=async()=>{try{stopCamera();activeCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});stage.classList.remove('has-intro');stage.innerHTML='<video id="boothVideo" autoplay playsinline muted></video>';$('#boothVideo',body).srcObject=activeCameraStream;cap.disabled=false;flip.disabled=false;status.textContent='Photobooth ready.';status.classList.add('ok')}catch(err){status.textContent='Camera could not start. Check browser camera permission or use an existing photo.'}};
@@ -2970,34 +3065,38 @@ say('That connection is still loading. Try again in a moment.');return;}
   function renderVideoBooth(){
     return `<section class="module-card wide video-booth-soon booth-panel" id="boothVideoPanel" role="tabpanel" aria-labelledby="boothVideoTab" hidden>
       <div class="video-booth-head">
-        <h2 id="videoBoothTitle">video·booth</h2>
-        <span class="coming-soon-badge">Coming soon</span>
+        <div><h2 id="videoBoothTitle">video·booth</h2><p class="video-booth-intro">Local setup is ready. Camera and microphone tests stay on this device.</p></div>
+        <span class="video-booth-local-badge">LOCAL PREVIEW</span>
       </div>
-      <p>Meet the person before the call. You'll see their profile picture, display name and BIG LWA rank — never their @handle. Connect only when you both agree.</p>
-      <div class="video-booth-preview" aria-label="Pre-connection profile card layout — no live matches yet">
+      <div class="video-booth-preview" aria-label="Your local camera preview and the waiting area for a future verified match">
         <div class="video-booth-tile you">
-          <span class="video-booth-profile-photo" id="videoBoothOwnPhoto" aria-hidden="true">◉</span><video id="videoBoothSelfPreview" autoplay playsinline muted hidden aria-label="Local preview only"></video>
-          <b>Your profile</b><small>Your rank appears here</small>
+          <span class="video-booth-profile-photo" id="videoBoothOwnPhoto" aria-hidden="true">◉</span><video id="videoBoothSelfPreview" autoplay playsinline muted hidden aria-label="Local camera preview only"></video>
+          <b>Your profile</b><small>Your rank appears here</small><span class="video-booth-local-caption">Only you can see this preview</span>
         </div>
-        <div class="video-booth-tile them" id="videoBoothCandidateCard" aria-label="Candidate's public preview before a video connection">
-          <span class="video-booth-profile-photo" id="videoBoothCandidatePhoto" aria-hidden="true">?</span>
-          <b id="videoBoothCandidateName">Display name</b>
-          <small class="video-booth-profile-rank" id="videoBoothCandidateRank">BIG LWA rank</small>
-          <span class="video-booth-card-note">No @handle shown</span>
+        <div class="video-booth-tile them" id="videoBoothCandidateCard" aria-label="No stranger connected. Matching is paused.">
+          <span class="video-booth-profile-photo" id="videoBoothCandidatePhoto" aria-hidden="true">⌁</span>
+          <b id="videoBoothCandidateName">Waiting area</b>
+          <small class="video-booth-profile-rank" id="videoBoothCandidateRank">No match connected</small>
+          <span class="video-booth-card-note">No strangers are shown or connected while matching is paused.</span>
         </div>
       </div>
-      <div class="module-actions">
+      <div class="video-booth-device-controls">
+        <label for="videoBoothCameraDevice">Camera<select id="videoBoothCameraDevice" aria-label="Choose camera"><option value="">Default camera</option></select></label>
+        <label for="videoBoothMicDevice">Microphone<select id="videoBoothMicDevice" aria-label="Choose microphone"><option value="">Default microphone</option></select></label>
+      </div>
+      <div class="video-booth-mic-meter" aria-live="polite"><span>Microphone input</span><meter id="videoBoothMicMeter" min="0" max="1" value="0">0</meter><output id="videoBoothMicLevel">Idle</output></div>
+      <div class="module-actions video-booth-actions">
         <button class="module-action secondary" id="videoBoothTestCamera" type="button">Test camera locally</button>
         <button class="module-action ghost" id="videoBoothTestMic" type="button">Check microphone</button>
-        <button class="module-action" id="videoBoothRequestConnect" type="button" disabled aria-disabled="true" title="Available only after matching, moderation and consent are ready">Request connection</button>
-        <button class="module-action secondary" id="videoBoothSkipCandidate" type="button" disabled aria-disabled="true">Pass</button>
+        <button class="module-action" id="videoBoothRequestConnect" type="button" disabled aria-disabled="true" title="Matching requires independent adult verification and a live moderated call service">Matching paused</button>
       </div>
-      <p class="video-booth-status" role="status">Preview only: matching is not live. No camera, microphone or stranger connection starts here.</p>
+      <p class="video-booth-status" role="status">Camera and microphone tests are local only. No recording, upload, queue or stranger call is active.</p>
+      <div class="video-booth-matching-note"><strong>Why matching is paused</strong><p>A saved birthday is not independent age proof. BIG LWA still needs a real 18+ verification provider and a moderated, consent-based calling service before stranger matching can open.</p></div>
       <ul class="video-booth-checks">
-        <li data-ready="0">18+ age verification and opt-in visibility before joining a queue</li>
-        <li data-ready="0">Authenticated display name, picture and rank; no @handle shown to strangers</li>
-        <li data-ready="0">Both participants must accept before camera or microphone is shared</li>
-        <li data-ready="0">Block, report, skip, fast disconnect and moderated abuse reports</li>
+        <li data-ready="0">Independent 18+ age verification and opt-in visibility before a queue opens</li>
+        <li data-ready="0">Authenticated, privacy-limited profile preview and no public @handle</li>
+        <li data-ready="0">Both participants accept before either camera or microphone is shared</li>
+        <li data-ready="0">Working skip, block, report, fast disconnect and moderation tools</li>
       </ul>
     </section>`;
   }

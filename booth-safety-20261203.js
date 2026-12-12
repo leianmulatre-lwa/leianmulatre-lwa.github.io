@@ -79,7 +79,14 @@ export function rehearsal(host){
  panel.innerHTML='<h3>Safety check · 18+ only</h3><p data-age role="status">Checking age settings…</p><p>Matching is off. Your camera and microphone tests stay on this device. A saved birthday alone cannot verify your age.</p><details><summary>Try the language filter privately</summary><p>English preview. This test can miss abuse or flag a quotation. No samples are saved or sent.</p><label>Sample message <input maxlength="350" class="module-input" autocomplete="off" spellcheck="false"></label><button type="button" class="module-action" hidden>Test speech on this device</button><p role="status" data-verdict></p></details>';
  host.querySelector('.video-booth-checks').before(panel);
  const age=panel.querySelector('[data-age]'),input=panel.querySelector('input'),button=panel.querySelector('button'),details=panel.querySelector('details'),verdict=panel.querySelector('[data-verdict]');
- request('/age').then(data=>{age.textContent=!data.dob?'Add your private birth date in Edit profile.':data.pending?'Age correction awaiting review.':data.adult?'Age verification still required.':'Under 18 · matching unavailable.'}).catch(()=>{age.textContent='Age could not be confirmed. Matching unavailable.'});
+ request('/age').then(data=>{
+  age.textContent=!data.dob?'Add your private birth date in Edit profile.':
+   data.pending?'Age correction awaiting review.':
+   !data.adult?'Under 18 · matching unavailable.':
+   data.verified!==true?'Birth date on file, but independent 18+ verification is not active. Matching stays off.':
+   data.matching!==true?'18+ verification is recorded, but the moderated calling service is not live yet.':
+   '18+ verified. Matching can open when you opt in.';
+ }).catch(()=>{age.textContent='Age could not be confirmed. Matching unavailable.'});
  function check(text){
   const level=screenLanguage(text);
   verdict.textContent=!text?'':level==='block'?'Blocked · targeted abuse or a threat.':level==='review'?'Hold for context review.':'No flagged phrase in this sample.';
