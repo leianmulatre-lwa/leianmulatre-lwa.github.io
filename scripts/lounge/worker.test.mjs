@@ -17,8 +17,8 @@ test('Lounge account boundaries and inbox',async t=>{
   if(url.includes('moderationAdmins'))return json({});
   if(url.includes('/users/'))return json({fields:{communityProfile:{mapValue:{fields:{age:{stringValue:url.includes('minor')?'Under 18':'18–24'},roles:{arrayValue:{values:[{stringValue:'Student'}]}},location:{stringValue:'Private location'}}}}}});
   if(url.includes('/me?'))return json({id:'1',username:'alice'});
-  if(url.includes('/conversations?'))return json({data:[{id:'authorized',participants:{data:[{username:'bob'}]}}]});
-  if(url.includes('/authorized?'))return json({messages:{data:[{message:'hello',from:{username:'bob'}}]}});
+  if(url.includes('/conversations?'))return json({data:[{id:'authorized',participants:{data:[{id:'1',username:'alice'},{id:'recipient-1',username:'bob'}]}}]});
+  if(url.includes('/authorized?'))return json({messages:{data:[{id:'incoming-1',message:'hello',from:{username:'bob'}},{id:'outgoing-1',message:'hi back',from:{username:'alice'}}]}});\n  if(String(url).endsWith('/1/messages')){assert.equal(options.method,'POST');assert.deepEqual(JSON.parse(options.body),{recipient:{id:'recipient-1'},message:{text:'Reply from BIG LWA'}});return json({recipient_id:'recipient-1',message_id:'sent-1'});}
   throw Error('unexpected request');
  });
  env.OAUTH_SESSIONS={get:async key=>key.startsWith('firebase:')?'session':{firebaseUid:'alice',accessToken:'mock',expiresAt:Date.now()+60000}};
@@ -38,7 +38,7 @@ test('Lounge account boundaries and inbox',async t=>{
  assert.equal((await api('bob','instagram'))[0],403);
  assert.equal((await api('alice','instagram'))[1].threads[0].name,'bob');
  assert.equal((await api('alice','instagram',{thread:'unknown'}))[0],404);
- assert.equal((await api('alice','instagram',{thread:'authorized'}))[1].messages[0].body,'hello');
+ const [,threadData]=await api('alice','instagram',{thread:'authorized'});\n assert.equal(threadData.messages[0].body,'hello');\n assert.equal(threadData.messages[0].mine,false);\n assert.equal(threadData.messages[1].mine,true);\n const [sentStatus,sentData]=await api('alice','instagram',{thread:'authorized',message:'Reply from BIG LWA'});\n assert.equal(sentStatus,200);assert.equal(sentData.sent,true);assert.equal(sentData.messageId,'sent-1');\n assert.equal((await api('alice','instagram',{thread:'unknown',message:'No thread'}))[0],404);\n assert.equal((await api('alice','instagram',{thread:'authorized',message:'x'.repeat(1001)}))[0],400);
 });
 test('inbox failures explain what to do instead of a generic outage',async t=>{
  t.mock.method(globalThis,'fetch',async(url,options)=>{

@@ -13,29 +13,72 @@ async function identity(request,admin){
  }
  return user.localId;
 }
-async function inbox(env,uid,thread){
+async function inbox(env,uid,body={}){
+ const thread=typeof body.thread==='string'?body.thread:'';
  const kv=env.OAUTH_SESSIONS;
  if(!kv)deny('Instagram inbox is not configured yet. Try again later.',503);
  const sid=await kv.get('firebase:'+uid);
  const session=sid&&await kv.get('session:'+sid,'json');
  if(session?.firebaseUid!==uid||!(session.expiresAt>Date.now())||!session.accessToken)deny('Instagram access expired. Reconnect Instagram in Orbit.',403);
- async function graph(route){
+ async function graph(route,{method='GET',payload=null}={}){
   let r;
-  try{r=await fetch('https://graph.instagram.com/'+route,{headers:{Authorization:'Bearer '+session.accessToken},redirect:'manual',signal:AbortSignal.timeout(8000)})}
-  catch{deny('Instagram is not responding. Try again in a moment.',503)}
+  try{
+   r=await fetch('https://graph.instagram.com/'+route,{
+    method,
+    headers:{Authorization:'Bearer '+session.accessToken,...(payload?{'Content-Type':'application/json'}:{})},
+    ...(payload?{body:JSON.stringify(payload)}:{}),
+    redirect:'manual',
+    signal:AbortSignal.timeout(8000)
+   });
+  }catch{deny('Instagram is not responding. Try again in a moment.',503)}
   if(r.status>=300&&r.status<400)deny('Instagram needs you to reconnect in Orbit.',403);
-  if(!r.ok)deny('Instagram did not grant inbox access. Check professional account and messaging permissions in Orbit.',403);
+  if(!r.ok){
+   const detail=await r.json().catch(()=>({}));
+   const metaError=detail?.error||{};
+   if(metaError.error_subcode===2534037)deny('Meta Business Agent currently controls this conversation. Wait for the thread to be handed back before replying.',403);
+   if(metaError.code===10||metaError.code===200)deny('Instagram denied message access. Confirm messaging permission and Meta app access in Orbit.',403);
+   if(/24.?hour|messaging window|recipient.*not.*available/i.test(metaError.message||''))deny('Instagram cannot send this reply because the conversation is outside its allowed reply window.',403);
+   deny('Instagram could not complete this request. Check the professional account, recipient eligibility and messaging access in Orbit.',403);
+  }
   try{return await r.json()}
   catch{deny('Instagram sent an unreadable response. Try again.',502)}
  }
  const me=await graph('me?fields=id,username');
  if(!me.id)deny('Reconnect Instagram in Orbit.',403);
  const list=await graph(encodeURIComponent(me.id)+'/conversations?platform=instagram&fields=id,participants,updated_time&limit=25');
- const threads=(list.data||[]).map(t=>({id:t.id,name:(t.participants?.data||[]).filter(p=>p.username!==me.username).map(p=>p.username).join(', ')||'Conversation',time:t.updated_time}));
- if(!thread)return {threads};
- if(!threads.some(t=>t.id===thread))deny('Conversation unavailable.',404);
+ const records=list.data||[];
+ const threads=records.map(item=>{
+  const others=(item.participants?.data||[]).filter(p=>p.id!==me.id&&p.username!==me.username);
+  const person=others[0];
+  return {id:item.id,name:person?.username||'Conversation',username:person?.username||'',time:item.updated_time};
+ });
+ if(body.message!==undefined){
+  if(!thread||thread.length>500)deny('Choose an Instagram conversation first.');
+  const selected=records.find(item=>item.id===thread);
+  if(!selected)deny('Conversation unavailable.',404);
+  const others=(selected.participants?.data||[]).filter(p=>p.id!==me.id&&p.username!==me.username);
+  if(others.length!==1)deny('Instagram replies are available for one-to-one conversations only.',400);
+  const recipient=others[0];
+  if(!recipient.id)deny('Instagram did not return the recipient ID needed to reply. Open the conversation in Instagram and try again.',403);
+  const text=typeof body.message==='string'?body.message.normalize('NFKC').trim():'';
+  if(!text)deny('Write a message first.');
+  if(new TextEncoder().encode(text).length>1000)deny('Instagram text replies must be 1,000 UTF-8 bytes or fewer.');
+  const sent=await graph(encodeURIComponent(me.id)+'/messages',{
+   method:'POST',
+   payload:{recipient:{id:recipient.id},message:{text}}
+  });
+  return {sent:true,account:{username:me.username||''},recipient:{id:recipient.id,username:recipient.username||''},messageId:sent.message_id||null};
+ }
+ if(!thread)return {threads,account:{username:me.username||''}};
+ const selected=records.find(item=>item.id===thread);
+ if(!selected)deny('Conversation unavailable.',404);
+ const recipient=(selected.participants?.data||[]).find(p=>p.id!==me.id&&p.username!==me.username);
  const details=await graph(encodeURIComponent(thread)+'?fields=messages.limit(20){id,message,from,created_time}');
- return {messages:(details.messages?.data||[]).map(m=>({name:m.from?.username||'Instagram',body:m.message||'Media · open Instagram to view',time:m.created_time})).reverse()};
+ return {
+  account:{username:me.username||''},
+  recipient:{id:recipient?.id||'',username:recipient?.username||''},
+  messages:(details.messages?.data||[]).map(m=>({id:m.id,name:m.from?.username||'Instagram',mine:m.from?.username===me.username,body:m.message||'Media · open Instagram to view',time:m.created_time})).reverse()
+ };
 }
 async function member(request,uid){
  const url='https://firestore.googleapis.com/v1/projects/biglwa/databases/(default)/documents/users/'+encodeURIComponent(uid)+'?mask.fieldPaths=communityProfile&mask.fieldPaths=username';
@@ -98,7 +141,7 @@ export default {async fetch(request,env){
   if(Number(request.headers.get('content-length'))>4096)deny('Invalid request.');
   const uid=await identity(request,['/reviews','/decision'].includes(path));
   const body=await request.json();
-  if(path==='/instagram')return reply(await inbox(env,uid,body.thread));
+  if(path==='/instagram')return reply(await inbox(env,uid,body));
   if(path==='/reviews')return reply({items:(await env.DB.prepare('SELECT id,channel,name,body,created FROM posts WHERE reported=1 LIMIT 100').all()).results});
   if(path==='/decision'){
    if(!Number.isSafeInteger(body.id)||!['dismiss','delete'].includes(body.action))deny('Invalid review.');
