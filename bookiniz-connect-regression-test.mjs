@@ -61,8 +61,15 @@ const segment=source.slice(source.indexOf('function renderConnect(){'),source.in
 assert(!segment.includes('Additional social profiles'),'Additional profiles no longer render in Connect');
 assert(!segment.includes('Authorized accounts'),'OAuth identities no longer render in Connect');
 assert(source.includes('renderOrbitAccountManagement();'),'Both controls are rendered in Orbit');
+const socialHub=readFileSync('social-hub.js','utf8');
+const inbox=socialHub.slice(socialHub.indexOf('function mountMessages(host){'),socialHub.indexOf('async function loadLogsBookiniz(pane){'));
+assert(inbox.includes('data-inbox-source="instagram"'),'Instagram is a separate inbox source');
+assert(inbox.includes('instagramRequest({thread,message:input.value})'),'Instagram replies use the authenticated Worker');
+assert(inbox.includes('data-social-boo-pane'),'Boo Requests are nested inside the Boo category');
+assert(!inbox.includes('data-mail-mode="requests"'),'There is no third Boo Requests connection tab');
 const css=readFileSync('bookiniz-connect.css','utf8');
 assert(css.includes('.module-heading:not(.module-heading--with-shadow)')&&css.includes('grid-column:2'),'Two tabs are positioned at the header right');
 assert(css.includes('classic desktop Connect'),'Connect uses the consistent classic desktop skin.');
 dom.window.close();
 console.log('PASS Connect: two tabs (Boo and Bookiniz), no IM placeholder pane, original invites preserved, private sharing and toggles intact, and classic desktop styling.');
+assert(css.includes('House-style classic web skin'),'Connect uses the maroon-and-paper retro skin.');

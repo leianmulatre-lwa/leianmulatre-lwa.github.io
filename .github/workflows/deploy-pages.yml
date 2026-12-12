@@ -239,6 +239,10 @@ jobs:
           node --check profile-scoreboard-compact-20261118.js
           python3 -m py_compile .github/scripts/package-recovered-native.py
           node --test profile-scoreboard-widget-20261118.test.mjs studio-body-preview-20261205.test.mjs studio-header-symbol-audit-20261205.test.mjs
+          node --check social-hub.js
+          node --check scripts/lounge/worker.mjs
+          NODE_PATH=/tmp/biglwa-deploy-test/node_modules node bookiniz-connect-regression-test.mjs
+          node --test scripts/lounge/worker.test.mjs
           node --test studio-profile-banner-balance-20261120.test.mjs
           node --check studio-appearance.js
           node --test widget-finishes-20261127.test.mjs widget-aura-glare-20261127.test.mjs widget-shadow-direction-20261127.test.mjs
