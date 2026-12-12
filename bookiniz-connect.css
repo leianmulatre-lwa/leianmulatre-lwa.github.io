@@ -89,19 +89,154 @@
  #socialConnect .bookiniz-search-result{align-items:flex-start}
 }
 
-/* AIM-era buddy list — actual roster, not a mockup. */
-#studioApp #socialConnect.bookiniz-connect{background:#dcebf6!important;color:#172d3b!important;border:3px ridge #fff!important;border-radius:0!important;padding:5px!important;box-shadow:3px 4px 0 #0004!important}
-.aim-title,#studioApp #socialConnect>.aim-title{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,#064a95,#1685dc);color:#fff;font:700 16px/1.2 Arial,sans-serif;padding:8px;border-radius:0;margin:0 0 8px}
-#moduleWorkspace[data-module-key="connect"] .bookiniz-tabs{background:#e7e5d6!important;border:2px outset #fff!important;border-radius:0!important;width:min(100%,330px)!important;max-width:330px!important;gap:3px!important}
-#moduleWorkspace[data-module-key="connect"] .bookiniz-tabs button{min-width:0!important;flex:1 1 0!important;border:2px outset #fff!important;border-radius:0!important;padding:7px 9px!important;color:#19354c!important;background:#edf1e8!important}
-#moduleWorkspace[data-module-key="connect"] .bookiniz-tabs button[aria-selected="true"]{background:#165ba0!important;color:white!important;border-style:inset!important}
-#studioApp #socialConnect .bookiniz-pane{background:#e9e8d8!important;color:#1d2830!important;padding:8px!important}
-#studioApp #socialConnect :is(h2,h3,h4,p,small){color:#183043!important;font-family:Arial,sans-serif!important}
-#studioApp #socialConnect :is([data-social-friends],[data-social-results],[data-social-requests],.bookiniz-members):not([hidden]){display:flex!important;flex-direction:column!important;gap:2px!important;background:white!important;border:2px inset #bec5ca!important;padding:5px!important;max-height:420px;overflow:auto}
-#studioApp #socialConnect :is(.social-person,.social-result,.bookiniz-person){background:white!important;color:#183043!important;border:0!important;border-radius:0!important;min-height:34px!important;padding:5px!important;gap:7px!important;box-shadow:none!important}
-#studioApp #socialConnect .social-avatar{flex:0 0 24px!important;height:24px!important;border-radius:2px!important;background:#ffda60!important;color:#143754!important;font:700 14px Arial!important}
-#studioApp #socialConnect :is(.social-person,.bookiniz-person) small{color:#425464!important;margin:0!important}
-#studioApp #socialConnect :is(.aim-toolbar button,.bookiniz-toggle,[data-social-add],[data-friend-answer],.social-find button,.aim-person button),.biglwa-aim-group button{border:2px outset #fff!important;border-radius:2px!important;background:#e7e5d7!important;color:#17354c!important;padding:6px 9px!important;font:700 12px Arial,sans-serif!important;cursor:pointer}
-.aim-toolbar{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}.aim-person{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px;border-bottom:1px solid #d5d8dc}.aim-person a,.aim-members a,.aim-message-log a{color:#075ba6;text-decoration:underline;font-weight:700}.aim-person a{overflow-wrap:anywhere}
-#studioApp #socialConnect [data-aim-roster]{border:2px inset #bdc6cd;background:white;padding:5px;min-height:100px;max-height:440px;overflow:auto}
-.biglwa-aim-group{width:min(680px,94vw);max-height:85dvh;border:4px ridge white;border-radius:0;background:#dcebf6;color:#183043;padding:5px;font:14px Arial,sans-serif;overflow:auto}.biglwa-aim-group::backdrop{background:#120810a0}.aim-group-layout{display:grid;grid-template-columns:minmax(100px,30%) minmax(0,1fr);gap:8px}.aim-group-layout aside,.aim-group-layout section{min-width:0;background:#e9e8d8;padding:6px}.aim-group-layout aside button{display:block;width:100%;margin:3px 0;overflow-wrap:anywhere}.aim-group-layout [data-group-main] label{display:block;margin:6px 0}.aim-group-layout [data-group-main] input:not([type=checkbox]){width:100%;box-sizing:border-box}.aim-message-log{background:white;border:2px inset #aaa;padding:7px;min-height:100px;max-height:40dvh;overflow:auto;overflow-wrap:anywhere}.aim-message-log p{margin:5px 0}.biglwa-aim-group textarea{width:100%;box-sizing:border-box;margin:5px 0;color:#183043;background:white}.biglwa-aim-group [hidden]{display:none!important}.aim-members{overflow-wrap:anywhere}
+/* BIG LWA classic desktop Connect: one coherent early-web window. */
+#studioApp #socialConnect.bookiniz-connect{
+ display:block!important;box-sizing:border-box;width:100%;max-width:none;min-width:0;
+ padding:6px!important;background:#c6c6bd!important;color:#172d3a!important;
+ border:2px outset #f7f5ea!important;border-radius:0!important;box-shadow:2px 3px 0 #0004!important;
+ font:13px/1.45 Tahoma,Arial,sans-serif!important;
+}
+#studioApp #socialConnect .connect-window-title{
+ display:flex;align-items:center;min-height:31px;box-sizing:border-box;
+ margin:0 0 7px;padding:6px 9px;
+ color:#fff!important;background:linear-gradient(90deg,#102f68,#286bb1)!important;
+ font:700 13px/1.2 Tahoma,Arial,sans-serif!important;letter-spacing:.02em;
+ border:1px solid #0a2858;
+}
+#moduleWorkspace[data-module-key="connect"] .bookiniz-tabs{
+ display:flex!important;align-items:end;justify-self:end;gap:3px!important;
+ width:min(100%,320px)!important;max-width:320px!important;box-sizing:border-box;
+ padding:3px 3px 0!important;background:#c6c6bd!important;
+ border:2px outset #f6f4e9!important;border-bottom:0!important;border-radius:0!important;
+}
+#moduleWorkspace[data-module-key="connect"] .bookiniz-tabs button{
+ flex:1 1 0!important;min-width:0!important;margin:0!important;padding:8px 11px!important;
+ color:#1b2d3d!important;background:#deded5!important;
+ border:2px outset #fff!important;border-bottom:0!important;border-radius:0!important;
+ box-shadow:none!important;font:700 12px/1.1 Tahoma,Arial,sans-serif!important;
+}
+#moduleWorkspace[data-module-key="connect"] .bookiniz-tabs button[aria-selected="true"]{
+ color:#fff!important;background:#174f91!important;border-color:#f7f5eb!important;
+ border-style:inset!important;border-bottom:0!important;
+}
+#moduleWorkspace[data-module-key="connect"] .bookiniz-tabs button:focus-visible{
+ outline:2px dotted #102f68!important;outline-offset:-4px!important;
+}
+#studioApp #socialConnect .bookiniz-pane{
+ box-sizing:border-box;min-width:0;padding:14px!important;
+ background:#e9e8dc!important;color:#182f40!important;
+ border:2px inset #fff!important;border-radius:0!important;
+ font:13px/1.5 Tahoma,Arial,sans-serif!important;
+}
+#studioApp #socialConnect .bookiniz-pane :is(h2,h3,h4,p,small,label,strong){
+ color:#1a3041!important;font-family:Tahoma,Arial,sans-serif!important;
+}
+#studioApp #socialConnect .bookiniz-pane h2{
+ font-size:20px!important;line-height:1.2!important;font-weight:700!important;
+ margin:8px 0!important;text-transform:none!important;
+}
+#studioApp #socialConnect .bookiniz-pane h3{font-size:15px!important;margin:18px 0 7px!important}
+#studioApp #socialConnect .bookiniz-boos-copy,
+#studioApp #socialConnect .bookiniz-intro{
+ max-width:850px;margin:0 0 14px!important;color:#3e4c54!important;font-size:12px!important;
+}
+#studioApp #socialConnect :is(input:not([type=checkbox]),textarea,select){
+ box-sizing:border-box!important;max-width:100%;color:#172d3a!important;background:#fff!important;
+ border:2px inset #c5c8c3!important;border-radius:0!important;padding:8px!important;
+ font:13px/1.4 Tahoma,Arial,sans-serif!important;box-shadow:none!important;
+}
+#studioApp #socialConnect :is(button,.module-action){
+ border:2px outset #fff!important;border-radius:0!important;
+ background:#deded5!important;color:#183149!important;
+ padding:7px 11px!important;font:700 12px/1.2 Tahoma,Arial,sans-serif!important;
+ box-shadow:none!important;cursor:pointer;
+}
+#studioApp #socialConnect :is(button,.module-action):active{border-style:inset!important}
+#studioApp #socialConnect :is(button,.module-action):disabled{opacity:.55;cursor:default}
+#studioApp #socialConnect :is([data-social-friends],[data-social-results],[data-social-requests],.bookiniz-members,.bookiniz-posts){
+ display:flex!important;flex-direction:column!important;gap:2px!important;
+ max-height:390px;overflow:auto;box-sizing:border-box;padding:5px!important;
+ background:#fff!important;border:2px inset #c2c7c8!important;border-radius:0!important;
+}
+#studioApp #socialConnect :is(.social-person,.social-result,.bookiniz-person){
+ display:flex!important;align-items:center;box-sizing:border-box;gap:8px!important;
+ width:100%;min-width:0;min-height:38px!important;margin:0!important;padding:6px!important;
+ color:#183149!important;background:#fff!important;border:0!important;border-bottom:1px solid #d6dadd!important;
+ border-radius:0!important;box-shadow:none!important;text-align:left!important;
+}
+#studioApp #socialConnect .social-person:hover{background:#e5eff9!important}
+#studioApp #socialConnect .social-avatar{
+ display:grid;place-items:center;flex:0 0 28px!important;width:28px!important;height:28px!important;
+ color:#17324a!important;background:#e5cf80!important;border:1px solid #9a936f!important;
+ border-radius:2px!important;font:700 14px Georgia,serif!important;
+}
+#studioApp #socialConnect :is(.social-person,.bookiniz-person) small{
+ color:#576773!important;margin:0!important;font-size:11px!important;
+}
+#studioApp #socialConnect .bookiniz-person{border:1px solid #b1b6b4!important}
+#studioApp #socialConnect .bookiniz-toggle{
+ min-width:68px!important;color:#17324a!important;background:#deded5!important;
+ border:2px outset #fff!important;border-radius:0!important;padding:6px 8px!important;
+}
+#studioApp #socialConnect .bookiniz-toggle.is-on{
+ color:#fff!important;background:#18538f!important;border-color:#fff!important;
+}
+#studioApp #socialConnect .bookiniz-search-result{
+ display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 4px;
+ border-bottom:1px solid #c7cdca;
+}
+#studioApp #socialConnect .bookiniz-search-result span{flex:1 1 220px;min-width:0}
+#studioApp #socialConnect .bookiniz-share-section{
+ margin-top:22px!important;padding-top:14px!important;border-top:1px solid #a6adb0!important;
+}
+#studioApp #socialConnect .bookiniz-share-form{display:grid;gap:8px;max-width:850px}
+#studioApp #socialConnect .bookiniz-share-form textarea{min-height:110px;background:#fff!important}
+#studioApp #socialConnect .bookiniz-audience-switch{
+ display:inline-flex;align-self:start;gap:2px;padding:3px!important;
+ border:2px inset #fff!important;border-radius:0!important;background:#d7d7cc!important;
+}
+#studioApp #socialConnect .bookiniz-audience-switch button{
+ border-radius:0!important;padding:6px 12px!important;
+}
+#studioApp #socialConnect .bookiniz-audience-switch button[aria-pressed="true"]{
+ color:#fff!important;background:#18538f!important;border-style:inset!important;
+}
+#studioApp #socialConnect .bookiniz-share-form button[type="submit"]{
+ justify-self:start;background:#174f91!important;color:#fff!important;border:2px outset #fff!important;
+}
+#studioApp #socialConnect .bookiniz-invite-slot{display:grid;gap:8px;margin-top:20px}
+#studioApp #socialConnect .bookiniz-invite-slot>section.module-card{
+ box-sizing:border-box;width:100%;max-width:none;margin:0!important;padding:13px!important;
+ color:#193247!important;background:#d7d7cb!important;border:1px solid #8c928f!important;
+ border-radius:0!important;box-shadow:none!important;
+}
+#studioApp #socialConnect .bookiniz-invite-slot>section.module-card+section.module-card{margin-top:10px!important}
+#studioApp #socialConnect .bookiniz-status{color:#1b4d35!important}
+.biglwa-aim-group{
+ width:min(720px,94vw);max-height:85dvh;box-sizing:border-box;padding:6px;
+ color:#172d3a;background:#c6c6bd;border:3px ridge #fff;border-radius:0;
+ font:13px/1.45 Tahoma,Arial,sans-serif;overflow:auto;
+}
+.biglwa-aim-group::backdrop{background:#120810a0}
+.aim-group-layout{display:grid;grid-template-columns:minmax(120px,30%) minmax(0,1fr);gap:8px}
+.aim-group-layout aside,.aim-group-layout section{min-width:0;padding:8px;background:#e9e8dc;border:2px inset #fff}
+.aim-group-layout aside button{display:block;width:100%;margin:3px 0;overflow-wrap:anywhere}
+.aim-group-layout [data-group-main] label{display:block;margin:6px 0}
+.aim-group-layout [data-group-main] input:not([type=checkbox]){
+ width:100%;box-sizing:border-box;border:2px inset #c5c8c3;border-radius:0;
+}
+.aim-message-log{box-sizing:border-box;min-height:120px;max-height:40dvh;padding:8px;background:#fff;border:2px inset #aaa;overflow:auto;overflow-wrap:anywhere}
+.aim-message-log p{margin:5px 0}
+.biglwa-aim-group textarea{width:100%;box-sizing:border-box;margin:5px 0;color:#183043;background:white;border:2px inset #aaa;border-radius:0}
+.biglwa-aim-group button{padding:7px 10px;border:2px outset #fff;border-radius:0;background:#deded5;color:#17354c;font:700 12px Tahoma,Arial,sans-serif}
+.biglwa-aim-group [hidden]{display:none!important}
+.aim-members{overflow-wrap:anywhere}
+@media(max-width:650px){
+ #moduleWorkspace[data-module-key="connect"] .bookiniz-tabs{
+  grid-column:1;grid-row:2;justify-self:stretch;width:100%!important;max-width:100%!important;
+ }
+ #moduleWorkspace[data-module-key="connect"] .bookiniz-tabs button{padding:8px 5px!important}
+ #studioApp #socialConnect .bookiniz-pane{padding:9px!important}
+ #studioApp #socialConnect .bookiniz-invite-slot>section.module-card{padding:10px!important}
+ .aim-group-layout{grid-template-columns:1fr}
+}
