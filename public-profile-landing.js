@@ -158,14 +158,18 @@
  function decorateGuest(){
   const card=$('#studioApp .guest-check-card')||$('#studioApp #guestCheckWidget');if(!card||!publicProfile)return;
   card.dataset.publicGuestSheet='1';
-  card.querySelectorAll('.biglwa-public-guest-paper,.biglwa-public-guest-preview').forEach(node=>node.remove());
+  card.querySelectorAll('.biglwa-public-guest-paper,.biglwa-public-guest-preview,.biglwa-public-guest-open').forEach(node=>node.remove());
   let preview=$('.biglwa-guest-v2-preview',card);
   if(!preview){preview=make('div','','biglwa-guest-v2-preview');card.append(preview)}
+  preview.setAttribute('role','button');
+  preview.setAttribute('tabindex','0');
+  preview.setAttribute('aria-label','Open Guest Check');
+  preview.onclick=showGuestSheet;
+  preview.onkeydown=event=>{
+   if(event.key!=='Enter'&&event.key!==' ')return;
+   event.preventDefault();showGuestSheet();
+  };
   void window.BigLWAGuestCheck?.summary?.(preview,publicProfile);
-  let btn=$('.biglwa-public-guest-open',card);
-  if(!btn){btn=make('button','Open Guest Check','biglwa-public-guest-open');btn.type='button';card.append(btn)}
-  btn.textContent='Open Guest Check';
-  btn.onclick=showGuestSheet;
  }
  function decorateOrbit(){
   // The actual Orbit widget is the member's eight public planet tiles.

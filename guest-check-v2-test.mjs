@@ -8,6 +8,13 @@ const client=read('guest-check-v2.js'),style=read('guest-check-v2.css'),
  rules=read('firestore.rules'),landing=read('public-profile-landing.js'),
  preview=read('studio-preview.js'),entry=read('index.html'),loading=read('studio-loading-consistency-20261026.css');
 assert.doesNotThrow(()=>new Script(client),'Guest Check client parses');
+assert.match(client,/month:'2-digit',day:'2-digit',year:'2-digit'/,'Guest Check dates use compact numeric month/day/year');
+assert.match(style,/guest-check-mark/,'Guest Check card has a dedicated check mark');
+assert.match(style,/white-space:nowrap!important;word-break:keep-all!important/,'Guest Check dates cannot wrap into neighboring columns');
+assert.match(client,/document\.addEventListener\('click',[\s\S]*?\.guest-check-card/,'Guest Check card surface opens the shared ledger');
+assert.match(landing,/preview\.setAttribute\('role','button'\)/,'Public Guest Check surface is keyboard-operable');
+assert.doesNotMatch(landing,/make\('button','Open Guest Check'/,'No extra Open Guest Check CTA is created');
+
 assert.match(entry,/guest-check-v2\.js\?v=/,'Live shell must include member Guest Check');
 assert.match(entry,/guest-check-v2\.css\?v=/,'Live shell must include notebook presentation');
 assert.match(client,/if\(!user\?\.uid\)throw Error\('Sign in to leave a Guest Check/,'Signed-out visitors cannot submit');

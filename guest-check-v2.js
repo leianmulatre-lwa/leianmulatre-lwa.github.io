@@ -6,7 +6,7 @@
  const $=(s,r=document)=>r?.querySelector(s);
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
  const verified=v=>String(v||'').trim().replace(/^@/,'').toLowerCase();
- const dateOf=t=>{try{const d=t?.toDate?.()||new Date(t||0);return isNaN(+d)?'—':new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric'}).format(d)}catch{return '—'}};
+ const dateOf=t=>{try{const d=t?.toDate?.()||new Date(t||0);return isNaN(+d)?'—':new Intl.DateTimeFormat('en-US',{month:'2-digit',day:'2-digit',year:'2-digit'}).format(d)}catch{return '—'}};
  const config={apiKey:'AIzaSyAPUT8_pLNxdh5tbGpAmXBJiID3jVcA9DY',authDomain:'biglwa.firebaseapp.com',projectId:'biglwa',appId:'1:83232670555:web:e04927b20458390b3b507e'};
  let sdkPromise=null,opening=false;
  async function sdk(){
@@ -158,12 +158,30 @@
    if(status)status.textContent=error.code==='resource-exhausted'?'Check-ins temporarily unavailable. Please try again later.':'Could not load check-ins. Open Guest Check to retry.';
   }}
  }
- // Intercept legacy guestbook buttons before the retired local-only renderer.
+ // A Guest Check is a single interactive surface. The paper/summary and empty card
+ // open the same account-backed ledger; widget controls keep their own actions.
  document.addEventListener('click',event=>{
-  const control=event.target.closest?.('#studioApp .guest-check-card [data-open-guest],#studioApp .guest-check-card .guest-check-sheet,#studioApp .guest-check-card .biglwa-public-guest-open,#studioApp .guest-check-card .visitor-log-actions button,#studioApp .guest-check-card .guest-check-paper');
-  if(!control)return;
+  const card=event.target.closest?.('#studioApp .guest-check-card,#studioApp #guestCheckWidget');
+  if(!card)return;
+  const control=event.target.closest?.('.widget-window-controls,.widget-drag-handle,[data-widget-settings],[data-expand-widget],[data-open-widget-settings],[data-minimize-widget],[data-dock-widget],[data-rearrange-widget],[data-restore-widget],[data-studio-drag-handle],button:not([data-open-guest]),a,input,textarea,select,[contenteditable="true"]');
+  if(control)return;
   event.preventDefault();event.stopImmediatePropagation();open();
  },true);
+ function decorateGuestCardMarks(){
+  for(const card of document.querySelectorAll('#studioApp .guest-check-card,#studioApp #guestCheckWidget')){
+   if(card.querySelector(':scope > .biglwa-guest-check-mark'))continue;
+   const mark=el('span','biglwa-guest-check-mark','✓');
+   mark.setAttribute('aria-hidden','true');
+   card.prepend(mark);
+  }
+ }
+ const guestMarkObserver=new MutationObserver(decorateGuestCardMarks);
+ function mountGuestCardMarks(){
+  decorateGuestCardMarks();
+  if(document.body)guestMarkObserver.observe(document.body,{childList:true,subtree:true});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountGuestCardMarks,{once:true});
+ else mountGuestCardMarks();
 
  function retireLegacy(){
   const old=$('#guestCheckDialog');

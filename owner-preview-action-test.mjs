@@ -7,6 +7,10 @@ const preview=read('studio-preview.js'),accountMenu=read('account-menu.js');
 const avatar=read('avatar-studio-bitmoji-20261017-v3.js');
 const chrome=read('account-chrome.js'),publicPage=read('public-profile-landing.js');
 const curtain=read('studio-loading-consistency-20261026.css');
+assert.match(chrome,/welcome\._biglwaSearchRecapSource/,'Search recap uses its own source icon instead of reusing the profile chip');
+assert.match(chrome,/icon\.textContent='•••'/,'Profile chip shows the three-dot affordance, not the recap source symbol');
+assert.match(chrome,/paintSearchRecap\(model,!!uid&&!publicView,searchIcon\)/,'Source recap remains in the search field');
+
 assert.match(preview,/mineUsername===username\.toLowerCase\(\)&&!PREVIEW_REQUESTED/,
  'Self profile can explicitly enter the real visitor preview');
 assert.match(preview,/location\.pathname\+location\.search!==preview\.path/,

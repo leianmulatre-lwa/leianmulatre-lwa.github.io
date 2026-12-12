@@ -174,3 +174,36 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp
 /* Leave room between Guest and Check for the centered drag grip. */
 html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp #guestCheckWidget .guest-check-receipt-title{word-spacing:clamp(5px,5cqi,30px)!important;letter-spacing:-.025em!important}
 #studioApp #guestCheckWidget:not(.studio-header-only)>.widget-drag-handle{top:7px!important}
+
+
+/* 2026-12-12 Guest Check refinements: clear mark, numeric date and full click surface. */
+#studioApp .guest-check-card,#studioApp #guestCheckWidget{position:relative!important}
+#studioApp .guest-check-card>.biglwa-guest-check-mark,
+#studioApp #guestCheckWidget>.biglwa-guest-check-mark{
+ position:absolute!important;z-index:18!important;top:8px!important;left:10px!important;
+ display:grid!important;place-items:center!important;width:21px!important;height:21px!important;
+ color:rgb(var(--aura-rgb,216,95,109))!important;
+ font:800 19px/1 system-ui,sans-serif!important;text-shadow:0 1px 0 rgba(255,255,255,.75)!important;
+ pointer-events:none!important;
+}
+#biglwaGuestCheckV2 .biglwa-guest-v2-head,
+#biglwaGuestCheckV2 .biglwa-guest-v2-row{grid-template-columns:minmax(100px,1.2fr) minmax(120px,2.4fr) minmax(70px,.72fr) 48px!important}
+#biglwaGuestCheckV2 .biglwa-guest-v2-row time,
+#studioApp #guestCheckWidget .biglwa-guest-v2-row time{
+ white-space:nowrap!important;word-break:keep-all!important;overflow-wrap:normal!important;
+ font-variant-numeric:tabular-nums!important;text-align:center!important;
+}
+@media(max-width:600px){
+ #biglwaGuestCheckV2 .biglwa-guest-v2-head,
+ #biglwaGuestCheckV2 .biglwa-guest-v2-row{grid-template-columns:minmax(65px,1fr) minmax(85px,1.5fr) minmax(64px,.8fr) 39px!important}
+}
+html.biglwa-preview-mode body #studioApp #guestCheckWidget .biglwa-guest-v2-preview :is(.biglwa-guest-v2-head,.biglwa-guest-v2-row){
+ grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(64px,.7fr) minmax(22px,.25fr)!important;
+}
+html.biglwa-preview-mode body #studioApp #guestCheckWidget .biglwa-guest-v2-preview .biglwa-guest-v2-row time{
+ white-space:nowrap!important;word-break:keep-all!important;overflow-wrap:normal!important;
+ font-variant-numeric:tabular-nums!important;font-size:clamp(8px,1.1cqi,10px)!important;
+}
+#studioApp .guest-check-card .biglwa-public-guest-open,
+#studioApp #guestCheckWidget .biglwa-public-guest-open{display:none!important}
+#studioApp .guest-check-card .biglwa-guest-v2-preview{cursor:pointer!important}

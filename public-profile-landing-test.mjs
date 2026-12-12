@@ -93,9 +93,13 @@ assert.match(landing,/\.studio-map-preview-slot,[\s\S]*?\.map-widget-preview\{di
 doc.querySelector('#map [data-open="map"]').click();
 assert.equal(w.lastPrompt,'view this member’s published map','Map gated until account creation');
 assert.equal(w.summaryOwner,'ownerA','Visitor sheet reads the owner-scoped published entries');
-assert.ok(doc.querySelector('.biglwa-guest-v2-preview'),'Public profile contains the live Guest Check summary');
-doc.querySelector('.biglwa-public-guest-open').click();
-assert.equal(w.guestOpens,1,'Read-only visitor opens the actual shared Guest Check rather than a fake dialog');
+const guestPreview=doc.querySelector('.biglwa-guest-v2-preview');
+assert.ok(guestPreview,'Public profile contains the live Guest Check summary');
+assert.equal(doc.querySelector('.biglwa-public-guest-open'),null,'Guest Check no longer needs a separate open button');
+guestPreview.click();
+assert.equal(w.guestOpens,1,'Clicking the Guest Check surface opens the real shared ledger');
+guestPreview.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+assert.equal(w.guestOpens,2,'Guest Check surface also opens from the keyboard');
 w.dispatchEvent(new w.Event('biglwa:public-profile-ended'));
 assert.equal(doc.querySelector('.biglwa-public-boards-home'),null,'Leaving preview removes visitor data');
 assert.equal(doc.querySelector('.biglwa-public-map-card'),null,'Leaving preview removes only the visitor map artwork');
