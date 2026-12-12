@@ -48,7 +48,7 @@ assert.match(photo,/getByteTimeDomainData\(data\)/,'Microphone test shows a live
 assert.match(photo,/function stopVideoMicTest\(\)/,'Microphone test has explicit track and audio-context cleanup');
 assert.match(photo,/stopVideoMicTest\(\)/,'Switching modules and tabs stops microphone testing');
 assert.match(photo,/pagehide/,'Local Booth media is stopped when the page exits');
-assert.match(photo,/activeBoothObserver=new MutationObserver/,'Leaving the camera module releases local media');
+assert.match(photo,/const boothObserver=new MutationObserver/,'Leaving the camera module releases local media');
 
 const video=pages.slice(end,pages.indexOf('  const TRENDING_ROOMS',end));
 assert.match(video,/id="videoBoothOwnPhoto"/,'Video Booth profile card can show the member portrait');
