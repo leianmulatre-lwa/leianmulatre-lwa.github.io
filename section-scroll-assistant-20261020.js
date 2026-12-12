@@ -4,7 +4,7 @@
 if(window.BigLWAScrollAssistant)return;
 const qs=(sel,root=document)=>[...root.querySelectorAll(sel)];
 const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
-let root=null,prev=null,next=null,label=null,frame=0,dirty=true,items=[],positions=[],observedWorkspace=null,layoutObserver=null,previousTarget=null,nextTarget=null;
+let root=null,prev=null,next=null,label=null,frame=0,dirty=true,items=[],positions=[],observedWorkspace=null,observedWidth=NaN,observedHeight=NaN,layoutObserver=null,previousTarget=null,nextTarget=null;
 function targets(){
  const workspace=document.querySelector('#studioApp.is-active #moduleWorkspace:not([hidden])');
  let nodes=workspace
@@ -42,7 +42,10 @@ function schedule(){if(frame)return;frame=requestAnimationFrame(update)}
 function invalidate(){
  dirty=true;
  const ws=document.querySelector('#moduleWorkspace:not([hidden])')||(!document.querySelector('#studioApp')?document.querySelector('main'):null);
- if(ws!==observedWorkspace){layoutObserver?.disconnect();observedWorkspace=ws;if(ws)layoutObserver?.observe(ws)}
+ if(ws!==observedWorkspace){
+  layoutObserver?.disconnect();observedWorkspace=ws;observedWidth=NaN;observedHeight=NaN;
+  if(ws)layoutObserver?.observe(ws);
+ }
  schedule();
 }
 function mount(){
@@ -67,7 +70,17 @@ function mount(){
  next=document.createElement('button');next.type='button';next.textContent='↓';next.setAttribute('aria-label','Next heading');
  label=document.createElement('span');label.textContent='Sections';root.append(prev,label,next);document.body.append(root);
  prev.onclick=()=>jump(previousTarget);next.onclick=()=>jump(nextTarget);
- if(typeof ResizeObserver==='function')layoutObserver=new ResizeObserver(invalidate);
+ if(typeof ResizeObserver==='function')layoutObserver=new ResizeObserver(entries=>{
+  const rect=entries[0]?.contentRect;if(!rect)return;
+  const width=rect.width,height=rect.height;
+  // First notification follows the initial measurement. It is not a resize.
+  if(!Number.isFinite(observedWidth)||!Number.isFinite(observedHeight)){
+   observedWidth=width;observedHeight=height;return;
+  }
+  if(Math.abs(width-observedWidth)>.5||Math.abs(height-observedHeight)>.5){
+   observedWidth=width;observedHeight=height;invalidate();
+  }
+ });
  const headingSelector='.module-heading,section[id],#moduleWorkspace,#moduleWorkspaceBody,main';
  new MutationObserver(records=>{
   if(records.some(r=>!root.contains(r.target)&&(r.target.matches?.(headingSelector)||[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&(n.matches?.(headingSelector)||n.querySelector?.('.module-heading,section[id]'))))))invalidate();
