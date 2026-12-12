@@ -40,7 +40,7 @@ assert.match(photo,/stopCamera\(\);flip\.disabled=true;latestPhotoBlob=f/,'Selec
 assert.match(photo,/if\(!video\)\{stopVideoTest\(\);stopVideoMicTest\(\);\}/,'Switching tabs stops camera and microphone tests');
 assert.match(photo,/videoTestStatus\.textContent='Camera preview is live on this device only\. It is not being recorded, uploaded or shared\.'/,'Local preview clearly states that no call is active');
 assert.match(photo,/getUserMedia\(\{audio:audioConstraint,video:false\}\)/,'Microphone test uses the selected local device after an explicit click');
-assert.match(photo,/media\.enumerateDevices\(\)/,'Device list is refreshed from the browser');
+assert.match(pages,/media\.enumerateDevices\(\)/,'Device list is refreshed from the browser');
 assert.match(photo,/createMediaStreamSource\(stream\)/,'Microphone test reads a local audio source');
 assert.match(photo,/getByteTimeDomainData\(data\)/,'Microphone test shows a live input level');
 assert.match(photo,/function stopVideoMicTest\(\)/,'Microphone test has explicit track and audio-context cleanup');
