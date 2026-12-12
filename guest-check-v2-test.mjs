@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Script} from 'node:vm';
-import {JSDOM} from 'jsdom';
+import {createRequire} from 'node:module';
+const {JSDOM}=createRequire(import.meta.url)('jsdom');
 const read=p=>readFileSync(new URL('./'+p,import.meta.url),'utf8');
 const client=read('guest-check-v2.js'),style=read('guest-check-v2.css'),
  rules=read('firestore.rules'),landing=read('public-profile-landing.js'),
