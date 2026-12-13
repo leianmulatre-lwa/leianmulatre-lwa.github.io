@@ -194,3 +194,102 @@ html body #studioApp#studioApp#studioApp[data-profile-banner-stitch="on"] .hero>
  html body #studioApp#studioApp#studioApp .manifesto-card.is-skeleton-collapsed>#biglwaSkeletonHub>:not(.biglwa-skeleton-title){display:none!important}
  html body #studioApp#studioApp#studioApp .manifesto-card.is-skeleton-open>#biglwaSkeletonHub[hidden]{display:none!important}
 }
+
+
+/* Shop + Closet live in the module heading's stitched control rail. */
+#studioApp #moduleWorkspace[data-module-key="closet"] .module-heading-right[data-shop-section-slot]{
+ display:flex!important;align-items:flex-start!important;justify-content:flex-end!important;
+ flex:0 0 auto!important;min-width:0!important;max-width:100%!important;margin-left:auto!important;
+}
+#studioApp #moduleWorkspace[data-module-key="closet"] .module-heading-right[data-shop-section-slot] .shop-switch{
+ display:flex!important;align-items:center!important;gap:5px!important;flex-wrap:wrap!important;
+ width:fit-content!important;max-width:100%!important;margin:0!important;padding:5px!important;
+}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-switch button{
+ min-height:32px!important;padding:7px 14px!important;border:1px dashed rgba(var(--aura-rgb,216,95,109),.85)!important;
+ border-radius:3px!important;background:transparent!important;color:#fff5eb!important;
+ font:700 11px/1.15 Georgia,"Times New Roman",serif!important;cursor:pointer!important;
+}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-switch button[aria-pressed="true"]{
+ background:rgb(var(--aura-rgb,216,95,109))!important;color:#211416!important;
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)!important;
+}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-marketplace,
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-closet-area{
+ min-width:0!important;margin:12px 0;padding:clamp(14px,2vw,26px)!important;
+ border:1px solid var(--market-line)!important;border-radius:13px!important;
+ background:var(--market-paper)!important;color:var(--market-ink)!important;
+}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-marketplace[hidden],
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-closet-area[hidden]{display:none!important}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-marketplace-head{
+ display:flex!important;align-items:flex-end!important;justify-content:space-between!important;gap:12px!important;flex-wrap:wrap!important;margin:0 0 14px!important;
+}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-marketplace-head h2,
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-closet-heading h2{
+ margin:0!important;font:400 clamp(24px,3vw,38px)/1.08 "CS Bergamot Stitched",Georgia,serif!important;color:var(--market-ink)!important;
+}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-marketplace-head p,
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-closet-heading p{
+ margin:5px 0 0!important;max-width:65ch!important;color:var(--market-muted)!important;font:500 11px/1.45 system-ui,sans-serif!important;
+}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listings-grid{
+ display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))!important;gap:14px!important;align-items:start!important;
+}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-card{
+ display:grid!important;grid-template-columns:1fr!important;gap:0!important;min-width:0!important;overflow:hidden!important;
+ border:1px solid var(--market-line)!important;border-radius:8px!important;background:var(--market-card)!important;
+ color:var(--market-ink)!important;box-shadow:3px 3px 0 rgba(75,42,47,.14)!important;
+ transition:transform .16s ease,box-shadow .16s ease!important;
+}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-card:hover,
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-card:focus-within{
+ transform:translateY(-2px)!important;box-shadow:4px 5px 0 rgba(var(--aura-rgb,216,95,109),.28)!important;
+}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-media{
+ display:grid!important;place-items:center!important;aspect-ratio:4/3!important;overflow:hidden!important;background:var(--market-tint)!important;
+}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-media img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-no-image{font:400 28px/1 Georgia,serif!important;color:var(--market-muted)!important}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-content{display:grid!important;gap:5px!important;padding:12px 12px 8px!important;min-width:0!important}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-kicker{font:800 8px/1.2 system-ui,sans-serif!important;letter-spacing:.12em!important;color:var(--market-muted)!important}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-content h3{margin:0!important;font:700 14px/1.28 Georgia,serif!important;color:var(--market-ink)!important;overflow-wrap:anywhere!important}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-price{font:750 12px/1.2 system-ui,sans-serif!important;color:var(--market-ink)!important}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-meta{margin:0!important;font:500 10px/1.4 system-ui,sans-serif!important;color:var(--market-muted)!important;overflow-wrap:anywhere!important}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-details{margin:0 10px 10px!important;border-top:1px solid var(--market-line)!important}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-details>summary{padding:9px 2px!important;cursor:pointer!important;color:var(--market-ink)!important;font:750 10px/1.3 system-ui,sans-serif!important;list-style:none!important}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-details>summary::-webkit-details-marker{display:none}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-detail-body{display:grid!important;gap:7px!important;padding:0 2px 5px!important}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-detail-body p{margin:0!important;font:500 10px/1.45 system-ui,sans-serif!important;color:var(--market-muted)!important;overflow-wrap:anywhere!important}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-detail-body p b{color:var(--market-ink)!important}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-recommended-message{
+ margin:2px 0!important;padding:9px!important;border-left:3px solid rgb(var(--aura-rgb,216,95,109))!important;
+ background:var(--market-tint)!important;color:var(--market-ink)!important;font:italic 12px/1.4 Georgia,serif!important;
+}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-actions{display:flex!important;align-items:center!important;gap:7px!important;flex-wrap:wrap!important}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-actions button,
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-actions a{
+ min-height:30px!important;padding:6px 9px!important;border:1px dashed var(--market-line)!important;border-radius:3px!important;
+ background:var(--market-tint)!important;color:var(--market-ink)!important;font:700 9px/1.3 system-ui,sans-serif!important;text-decoration:none!important;cursor:pointer!important;
+}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-copy-status{font:600 9px/1.35 system-ui,sans-serif!important;color:var(--market-muted)!important}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listings-status{margin:10px 0 0!important;font:600 10px/1.4 system-ui,sans-serif!important;color:var(--market-muted)!important}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listings-empty{
+ display:grid!important;justify-items:start!important;gap:8px!important;padding:24px!important;
+ border:1px dashed var(--market-line)!important;background:var(--market-card)!important;color:var(--market-ink)!important;
+}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-listings-empty p{margin:0!important;color:var(--market-muted)!important;font:500 11px/1.45 system-ui,sans-serif!important}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-closet-heading{margin:0 0 12px!important}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-panel[hidden]{display:none!important}
+#studioApp .shop-preview[data-sample="aura-glow"],
+#studioApp [data-shop-look="aura-glow"]{
+ background-image:radial-gradient(ellipse at 50% 42%,rgba(var(--aura-rgb,216,95,109),.36),transparent 56%),linear-gradient(145deg,rgba(var(--aura-rgb,216,95,109),.18),rgba(255,244,231,.08))!important;
+ border:1px solid rgba(var(--aura-rgb,216,95,109),.52)!important;
+ box-shadow:inset 0 0 0 2px rgba(var(--aura-rgb,216,95,109),.22),0 0 18px rgba(var(--aura-rgb,216,95,109),.25)!important;
+}
+#studioApp .shop-preview[data-sample="aura-glow"]{border-radius:50%!important;min-height:106px}
+@media(max-width:720px){
+ #studioApp #moduleWorkspace[data-module-key="closet"] .module-heading-right[data-shop-section-slot]{width:100%!important;justify-content:flex-start!important;margin:8px 0 0!important}
+ #studioApp #moduleWorkspace[data-module-key="closet"] .shop-switch{width:100%!important}
+ #studioApp #moduleWorkspace[data-module-key="closet"] .shop-switch button{flex:1 1 auto!important}
+}
