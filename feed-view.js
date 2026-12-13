@@ -482,7 +482,7 @@ function installStyle() {
 if (document.getElementById("biglwaFeedStyle")) return;
 const style = document.createElement("style");
 style.id = "biglwaFeedStyle";
-style.textContent = STYLE + "\n/* Orbit imports are account drafts until the member explicitly publishes them. */\n#biglwaOrbitDrafts{margin:0 0 18px;padding:16px;border:1px solid rgba(80,70,64,.16);border-radius:18px;background:#fffdf9;box-shadow:0 10px 24px -18px rgba(48,43,40,.35)}\n#biglwaOrbitDrafts[hidden]{display:none}\n.biglwa-drafts-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px}\n.biglwa-drafts-head h3{margin:0;font:700 13px/1.2 system-ui;color:#2f2a27}\n.biglwa-drafts-head p{margin:4px 0 0;max-width:650px;font:500 10px/1.45 system-ui;color:#81766f}\n.biglwa-drafts-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}\n.biglwa-draft-card{position:relative;display:grid;gap:7px;padding:8px;border:1px solid #dfd6cd;border-radius:13px;background:#fff;cursor:pointer}\n.biglwa-draft-card input{position:absolute;left:9px;top:9px;z-index:2;width:17px;height:17px;accent-color:#c1355a}\n.biglwa-draft-card img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:9px;background:#eee7df}\n.biglwa-draft-card b{display:block;font:700 10px/1.35 system-ui;color:#302b28;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}\n.biglwa-draft-card small{display:block;margin-top:3px;font:600 9px/1.3 system-ui;color:#8b8179}\n@media(max-width:760px){.biglwa-drafts-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.biglwa-drafts-head{align-items:flex-start;flex-direction:column}}\n";
+style.textContent = STYLE + "\n/* MyFeed mass selection: the source/app label becomes a checkbox on hover or focus.\n   Touch devices keep the checkbox exposed so selection does not require hover. */\n#feedPageList .biglwa-unified-source.is-selectable{\n position:absolute!important;top:9px!important;left:9px!important;z-index:12!important;\n display:flex!important;align-items:center!important;justify-content:center!important;\n min-width:27px!important;min-height:25px!important;padding:4px 7px!important;\n border:1px solid rgba(255,255,255,.8)!important;border-radius:5px!important;\n background:rgba(35,22,24,.78)!important;color:#fff!important;\n box-shadow:0 2px 8px #160b0c55!important;cursor:pointer!important;\n}\n#feedPageList .biglwa-unified-source.is-selectable .biglwa-source-app-name{display:block!important}\n#feedPageList .biglwa-unified-source.is-selectable input{display:none!important;width:17px!important;height:17px!important;margin:0!important;accent-color:#ef8b98!important;cursor:pointer!important}\n#feedPageList .biglwa-pin-post:hover .biglwa-unified-source.is-selectable .biglwa-source-app-name,\n#feedPageList .biglwa-pin-post:focus-within .biglwa-unified-source.is-selectable .biglwa-source-app-name{display:none!important}\n#feedPageList .biglwa-pin-post:hover .biglwa-unified-source.is-selectable input,\n#feedPageList .biglwa-pin-post:focus-within .biglwa-unified-source.is-selectable input{display:block!important}\n#feedPageList .biglwa-unified-source.is-selectable:has(input:checked){background:#7c243b!important;border-color:#ffd9dc!important}\n@media(hover:none){\n #feedPageList .biglwa-unified-source.is-selectable .biglwa-source-app-name{display:none!important}\n #feedPageList .biglwa-unified-source.is-selectable input{display:block!important}\n}\n.biglwa-myfeed-bulk-toolbar{\n display:grid;gap:8px;margin:0 0 16px;padding:12px 14px;\n border:1px dashed rgba(var(--aura-rgb,216,95,109),.72);\n background:rgba(38,20,24,.94);color:#fff4e8;border-radius:5px;\n box-shadow:3px 3px 0 rgba(var(--aura-rgb,216,95,109),.25);\n}\n.biglwa-myfeed-bulk-toolbar[hidden]{display:none!important}\n.biglwa-myfeed-bulk-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}\n.biglwa-myfeed-bulk-head strong{font:700 13px/1.2 system-ui,sans-serif}\n.biglwa-myfeed-bulk-head span{font:500 10px/1.35 system-ui,sans-serif;color:#e2c5c0}\n.biglwa-myfeed-bulk-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}\n.biglwa-myfeed-bulk-actions button,.biglwa-myfeed-bulk-actions input{\n min-height:32px;padding:6px 10px;border:1px solid rgba(var(--aura-rgb,216,95,109),.68);\n border-radius:3px;background:rgba(255,248,239,.96);color:#352328;\n font:700 10px/1.2 system-ui,sans-serif;cursor:pointer;\n}\n.biglwa-myfeed-bulk-actions button:hover:not(:disabled){background:#f2cbd0}\n.biglwa-myfeed-bulk-actions button:disabled{opacity:.4;cursor:not-allowed}\n.biglwa-myfeed-bulk-actions button.is-secondary{background:transparent;color:#fff0e5}\n.biglwa-myfeed-bulk-actions input{flex:1 1 165px;min-width:145px;cursor:text}\n.biglwa-myfeed-bulk-status{min-height:14px;color:#f4d9d5;font:600 10px/1.4 system-ui,sans-serif}\n" + "\n/* Orbit imports are account drafts until the member explicitly publishes them. */\n#biglwaOrbitDrafts{margin:0 0 18px;padding:16px;border:1px solid rgba(80,70,64,.16);border-radius:18px;background:#fffdf9;box-shadow:0 10px 24px -18px rgba(48,43,40,.35)}\n#biglwaOrbitDrafts[hidden]{display:none}\n.biglwa-drafts-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px}\n.biglwa-drafts-head h3{margin:0;font:700 13px/1.2 system-ui;color:#2f2a27}\n.biglwa-drafts-head p{margin:4px 0 0;max-width:650px;font:500 10px/1.45 system-ui;color:#81766f}\n.biglwa-drafts-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}\n.biglwa-draft-card{position:relative;display:grid;gap:7px;padding:8px;border:1px solid #dfd6cd;border-radius:13px;background:#fff;cursor:pointer}\n.biglwa-draft-card input{position:absolute;left:9px;top:9px;z-index:2;width:17px;height:17px;accent-color:#c1355a}\n.biglwa-draft-card img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:9px;background:#eee7df}\n.biglwa-draft-card b{display:block;font:700 10px/1.35 system-ui;color:#302b28;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}\n.biglwa-draft-card small{display:block;margin-top:3px;font:600 9px/1.3 system-ui;color:#8b8179}\n@media(max-width:760px){.biglwa-drafts-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.biglwa-drafts-head{align-items:flex-start;flex-direction:column}}\n";
 document.head.appendChild(style);
 }
 /* Responsive owner-only draft rail and constrained original-provider player. */
@@ -540,11 +540,16 @@ let draftPosts = [];
 let draftTrayOpen = false;
 let feedSort = "latest";
 let feedAppFilter = "all";
+const selectedPostIds = new Set();
+let bulkToolbar = null;
 function sortedFeed(list){
 const rows=[...list];
 const activity=item=>["likeCount","likes","saveCount","saves","commentCount","views"].reduce((n,key)=>n+Math.max(0,Number(item[key])||0),0);
 const dailyKey=item=>{let v=2166136261;for(const c of new Date().toISOString().slice(0,10)+":"+String(item.id||""))v=Math.imul(v^c.charCodeAt(0),16777619);return v>>>0};
 return rows.sort((a,b)=>{
+const ap=Number(a.myFeedPinnedAt)||0,bp=Number(b.myFeedPinnedAt)||0;
+if(Boolean(ap)!==Boolean(bp))return bp?1:-1;
+if(ap&&bp&&ap!==bp)return ap-bp;
 if(feedSort==="popular"){const d=activity(b)-activity(a);if(d)return d;}
 if(feedSort==="daily"){const d=dailyKey(a)-dailyKey(b);if(d)return d;}
 const diff=postTimeMs(b)-postTimeMs(a);
@@ -1172,13 +1177,14 @@ function renderPosts(force) {
 const list = document.getElementById("feedPageList");
 if (!list) return;
 const me = identity()?.uid;
-const signature = feedSort + ":" + feedAppFilter + "@" + posts.map((p) => p.id + ":" + pictureUrls(p).join(",") + ":" + (p.caption || "") + ":" + (p.createdAt || "")).join("|") + "@" + (me || "")
+const signature = feedSort + ":" + feedAppFilter + "@" + posts.map((p) => p.id + ":" + pictureUrls(p).join(",") + ":" + (p.caption || "") + ":" + (p.createdAt || "") + ":" + (p.myFeedPinnedAt||"")).join("|") + "@" + (me || "")
 ;
 if (!force && list === drawnOn && signature === drawnSignature) return;
 drawnOn = list;
 drawnSignature = signature;
 list.querySelectorAll(".biglwa-pin-post").forEach((node) => node.remove());
 stopSlideshows(true);
+ensureBulkToolbar(list);
 let discovery=list.parentElement?.querySelector('[data-empty-myfeed]');
 if(!posts.length&&!window.__biglwaPublicStorageView){
 if(!discovery){discovery=document.createElement('button');discovery.type='button';discovery.className='module-action';discovery.dataset.emptyMyfeed='';discovery.textContent='View Veve';discovery.onclick=()=>window.BigLWAVeve?.previewBelow(discovery);list.after(discovery)}
@@ -1193,6 +1199,8 @@ const source=String(post.source||'').toLowerCase();
 if(feedAppFilter==='pinterest')return source==='pinterest'||/https?:\/\/(?:www\.)?pinterest\./i.test(String(post.sourceUrl||''));
 return source===feedAppFilter;
 });
+const selectableIds=new Set(scoped.filter(post=>me&&post.uid===me).map(post=>post.id));
+for(const id of [...selectedPostIds])if(!selectableIds.has(id))selectedPostIds.delete(id);
 const html = sortedFeed(scoped).map((post) => {
 const src = accentOf(post.source);
 void src;
@@ -1250,7 +1258,10 @@ const sourceLabel=provider==='instagram'?'Instagram':provider==='pinterest'?'Pin
 const shadow=postShadow(post,managed,displaySource);
 return '<article class="biglwa-pin biglwa-pin-post' + (isInstagram ? ' biglwa-instagram-card' : '') + (displaySource === "tiktok" ? ' biglwa-tiktok-card' : '') + (displaySource === "facebook" ? ' biglwa-facebook-card' : '') + (displaySource === "pinterest" ? ' pinterest-feed-item biglwa-pinterest-card' : '') + '" data-shadow-kind="' + shadow.kind + '" style="--feed-card-rim:' + shadow.rim + ';--feed-card-shadow:' + shadow.shadow + '" data-post-id="' + esc(post.id) + '" data-feed-owned="' + (managed?'1':'0') + '">' +
 '<div class="biglwa-unified-media">' + browserStrip + image + "</div>" + link +
-'<span class="biglwa-unified-source" aria-label="Source: '+esc(sourceLabel)+'">'+esc(sourceLabel)+'</span>' +
+'<label class="biglwa-unified-source'+(managed?' is-selectable':'')+'" aria-label="Source: '+esc(sourceLabel)+'">'+
+'<span class="biglwa-source-app-name">'+esc(sourceLabel)+'</span>'+
+(managed?'<input type="checkbox" data-myfeed-select="'+esc(post.id)+'" aria-label="Select '+esc(sourceLabel)+' post" '+(selectedPostIds.has(post.id)?'checked':'')+'>':'')+
+'</label>' +
 sendBar(post, managed) +
 "</article>";
 }).join("");
@@ -1503,10 +1514,107 @@ action.disabled = false;
 say(error.message || "That post could not be archived.", "bad");
 }
 }
+/* Owner-only MyFeed selection. Bulk actions use the same persistence helpers
+   as the existing single-card controls. */
+function ensureBulkToolbar(list){
+ const host=list?.parentElement;if(!host)return null;
+ if(!bulkToolbar||!bulkToolbar.isConnected){
+  bulkToolbar=document.createElement('section');
+  bulkToolbar.className='biglwa-myfeed-bulk-toolbar';
+  bulkToolbar.setAttribute('aria-label','Selected MyFeed actions');
+  bulkToolbar.innerHTML=
+   '<div class="biglwa-myfeed-bulk-head"><strong data-myfeed-selected-count>0 selected</strong><span>Pin up to 3 · actions apply to your selected posts</span></div>'+
+   '<div class="biglwa-myfeed-bulk-actions">'+
+   '<button type="button" data-bulk-action="pin">Pin selected</button>'+
+   '<button type="button" data-bulk-action="unpin">Unpin selected</button>'+
+   '<button type="button" data-bulk-action="archive">Archive</button>'+
+   '<button type="button" data-bulk-action="delete">Delete</button>'+
+   '<button type="button" data-bulk-action="veve">Post to Veve</button>'+
+   '<button type="button" data-bulk-action="boards">Board</button>'+
+   '<button type="button" data-bulk-action="projects">Projects</button>'+
+   '<button type="button" data-bulk-action="shop">Shop listing</button>'+
+   '<input type="text" data-bulk-map-address placeholder="Place or coordinates" aria-label="Place or coordinates for selected map pins">'+
+   '<button type="button" data-bulk-action="map">Map</button>'+
+   '<button type="button" data-bulk-action="clear" class="is-secondary">Clear</button>'+
+   '</div><small class="biglwa-myfeed-bulk-status" data-send-status role="status" aria-live="polite"></small>';
+  bulkToolbar.addEventListener('click',async event=>{
+   const button=event.target.closest('[data-bulk-action]');if(!button)return;
+   const action=button.dataset.bulkAction;
+   if(action==='clear'){selectedPostIds.clear();renderPosts(true);updateBulkToolbar();return}
+   const uid=identity()?.uid;
+   const selected=[...selectedPostIds].map(id=>posts.find(post=>post.id===id)).filter(post=>post&&post.uid===uid&&post.state==='approved');
+   if(!selected.length){sendStatus(bulkToolbar,'Select at least one of your published posts.');return}
+   const setBusy=busy=>bulkToolbar.querySelectorAll('button,input').forEach(node=>{node.disabled=busy});
+   setBusy(true);
+   try{
+    if(action==='pin'||action==='unpin'){await updateSelectedPins(selected,action==='pin');return}
+    if(action==='archive'){
+     for(const post of selected)await archivePost(post,button);
+     selectedPostIds.clear();renderPosts(true);renderHero(true);
+     sendStatus(bulkToolbar,selected.length+' post'+(selected.length===1?'':'s')+' moved to Archive.');
+     return;
+    }
+    if(action==='delete'){
+     if(!window.confirm('Remove '+selected.length+' selected post'+(selected.length===1?'':'s')+' from Collective Feed? They will remain in Archive for 30 days before deletion.'))return;
+     for(const post of selected)await deletePost(post,button,true);
+     selectedPostIds.clear();renderPosts(true);renderHero(true);
+     sendStatus(bulkToolbar,selected.length+' post'+(selected.length===1?'':'s')+' removed from Feed.');
+     return;
+    }
+    if(!['veve','boards','projects','shop','map'].includes(action))return;
+    const address=action==='map'?bulkToolbar.querySelector('[data-bulk-map-address]').value.trim():'';
+    if(action==='map'&&!address){sendStatus(bulkToolbar,'Enter a place or coordinates first.');return}
+    for(const post of selected)await sendPostTo(post,action,bulkToolbar,address);
+    if(action!=='map')sendStatus(bulkToolbar,selected.length+' selected post'+(selected.length===1?'':'s')+' processed for '+({veve:'Veve',boards:'Boards',projects:'Projects',shop:'Shop'}[action])+'.');
+    selectedPostIds.clear();renderPosts(true);
+   }catch(error){sendStatus(bulkToolbar,error?.message||'The selected action could not be completed.')}
+   finally{setBusy(false);updateBulkToolbar()}
+  });
+  list.before(bulkToolbar);
+ }else if(bulkToolbar.parentElement!==host)list.before(bulkToolbar);
+ updateBulkToolbar();
+ return bulkToolbar;
+}
+function updateBulkToolbar(){
+ if(!bulkToolbar?.isConnected)return;
+ const count=selectedPostIds.size;
+ bulkToolbar.hidden=count===0;
+ const label=bulkToolbar.querySelector('[data-myfeed-selected-count]');
+ if(label)label.textContent=count+' selected';
+ const pinnedOutside=posts.filter(post=>Number(post.myFeedPinnedAt)>0&&!selectedPostIds.has(post.id)).length;
+ const selectedUnpinned=[...selectedPostIds].map(id=>posts.find(post=>post.id===id)).filter(post=>post&&!Number(post.myFeedPinnedAt)).length;
+ const canPin=count>0&&pinnedOutside+selectedUnpinned<=3;
+ const pin=bulkToolbar.querySelector('[data-bulk-action="pin"]');
+ if(pin){pin.disabled=!canPin;pin.title=canPin?'Pin selected posts at the top of MyFeed':'MyFeed supports 3 pinned posts. Unpin another post first.'}
+ const unpin=bulkToolbar.querySelector('[data-bulk-action="unpin"]');
+ if(unpin)unpin.disabled=count===0||!([...selectedPostIds].some(id=>Number(posts.find(post=>post.id===id)?.myFeedPinnedAt)>0));
+}
+async function updateSelectedPins(selected,shouldPin){
+ const {db,auth,doc,writeBatch}=await firebase();await auth.authStateReady();
+ const uid=auth.currentUser?.uid;
+ if(!uid||uid!==identity()?.uid||window.BigLWAAccountStorage?.uid!==uid||window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))throw Error('Open your own signed-in Studio to pin MyFeed posts.');
+ if(selected.some(post=>post.uid!==uid||post.state!=='approved'))throw Error('Only your published MyFeed posts can be pinned.');
+ if(shouldPin){
+  const selectedIds=new Set(selected.map(post=>post.id));
+  const alreadyPinned=posts.filter(post=>Number(post.myFeedPinnedAt)>0&&!selectedIds.has(post.id)).length;
+  if(alreadyPinned+selected.length>3)throw Error('MyFeed has room for 3 pinned posts. Unpin one before adding these.');
+ }
+ const batch=writeBatch(db),now=Date.now();
+ selected.forEach((post,index)=>{
+  const patch=shouldPin?{myFeedPinned:true,myFeedPinnedAt:Number(post.myFeedPinnedAt)||now+index}:{myFeedPinned:false,myFeedPinnedAt:null};
+  batch.update(doc(db,'posts',post.id),patch);
+  batch.set(doc(db,'users',uid,'posts',post.id),{uid,...patch},{merge:true});
+  Object.assign(post,patch);
+ });
+ await batch.commit();
+ selectedPostIds.clear();
+ renderPosts(true);renderHero(true);
+ sendStatus(bulkToolbar,shouldPin?selected.length+' post'+(selected.length===1?'':'s')+' pinned to the top of MyFeed.':selected.length+' selected pin'+(selected.length===1?' removed':'s removed')+'.');
+}
 /* Red removes the post and every picture it carries. Earlier only the first key was
    cleared, so a multi-photo post left its other files behind; the whole list goes now. */
-async function deletePost(post, action) {
-if (!window.confirm("Remove this post from the Collective Feed? It will stay in your Archive for 30 days before deletion.")) return;
+async function deletePost(post, action, confirmed = false) {
+if (!confirmed&&!window.confirm("Remove this post from the Collective Feed? It will stay in your Archive for 30 days before deletion.")) return;
 action.disabled = true;
 try {
 const orbit = window.__biglwaOrbitPosts;
@@ -1721,6 +1829,11 @@ bulk.disabled = false;
 }
 if (list !== wiredList) {
 wiredList = list;
+list.addEventListener('change',event=>{
+ const check=event.target.closest('[data-myfeed-select]');if(!check)return;
+ if(check.checked)selectedPostIds.add(check.dataset.myfeedSelect);else selectedPostIds.delete(check.dataset.myfeedSelect);
+ updateBulkToolbar();
+});
 list.addEventListener("click", (event) => {
 const instaTab = event.target.closest("[data-instagram-slide]");
 if (instaTab) {
