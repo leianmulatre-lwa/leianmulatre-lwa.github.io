@@ -11,7 +11,18 @@
 #studioApp .hero-action-bar [data-shortcut-route]{box-sizing:border-box!important;position:relative!important}
 #studioApp .hero-action-bar .studio-veve-launcher{border:1px dashed rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;box-shadow:inset 0 0 0 1px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.16)!important}
 #studioApp .hero-action-bar [data-shortcut-route].is-current:not(.studio-veve-launcher){border:1px dashed rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;background:rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.15)!important;box-shadow:inset 0 0 0 1px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.12)!important}
-#studioApp .hero-action-bar .studio-veve-launcher.is-current{border-width:2px!important;box-shadow:inset 0 0 0 1px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.22),0 0 0 1px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.18)!important}`;
+#studioApp .hero-action-bar .studio-veve-launcher.is-current{border-width:2px!important;box-shadow:inset 0 0 0 1px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.22),0 0 0 1px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.18)!important}
+/* Active Neck shortcuts borrow the full Aura light, not just a selected outline. */
+#studioApp .hero-action-bar [data-shortcut-route].is-current:not(.studio-veve-launcher){
+ background-image:radial-gradient(ellipse at 50% 48%,rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.34),rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.12) 58%,transparent 100%)!important;
+ border-color:rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;
+ box-shadow:inset 0 0 0 1px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.28),inset 0 0 16px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.24),0 0 14px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.3)!important;
+ filter:drop-shadow(0 0 5px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.28))!important;
+}
+#studioApp .hero-action-bar .studio-veve-launcher.is-current{
+ box-shadow:inset 0 0 0 1px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.32),inset 0 0 15px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.24),0 0 12px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.28)!important;
+ background-image:radial-gradient(ellipse at center,rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.2),transparent 75%)!important;
+}`;
  function toRgb(value){
   const raw=String(value||'').trim();
   if(/^\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}$/.test(raw))return raw;
