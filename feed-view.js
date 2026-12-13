@@ -1602,7 +1602,7 @@ async function updateSelectedPins(selected,shouldPin){
  const batch=writeBatch(db),now=Date.now(),patches=[];
  selected.forEach((post,index)=>{
   const patch=shouldPin?{myFeedPinned:true,myFeedPinnedAt:Number(post.myFeedPinnedAt)||now+index}:{myFeedPinned:false,myFeedPinnedAt:null};
-  batch.update(doc(db,'posts',post.id),patch);
+  batch.set(doc(db,'posts',post.id),{uid,...patch},{merge:true});
   batch.set(doc(db,'users',uid,'posts',post.id),{uid,...patch},{merge:true});
   patches.push([post,patch]);
  });
