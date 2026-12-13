@@ -744,8 +744,8 @@ export async function searchUsers(rawQuery){
   return {
   profilePhotoUrl:visible?x.profilePhotoUrl||'':'',
   auraColor:appearance.auraColor,
-  bannerColor:appearance.widgetColor,
-  bannerRadius:appearance.widgetRadius,
+  bannerColor:visible?safeText(x.look?.widgetColor,32):'',
+  bannerRadius:visible?safeNumber(x.look?.widgetRadius,12):null,
   look:visible?{appearance,wallpaper,wallpaperMedia}:null,
   accountVisibility:visible?'public':'private',
   publicRoles:visible&&Array.isArray(x.publicRoles)?x.publicRoles.filter(v=>typeof v==='string').slice(0,3):[],
