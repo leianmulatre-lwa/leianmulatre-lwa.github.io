@@ -1599,14 +1599,15 @@ async function updateSelectedPins(selected,shouldPin){
   const alreadyPinned=posts.filter(post=>Number(post.myFeedPinnedAt)>0&&!selectedIds.has(post.id)).length;
   if(alreadyPinned+selected.length>3)throw Error('MyFeed has room for 3 pinned posts. Unpin one before adding these.');
  }
- const batch=writeBatch(db),now=Date.now();
+ const batch=writeBatch(db),now=Date.now(),patches=[];
  selected.forEach((post,index)=>{
   const patch=shouldPin?{myFeedPinned:true,myFeedPinnedAt:Number(post.myFeedPinnedAt)||now+index}:{myFeedPinned:false,myFeedPinnedAt:null};
   batch.update(doc(db,'posts',post.id),patch);
   batch.set(doc(db,'users',uid,'posts',post.id),{uid,...patch},{merge:true});
-  Object.assign(post,patch);
+  patches.push([post,patch]);
  });
  await batch.commit();
+ for(const [post,patch] of patches)Object.assign(post,patch);
  selectedPostIds.clear();
  renderPosts(true);renderHero(true);
  sendStatus(bulkToolbar,shouldPin?selected.length+' post'+(selected.length===1?'':'s')+' pinned to the top of MyFeed.':selected.length+' selected pin'+(selected.length===1?' removed':'s removed')+'.');
@@ -1969,6 +1970,7 @@ booted = true;
 // Keep the chosen preview until Studio reloads; failed or removed photos are replaced.
 startIdentity();
 onIdentityChange((who) => {
+selectedPostIds.clear();
 watch();
 if (who) {
 if(studioOwnerUid!==who.uid){studioOwnerUid='';studioOwnPosts=[];renderHero(true);}
