@@ -40,7 +40,7 @@ function apply(){
   if(/^import (?:framed )?image$/i.test(button.textContent.trim()))button.classList.add('studio-import-action');
  }
  for(const [id,style] of Object.entries(state.active||{})){
-  if(!names[style]||!state.owned?.includes(id+'/'+style)||!/^[-\w]+$/.test(id))continue;
+  if(!names[style]||!state.owned?.includes(id+'/'+style)||!/^[-\w]+$/.test(id)||(style==='aura-glow'&&id!=='aura'))continue;
   for(const part of id==='head'?head:[id]){
    const selector=aliases[part]||'#'+CSS.escape(part);
    for(const n of app.querySelectorAll(selector+',[data-widget-id="'+part+'"]')){
