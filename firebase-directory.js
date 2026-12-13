@@ -712,11 +712,41 @@ export async function searchUsers(rawQuery){
   const visible=x.accountVisibility!=='private';
   if(visible){await mergePublicMedia(x);applyPublicRecordVisibility(x);}
   const chosenImages=visible&&publicRecordAllows(x,'images')?await fetchPublicRecordImages(x.username||d.id):[];
+  // Public search cards mirror only the sanitized, account-published look.
+  // mergePublicMedia has already attached wallpaper media only from the approved media-state record.
+  const rawLook=visible&&x.look&&typeof x.look==="object"?x.look:{};
+  const safeColor=value=>/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(value||''))?String(value):'';
+  const finite=(value,fallback,min,max)=>Math.max(min,Math.min(max,safeNumber(value,fallback)));
+  const appearance={
+  widgetColor:safeColor(rawLook.widgetColor),
+  widgetRadius:finite(rawLook.widgetRadius,16,0,40),
+  widgetOpacity:finite(rawLook.widgetOpacity,100,0,100),
+  widgetBlur:finite(rawLook.widgetBlur,0,0,30),
+  widgetFinish:['classic','liquid','frosted','frutiger','block'].includes(rawLook.widgetFinish)?rawLook.widgetFinish:'classic',
+  widgetDepth:finite(rawLook.widgetDepth,0,0,100),
+  widgetShadowAngle:((Math.round(safeNumber(rawLook.widgetShadowAngle,90))%360)+360)%360,
+  auraColor:safeColor(rawLook.auraColor),
+  theme:['dark','light'].includes(rawLook.theme)?rawLook.theme:''
+  };
+  const rawWallpaper=rawLook.wallpaper&&typeof rawLook.wallpaper==="object"?rawLook.wallpaper:{};
+  const wallpaperPosition=safeText(rawWallpaper.position||'center',32);
+  const wallpaper={
+  zoom:finite(rawWallpaper.zoom,1,.5,3),
+  fit:['cover','contain','fill'].includes(rawWallpaper.fit)?rawWallpaper.fit:'cover',
+  position:/^(?:center|top|bottom|left|right)(?:\s+(?:center|top|bottom|left|right))?$|^\d{1,3}(?:\.\d+)?%\s+\d{1,3}(?:\.\d+)?%$/i.test(wallpaperPosition)?wallpaperPosition:'center',
+  blur:finite(rawWallpaper.blur,0,0,24),
+  overlay:finite(rawWallpaper.overlay,0,0,100)
+  };
+  const rawMedia=rawLook.wallpaperMedia&&typeof rawLook.wallpaperMedia==="object"?rawLook.wallpaperMedia:null;
+  const mediaUrl=String(rawMedia?.url||'').trim();
+  const wallpaperMedia=rawMedia&&rawMedia.state==='approved'&&/^https:\/\/(?:biglwa-instagram-api\.leianmulatre-284\.workers\.dev|api\.biglwa\.com)\/media\/wallpaper\/[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+$/.test(mediaUrl)
+    ?{url:mediaUrl,kind:rawMedia.kind==='video'?'video':'image'}:null;
   return {
   profilePhotoUrl:visible?x.profilePhotoUrl||'':'',
-  auraColor:visible?x.look?.auraColor||'':'',
-  bannerColor:visible?safeText(x.look?.widgetColor,32):'',
-  bannerRadius:visible?safeNumber(x.look?.widgetRadius,12):null,
+  auraColor:appearance.auraColor,
+  bannerColor:appearance.widgetColor,
+  bannerRadius:appearance.widgetRadius,
+  look:visible?{appearance,wallpaper,wallpaperMedia}:null,
   accountVisibility:visible?'public':'private',
   publicRoles:visible&&Array.isArray(x.publicRoles)?x.publicRoles.filter(v=>typeof v==='string').slice(0,3):[],
   profilePhotoPosition:safePhotoPosition(x.profilePhotoPosition),

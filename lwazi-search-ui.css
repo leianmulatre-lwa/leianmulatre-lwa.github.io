@@ -360,3 +360,72 @@ dialog.bl-resource small{display:block;margin:8px 0}
 #studioAudioPanel .studio-meter details{white-space:normal;margin-top:9px;font:12px/1.45 system-ui}
 #studioAudioPanel .studio-meter summary{cursor:pointer;font-weight:700}
 #studioAudioPanel .studio-meter [data-usage]{white-space:pre-line;overflow-wrap:anywhere;margin:8px 0;font-variant-numeric:tabular-nums}
+
+
+/* Public member entry cards inherit their owner's published widget surface and wallpaper. */
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-biglwa-users .bl-profile-banner-result{
+ isolation:isolate!important;background:var(--person-widget-color,#f5ece5)!important;
+ border-radius:var(--person-radius,12px)!important;
+ box-shadow:inset 0 1px 0 #ffffff32,var(--person-widget-shadow-x,0px) var(--person-widget-shadow-y,2px) calc(var(--person-widget-depth,0px) + 3px) #0003!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-biglwa-users .bl-profile-wallpaper-layer{
+ position:absolute!important;inset:0!important;z-index:0!important;display:block!important;overflow:hidden!important;pointer-events:none!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-biglwa-users .bl-profile-wallpaper-layer :is(img,video){
+ display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+ object-fit:var(--person-wallpaper-fit,cover)!important;object-position:var(--person-wallpaper-position,center)!important;
+ transform:scale(var(--person-wallpaper-zoom,1))!important;filter:blur(var(--person-wallpaper-blur,0px))!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-biglwa-users .bl-profile-widget-glaze{
+ position:absolute!important;inset:0!important;z-index:1!important;display:block!important;pointer-events:none!important;
+ background:linear-gradient(132deg,color-mix(in srgb,var(--person-aura) 16%,transparent),transparent 72%),color-mix(in srgb,var(--person-widget-color,#f5ece5) var(--person-widget-opacity,100%),transparent)!important;
+ backdrop-filter:blur(var(--person-widget-blur,0px)) saturate(1.08)!important;-webkit-backdrop-filter:blur(var(--person-widget-blur,0px)) saturate(1.08)!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-biglwa-users .bl-profile-widget-glaze::after{
+ content:"";position:absolute;inset:0;background:rgba(0,0,0,var(--person-wallpaper-overlay,0));pointer-events:none;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-biglwa-users .bl-profile-banner-result[data-widget-finish="liquid"] .bl-profile-widget-glaze{
+ background:linear-gradient(145deg,#ffffff42,transparent 34%,#ffffff14 67%),linear-gradient(132deg,color-mix(in srgb,var(--person-aura) 20%,transparent),transparent 72%),color-mix(in srgb,var(--person-widget-color,#f5ece5) var(--person-widget-opacity,100%),transparent)!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-biglwa-users .bl-profile-banner-result[data-widget-finish="frosted"] .bl-profile-widget-glaze{
+ backdrop-filter:blur(calc(var(--person-widget-blur,0px) + 5px)) saturate(1.22)!important;-webkit-backdrop-filter:blur(calc(var(--person-widget-blur,0px) + 5px)) saturate(1.22)!important;
+ background:color-mix(in srgb,var(--person-widget-color,#f5ece5) var(--person-widget-opacity,88%),#ffffff24)!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-biglwa-users .bl-profile-banner-result[data-widget-finish="frutiger"] .bl-profile-widget-glaze{
+ background:radial-gradient(ellipse at 18% 6%,#ffffff82,transparent 42%),linear-gradient(140deg,color-mix(in srgb,var(--person-aura) 27%,transparent),transparent 72%),color-mix(in srgb,var(--person-widget-color,#f5ece5) var(--person-widget-opacity,100%),transparent)!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-biglwa-users .bl-profile-banner-result[data-widget-finish="block"]{border-radius:0!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-biglwa-users .bl-profile-banner-result>.bl-profile-connect-icon{
+ position:absolute!important;left:10px!important;top:7px!important;z-index:5!important;display:grid!important;place-items:center!important;
+ width:19px!important;height:19px!important;padding:2px!important;box-sizing:border-box!important;color:var(--person-aura)!important;
+ background:color-mix(in srgb,var(--person-widget-color,#f5ece5) 80%,transparent)!important;border:1px solid color-mix(in srgb,var(--person-aura) 62%,transparent)!important;border-radius:50%!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-biglwa-users .bl-profile-connect-icon svg{
+ display:block!important;width:14px!important;height:14px!important;min-width:14px!important;min-height:14px!important;max-width:14px!important;max-height:14px!important;
+ fill:none!important;stroke:currentColor!important;overflow:visible!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-biglwa-users .bl-profile-banner-result>.bl-profile-emblem{
+ display:block!important;position:absolute!important;left:auto!important;right:11px!important;top:6px!important;z-index:5!important;
+ width:31px!important;height:22px!important;background-color:var(--person-aura)!important;
+ -webkit-mask-image:var(--biglwa-stitched-crest-mask)!important;mask-image:var(--biglwa-stitched-crest-mask)!important;
+ -webkit-mask-repeat:no-repeat!important;mask-repeat:no-repeat!important;-webkit-mask-position:center!important;mask-position:center!important;
+ -webkit-mask-size:contain!important;mask-size:contain!important;-webkit-mask-mode:luminance!important;mask-mode:luminance!important;
+ pointer-events:none!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-biglwa-users .bl-profile-banner-result>.bl-person-photo,
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-biglwa-users .bl-profile-banner-result>.bl-search-card-body{position:relative!important;z-index:2!important}
+#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-biglwa-users .bl-profile-banner-result>.bl-card-window-controls{
+ top:7px!important;right:51px!important;z-index:6!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-profile-section-emblem{
+ display:block!important;flex:0 0 30px!important;width:30px!important;height:22px!important;min-width:30px!important;
+ background-color:currentColor!important;-webkit-mask-image:var(--biglwa-stitched-crest-mask)!important;mask-image:var(--biglwa-stitched-crest-mask)!important;
+ -webkit-mask-repeat:no-repeat!important;mask-repeat:no-repeat!important;-webkit-mask-position:center!important;mask-position:center!important;
+ -webkit-mask-size:contain!important;mask-size:contain!important;-webkit-mask-mode:luminance!important;mask-mode:luminance!important;
+}
+@media(max-width:600px){
+ #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-biglwa-users .bl-profile-banner-result>.bl-card-window-controls{right:48px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-biglwa-users .bl-profile-wallpaper-layer video{display:none!important}
+}

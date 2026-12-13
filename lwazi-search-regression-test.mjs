@@ -83,3 +83,44 @@ assert.doesNotMatch(search,/<div class="bl-lwazi-answer-body"Finding/,'Answer HT
 {const fs=await import('node:fs');const read=p=>fs.readFileSync(new URL('./'+p,import.meta.url),'utf8');const reels=read('user-search-results.js'),ui=read('lwazi-search-ui.js'),css=read('lwazi-search-ui.css'),extras=read('lwazi-discovery-extras.js');if(!reels.includes('bl-search-grid bl-search-reel')||!ui.includes('reel.scrollBy(')||!css.includes('flex-flow:row nowrap!important')||!extras.includes('class="bl-stream-thumb"')||!ui.includes('if(watch){watch.click();return;}'))throw Error('Search reel or thumbnail contract missing');console.log('PASS horizontal search reels and in-Studio thumbnail actions');}
 
 {const fs=await import('node:fs');const vm=await import('node:vm');const read=p=>fs.readFileSync(new URL('./'+p,import.meta.url),'utf8');const source=read('user-search-results.js'),styles=read('lwazi-search-ui.css'),directory=read('firebase-directory.js'),header=read('studio-header-gutters-20261029.css');const a=source.indexOf('    function userCard(u){'),b=source.indexOf('    function bookCard(b){',a);const context={window:{},sectionSymbol:()=>'<span aria-hidden="true">Boo</span>',esc:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])};vm.runInNewContext(source.slice(a,b)+';this.render=userCard',context);const publicCard=context.render({username:'demo',name:'Demo User',auraColor:'#6688cc',bannerColor:'#ffffff',bannerRadius:8,bio:'Public bio'});assert.match(publicCard,/bl-profile-banner-result/);assert.match(publicCard,/--person-aura:#6688cc;--person-plate:#ffffff;--person-ink:#171514;--person-radius:8px/);const privateCard=context.render({username:'private',accountVisibility:'private',name:'Hidden name',bio:'Hidden bio',auraColor:'#123456',bannerColor:'#123456',profilePhotoUrl:'https://api.biglwa.com/media/profile-photo/private.jpg'});assert.doesNotMatch(privateCard,/Hidden name|Hidden bio|#123456|private\.jpg/);assert.match(directory,/bannerColor:visible\?/);assert.match(styles,/max-height:146px!important/);assert.match(styles,/flex:0 0 var\(--person-width\)!important/);assert.match(header,/margin-left:-8px!important/);console.log('PASS compact public profile banners, private data exclusion and desktop header offset');}
+
+
+// Public member cards use the owner's published widget appearance and approved wallpaper,
+// with a Connect mark at top-left and the BIG LWA crest at top-right.
+{
+ const vm=await import('node:vm');
+ const source=readFileSync(new URL('./user-search-results.js',import.meta.url),'utf8');
+ const styles=readFileSync(new URL('./lwazi-search-ui.css',import.meta.url),'utf8');
+ const directory=readFileSync(new URL('./firebase-directory.js',import.meta.url),'utf8');
+ const a=source.indexOf('    function userCard(u){'),b=source.indexOf('    function bookCard(b){',a);
+ const context={window:{},sectionSymbol:()=>'<span aria-hidden="true">People</span>',esc:v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])};
+ vm.runInNewContext(source.slice(a,b)+';this.render=userCard',context);
+ const card=context.render({username:'looktest',name:'Look Test',accountVisibility:'public',auraColor:'#6688cc',bannerColor:'#ffffff',bannerRadius:8,look:{
+  appearance:{widgetColor:'#ead9df',widgetRadius:9,widgetOpacity:68,widgetBlur:6,widgetFinish:'frosted',widgetDepth:40,widgetShadowAngle:120,auraColor:'#6688cc'},
+  wallpaper:{zoom:1.2,fit:'cover',position:'50% 35%',blur:1,overlay:12},
+  wallpaperMedia:{url:'https://biglwa-instagram-api.leianmulatre-284.workers.dev/media/wallpaper/user123/cover.webp',kind:'image'}
+ }});
+ assert.match(card,/data-widget-finish="frosted"/);
+ assert.match(card,/bl-profile-wallpaper-layer/);
+ assert.match(card,/media\/wallpaper\/user123\/cover\.webp/);
+ assert.match(card,/bl-profile-connect-icon/);
+ assert.match(card,/<svg viewBox="0 0 24 24"/);
+ assert.match(card,/class="bl-profile-emblem"[^>]*aria-label="BIG LWA member"/);
+ assert.match(card,/--person-widget-opacity:68%/);
+ assert.match(card,/--person-widget-blur:6px/);
+ assert.match(card,/--person-wallpaper-position:50% 35%/);
+ const privateCard=context.render({username:'private',name:'Hidden name',accountVisibility:'private',auraColor:'#123456',bannerColor:'#123456',profilePhotoUrl:'https://api.biglwa.com/media/profile-photo/private.jpg',look:{
+  appearance:{widgetColor:'#123456',auraColor:'#123456'},wallpaperMedia:{url:'https://biglwa-instagram-api.leianmulatre-284.workers.dev/media/wallpaper/private/secret.jpg',kind:'image'}
+ }});
+ assert.doesNotMatch(privateCard,/Hidden name|#123456|private\.jpg|secret\.jpg|bl-profile-wallpaper-layer/);
+ assert.match(privateCard,/bl-profile-connect-icon/);
+ assert.match(privateCard,/bl-profile-emblem/);
+ assert.match(source,/title==='BigLWA users'\?'<span class="bl-profile-section-emblem"/);
+ assert.match(styles,/bl-profile-connect-icon svg/);
+ assert.match(styles,/right:11px!important;top:6px!important/);
+ assert.match(styles,/bl-profile-section-emblem/);
+ assert.match(directory,/look:visible\?\{appearance,wallpaper,wallpaperMedia\}:null/);
+ assert.match(directory,/rawMedia\.state==='approved'/);
+ assert.match(directory,/media.*wallpaper/);
+ console.log('PASS public profile cards inherit widget appearance and approved wallpaper; both corner icons render; private look/media stay hidden');
+}
