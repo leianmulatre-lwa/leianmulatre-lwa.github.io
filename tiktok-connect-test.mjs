@@ -118,3 +118,30 @@ for(const shell of ['index.html','studio/index.html','404.html','live-studio-she
 }
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
+
+console.log("\n=== PUBLIC-PROFILE VIDEO IMPORT FALLBACK ===");
+check("saving the primary TikTok profile URL retries discovery for the same signed-in Big LWA owner",
+ tiktok.includes("window.addEventListener('biglwa:orbit-links-synced',event=>")&&
+ tiktok.includes("detail.uid!==authUid")&&
+ tiktok.includes("syncPublicTikTokPosts(true)"));
+check("a saved profile URL is checked against an OAuth-verified username when available",
+ tiktok.includes("claimed&&claimed.toLowerCase()!==linkedHandle.toLowerCase()")&&
+ tiktok.includes("does not match the account authenticated by TikTok"));
+check("public import is retried after an upstream fetch failure instead of being cached as complete",
+ tiktok.indexOf("lastPublicLookup=key;publicLookupAt=Date.now()")>
+ tiktok.indexOf("const imported=published+drafts"));
+check("an empty video.list response also tries the safe public-profile import path",
+ tiktok.includes("if(videoPermissionPending||!videos.length)")&&
+ tiktok.includes("await syncPublicTikTokPosts(force)"));
+check("limited-scope public imports stay drafts unless the provider handle is OAuth-verified",
+ tiktok.includes("matchedAuthorizedTikTokPublicProfile:providerMatched")&&
+ tiktok.includes("},{publishToCollective:providerMatched})"));
+check("successful public imports tell MyFeed to open and refresh its draft tray",
+ tiktok.includes("biglwa:tiktok-draft-ready")&&
+ tiktok.includes("detail:{source:'tiktok',publicProfile:true,uid:owner,handle,imported,existing,failed}"));
+check("the import result reports saved drafts, existing records and failed saves",
+ tiktok.includes("public TikTok video(s) saved to MyFeed drafts")&&
+ tiktok.includes("already saved")&&tiktok.includes("could not be saved to MyFeed"));
+check("Orbit explains the public profile URL fallback when video.list is unavailable",
+ pages.includes("Add your public TikTok profile with Link via URL to import publicly available videos into MyFeed drafts for review.")&&
+ pages.includes("save them to your MyFeed drafts for review"));

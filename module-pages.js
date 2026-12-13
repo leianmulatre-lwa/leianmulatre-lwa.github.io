@@ -2057,6 +2057,7 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
      return '<dialog class="orbit-link-dialog" data-orbit-link-dialog="'+esc(k)+'" aria-label="Edit '+esc(name)+' public link">'+
        '<div class="orbit-link-dialog-head"><b>'+esc(name)+' link</b><button type="button" class="orbit-link-dialog-close" data-orbit-close-link="'+esc(k)+'" aria-label="Close link editor">×</button></div>'+
        (k==='instagram'?'<p>Keep your personal or private Instagram account. Save your profile link without changing your account type. This shortcut can appear on your BIG LWA profile; Instagram controls who can view your posts. It does not verify ownership or sync media.</p><p>For a copy of your photos and videos, use <a href="https://help.instagram.com/181231772500920" target="_blank" rel="noopener noreferrer">Instagram’s official export instructions</a>. Exported files can be added manually to BIG LWA; automatic ZIP import is not available.</p>':'')+
+       (k==='tiktok'?'<p>TikTok video imports need Display API video.list permission. If that permission is unavailable, add your public TikTok profile URL here. BIG LWA will look for publicly accessible posts and save them to your MyFeed drafts for review. Private, deleted or unavailable videos cannot be imported this way.</p>':'')+
        '<label for="'+id+'">'+(k==='instagram'||k==='threads'?esc(name)+' profile URL':'Public profile or Page URL')+'</label>'+
        '<input id="'+id+'" class="module-input" data-orbit-path="'+esc(k)+'" type="url" inputmode="url" value="'+esc(url||'')+'" placeholder="https://…">'+
        '<p class="module-status" data-orbit-link-status role="status"></p>'+
@@ -2192,7 +2193,7 @@ const legacyFb=e.target.closest('[data-facebook-legacy-connect]');
          const status=body.querySelector('#orbitPageStatus');
          const summary=!state.connected?'TikTok connection could not be restored: '+(state.lastError||'Reconnect in Orbit.')
            :state.videoLoadError?'TikTok connected, but video sync could not complete: '+state.videoLoadError
-           :state.videoPermissionPending?'TikTok profile connected, but video.list access has not been approved. '+(state.lastCollectiveSync||'Public profile discovery may be unavailable; you can still save individual public TikTok links privately in MyFeed.')
+           :state.videoPermissionPending?'TikTok profile connected, but video.list access has not been approved. '+(state.lastCollectiveSync||'Add your public TikTok profile with Link via URL to import publicly available videos into MyFeed drafts for review.')
            :(state.lastCollectiveSync||('TikTok connected; '+state.videoCount+' authorized video(s) returned.'));
          if(status)status.textContent=summary;
        }catch(error){const status=body.querySelector('#orbitPageStatus');if(status)status.textContent='TikTok sync failed: '+(error?.message||'Please reconnect.');}

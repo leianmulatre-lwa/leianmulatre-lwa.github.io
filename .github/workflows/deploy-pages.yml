@@ -218,6 +218,8 @@ jobs:
           node --test tunes-transfer-20261115.test.mjs
           node --check tools-craft.js
           node --check module-pages.js
+          node --check tiktok-orbit.js
+          node tiktok-connect-test.mjs
           node --check feed-view.js
           node --check studio-shop.js
           node --check studio-shortcut-aura.js

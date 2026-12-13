@@ -260,11 +260,31 @@
   function authorizedTikTokHandle(p){const raw=String(p?.username||'').trim().replace(/^@/,'');return /^[A-Za-z0-9._]{2,40}$/.test(raw)?raw:profileFromLink(p?.profile_deep_link||'')||''}
   let profileLinkSaving=false;
   async function syncAuthorizedProfileLink(){const owner=authUid,authorizedHandle=authorizedTikTokHandle(profile),linked=window.BigLWAOrbitAccountLinks;if(!connected||!owner||!authorizedHandle||!linked?.ready?.()||linked.owner?.()!==owner||profileLinkSaving)return;const canonical='https://www.tiktok.com/@'+authorizedHandle;if(String(linked.get?.()?.tiktok||'')===canonical)return;profileLinkSaving=true;try{await linked.save('tiktok',canonical);if(authUid===owner)window.dispatchEvent(new CustomEvent('biglwa:tiktok-creator-link-saved',{detail:{handle:authorizedHandle,verifiedFromProvider:true}}))}catch(err){console.info('TikTok verified profile-link sync deferred:',err?.message||err)}finally{profileLinkSaving=false}}
-  window.addEventListener('biglwa:orbit-links-synced',()=>{void syncAuthorizedProfileLink()});
-  let lastPublicLookup='',publicLookupAt=0;
+  let lastObservedPrimaryLink='';
+  window.addEventListener('biglwa:orbit-links-synced',event=>{
+    void syncAuthorizedProfileLink();
+    const detail=event.detail||{};
+    if(!authUid||detail.uid!==authUid||window.BigLWAOrbitAccountLinks?.owner?.()!==authUid)return;
+    const savedLink=String(detail.links?.tiktok||'').trim();
+    if(savedLink===lastObservedPrimaryLink)return;
+    lastObservedPrimaryLink=savedLink;
+    if(!savedLink||!connected||!(videoPermissionPending||videos.length===0))return;
+    const linkedHandle=profileFromLink(savedLink);
+    if(!linkedHandle)return;
+    const claimed=authorizedTikTokHandle(profile);
+    if(claimed&&claimed.toLowerCase()!==linkedHandle.toLowerCase()){
+      videoLoadError='The saved public TikTok link does not match the account authenticated by TikTok. Update the link or reconnect the correct account.';
+      render();statusUpdate();return;
+    }
+    void syncPublicTikTokPosts(true).then(()=>{render();statusUpdate()}).catch(error=>{
+      videoLoadError=String(error?.message||'Public TikTok import failed. Select Sync now to retry.').slice(0,220);
+      render();statusUpdate();
+    });
+  });
+  let lastPublicLookup='',publicLookupAt=0,publicLookupTask=null,publicLookupTaskKey='';
   async function syncPublicTikTokPosts(force=false){
     const owner=authUid;
-    if(!connected||!owner)return;
+    if(!connected||!owner)return {imported:0,existing:0,failed:0};
     const claimed=authorizedTikTokHandle(profile);
     let linked='';
     try{
@@ -273,51 +293,78 @@
         linked=decodeURIComponent(url.pathname).match(/^\/@([a-zA-Z0-9._]{2,40})\/?$/)?.[1]||'';
       }
     }catch{}
-    // Only discover posts for the authenticated handle when one is available.
+    // An OAuth username is the strongest source. A saved link is the limited-scope fallback.
     const handle=claimed||linked;
     if(!/^[A-Za-z0-9._]{2,40}$/.test(handle)){
-      videoLoadError='TikTok connected. Link your public TikTok profile in Orbit to discover its videos.';
-      return;
+      videoLoadError='TikTok connected. Save your public profile URL with Link via URL in Orbit, then select Sync now. BIG LWA can import public videos into MyFeed drafts; private videos are not available.';
+      lastCollectiveSync='';
+      return {imported:0,existing:0,failed:0,needsPublicLink:true};
     }
     const key=owner+':'+handle.toLowerCase();
-    if(!force&&lastPublicLookup===key&&Date.now()-publicLookupAt<900000)return;
-    lastPublicLookup=key;publicLookupAt=Date.now();
-    const endpoint='https://biglwa-public-tiktok-snapshots.leianmulatre-284.workers.dev/tiktok/'+encodeURIComponent(handle)+'/posts';
-    const response=await fetch(endpoint,{mode:'cors',credentials:'omit',cache:'no-store'});
-    if(!response.ok)throw Error('Public TikTok lookup unavailable ('+response.status+').');
-    const data=await response.json();
-    if(authUid!==owner||!connected)return;
-    if(data.handle?.toLowerCase()!==handle.toLowerCase())throw Error('TikTok source username mismatch.');
-    if(!data.available||data.matchedHandle!==true||!Array.isArray(data.items)||!data.items.length){
-      videoLoadError=data.message||'TikTok public profile did not provide video metadata.';
-      return;
-    }
-    const writer=(window.__biglwaOrbitPosts||await import('/orbit-posts.js?v=20261025-pin-origin-1')).saveExternalOrbitDraft;
-    if(typeof writer!=='function')throw Error('myfeed importer unavailable.');
-    const providerMatched=Boolean(claimed&&claimed.toLowerCase()===handle.toLowerCase());
-    let published=0,drafts=0,failed=0;
-    for(const item of data.items.slice(0,30)){
-      if(!/^\d{12,25}$/.test(String(item.id||''))||
-         String(item.handle||'').toLowerCase()!==handle.toLowerCase())continue;
-      if(authUid!==owner||!connected)return;
-      try{
-        const saved=await writer('tiktok',{
-          id:item.id,sourcePostId:item.id,sourceUrl:item.sourceUrl,
-          sourceUsername:handle,expectedUid:owner,
-          caption:item.title||'TikTok video',cover_image_url:item.coverImageUrl,
-          matchedAuthorizedTikTokPublicProfile:providerMatched,mediaType:'VIDEO'
-        },{publishToCollective:providerMatched});
-        if(saved?.created||saved?.published){
-          if(saved.state==='approved')published++;else drafts++;
+    if(publicLookupTask&&publicLookupTaskKey===key)return publicLookupTask;
+    if(!force&&lastPublicLookup===key&&Date.now()-publicLookupAt<900000)
+      return {imported:0,existing:0,failed:0,cached:true};
+    const task=(async()=>{
+      const endpoint='https://biglwa-public-tiktok-snapshots.leianmulatre-284.workers.dev/tiktok/'+encodeURIComponent(handle)+'/posts';
+      const response=await fetch(endpoint,{mode:'cors',credentials:'omit',cache:'no-store'});
+      if(!response.ok)throw Error('Public TikTok lookup unavailable ('+response.status+').');
+      const data=await response.json();
+      if(authUid!==owner||!connected)return {imported:0,existing:0,failed:0,cancelled:true};
+      if(String(data.handle||'').toLowerCase()!==handle.toLowerCase())
+        throw Error('TikTok source username mismatch.');
+      if(!data.available||data.matchedHandle!==true||!Array.isArray(data.items)||!data.items.length){
+        videoLoadError=data.message||'No verifiable public TikTok videos were returned for this profile.';
+        lastCollectiveSync='No public videos imported for @'+handle+'.';
+        return {imported:0,existing:0,failed:0,available:false};
+      }
+      const writer=(window.__biglwaOrbitPosts||await import('/orbit-posts.js?v=20261025-pin-origin-1')).saveExternalOrbitDraft;
+      if(typeof writer!=='function')throw Error('MyFeed importer unavailable.');
+      const providerMatched=Boolean(claimed&&claimed.toLowerCase()===handle.toLowerCase());
+      let published=0,drafts=0,existing=0,failed=0,skipped=0,firstError='';
+      for(const item of data.items.slice(0,30)){
+        const id=String(item?.id||'');
+        if(!/^\d{12,25}$/.test(id)||String(item.handle||'').toLowerCase()!==handle.toLowerCase()){
+          skipped++;continue;
         }
-      }catch(error){failed++;console.info('Public TikTok item import:',error?.message||error)}
-    }
-    lastCollectiveSync=providerMatched?
-      published+' matched public TikTok video(s) posted in myfeed':
-      drafts+' matched public TikTok video(s) saved privately in myfeed';
-    if(failed)lastCollectiveSync+=' · '+failed+' failed';
-    videoLoadError='';
-    document.dispatchEvent(new CustomEvent('biglwa:tiktok-draft-ready',{detail:{source:'tiktok',publicProfile:true}}));
+        if(authUid!==owner||!connected)return {imported:published+drafts,existing,failed,cancelled:true};
+        try{
+          const saved=await writer('tiktok',{
+            id,sourcePostId:id,sourceUrl:item.sourceUrl,
+            sourceUsername:handle,expectedUid:owner,
+            caption:item.title||'TikTok video',cover_image_url:item.coverImageUrl,
+            matchedAuthorizedTikTokPublicProfile:providerMatched,mediaType:'VIDEO'
+          },{publishToCollective:providerMatched});
+          if(saved?.created||saved?.published){
+            if(saved.state==='approved')published++;else drafts++;
+          }else if(saved?.state==='approved'||saved?.state==='draft'){
+            existing++;
+          }else skipped++;
+        }catch(error){
+          failed++;firstError ||= String(error?.message||'MyFeed save failed.').slice(0,180);
+          console.info('Public TikTok item import:',error?.message||error);
+        }
+      }
+      const imported=published+drafts;
+      if(failed){
+        videoLoadError=failed+' TikTok video(s) could not be saved to MyFeed. '+firstError;
+      }else if(!imported&&!existing){
+        videoLoadError='TikTok returned public profile data, but no valid video posts could be imported.';
+      }else videoLoadError='';
+      lastCollectiveSync=providerMatched
+        ?published+' public TikTok video(s) published to MyFeed'+(drafts?' · '+drafts+' saved as drafts':'')
+        :drafts+' public TikTok video(s) saved to MyFeed drafts';
+      if(existing)lastCollectiveSync+=' · '+existing+' already saved';
+      if(failed)lastCollectiveSync+=' · '+failed+' failed';
+      if(skipped)lastCollectiveSync+=' · '+skipped+' unsupported or unmatched item(s) skipped';
+      if(failed===0&&(imported+existing)>0){lastPublicLookup=key;publicLookupAt=Date.now();}
+      if(imported||existing)document.dispatchEvent(new CustomEvent('biglwa:tiktok-draft-ready',{
+        detail:{source:'tiktok',publicProfile:true,uid:owner,handle,imported,existing,failed}
+      }));
+      return {imported,existing,failed,skipped,handle,providerMatched};
+    })();
+    publicLookupTask=task;publicLookupTaskKey=key;
+    try{return await task}
+    finally{if(publicLookupTask===task){publicLookupTask=null;publicLookupTaskKey='';}}
   }
 
   let restoreRequest=null;
@@ -365,9 +412,13 @@
         videos=Array.isArray(result.videos)?result.videos:[];
         videoPermissionPending=Boolean(result.videoPermissionPending);
         videoLoadError='';
-        if(videoPermissionPending){
-          try{const health=await api('health');videoAppScopePending=health.basicProfileOnly===true}
-          catch{videoAppScopePending=false}
+        if(videoPermissionPending||!videos.length){
+          if(videoPermissionPending){
+            try{const health=await api('health');videoAppScopePending=health.basicProfileOnly===true}
+            catch{videoAppScopePending=false}
+          }
+          // Also use public-profile discovery when video.list is present but returns
+          // no records; it gives the owner another safe, exact-handle import path.
           try{await syncPublicTikTokPosts(force)}
           catch(error){videoLoadError=String(error?.message||'Public video discovery unavailable.');}
         }else await syncTikTokDrafts();
@@ -411,10 +462,12 @@
     });
     const status=document.getElementById('orbitPageStatus');
     if(status){
-      const message=lastError||(connected&&videoAppScopePending?
-        'TikTok basic profile works; this app has not enabled approved video.list access. Request TikTok Display API permission, then reconnect. Manual public-video imports remain available in MyFeed.':
-        videoLoadError||(connected&&videoPermissionPending?
-          'TikTok video.list was not granted. Check TikTok app approval and reconnect with permission.':''));
+      const limitation=connected&&videoPermissionPending
+        ?(videoAppScopePending
+          ?'TikTok is connected with basic-profile access; automatic video.list imports require TikTok Display API approval. Add your public profile link in Orbit to import public posts as MyFeed drafts.'
+          :'TikTok video.list was not granted on this connection. Add your public profile link in Orbit to import public posts as MyFeed drafts.')
+        :'';
+      const message=lastError||[limitation,videoLoadError,lastCollectiveSync].filter(Boolean).join(' · ');
       if(message&&(!status.textContent.trim()||status.dataset.tiktokMessage==='1')){
         status.dataset.tiktokMessage='1';
         status.textContent='TikTok: '+message;
