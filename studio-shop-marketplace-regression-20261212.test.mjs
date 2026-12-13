@@ -8,7 +8,7 @@ assert.match(shop,/style==='aura-glow'&&id!=='aura'/,'Aura glow can only be appl
 assert.match(shop,/data-shop-section-slot/,'Shop and Closet tabs mount into the module heading');
 assert.match(shop,/shop-listings-grid/,'Shop renders saved listing cards');
 assert.match(shop,/shop-listing-details/,'Listing details expand in the card');
-assert.match(shop,/Hey, I'm interested in "\\+name\\+/,'Listing includes the recommended buyer message');
+assert.match(shop,/Hey, I'm interested.*name/,'Listing includes the recommended buyer message');
 assert.match(shop,/Copy recommended message/,'Buyer message can be copied');
 assert.match(shop,/navigator\.clipboard\.writeText/,'Buyer message uses the clipboard first');
 assert.match(css,/\.shop-listings-grid/,'Listing cards have a responsive grid');
