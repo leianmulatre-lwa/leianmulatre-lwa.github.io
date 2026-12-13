@@ -14,7 +14,7 @@ for(const action of ['pin','unpin','archive','delete','veve','boards','projects'
 }
 assert.match(feed,/alreadyPinned\+selected\.length>3/,'Pin operation enforces the three-post maximum');
 assert.match(feed,/myFeedPinnedAt/,'Pinned posts sort above unpinned posts');
-assert.match(feed,/batch\.update\(doc\(db,'posts',post\.id\),patch\)/,'Pin state persists on canonical post record');
+assert.match(feed,/batch\.set\(doc\(db,'posts',post\.id\),\{uid,\.\.\.patch\},\{merge:true\}\)/,'Pin state merge-persists on canonical post record, including legacy index-only posts');
 assert.match(feed,/batch\.set\(doc\(db,'users',uid,'posts',post\.id\),\{uid,\.\.\.patch\},\{merge:true\}\)/,'Pin state mirrors to the account archive index');
 assert.match(feed,/archivePost\(post,button\)/,'Bulk archive reuses the existing Archive path');
 assert.match(feed,/deletePost\(post,button,true\)/,'Bulk delete reuses the existing scheduled-delete path after one confirmation');
