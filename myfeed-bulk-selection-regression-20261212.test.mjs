@@ -6,6 +6,7 @@ const feed=read('feed-view.js');
 const pages=read('module-pages.js');
 
 assert.match(feed,/data-myfeed-select=/,'Owner posts render a selection checkbox in the source-label slot');
+assert.match(feed,/pointer-events:auto!important;touch-action:manipulation!important/,'The owner selection checkbox overrides the legacy noninteractive badge rule');
 assert.match(feed,/\.biglwa-pin-post:hover \.biglwa-unified-source\.is-selectable input/,'Hover swaps source label for checkbox');
 assert.match(feed,/@media\(hover:none\)/,'Touch devices expose checkboxes without hover');
 for(const action of ['pin','unpin','archive','delete','veve','boards','projects','shop','map','clear']){
