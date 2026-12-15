@@ -15,6 +15,9 @@ const clean=(links)=>{
           !/^\/@[a-z0-9._]{1,30}\/?$/i.test(url.pathname)))continue;
       const allowed=providers[k];
       if(allowed&&!allowed.some(host=>domain===host||domain.endsWith('.'+host)))continue;
+      // Twitch is a manual public-channel link only. No OAuth, live status, or
+      // third-party host is accepted here.
+      if(k==='twitch'&&(!['twitch.tv','www.twitch.tv'].includes(domain)||url.pathname.length<=1))continue;
       // Own websites may use any public HTTPS host; Orbit links are never credentials.
       if(url.protocol==='https:'&&!url.username&&!url.password&&!url.port&&url.href.length<=1500&&
          !/^(?:localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[::1\])$/i.test(domain))output[k]=url.href;

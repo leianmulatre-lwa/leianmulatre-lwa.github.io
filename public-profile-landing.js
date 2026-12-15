@@ -7,7 +7,19 @@
  const preview=()=>document.documentElement.classList.contains('biglwa-preview-mode');
  const signedIn=()=>Boolean(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid);
  const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
- const imageUrl=raw=>{try{const u=new URL(String(raw||''));return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}};
+ // Accept first-party relative media (the owner's committed photos) as well as
+ // HTTPS provider media. blob:/data: URLs are transient browser data, never
+ // account media, and stay rejected with every other non-web scheme.
+ const imageUrl=raw=>{try{
+  const text=String(raw||'').trim();if(!text||/[\s<>"']/.test(text))return '';
+  const u=new URL(text,location.origin);
+  if(u.username||u.password)return '';
+  // A Blob URL can report the creator origin in some browsers. It is still a
+  // transient local handle, not published account media.
+  if(u.protocol==='blob:'||u.protocol==='data:')return '';
+  if(u.origin===location.origin)return u.href;
+  return u.protocol==='https:'?u.href:'';
+ }catch{return ''}};
  function decorateJournal(){
   const card=$('#studioApp #diary'),button=$('.diary-page',card);
   if(!card||!button||!publicProfile)return;
@@ -58,7 +70,10 @@
   const url=imageUrl(published?.url||publicProfile?.profilePhotoUrl);
   let photo=$('.biglwa-public-avatar-preview',card);
   if(!photo){photo=make('div','','biglwa-public-avatar-preview');card.append(photo)}
-  const sig=(published?.type||'photo')+':'+url+':'+String(published?.slim===true);
+  const axis=value=>Math.min(100,Math.max(0,Number.isFinite(Number(value))?Number(value):50));
+  const crop=publicProfile?.profilePhotoPosition;
+  const cropKey=crop?axis(crop.x)+':'+axis(crop.y):'50:50';
+  const sig=(published?.type||'photo')+':'+url+':'+String(published?.slim===true)+':'+cropKey;
   if(photo.dataset.avatarSource===sig)return;
   photo.dataset.avatarSource=sig;
   if(url&&published?.type==='minecraft'){
@@ -77,10 +92,10 @@
   }else if(url){
    photo.replaceChildren();
    const img=make('img');img.src=url;img.alt=(publicProfile?.name||'Member')+' '+(published?'avatar preview':'profile picture');img.loading='lazy';
-   if(!published&&publicProfile?.profilePhotoPosition){
-     const pos=publicProfile.profilePhotoPosition;
-     const norm=value=>Math.min(100,Math.max(0,Number.isFinite(Number(value))?Number(value):50));
-     img.style.objectPosition=norm(pos.x)+'% '+norm(pos.y)+'%';
+   if(crop){
+     // The saved crop belongs to the published photo itself, not only to the
+     // older profile-photo fallback. object-fit:cover makes the placement visible.
+     img.style.objectPosition=axis(crop.x)+'% '+axis(crop.y)+'%';
    }
    photo.append(img);
   }else{
@@ -268,7 +283,7 @@
  html.biglwa-preview-mode #studioApp #studioAvatarCard .biglwa-avatar-media{visibility:hidden!important;pointer-events:none!important}
  html.biglwa-preview-mode #studioApp #studioAvatarCard .biglwa-avatar-media *{visibility:hidden!important;pointer-events:none!important}
  html.biglwa-preview-mode #studioAvatarCard[data-public-avatar] .biglwa-public-avatar-preview{position:absolute;inset:46px 12px 10px;display:grid;place-items:center;border-radius:12px;overflow:hidden;background:transparent!important;color:#111;font:40px Georgia,serif}
- html.biglwa-preview-mode #studioAvatarCard[data-public-avatar] .biglwa-public-avatar-preview img{width:100%;height:100%;object-fit:contain}
+ html.biglwa-preview-mode #studioAvatarCard[data-public-avatar] .biglwa-public-avatar-preview img{width:100%;height:100%;object-fit:cover}
  .biglwa-public-guest-open,.biglwa-public-map-open,.biglwa-public-orbit-open{border:1px solid #b78b8c;border-radius:8px;background:#fff8f0;color:#573648;padding:8px 12px;font:700 11px system-ui;cursor:pointer;z-index:2;position:relative}
  html.biglwa-preview-mode #studioApp .guest-check-card .biglwa-public-guest-open{display:inline-flex!important;margin:10px}
  .biglwa-public-guest-dialog{border:1px solid #dfc1c9;border-radius:18px;padding:24px;width:min(440px,calc(100vw - 24px));background:#fff8ee;color:#3c2b33;box-shadow:0 22px 70px #1c1019a6}

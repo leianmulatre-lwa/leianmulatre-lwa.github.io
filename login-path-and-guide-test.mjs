@@ -65,7 +65,7 @@ assert.ok(!session.includes('finishAuth(null)'), 'network error never signs out 
 
 assert.ok(onboarding.includes('skeletonKeyLauncher')&&onboarding.includes('openSkeleton'),'Toolbar Skeleton Keys reopens the dismissed Studio card');
 assert.ok(!onboarding.includes("start.dataset.tourStart=''"),'Removed site-tour button stays removed');
-assert.ok(onboarding.includes('red/yellow/green') || onboarding.includes('Red removes or deletes'),'tutorial explains colored controls');
+assert.ok(onboarding.includes('red/yellow/green') || onboarding.includes('Red removes or deletes') || onboarding.includes('Green maximizes the widget; yellow only minimizes it'),'tutorial explains colored controls');
 assert.ok(onboarding.includes('Orbit → Archive') && onboarding.includes('NOT posted publicly'),
   'tutorial explains private imports vs public publishing');
 assert.ok(onboarding.includes('observer.observe(document.documentElement,{subtree:true,childList:true})'),

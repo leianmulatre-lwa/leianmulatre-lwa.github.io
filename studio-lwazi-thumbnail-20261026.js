@@ -88,7 +88,7 @@
    viewport.appendChild(track);
    // Native scrolling keeps swipes, trackpad and keyboard access functional.
    // A second identical set makes continuous motion seamless.
-   let pausedUntil=0,hovered=false,visible=typeof IntersectionObserver!=='function',previous=0,fraction=0,animation=0,cycle=0,watch=null;
+   let pausedUntil=0,hovered=false,visible=typeof IntersectionObserver!=='function',previous=0,fraction=0,rafId=0,cycle=0,watch=null;
    const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
    const measureCycle=()=>{const original=track.children[0],repeat=track.children[BLOCKS.length];cycle=original&&repeat?Math.max(0,repeat.offsetLeft-original.offsetLeft):0;};
    const cycleLength=()=>cycle;
@@ -116,18 +116,22 @@
      watch=new IntersectionObserver(entries=>{visible=entries.some(entry=>entry.isIntersecting);if(!viewport.isConnected){dispose();return}if(visible){measureCycle();wake()}else sleep();},{threshold:.01});
      watch.observe(viewport);
    }
-   function sleep(){if(animation)clearTimeout(animation);animation=0;previous=0}
-   function wake(){if(!animation&&viewport.isConnected&&visible&&!document.hidden&&!reducedMotion?.matches)animation=setTimeout(animate,80)}
-   function animate(){
-     animation=0;if(!viewport.isConnected){dispose();return}
+   function sleep(){if(rafId)cancelAnimationFrame(rafId);rafId=0;previous=0}
+   function wake(){if(rafId||!viewport.isConnected)return;if(!visible||document.hidden||reducedMotion?.matches)return;rafId=requestAnimationFrame(animate)}
+   function animate(now){
+     rafId=0;if(!viewport.isConnected){dispose();return}
      if(!visible||document.hidden||reducedMotion?.matches){sleep();return}
-     const now=performance.now(),dt=previous?Math.min(160,now-previous):0;previous=now;
+     const dt=previous?Math.min(160,now-previous):0;previous=now;
      const keyboardFocus=viewport.contains(document.activeElement);
-     if(!hovered&&!keyboardFocus&&now>pausedUntil&&cycle>0){
-       fraction+=dt*.012;const pixels=Math.floor(fraction);fraction-=pixels;
-       if(pixels){viewport.scrollLeft+=pixels;if(viewport.scrollLeft>=cycle)viewport.scrollLeft-=cycle}
+     if(!hovered&&!keyboardFocus&&cycle>0){
+       if(now>pausedUntil){
+         fraction+=dt*.012;const pixels=Math.floor(fraction);fraction-=pixels;
+         if(pixels){viewport.scrollLeft+=pixels;if(viewport.scrollLeft>=cycle)viewport.scrollLeft-=cycle}
+       }
+       rafId=requestAnimationFrame(animate);
+       return;
      }
-     wake();
+     previous=0;
    }
    const resized=typeof ResizeObserver==='function'?new ResizeObserver(()=>{measureCycle();wake()}):null;
    const visibilityChanged=()=>{if(document.hidden||reducedMotion?.matches)sleep();else wake()};

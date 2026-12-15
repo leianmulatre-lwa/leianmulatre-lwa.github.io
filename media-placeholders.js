@@ -103,11 +103,23 @@
  };
  const start=()=>{
    apply(document);
+   // Coalesce bursts of feed/widget DOM changes into one pass. A raw observer
+   // callback queried every added subtree separately during scrolling.
+   const pending=new Set();let frame=0;
    new MutationObserver(records=>{
      for(const record of records){
-       if(record.type==='attributes'&&record.attributeName==='src')initialize(record.target);
-       else for(const added of record.addedNodes)apply(added);
+       if(record.type==='attributes'&&record.attributeName==='src')pending.add(record.target);
+       else for(const added of record.addedNodes)if(added.nodeType===1)pending.add(added);
      }
+     if(!frame)frame=requestAnimationFrame(()=>{
+       frame=0;
+       for(const node of pending){
+         if(!node.isConnected)continue;
+         if(node.nodeType===1&&node.matches?.(selector))initialize(node);
+         apply(node);
+       }
+       pending.clear();
+     });
    }).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});

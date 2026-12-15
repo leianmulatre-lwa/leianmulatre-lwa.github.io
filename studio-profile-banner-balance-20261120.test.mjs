@@ -170,7 +170,7 @@ test('inner perimeter stitching and clock spacing preserve the tile; blocks anim
 });
 
 test('rank label and title share card-relative baseline; flexible progress track cannot collapse',()=>{
- const anchor=css.indexOf(' .profile-copy>.real-rank.real-rank{\n display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;');assert(anchor>=0,'rank layout block exists');const rules=css.slice(anchor);
+ const anchor=css.indexOf('#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero .profile-card:not(.profile-is-editing) .profile-copy>.real-rank.real-rank{');assert(anchor>=0,'rank layout block exists');const rules=css.slice(anchor);
  assert.match(rules,/--biglwa-rank-bottom:16px;--biglwa-rank-height:28px/);
  assert.equal(rules.match(/bottom:var\(--biglwa-rank-bottom\)!important/g)?.length,2);
  assert.match(rules,/left:170px!important;right:16px!important;width:auto!important/);

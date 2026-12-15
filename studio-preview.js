@@ -1,4 +1,4 @@
-import { showPreviewIdentity, clearPreviewIdentity } from "./account-chrome.js?v=20261116-journal-cover&assetresume=20261129-2&headerpulse=20261207-1&recapSource=20261208-1&recapDock=20261211-3";
+import { showPreviewIdentity, clearPreviewIdentity } from "./account-chrome.js?v=20261116-journal-cover&assetresume=20261129-2&headerpulse=20261207-1&recapSource=20261208-1&recapDock=20261211-3&greeting=20261215-1";
 import { identity, onIdentityChange } from "./account-identity.js";
 const PREVIEW_RESERVED = new Set([
 "studio","login","privacy","terms","rights","photo-booth","map-app",
@@ -16,7 +16,6 @@ profile:null,
 active:false,
 signedIn:false,
 snapshot:null,
-timer:0,
 checking:false,
 lastCheck:0,
 promptOpen:false,
@@ -24,7 +23,24 @@ lastReason:"",
 abort:null,
 bannerObserver:null,
 openModule:null,
-wrappedModule:null
+wrappedModule:null,
+lifecycle:null,
+frame:0,
+reasons:new Set(),
+settleTimers:[],
+bannerHeight:0,
+lookSignature:"",
+mirrorSignature:"",
+geometrySignature:"",
+widgetSignature:"",
+forceWidgetSync:false,
+socialsSignature:"",
+archiveAllowed:null,
+archiveRestore:[],
+guestDecorated:false,
+guestRestore:null,
+skeletonRevealed:false,
+skeletonKey:null
 };
 const $ = (sel,root=document)=>root.querySelector(sel);
 const PREVIEW_REQUESTED=new URLSearchParams(location.search).get('preview')==='1'||window.__biglwaEntryPreview===true;
@@ -198,43 +214,15 @@ tumblr:"#213752"
 function renderSocials(data){
 const card=$("#studioApp .profile-card");
 if(!card||!data) return false;
-const old=$(".biglwa-social-row",card);if(old)old.remove();
+// Public Orbit owns the external connection list, not the banner's identity row.
+$(".biglwa-social-row",card)?.remove();
 const links=Array.isArray(data.socials)?data.socials:[];
+const signature=links.map(l=>[l?.id,l?.url,l?.label,l?.handle].join(":")).join("|")+":"+clean(data.username);
+if(signature!==preview.socialsSignature){
+preview.socialsSignature=signature;
 window.__biglwaPublicOrbitLinks=links;
+}
 return !!links.length;
-let row=$(".biglwa-social-row",card);
-if(!links.length){
-if(row) row.remove();
-return false;
-}
-if(!row){
-row=document.createElement("div");
-row.className="biglwa-social-row";
-row.setAttribute("aria-label","Elsewhere on the web");
-const anchor=$(".meta-row",card)||$(".bio",card);
-if(anchor) anchor.after(row); else card.append(row);
-}
-const signature=links.map(l=>l.id+":"+l.url).join("|")+":"+clean(data.username);
-if(row.dataset.signature===signature) return true;
-row.dataset.signature=signature;
-row.textContent="";
-for(const link of links){
-const anchor=document.createElement("a");
-anchor.className="biglwa-social";
-anchor.href=link.url;
-anchor.target="_blank";
-anchor.rel="noopener noreferrer";
-anchor.style.setProperty("--accent",SOCIAL_ACCENT[link.id]||"#8a7a6c");
-anchor.dataset.source=link.id;
-const label=document.createElement("span");
-label.className="biglwa-social-label";
-label.textContent=link.label;
-const handle=document.createElement("small");
-handle.textContent=link.handle||link.url.replace(/^https:\/\/www\./,"").replace(/\/$/,"");
-anchor.append(label,handle);
-row.append(anchor);
-}
-return true;
 }
 function localProfile(){
 let saved=null;
@@ -260,6 +248,7 @@ else localStorage.setItem(ownerAppearanceKey(key),snap[key]);
 }catch{}
 });
 document.body.classList.toggle('night-mode',!!snap.nightMode);preview.snapshot=null;
+preview.lookSignature="";
 preview.paintedMedia=false;
 window.BIGLWAStudioAppearance?.clearPreviewAppearance?.();
 window.BIGLWAStudioAppearance?.apply?.();
@@ -286,8 +275,13 @@ function applyLook(look){
 const published=look&&typeof look==='object'?look:{};
 const mirror=published.appearance||{},settings=published.wallpaper||{},media=published.wallpaperMedia||null;
 const appearance=previewStyle(published);
-snapshotAppearance();
 const ownStyle=isOwnerPreview()&&window.__biglwaRemoteCustomization?.uid===preview.profile?.uid?window.__biglwaRemoteCustomization.customization?.appearance:null;
+// Appearance can hydrate after the profile. Only repaint when the published
+// palette, wallpaper or confirmed owner style actually changed.
+const signature=JSON.stringify([published,appearance,ownStyle]);
+if(signature===preview.lookSignature) return;
+preview.lookSignature=signature;
+snapshotAppearance();
 const theme=ownStyle?.theme||mirror.theme;document.body.classList.toggle('night-mode',theme==='dark');
 const wallpaper={zoom:settings.zoom??1,fit:settings.fit||'cover',position:settings.position||'center',blur:settings.blur??0,overlay:settings.overlay??0};
 const scoreApp=document.querySelector('#studioApp');
@@ -540,6 +534,18 @@ html.biglwa-preview-mode #studioApp #boards .pn-orbit-connect{display:none!impor
   text-overflow:ellipsis;white-space:nowrap}
 html.biglwa-preview-mode #studioApp .masonry > :is(.card,article,[data-widget-id]):not([data-biglwa-public-visible="1"]){display:none!important}
 html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp .masonry > .manifesto-card,html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp #biglwaSkeletonHub{display:none!important;visibility:hidden!important;pointer-events:none!important}
+/* The Skeleton Key hub lives inside the pink manifesto card. Keep the existing
+   read-only hub visible in public preview without exposing owner settings. */
+html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp .masonry > .manifesto-card[data-biglwa-public-visible="1"]{display:block!important;visibility:visible!important;pointer-events:auto!important}
+html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp #biglwaSkeletonHub{display:grid!important;visibility:visible!important;pointer-events:auto!important}
+html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp .masonry > .manifesto-card[data-biglwa-public-visible="1"]{width:100%!important;min-height:230px!important;max-height:none!important;overflow:visible!important;position:relative!important}
+html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp .masonry > .manifesto-card[data-biglwa-public-visible="1"] > :not(.biglwa-skeleton-hub):not(.skeleton-pin-marker){display:none!important}
+html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp .manifesto-card[data-biglwa-public-visible="1"] .biglwa-skeleton-hub[hidden]{display:grid!important}
+html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp .manifesto-card[data-biglwa-public-visible="1"] .biglwa-skeleton-hub :is(.biglwa-tour-actions,.skeleton-settings,.skeleton-analytics-details,.skeleton-body-legend,.skeleton-body-setting,.skeleton-hint-setting){display:none!important}
+html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp .manifesto-card[data-biglwa-public-visible="1"] .skeleton-symbol-details[hidden]{display:block!important}
+/* veve.css forces its launcher on with two IDs; matching specificity here leaves
+   the visitor shortcut as the only Veve control in a public preview. */
+html.biglwa-preview-mode #studioApp #mobileCreate.studio-veve-launcher{display:none!important}
 html.biglwa-preview-mode #studioApp :is(#moduleWorkspace,.module-workspace){display:none!important}
 html.biglwa-preview-mode #studioApp .real-rank :is(.rank-label,strong,.rank-next){color:var(--widget-ink,#272321)!important;opacity:1!important}
 `;
@@ -554,6 +560,8 @@ function measureBanner(){
 const banner=$("#biglwaPreviewBanner");
 if(!banner) return;
 const height=Math.round(banner.getBoundingClientRect().height);
+if(height===preview.bannerHeight) return;
+preview.bannerHeight=height;
 document.documentElement.style.setProperty("--biglwa-preview-banner-h",height+"px");
 }
 function syncPreviewBannerMember(){
@@ -568,9 +576,16 @@ function syncPreviewBannerMember(){
 }
 function buildBanner(){
 ensureStyles();
-let banner=$("#biglwaPreviewBanner");
-if(banner) banner.remove();
 const handle="@"+(preview.profile?.username||preview.username);
+let banner=$("#biglwaPreviewBanner");
+if(banner){
+const heading=$("p strong",banner);
+const text="Previewing "+handle+"'s studio";
+if(heading&&heading.textContent!==text)heading.textContent=text;
+measureBanner();
+syncPreviewBannerMember();
+return;
+}
 banner=document.createElement("div");
 banner.id="biglwaPreviewBanner";
 banner.className="biglwa-preview-banner";
@@ -609,6 +624,7 @@ if(button.hasAttribute("data-preview-leave")){ standDown(); history.replaceState
 function removeBanner(){
 preview.bannerObserver?.disconnect();
 preview.bannerObserver=null;
+preview.bannerHeight=0;
 document.documentElement.style.removeProperty("--biglwa-preview-banner-h");
 $("#biglwaPreviewBanner")?.remove();
 }
@@ -753,19 +769,31 @@ preview.wrappedModule=null;
 function standDown(){
 if(!preview.active) return;
 preview.active=false;
+cancelScheduled();
+unbindLifecycle();
 window.__biglwaPublicStorageView=false;
 window.__biglwaViewedProfile=null;$('#biglwaVisitorAdd')?.remove();$('#biglwaVisitorAddStatus')?.remove();
 window.dispatchEvent(new CustomEvent('biglwa:public-profile-ended'));
-clearInterval(preview.timer);
-preview.timer=0;
 unbindGate();
 closePrompt(true);
 removeBanner();
 $('#studioApp .biglwa-visitor-shortcuts')?.remove();
 studioApp()?.querySelectorAll('[data-biglwa-public-visible]').forEach(x=>{delete x.dataset.biglwaPublicVisible;if(x.matches('.manifesto-card')){x.hidden=false;x.inert=false;}});
+restoreSkeletonKey();
+restoreArchiveAccess();
+restoreGuestCard();
 document.documentElement.classList.remove("biglwa-preview-mode","biglwa-preview-private","biglwa-owner-self-preview","biglwa-preview-owner-guest");
 restoreAppearance();
 clearPreviewIdentity();
+preview.socialsSignature="";
+preview.widgetSignature="";
+preview.mirrorSignature="";
+preview.geometrySignature="";
+preview.lookSignature="";
+preview.signedIn=false;
+preview.checking=false;
+preview.lastCheck=0;
+window.BigLWAUpperWidgets?.refresh?.();
 const me=localProfile();
 applyIdentity({
 name:clean(me.name)||"BIGLWA",
@@ -777,6 +805,7 @@ mood:clean(me.mood),
 moodStyle:clean(me.moodStyle),
 auraText:me.auraText!=null?clean(me.auraText):"Focused\nbut dreaming."
 });
+preview.profile=null;
 }
 function leaveToAuth(mode){
 try{
@@ -809,7 +838,7 @@ preview.checking=true;
 preview.lastCheck=Date.now();
 try{
 const profile=await directory()?.loadProfile?.();
-if(profile){
+if(profile&&preview.active){
 const sameProfile=clean(profile.profile?.username||profile.username).toLowerCase()===clean(preview.username).toLowerCase();
 preview.signedIn=true;syncPreviewBannerMember();paintVisitorAdd();
 if(sameProfile&&!PREVIEW_REQUESTED) standDown();
@@ -899,46 +928,242 @@ function bindPreviewNeckDrag(nav){
  nav.addEventListener('pointerup',e=>finish(e,false));nav.addEventListener('pointercancel',e=>finish(e,true));
  nav.addEventListener('click',e=>{if(swallow){e.preventDefault();e.stopImmediatePropagation();swallow=false;}},true);
 }
-function decorateArchiveAccess(){
+/* The hero action rail can be rebuilt after the preview settles. Watch only the
+   Studio workspace and re-run the idempotent decoration when that rail returns;
+   no timer reads layout while the preview is idle. */
+function watchVisitorShortcutRail(){
+preview.railObserver?.disconnect();
 const app=studioApp();
 if(!app)return;
-const allowed=preview.profile?.accountVisibility!=='private';
-const nodes=app.querySelectorAll('[data-module-launch="archive"],[data-open-module="archive"],[data-widget-route="archive"],#archive');
-nodes.forEach(node=>{
-if(!node.dataset.archiveOriginalDisplay) node.dataset.archiveOriginalDisplay=node.style.display||'';
-node.style.display=allowed?'': 'none';
-node.setAttribute('aria-hidden',allowed?'false':'true');
+const observer=new MutationObserver(()=>{
+const rail=$('#studioApp .hero .mobile-dock.hero-action-bar');
+if(rail&&!$('.biglwa-visitor-shortcuts',rail))scheduleEnforce('rail');
 });
+observer.observe(app,{childList:true,subtree:true});
+preview.railObserver=observer;
 }
-function decorateGuestCard(){
-const card=$("#guestCheckWidget")||$("#studioApp .guest-check-card");
-if(!card) return;
-card.dataset.profileRelationship="visitor";
-const action=$(".visitor-log-actions [data-open-guest=check]",card)||$("[data-open-guest=check]",card);
-if(!action) return;
-if($(".visitor-log-actions",card)) action.textContent="Say you wuz here";
-action.setAttribute("aria-label","Leave a Guest Check entry on this profile");
-action.setAttribute("title","Leave a Guest Check entry on this profile");
-}
-function syncPublicWidgets(){
-const app=studioApp(),profile=preview.profile;
-if(!preview.active||!app||!profile)return;
-const cards=app.querySelectorAll('.masonry > .card,.masonry > article,.masonry > [data-widget-id]');
-cards.forEach(node=>{if(node.matches('.manifesto-card')){node.dataset.biglwaPublicVisible='0';node.inert=true;node.hidden=true;}});
-if(isOwnerPreview()){cards.forEach(node=>{if(node.matches('[data-sv-standalone],[data-sv-paper]')){node.dataset.biglwaPublicVisible=profile.accountVisibility==='public'&&node.matches('[data-sv-standalone][data-sv-public-portfolio]')&&node.dataset.svPublicPortfolio===String(profile.username||profile.usernameLower||'').replace(/^@/,'').toLowerCase()?'1':'0';}else if(!node.matches('.manifesto-card'))node.dataset.biglwaPublicVisible='1';});return;}
-const visible=new Set();
-if(profile.accountVisibility!=='private'){
+function publicVisibilityKeys(){
+const profile=preview.profile;
+const visible=new Set(['skeleton']);
+if(profile?.accountVisibility!=='private'){
 if(profile.journalVisibility==='public')visible.add('diary');
 if(profile.widgetAudience?.feed==='everyone')visible.add('feed');
 if((profile.socials||[]).some(x=>x?.id==='pinterest'))visible.add('boards');
 if((profile.socials||[]).length)visible.add('orbit');
 if(profile.archiveVisibility==='public')visible.add('archive');
 }
-cards.forEach(node=>{
-const key=String(node.id||node.dataset.widgetId||'').toLowerCase();
-const publishedPortfolio=profile.accountVisibility==='public'&&node.matches('[data-sv-standalone][data-sv-public-portfolio]')&&node.dataset.svPublicPortfolio===String(profile.username||profile.usernameLower||'').replace(/^@/,'').toLowerCase();
-node.dataset.biglwaPublicVisible=(visible.has(key)||publishedPortfolio)&&!node.matches('.manifesto-card')?'1':'0';
+return visible;
+}
+const publicWidgetNodes=()=>{
+const app=studioApp();
+return app?[...app.querySelectorAll('.masonry > .card,.masonry > article,.masonry > [data-widget-id]')]:[];
+};
+function profileMirrorSignature(){
+const p=preview.profile||{};
+const socials=Array.isArray(p.socials)?p.socials.map(x=>[x?.id,x?.url,x?.label,x?.handle].join(':')).join('|'):'';
+const look=p.look||{};
+return JSON.stringify([
+p.uid,p.username,p.name,p.auraText,p.accountVisibility,p.journalVisibility,p.archiveVisibility,
+socials,p.publicStats||{},p.widgetAudience||{},
+look.layout?JSON.stringify(look.layout):'',look.wallpaperMedia?.url||look.media?.url||'',
+isOwnerPreview()?JSON.stringify(p.previewArrangement||{}):''
+]);
+}
+function geometrySignature(){
+return JSON.stringify([
+window.innerWidth,preview.bannerHeight,window.BigLWAUpperWidgets?.status?.()||null,
+[...publicVisibilityKeys()].sort()
+]);
+}
+/* Replaced the old 700ms watchdog: preview work is coalesced into one frame and
+   runs only after a real state, route, visibility or viewport change. */
+function scheduleEnforce(reason="refresh"){
+if(!preview.active)return;
+preview.reasons.add(reason);
+if(preview.frame)return;
+preview.frame=requestAnimationFrame(()=>{
+preview.frame=0;
+if(!preview.active)return;
+const reasons=[...preview.reasons];
+preview.reasons.clear();
+enforce(reasons);
 });
+}
+function cancelScheduled(){
+if(preview.frame)cancelAnimationFrame(preview.frame);
+preview.frame=0;
+preview.reasons.clear();
+preview.settleTimers.forEach(timer=>clearTimeout(timer));
+preview.settleTimers=[];
+}
+function bindLifecycle(){
+unbindLifecycle();
+preview.lifecycle=new AbortController();
+const {signal}=preview.lifecycle;
+window.addEventListener('resize',()=>scheduleEnforce('geometry'),{passive:true,signal});
+window.addEventListener('orientationchange',()=>scheduleEnforce('geometry'),{passive:true,signal});
+window.addEventListener('hashchange',()=>scheduleEnforce('route'),{signal});
+window.addEventListener('popstate',standDown,{signal});
+document.addEventListener('visibilitychange',()=>{
+if(document.hidden)return;
+measureBanner();checkSignedIn();scheduleEnforce('visible');
+},{signal});
+window.addEventListener('biglwa:studio-opened',()=>scheduleEnforce('studio'),{signal});
+window.addEventListener('biglwa:studio-upper-state',()=>scheduleEnforce('geometry'),{signal});
+window.addEventListener('biglwa:user-directory-ready',checkSignedIn,{signal});
+document.addEventListener('biglwa:module-open',()=>scheduleEnforce('module'),{signal});
+document.addEventListener('biglwa:module-close',()=>scheduleEnforce('module'),{signal});
+document.addEventListener('biglwa:skeleton-layout-changed',()=>scheduleEnforce('geometry'),{signal});
+window.addEventListener('pagehide',restoreAppearance,{once:true,signal});
+watchVisitorShortcutRail();
+}
+function unbindLifecycle(){
+preview.lifecycle?.abort();
+preview.lifecycle=null;
+preview.railObserver?.disconnect();
+preview.railObserver=null;
+}
+function restoreArchiveAccess(){
+preview.archiveRestore.forEach(({node,display,aria})=>{
+if(!node)return;
+node.style.display=display;
+if(aria==null)node.removeAttribute('aria-hidden');else node.setAttribute('aria-hidden',aria);
+});
+preview.archiveRestore=[];
+preview.archiveAllowed=null;
+}
+function restoreGuestCard(){
+const saved=preview.guestRestore;
+if(!saved)return;
+const action=$("[data-open-guest=check]",saved.card);
+if(action){
+if(saved.text!=null)action.textContent=saved.text;
+if(saved.aria==null)action.removeAttribute('aria-label');else action.setAttribute('aria-label',saved.aria);
+if(saved.title==null)action.removeAttribute('title');else action.setAttribute('title',saved.title);
+}
+if(saved.card){
+if(saved.relationship==null)delete saved.card.dataset.profileRelationship;
+else saved.card.dataset.profileRelationship=saved.relationship;
+}
+preview.guestRestore=null;
+preview.guestDecorated=false;
+}
+/* Skeleton Key is a read-only symbol guide in public preview. It lives in the
+   manifesto card, so preserve that card's original owner state for standDown(). */
+function snapshotSkeletonKey(){
+if(preview.skeletonKey)return;
+const card=$('#studioApp .manifesto-card');if(!card)return;
+const hub=$('#biglwaSkeletonHub',card),symbols=hub?$('.skeleton-symbol-details',hub):null;
+preview.skeletonKey={
+card,
+classes:card.className,
+publicVisible:card.dataset.biglwaPublicVisible,
+hidden:card.hidden,
+inert:card.inert,
+hubHidden:hub?hub.hidden:undefined,
+symbolsOpen:symbols?symbols.open:undefined
+};
+}
+function revealSkeletonKey(){
+const card=$('#studioApp .manifesto-card');if(!card||preview.skeletonRevealed)return;
+snapshotSkeletonKey();
+card.dataset.biglwaPublicVisible='1';
+card.hidden=false;
+card.inert=false;
+card.classList.remove('is-tutorial-dismissed','is-skeleton-collapsed');
+card.classList.add('is-skeleton-open','biglwa-public-skeleton-key');
+const hub=$('#biglwaSkeletonHub',card);
+if(hub){
+if(preview.skeletonKey?.hubHidden===undefined)preview.skeletonKey.hubHidden=hub.hidden;
+hub.hidden=false;
+const symbols=$('.skeleton-symbol-details',hub);
+if(symbols&&!symbols.open){
+symbols.open=true;
+// The existing onboarding listener renders the real Studio symbols.
+symbols.dispatchEvent(new Event('toggle'));
+}
+}
+preview.skeletonRevealed=true;
+}
+function restoreSkeletonKey(){
+const saved=preview.skeletonKey;if(!saved)return;
+const card=saved.card?.isConnected?saved.card:$('#studioApp .manifesto-card');
+if(card){
+card.className=saved.classes;
+if(saved.publicVisible===undefined)delete card.dataset.biglwaPublicVisible;
+else card.dataset.biglwaPublicVisible=saved.publicVisible;
+card.hidden=!!saved.hidden;
+card.inert=!!saved.inert;
+const hub=$('#biglwaSkeletonHub',card);
+if(hub){
+if(saved.hubHidden!==undefined)hub.hidden=saved.hubHidden;
+const symbols=$('.skeleton-symbol-details',hub);
+if(symbols&&saved.symbolsOpen!==undefined)symbols.open=saved.symbolsOpen;
+}
+}
+preview.skeletonKey=null;
+preview.skeletonRevealed=false;
+}
+function decorateArchiveAccess(){
+const app=studioApp();
+if(!app)return;
+const allowed=preview.profile?.accountVisibility!=='private';
+if(preview.archiveAllowed===allowed)return;
+preview.archiveAllowed=allowed;
+const nodes=app.querySelectorAll('[data-module-launch="archive"],[data-open-module="archive"],[data-widget-route="archive"],#archive');
+nodes.forEach(node=>{
+if(!preview.archiveRestore.some(x=>x.node===node))preview.archiveRestore.push({node,display:node.style.display||'',aria:node.getAttribute('aria-hidden')});
+node.style.display=allowed?'':'none';
+node.setAttribute('aria-hidden',allowed?'false':'true');
+});
+}
+function decorateGuestCard(){
+const card=$("#guestCheckWidget")||$("#studioApp .guest-check-card");
+if(!card||preview.guestDecorated)return;
+const action=$(".visitor-log-actions [data-open-guest=check]",card)||$("[data-open-guest=check]",card);
+if(!action)return;
+preview.guestRestore={card,relationship:card.dataset.profileRelationship,text:action.textContent,aria:action.getAttribute('aria-label'),title:action.getAttribute('title')};
+card.dataset.profileRelationship="visitor";
+if($(".visitor-log-actions",card)) action.textContent="Say you wuz here";
+action.setAttribute("aria-label","Leave a Guest Check entry on this profile");
+action.setAttribute("title","Leave a Guest Check entry on this profile");
+preview.guestDecorated=true;
+}
+function syncPublicWidgets(){
+const app=studioApp(),profile=preview.profile;
+if(!preview.active||!app||!profile)return false;
+const force=preview.forceWidgetSync===true;
+preview.forceWidgetSync=false;
+const nodes=publicWidgetNodes(),visible=publicVisibilityKeys();
+const owner=isOwnerPreview();
+const username=String(profile.username||profile.usernameLower||'').replace(/^@/,'').toLowerCase();
+const desired=nodes.map(node=>{
+const skeleton=node.classList.contains('manifesto-card');
+let on;
+if(skeleton)on=true;
+else if(owner){
+if(node.matches('[data-sv-standalone],[data-sv-paper]'))on=profile.accountVisibility==='public'&&node.matches('[data-sv-standalone][data-sv-public-portfolio]')&&node.dataset.svPublicPortfolio===username;
+else on=true;
+}else{
+const key=String(node.id||node.dataset.widgetId||'').toLowerCase();
+const publishedPortfolio=profile.accountVisibility==='public'&&node.matches('[data-sv-standalone][data-sv-public-portfolio]')&&node.dataset.svPublicPortfolio===username;
+on=visible.has(key)||publishedPortfolio;
+}
+return {node,skeleton,on};
+});
+const shape=desired.map(item=>item.skeleton?'skeleton':String(item.node.id||item.node.dataset.widgetId||'')).join('|')+'|'+desired.map(item=>item.on?'1':'0').join('');
+const signature=String(profile.uid||profile.username||'')+'|'+owner+'|'+[...visible].sort().join(',')+'|'+shape;
+if(!force&&signature===preview.widgetSignature&&preview.skeletonRevealed)return false;
+preview.widgetSignature=signature;
+desired.forEach(({node,skeleton,on})=>{
+node.dataset.biglwaPublicVisible=on?'1':'0';
+if(skeleton){node.hidden=false;node.inert=false;}
+});
+revealSkeletonKey();
+// The saved layout is applied before this point; recompute the upper row with
+// the final set of visible cards so every variation gets its proper span.
+window.BigLWAUpperWidgets?.refresh?.();
+return true;
 }
 let booAvatarObserver=null,booAvatarTarget=null;
 function sizeVisitorAdd(avatar,button){if(!avatar||!button||!avatar.isConnected||!button.isConnected)return;const width=Math.floor(avatar.getBoundingClientRect().width);if(width>0&&button.style.getPropertyValue('--boo-avatar-width')!==width+'px')button.style.setProperty('--boo-avatar-width',width+'px');}
@@ -953,18 +1178,16 @@ function paintVisitorAdd(){
  if(!preview.signedIn){delete button.dataset.blBoo;button.onclick=()=>openPrompt('add this member as a Boo')}else{button.dataset.blBoo=profile.username;button.onclick=null}
  if(rail){const avatar=$('.profile-avatar',rail);if(avatar&&(button.parentElement!==rail||avatar.nextElementSibling!==button))avatar.after(button);if(avatar){sizeVisitorAdd(avatar,button);if(booAvatarTarget!==avatar&&typeof ResizeObserver==='function'){booAvatarObserver?.disconnect();booAvatarTarget=avatar;booAvatarObserver=new ResizeObserver(()=>sizeVisitorAdd(avatar,$('#biglwaVisitorAdd')));booAvatarObserver.observe(avatar);}}const note=$('#biglwaVisitorAddStatus');if(note&&button.nextElementSibling!==note)button.after(note);}
 }
-function enforce(){
+function enforce(reasons=[]){
 if(!preview.active) return;
 synchronizeOwnerPreview();syncPreviewBannerMember();paintVisitorAdd();
+let layoutChanged=false;
 if(isOwnerPreview()){
 const before=JSON.stringify(preview.profile?.look?.layout||{});
 syncOwnerLayout(preview.profile);
 publishOwnerLayout();
-if(JSON.stringify(preview.profile?.look?.layout||{})!==before){
-window.BigLWAStudioLayout?.applyPublic?.(effectivePublicLayout());
-window.dispatchEvent(new CustomEvent('biglwa:public-mirror-ready',{detail:{profile:preview.profile}}));
-}
-
+layoutChanged=JSON.stringify(preview.profile?.look?.layout||{})!==before;
+if(layoutChanged)window.BigLWAStudioLayout?.applyPublic?.(effectivePublicLayout());
 }
 // A read-only widget page remains open until its Back control is used.
 if($('#moduleWorkspace')?.hidden)studioApp()?.querySelector('.main')?.classList.remove('module-view');
@@ -995,24 +1218,41 @@ const metrics=preview.profile?.publicStats;
 const expected=kind=>formatMetric(kind,metrics?.[kind]);
 const statsDrift=['followers','connections','reach','likes'].some(kind=>{
 const field=$('#studioApp [data-profile-stat="'+kind+'"]');
-if(!field)return true;
-const shown=field.querySelector('b');
-return !!shown&&shown.textContent.trim()!==expected(kind);
+if(!field)return false;
+const value=field.querySelector('b,strong');
+return !!value&&value.textContent.trim()!==expected(kind);
 });
 if(nameDrift||auraDrift||statsDrift)applyIdentity(preview.profile);
 renderSocials(preview.profile);
 decorateArchiveAccess();
 decorateGuestCard();
 decorateVisitorShortcuts();
-syncPublicWidgets();
+const widgetsChanged=syncPublicWidgets();
+const mirrorSignature=profileMirrorSignature(),geometry=geometrySignature();
+// The mirror event drives face sanitizing and the compact scoreboard. Dispatch
+// only when the published profile, visible widgets or row geometry moved.
+if(widgetsChanged||layoutChanged||mirrorSignature!==preview.mirrorSignature||geometry!==preview.geometrySignature||reasons.includes('profile')){
+preview.mirrorSignature=mirrorSignature;
+preview.geometrySignature=geometry;
 window.BigLWAProfileRepair?.previewFaces?.(preview.profile);
 window.dispatchEvent(new CustomEvent('biglwa:public-mirror-ready',{detail:{profile:preview.profile}}));
+}
 guardOrbit();
 checkSignedIn();
 }
 function activate(profile){
+cancelScheduled();
 preview.profile=profile;
 window.__biglwaViewedProfile=profile;
+preview.socialsSignature="";
+preview.widgetSignature="";
+preview.mirrorSignature="";
+preview.geometrySignature="";
+preview.lookSignature="";
+preview.archiveAllowed=null;
+preview.guestDecorated=false;
+preview.guestRestore=null;
+preview.skeletonRevealed=false;
 preview.username=profile.username||preview.username;
 preview.path="/"+preview.username+(PREVIEW_REQUESTED?'?preview=1':'');
 preview.title="@"+preview.username+"'s Studio - BIGLWA";
@@ -1031,20 +1271,23 @@ renderSocials(profile);
 applyLook(profile.look);
 window.BigLWAStudioLayout?.applyPublic?.(effectivePublicLayout());
 syncPublicWidgets();
-window.BigLWAProfileRepair?.previewFaces?.(preview.profile);
 buildBanner();
 synchronizeOwnerPreview();
-setTimeout(()=>{if(preview.active&&preview.profile===profile){if(isOwnerPreview()){syncOwnerLayout(profile);if(!document.querySelector('.biglwa-spatial-dragging'))window.BigLWAStudioLayout?.applyPublic?.(effectivePublicLayout());}applyLook(profile.look);syncPublicWidgets();}},900);
 bindGate();
-window.addEventListener("pagehide",restoreAppearance,{once:true});
+bindLifecycle();
 document.title=preview.title;
-enforce();
+enforce(['profile']);
+// One immediate paint, then a few bounded settle passes for late layout/data
+// hydration. No indefinite watchdog reads layout while the page is idle.
+const settle=(delay,fn)=>preview.settleTimers.push(setTimeout(()=>{
+if(preview.active&&preview.profile===profile)fn();
+},delay));
+settle(300,()=>scheduleEnforce('settle'));
+settle(900,()=>{if(isOwnerPreview()){syncOwnerLayout(profile);if(!document.querySelector('.biglwa-spatial-dragging'))window.BigLWAStudioLayout?.applyPublic?.(effectivePublicLayout());}applyLook(profile.look);preview.forceWidgetSync=true;syncPublicWidgets();scheduleEnforce('settle')});
+settle(1800,()=>scheduleEnforce('settle'));
+settle(1200,checkSignedIn);
 window.__biglwaPublicProfileBootReady={uid:profile.uid,username:profile.username};
 window.dispatchEvent(new CustomEvent('biglwa:public-profile-ready',{detail:{uid:profile.uid,username:profile.username,profile}}));
-preview.timer=setInterval(enforce,700);
-window.addEventListener("popstate",standDown);
-document.addEventListener("biglwa:user-directory-ready",checkSignedIn);
-setTimeout(checkSignedIn,1200);
 }
 function noticeMissing(username){
 const message=$("#loginMessage");
@@ -1059,10 +1302,20 @@ async function boot(){
 const username=window.__biglwaPublicEntryHandle||pathUsername();
 if(!username) return;
 preview.username=username;
-if(PREVIEW_REQUESTED)buildBanner();
+// A deliberately requested preview gets its top notice and read-only class
+// immediately, so the startup privacy gate keeps the public shell visible
+// while the directory and authenticated identity are still initializing.
+if(PREVIEW_REQUESTED){
+document.documentElement.classList.add('biglwa-preview-mode');
+buildBanner();
+}
 const moved=()=>{const live=pathUsername(location.pathname);return !!live && live!==username;};
 const dir=await waitFor(()=>window.BigLWAUserDirectory?.loadPublicProfile?window.BigLWAUserDirectory:null);
-if(!dir || moved()){if(!moved())window.__biglwaRecoverPublicProfile?.();return;}
+if(!dir || moved()){
+if(PREVIEW_REQUESTED)document.documentElement.classList.remove('biglwa-preview-mode');
+if(!moved())window.__biglwaRecoverPublicProfile?.();
+return;
+}
 const early=window.__biglwaEntryLookup;
 delete window.__biglwaEntryLookup;
 const lookup=early?.handle===username?early.result:Promise.resolve().then(()=>dir.loadPublicProfile(username)).catch(()=>null);

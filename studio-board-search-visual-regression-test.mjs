@@ -18,7 +18,7 @@ assert.ok(html.includes('pinterest-orbit.js?v=20261106-board-photo-v3'),'Studio 
 assert.ok(boardCss.includes('#studioApp #boards .biglwa-studio-board-gallery'),'Widget rules target #boards rather than only #pinterestBoards');
 assert.ok(boardCss.includes('grid-template-columns:minmax(0,1.24fr) repeat(2,minmax(0,1fr))')&&boardCss.includes('box-shadow:3px 3px 0 #cf2843!important'),'Thumbnail uses one portrait with four squares and a red shadow on the portrait');
 
-const start=pinterest.indexOf(' // The Studio thumbnail is NOT the Boards module.');
+const start=pinterest.indexOf('// The Studio thumbnail is NOT the Boards module.');
 const end=pinterest.indexOf('window.__biglwaPinterest={',start);
 assert(start>0&&end>start,'Studio gallery behavior is installed in the Pinterest runtime');
 const fixture='<!doctype html><html><body>'+
@@ -43,23 +43,23 @@ w.eval(pinterest.slice(start,end)+'\npaintStudioBoardGallery();');
 const card=d.querySelector('#boards');
 const gallery=card.querySelector('.biglwa-studio-board-gallery');
 assert(gallery,'Studio gets one full-size preview gallery');
-assert.equal(gallery.dataset.count,'5','Three saved photos are supplemented with two labeled temporary inspirations');
-assert.equal(gallery.querySelectorAll('.biglwa-studio-board-tile').length,5,'Mosaic always fills five apertures');
+assert.equal(gallery.dataset.count,'3','Approved saved Pins stand alone; temporary samples are not mixed into real content');
+assert.equal(gallery.querySelectorAll('.biglwa-studio-board-tile').length,3,'Gallery shows only the three genuine Pins');
 assert.equal(card.querySelectorAll('.biglwa-studio-board-gallery').length,1,'Only one gallery is rendered');
 assert(card.querySelector('.old-board-preview').classList.contains('biglwa-studio-board-legacy-thumb'),'Tiny old tile is hidden rather than duplicated');
 assert.equal(card.querySelector('.card-cta').textContent,'My Inspiration','Existing Boards CTA is preserved');
 assert.equal(gallery.querySelector('.biglwa-studio-board-tile').dataset.open,'boards','Click opens actual Boards module');
 photos=[{id:'1',url:'https://i.pinimg.com/photo-1.jpg'}];
 w.eval('paintStudioBoardGallery()');
-assert.equal(gallery.dataset.count,'5','One saved photo still fills five apertures');
-assert.equal(gallery.querySelectorAll('img[alt^="Temporary inspiration"]').length,4,'Temporary images are identified, never passed off as saved Pins');
+assert.equal(gallery.dataset.count,'1','One saved Pin is shown by itself with ambient artwork, not fake saved Pins');
+assert.equal(gallery.querySelectorAll('img[alt^="Temporary inspiration"]').length,0,'Temporary samples never fill apertures beside genuine Pins');
 assert.equal(card.querySelectorAll('.biglwa-studio-board-gallery').length,1,'Updates do not duplicate the gallery');
 d.documentElement.classList.add('biglwa-preview-mode');
 w.eval('paintStudioBoardGallery()');
 assert.equal(card.querySelector('.biglwa-studio-board-gallery'),null,'Owner cover gallery is removed when switching to public preview');
 assert(!card.querySelector('.old-board-preview').classList.contains('biglwa-studio-board-legacy-thumb'),'Public preview can use its own content');
 dom.window.close();
-console.log('PASS: marked search width, full-size real Studio Boards thumbnail, responsive mosaic, public-preview isolation.');
+console.log('PASS: marked search width, full-size real Studio Boards thumbnail, genuine-Pin-only mosaic, public-preview isolation.');
 
 assert(pinterest.includes('window.__biglwaRefreshBoardsThumbnail=paintStudioBoardGallery'),'Module-page handoff can refresh the canonical thumbnail');
 const modulePages=read('module-pages.js');

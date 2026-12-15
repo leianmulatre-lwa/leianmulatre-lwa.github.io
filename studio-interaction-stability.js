@@ -125,7 +125,7 @@
   // Reposition the hint rather than hiding it on every scroll event.
   tip.style.left=Math.max(8,Math.min(bounds.right+8,innerWidth-tip.offsetWidth-8))+'px';
   tip.style.top=Math.max(8,Math.min(bounds.top,innerHeight-tip.offsetHeight-8))+'px';
- },true);
+ },{capture:true,passive:true});
  document.addEventListener('keydown',event=>{if(event.key==='Escape')hide()});
  let dialog=null,input=null,original='',hsv={h:0,s:0,v:1};
  const clamp=(x,min=0,max=1)=>Math.min(max,Math.max(min,Number(x)||0));

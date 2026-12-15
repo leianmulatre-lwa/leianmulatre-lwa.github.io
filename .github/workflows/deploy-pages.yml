@@ -272,6 +272,12 @@ jobs:
           node --check stream-guide.js
           node lwazi-search-regression-test.mjs
           node --test lwazi/search-experience.test.mjs lwazi/music-jobs-integration.test.mjs
+          node --check account-chrome.js
+          node --check studio-preview.js
+          node --test preview-rideshare-twitch-performance-20261215.test.mjs
+          node public-profile-landing-test.mjs
+          node studio-board-search-visual-regression-test.mjs
+          node tutorial-symbol-key-test.mjs
           node studio-first-paint-rgb-regression-test.mjs
           node studio-myfeed-archive-filmstrip-test.mjs
           node --test visualeyez-milanote-import.test.mjs

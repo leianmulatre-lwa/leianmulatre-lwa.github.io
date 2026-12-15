@@ -17,7 +17,17 @@ function updateHeaderLegal(uid){if(!uid||legalLoading||(legalOwner===uid&&Date.n
 const law=(data.scopes?.US?.rows||[]).filter(row=>row.title&&row.url).slice(0,3).map(row=>({title:'Law Review · '+row.title,source:'Politique',url:row.url,detail:row.publisher||row.source||'Law review'}));
 const resources=[{title:'Public opinion · explore Pew research',source:'Pew Research Center',url:'https://www.pewresearch.org/publications/',detail:'Research resource, not a breaking headline'},{title:'Project 2025 · implementation tracker',source:'Project 2025',url:'https://www.project2025.observer/',detail:'Independent community tracker; review methodology and underlying sources'},{title:'Epstein files · DOJ public disclosure library',source:'Epstein files',url:'https://www.justice.gov/epstein',detail:'Official source directory; inclusion in records does not imply wrongdoing'},{title:'Legislation · bills and congressional actions',source:'Legislation',url:'https://www.congress.gov/',detail:'Official legislative resource'},{title:'Sports · ESPN highlights and analysis',source:'ESPN Sports',url:'https://www.youtube.com/@espn',detail:'Original publisher channel; not a live game'}];
 legalRows=[];for(let i=0;i<3;i++)for(const group of [law,...feeds])if(group[i])legalRows.push(group[i]);legalRows.push(...resources);paintAccountHeader();}).catch(()=>{if(legalOwner===uid)legalOwner=''}).finally(()=>{legalLoading=false});}
-export function headerPresentation({publicView,member,viewed,owner,updates=[],index=0}){if(publicView){const name=clean(viewed?.name)||('@'+clean(viewed?.username).replace(/^@/,''));return member?{label:'Aura',value:clean(viewed?.auraText)||'No Aura text yet',key:'aura',asset:'/Sunsum.webp'}:{label:'',value:name==='@'?'':name,key:'',asset:''};}if(!member)return {label:'',value:'',key:'',asset:''};const greeting={label:index%2?'Good to see you':'Welcome back',value:clean(owner?.name)||'',key:'',asset:''};const items=[greeting,...updates.filter(item=>clean(item.title)).map(item=>({label:clean(item.source)||'Logs',value:clean(item.title),...headerSource(item.source||'Logs')}))];return items[index%items.length];}
+export function headerPresentation({publicView,viewed,owner,updates=[],index=0}){
+  // Public preview is read-only: it names the profile being viewed, never the
+  // visitor's own Aura or account recap. The signed-in Studio keeps its
+  // established greeting while newer recaps still rotate in the value cell.
+  if(publicView){const name=clean(viewed?.name)||clean(viewed?.username).replace(/^@/,'')||'there';return {label:'Looking at ',value:name,key:'',asset:''};}
+  const member=!!clean(owner?.uid);
+  if(!member)return {label:'',value:'',key:'',asset:''};
+  const greeting={label:'Good to see you,',value:clean(owner?.name)||'',key:'',asset:''};
+  const items=[greeting,...updates.filter(item=>clean(item.title)).map(item=>({label:clean(item.source)||'Logs',value:clean(item.title),...headerSource(item.source||'Logs')}))];
+  return items[index%items.length];
+}
 // The account header is rebuilt during the recap rotation. Keep its two cells
 // independent of legacy header rules and inherited day-mode text colors.
 function pinRecapLayout(recap,text,symbol){

@@ -38,7 +38,13 @@ function update(){
  if(label.textContent!==text)label.textContent=text;
  if(root.hidden)root.hidden=false;
 }
-function schedule(){if(frame)return;frame=requestAnimationFrame(update)}
+let last=0;
+function schedule(){
+ if(frame)return;
+ const now=performance.now();
+ const wait=Math.max(0,120-(now-last));
+ frame=wait?setTimeout(()=>{frame=0;last=performance.now();update()},wait):requestAnimationFrame(()=>{frame=0;last=performance.now();update()});
+}
 function invalidate(){
  dirty=true;
  const ws=document.querySelector('#moduleWorkspace:not([hidden])')||(!document.querySelector('#studioApp')?document.querySelector('main'):null);

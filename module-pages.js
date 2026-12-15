@@ -1658,6 +1658,11 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
     ['x','𝕏','X','#080808'],['snapchat','SC','Snapchat','#ffeb00'],
     ['tumblr','T','Tumblr','#1b304b'],['youtube','YT','YouTube','#d0202f'],['twitch','TW','Twitch','#9146ff'],['discord','DC','Discord','#5865f2']
   ];
+  // Planned provider logins only. No OAuth, no fares, no secrets, no callbacks.
+  const ORBIT_PLANNED=[
+    ['uber','UB','Uber','#111111'],
+    ['lyft','LF','Lyft','#ea0b8c']
+  ];
   const PLANETARY_APPS=[
     ['soundcloud','SC','SoundCloud','#e2622a'],['spotify','SP','Spotify','#1db954'],
     ['drive','GD','Google Drive','#e7be31'],['calendar','GC','Google Calendar','#4285f4'],
@@ -1665,10 +1670,9 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
     ['imdb','IMDb','IMDb','#e6a800'],['deviantart','DA','DeviantArt','#45ad47'],
      ['vsco','VS','VSCO','#b51668'],['bereal','BR','BeReal','#777b83'],
      ['substack','S','Substack','#da521b'],['xbox','XB','Xbox','#a3d65e'],
-    ['website','WWW','My website','rgb(var(--aura-rgb,216,95,109))']
-  ,
+    ['website','WWW','My website','rgb(var(--aura-rgb,216,95,109))'],
     ['whatsapp','WA','WhatsApp','#25d366']
-];
+  ];
   const ORBIT_OAUTH_PROVIDERS=['x','snapchat','tumblr','threads','twitch','discord','deviantart'];
   async function unlinkOrbitProvider(k){
     const clients={instagram:window.__biglwaInstagramOrbit,tiktok:window.__biglwaTikTokOrbit,pinterest:window.__biglwaPinterest,youtube:window.__biglwaGoogleOrbit,calendar:window.__biglwaGoogleOrbit};
@@ -1683,7 +1687,13 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
   // read-only YouTube and Calendar scopes that back these two live rows.
   const ORBIT_CONNECTED=new Set(['instagram','tiktok','pinterest','facebook','youtube','calendar']);
   const ORBIT_LIVE=new Set(['instagram','tiktok','pinterest','facebook','youtube','calendar']);
-  const ORBIT_APP_NAMES=Object.fromEntries([...ORBIT_APPS,...PLANETARY_APPS].map(([k,,n])=>[k,n]));
+  // Preserve the established full planetary directory; planned providers are
+  // surfaced after it instead of reordering the existing uniform cards.
+  const ORBIT_DIRECTORY_APPS=[...ORBIT_APPS,...PLANETARY_APPS];
+  const ORBIT_PLANNED_IDS=new Set(ORBIT_PLANNED.map(([k])=>k));
+  const ORBIT_PLANNED_NOTE='Planned provider login; server OAuth is not enabled yet. This provider is not configured for sign-in yet. A public app ID or saved profile link does not mean a connected OAuth session. No estimated fares or saved music data are requested here.';
+  const ORBIT_TWITCH_NOTE='TWITCH · stream availability is determined by the creator. No affiliation or live-broadcast status is implied by the creator directory.';
+  const ORBIT_APP_NAMES=Object.fromEntries([...ORBIT_DIRECTORY_APPS,...ORBIT_PLANNED].map(([k,,n])=>[k,n]));
   /* Each API's chip wears that API's own colour. They were all one black pill, which read as
      a row of dead black dots with unreadable lettering rather than as a list of services.
      The lettering is pinned white on top so it survives the widget colour rules above. */
@@ -2089,7 +2099,10 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
     const secondary=igState?.uid===String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'')?igState?.secondary:null;
     const secondInstagram=()=>`<div class="orbit-main" data-instagram-secondary><div class="orbit-connected-card"><span><b>Second Instagram account</b><small>${secondary?.status==='verified'?'@'+esc(secondary.profile.username)+' · verified':secondary?.status==='reconnect'?'Reconnect required':secondary?.status==='unavailable'?'Authorization not verified':'Add another account without replacing your first.'}</small></span></div><div class="module-actions"><button class="module-action ghost" type="button" data-orbit-instagram-second>${secondary?.status==='verified'||secondary?.status==='reconnect'?'Reconnect second account':'Connect another Instagram account'}</button>${secondary?.status==='verified'?'<button class="module-action ghost" type="button" data-orbit-instagram-second-unlink>Unlink second account</button>':''}</div></div>`;
     const legacyCount=window.BigLWAOrbitAccountLinks?.localPending?.()?.length||0;
-    body.innerHTML=heading('orbit')+`<div class="module-grid"><section class="module-card wide orbit-overview"><div class="orbit-overview-head"><div><h2>Your orbit</h2><p>Connect your apps or save a public profile link.</p></div>${orbitHeaderDestinations()}</div><div class="module-status" id="orbitPageStatus" role="status"></div>${legacyCount?'<button type="button" class="module-action ghost" id="orbitImportLocalLinks">Move '+legacyCount+' saved browser link(s) to my account</button>':''}${orbitQuickLinks()}<div class="orbit-map-toolbar"><p>Hover a planet to reveal its app. Connected planets form your constellation.</p><button type="button" data-orbit-show-details aria-pressed="false">Show all details</button></div><div class="orbit-masonry-shell"><div data-orbit-constellation aria-hidden="true"></div><div class="module-orbit">${[...ORBIT_APPS,...PLANETARY_APPS].map(([k,g,n,t])=>{
+    body.innerHTML=heading('orbit')+`<div class="module-grid"><section class="module-card wide orbit-overview"><div class="orbit-overview-head"><div><h2>Your orbit</h2><p>Connect your apps or save a public profile link.</p></div>${orbitHeaderDestinations()}</div><div class="module-status" id="orbitPageStatus" role="status"></div>${legacyCount?'<button type="button" class="module-action ghost" id="orbitImportLocalLinks">Move '+legacyCount+' saved browser link(s) to my account</button>':''}${orbitQuickLinks()}<div class="orbit-map-toolbar"><p>Hover a planet to reveal its app. Connected planets form your constellation.</p><button type="button" data-orbit-show-details aria-pressed="false">Show all details</button></div><div class="orbit-masonry-shell"><div data-orbit-constellation aria-hidden="true"></div><div class="module-orbit">${[...ORBIT_DIRECTORY_APPS,...ORBIT_PLANNED].map(([k,g,n,t])=>{
+     if(ORBIT_PLANNED_IDS.has(k)){
+       return `<div class="module-orbit-row is-planned" data-orbit-row="${k}" data-orbit-planned="${k}"><header><b>${esc(n)}</b><em class="orbit-state">Planned</em></header><div class="orbit-main"><div class="orbit-link-summary">${esc(ORBIT_PLANNED_NOTE)}</div></div><div class="module-actions"><button class="module-action" type="button" data-orbit-planned-button="${k}" disabled aria-disabled="true" title="${esc(ORBIT_PLANNED_NOTE)}">Planned · ${esc(n)}</button>${orbitBadge(g,t)}</div></div>`;
+     }
      if(ORBIT_CONNECTED.has(k)){
       const row=connected[k],pending=!ORBIT_LIVE.has(k);
       const connectLabel=k==='instagram'?(row?'Reconnect sync':'Live sync · pro'):
@@ -2103,7 +2116,8 @@ const labels = {create:'Create',veve:'veve',calendar:'Calendar',orbit:'Orbit',fe
        `<div class="module-actions">${row&&ORBIT_OAUTH_PROVIDERS.includes(k)?'<button class="module-action ghost" type="button" data-orbit-verify="'+k+'">Verify status</button>':''}${k==='instagram'?'<button class="module-action" type="button" data-orbit-edit-link="instagram">'+urlLabel+'</button>':''}<button class="module-action${k==='instagram'?' ghost':''}" type="button" data-orbit-connect="${k}" ${(!ORBIT_HANDS(k)&&k!=='instagram')||k==='threads'&&pending?'disabled':''}>${connectLabel}</button>${k==='tiktok'?'<button class="module-action ghost" type="button" data-orbit-tiktok-sync="1" title="Refresh TikTok profile and sync authorized posts without reopening Login Kit">Sync now</button>':''}${k==='x'?'<button class="module-action ghost" type="button" data-orbit-x-basic="1" title="Diagnostic: request only X profile access, without Tweet or offline permissions">Test basic X login</button>':''}${k==='facebook'?'<button class="module-action ghost" type="button" data-facebook-legacy-connect="1">Meta Business</button>':''}${row?`<button class="module-action ghost" type="button" data-orbit-unlink="${k}">Unlink</button>`:''}${k==='instagram'?'':`<button class="module-action ghost orbit-inline-link" type="button" data-orbit-edit-link="${k}">${urlLabel}</button>`}${orbitBadge(g,t)}</div>`+
        (k==='instagram'&&secondary?.status==='verified'?secondInstagram():'')+(k==='tiktok'?'<section class="tiktok-secondary-slot" data-tiktok-secondary><strong>TikTok · second account</strong><button type="button" class="module-action ghost" data-orbit-tiktok-second>Connect another TikTok account</button></section>':'')+orbitLinkEditor(k,n,links[k]||'')+'</div>';
      }
-     return `<div class="module-orbit-row is-profile-link" id="orbit-card-${k}" data-orbit-row="${k}"><header><b>${n}</b><em class="orbit-state${links[k]?' is-on':''}">${links[k]?'Linked':'Not linked'}</em></header><div class="orbit-main"><div class="orbit-link-summary">${k==='bereal'?'BeReal supports profile links and user-owned Memories downloads. Automatic account sync is not available.':links[k]?'Your profile link is saved.':'Save your profile URL.'}</div></div><div class="module-actions"><button class="module-action" type="button" data-orbit-edit-link="${k}">${links[k]?'Edit URL':'Link via URL'}</button><button class="module-action ghost" type="button" data-orbit-open="${k}" ${links[k]?'':'disabled'}>Open</button>${orbitBadge(g,t)}</div>`+orbitLinkEditor(k,n,links[k]||'')+'</div>';
+     const linkNote=k==='bereal'?'BeReal supports profile links and user-owned Memories downloads. Automatic account sync is not available.':links[k]?'Your profile link is saved.':(k==='twitch'?ORBIT_TWITCH_NOTE:'Save your profile URL.');
+     return `<div class="module-orbit-row is-profile-link" id="orbit-card-${k}" data-orbit-row="${k}"><header><b>${n}</b><em class="orbit-state${links[k]?' is-on':''}">${links[k]?'Linked':'Not linked'}</em></header><div class="orbit-main"><div class="orbit-link-summary">${esc(linkNote)}</div></div><div class="module-actions"><button class="module-action" type="button" data-orbit-edit-link="${k}">${links[k]?'Edit URL':'Link via URL'}</button><button class="module-action ghost" type="button" data-orbit-open="${k}" ${links[k]?'':'disabled'}>Open</button>${orbitBadge(g,t)}</div>`+orbitLinkEditor(k,n,links[k]||'')+'</div>';
      }).join('')}</div></div></section><section class="module-card wide" id="biglwaMessengerPackages" aria-label="Messenger packages"></section></div>`;
     enforceOrbitCardGeometry();
     detachRealmBackdrop();window.BigLWAOrbitSpace?.refresh?.();window.BigLWAFacebookPersonal?.renderSync?.();
@@ -2208,6 +2222,8 @@ const legacyFb=e.target.closest('[data-facebook-legacy-connect]');
        catch(error){say('X profile-only test failed: '+(error?.message||'Unable to start authorization.'));basicX.disabled=false}
        return;
      }
+     const planned=e.target.closest('[data-orbit-planned]');
+     if(planned){say(ORBIT_PLANNED_NOTE);return;}
      const connect=e.target.closest('[data-orbit-connect]');
      if(connect){
        const k=connect.dataset.orbitConnect;
@@ -2260,6 +2276,12 @@ say('That connection is still loading. Try again in a moment.');return;}
            const host=candidate.hostname.toLowerCase();
            if(candidate.protocol!=='https:'||!['facebook.com','www.facebook.com','m.facebook.com','fb.com','www.fb.com'].includes(host))
              throw Error('Please enter your real public Facebook profile or Page HTTPS link.');
+         }
+         if(k==='twitch'&&url){
+           const candidate=new URL(url);
+           const host=candidate.hostname.toLowerCase();
+           if(candidate.protocol!=='https:'||!['twitch.tv','www.twitch.tv'].includes(host)||candidate.pathname.length<=1)
+             throw Error('Please enter a real public Twitch channel HTTPS link.');
          }
          const linkKey=orbitLinkKey(url);
          if(linkKey&&Object.entries(orbitLinks()).some(([other,saved])=>other!==k&&orbitLinkKey(saved)===linkKey))
@@ -4940,14 +4962,19 @@ say('That connection is still loading. Try again in a moment.');return;}
     // not be started from the general connection manager.
     const clients={instagram:window.__biglwaInstagramOrbit,tiktok:window.__biglwaTikTokOrbit,pinterest:window.__biglwaPinterest,facebook:window.BigLWAFacebookPersonal,youtube:window.__biglwaGoogleOrbit};
     const connected=Object.fromEntries(orbitConnected().map(r=>[r.id,r]));
-    const rows=[...ORBIT_APPS,...PLANETARY_APPS].map(([k,g,n,t])=>{
+    const rows=[...ORBIT_DIRECTORY_APPS,...ORBIT_PLANNED].map(([k,g,n,t])=>{
+      if(ORBIT_PLANNED_IDS.has(k)){
+        return '<div class="module-orbit-row is-planned" data-orbit-row="'+esc(k)+'" data-orbit-planned="'+esc(k)+'"><header><b>'+esc(n)+'</b><em class="orbit-state">Planned</em></header>'+orbitBadge(g,t)+
+          '<p class="orbit-not-connected">'+esc(ORBIT_PLANNED_NOTE)+'</p><div class="module-actions"><button class="module-action" type="button" data-orbit-planned-button="'+esc(k)+'" disabled aria-disabled="true" title="'+esc(ORBIT_PLANNED_NOTE)+'">Planned · '+esc(n)+'</button></div></div>';
+      }
       if(ORBIT_CONNECTED.has(k)&&!ORBIT_OAUTH_PROVIDERS.includes(k)){
         const row=connected[k];
         return '<div class="module-orbit-row is-oauth" data-orbit-row="'+esc(k)+'"><header><b>'+esc(n)+'</b>'+(row?'<em class="orbit-state is-on">Connected</em>':'<em class="orbit-state">Not connected</em>')+'</header>'+orbitBadge(g,t)+
           (row?'<div class="orbit-connected-card">'+(row.avatarUrl?'<img src="'+esc(row.avatarUrl)+'" alt="" width="46" height="46">':'')+'<span><b>'+esc(row.name||row.username||'Connected')+'</b>'+(row.username?'<small>@'+esc(row.username)+'</small>':'')+'</span><a class="orbit-hotlink" href="'+esc(row.link)+'" target="_blank" rel="noopener noreferrer">Open ↗</a></div>':'<p class="orbit-not-connected">'+(k==='instagram'?'Personal accounts can save a profile link in Orbit. Live sync needs a creator or business account.':'Connect to fill this in and add your public link.')+'</p>')+
           '<div class="module-actions"><button class="module-action" type="button" data-orbit-connect="'+esc(k)+'" '+(!ORBIT_LIVE.has(k)?'disabled':'')+'>'+(!ORBIT_LIVE.has(k)?'Coming soon':(k==='instagram'?(row?'Reconnect sync':'Live sync · pro'):(row?'Reconnect':'Connect')))+' '+esc(n)+'</button>'+(row?'<button class="module-action ghost" type="button" data-orbit-unlink="'+esc(k)+'">Unlink</button>':'')+'</div></div>';
       }
-      return '<div class="module-orbit-row"><header><b>'+esc(n)+'</b>'+'</header>'+orbitBadge(g,t)+'<p class="orbit-not-connected">'+(orbitLinks()[k]?'A public link is saved for this source.':'Kept as a plain profile link.')+'</p><div class="module-actions"><button class="module-action ghost" type="button" data-orbit-manage="'+esc(k)+'">Manage in Orbit</button></div></div>';
+      const plainNote=orbitLinks()[k]?'A public link is saved for this source.':(k==='twitch'?ORBIT_TWITCH_NOTE:'Kept as a plain profile link.');
+      return '<div class="module-orbit-row"><header><b>'+esc(n)+'</b>'+'</header>'+orbitBadge(g,t)+'<p class="orbit-not-connected">'+esc(plainNote)+'</p><div class="module-actions"><button class="module-action ghost" type="button" data-orbit-manage="'+esc(k)+'">Manage in Orbit</button></div></div>';
     }).join('');
     const root=document.createElement('div');
     root.className='biglwa-popup-backdrop';
@@ -4961,6 +4988,7 @@ say('That connection is still loading. Try again in a moment.');return;}
     document.addEventListener('keydown',onKey);
     root.addEventListener('click',event=>{
       if(event.target.closest('.biglwa-popup-close')||event.target===root){dismiss();return}
+      if(event.target.closest('[data-orbit-planned]'))return;
       const connect=event.target.closest('[data-orbit-connect]');
       if(connect){const k=connect.dataset.orbitConnect;
         // The Archive popup used to hand Instagram back to Orbit with connect(),

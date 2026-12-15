@@ -299,7 +299,13 @@
  }
  function updateAll(){
   installFixStyles();installSymbolKnockout();applyIdentitySymbols();
-  if(isVisitor()){window.BigLWAUpperWidgets?.applyPublic?.(window.BigLWAStudioLayout?.snapshot?.()||{});return;}
+  // Public preview is read-only, but it still needs the owner's saved upper-row
+  // geometry. The newer applyPublic() restores saved variants; the explicit sync
+  // keeps Music/Aura/Avatar from stretching unevenly when no variant was saved.
+  if(isVisitor()){
+   window.BigLWAUpperWidgets?.applyPublic?.(window.BigLWAStudioLayout?.snapshot?.()||{});
+   syncUpperRail();syncUpperPanel();return;
+  }
   const snapshot=window.BigLWAStudioLayout?.snapshot?.()||{};
   const variants=snapshot.upperVariants||{};
   const legacy=getSaved();

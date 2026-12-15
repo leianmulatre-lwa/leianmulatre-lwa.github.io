@@ -17,7 +17,7 @@ const rankCss=readFileSync(new URL('./profile-highlight-editor.css',import.meta.
 const appearance=readFileSync(new URL('./studio-appearance.js',import.meta.url),'utf8');
 const menu=readFileSync(new URL('./account-menu.js',import.meta.url),'utf8');
 assert.ok(preview.includes("function syncPublicWidgets()"),'Public preview has explicit shared-widget visibility');
-assert.ok(preview.includes("(visible.has(key)||publishedPortfolio)&&!node.matches('.manifesto-card')?'1':'0'"),'Unshared widgets stay filtered; published portfolios may appear');
+assert.ok(preview.includes("on=visible.has(key)||publishedPortfolio;")&&preview.includes("node.dataset.biglwaPublicVisible=on?'1':'0'"),'Unshared widgets stay filtered; published portfolios may appear');
 assert.ok(preview.includes("if(profile.widgetAudience?.feed==='everyone')visible.add('feed')"),'MyFeed preview is gated by its own audience setting');
 assert.ok(preview.includes('biglwa-preview-mode #studioApp .masonry >'),'Public grid is filtered');
 assert.ok(preview.includes("if(!document.getElementById('biglwaPreviewBanner'))buildBanner()"),'Preview notice restores after late Studio hydration');
@@ -27,6 +27,8 @@ assert.ok(preview.includes('if(preview.snapshot)return'),'Reapplying public appe
 assert.ok(appearance.includes("!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode'))saveOwned(APPEARANCE_KEY,values)"),'Viewer preferences never persist imported public appearance');
 assert.ok(guestCss.includes('background-color:#fffaf0!important')&&guestCss.includes('border-bottom-color:#b4cfe4!important'),'Guest Check public sheet shares the owner ledger paper and rules');
 assert.ok(landing.includes('background:transparent!important;color:#111'),'Public Avatar does not paint a mismatched beige panel');
+assert.ok(landing.includes('.biglwa-public-avatar-preview img{width:100%;height:100%;object-fit:cover}'),
+ 'Published photo avatars crop to fit instead of being letterboxed');
 assert.ok(rankCss.includes('color:#000!important;opacity:1!important'),'REAL RANK label and status display readable black ink');
 assert.ok(menu.includes("location.assign(ownsThisPreview()?'/studio':'/'+encodeURIComponent(mine)+'?preview=1')"),'Owner Preview Profile routes to public preview and returns to Studio');
 assert.match(index, /\/studio-preview\.js\?v=[\w.-]+/, 'Both routes load a cache-busted public profile runtime');
@@ -53,7 +55,9 @@ w.eval(landing);
 w.eval(planets);
 doc.dispatchEvent(new w.Event('DOMContentLoaded'));
 const ownerProfile={uid:'ownerA',username:'leian',name:'Leian',journalVisibility:'private',
- profilePhotoUrl:'https://example.com/avatar.jpg',
+ profilePhotoUrl:'/assets/owner-avatar.jpg',
+ profilePhotoPosition:{x:22,y:78},
+ studioAvatarPublic:{type:'mii',url:'/assets/owner-avatar-mii.jpg'},
  socials:[{id:'instagram',label:'Instagram',url:'https://www.instagram.com/leian/'},
  {id:'youtube',label:'YouTube',url:'https://www.youtube.com/@leian'}]};
 w.__biglwaViewedProfile=ownerProfile;
@@ -81,7 +85,10 @@ let opened='';
 w.open=(url)=>{opened=url;return {}};
 instagram.click();
 assert.equal(opened,'https://www.instagram.com/leian/','Clicking public planet opens owner hyperlink');
-assert.ok(doc.querySelector('.biglwa-public-avatar-preview img'),'Visitor sees public avatar/profile image');
+const publicAvatar=doc.querySelector('.biglwa-public-avatar-preview img');
+assert.ok(publicAvatar,'Visitor sees public avatar/profile image');
+assert.equal(publicAvatar.getAttribute('src'),'https://biglwa.com/assets/owner-avatar-mii.jpg','First-party relative owner media is accepted');
+assert.equal(publicAvatar.style.objectPosition,'22% 78%','Saved crop follows the published photo avatar');
 assert.equal(doc.querySelectorAll('.biglwa-public-avatar-preview').length,1,'Only one published Avatar renderer is mounted');
 assert.equal(w.getComputedStyle(doc.querySelector('#studioAvatarCard .biglwa-avatar-media')).visibility,'hidden','Private Avatar is hidden in public preview');
 assert.equal(w.getComputedStyle(doc.querySelector('#studioAvatarCard .biglwa-avatar-media iframe')).visibility,'hidden','Private embedded avatar cannot overlap the published avatar');
@@ -101,6 +108,13 @@ guestPreview.click();
 assert.equal(w.guestOpens,1,'Clicking the Guest Check surface opens the real shared ledger');
 guestPreview.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
 assert.equal(w.guestOpens,2,'Guest Check surface also opens from the keyboard');
+w.dispatchEvent(new w.CustomEvent('biglwa:public-profile-ready',{detail:{profile:{...ownerProfile,uid:'ownerB',
+ studioAvatarPublic:{type:'mii',url:'blob:https://biglwa.com/transient-avatar'},
+ profilePhotoUrl:'data:image/png;base64,AAAA'}}}));
+await new Promise(r=>setTimeout(r,200));
+const transientAvatar=doc.querySelector('.biglwa-public-avatar-preview');
+assert.equal(transientAvatar.querySelector('img:not(.biglwa-avatar-empty img)'),null,'Transient blob/data media never becomes an account avatar');
+assert.equal(transientAvatar.getAttribute('aria-label'),'This member has not published an Avatar','Rejected media leaves the honest empty state');
 w.dispatchEvent(new w.Event('biglwa:public-profile-ended'));
 assert.equal(doc.querySelector('.biglwa-public-boards-home'),null,'Leaving preview removes visitor data');
 assert.equal(doc.querySelector('.biglwa-public-map-card'),null,'Leaving preview removes only the visitor map artwork');

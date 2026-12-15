@@ -166,6 +166,27 @@ on:
       - 'cloudflare-worker-instagram.js'
       - '.github/workflows/pages.yml'
       - '.github/workflows/pages-preflight.yml'
+      - 'live-studio-shell.html'
+      - 'account-boot.js'
+      - 'account-chrome.js'
+      - 'account-photo.js'
+      - 'settings-photo.js'
+      - 'studio-onboarding.js'
+      - 'studio-yellow-collapse-20261026.js'
+      - 'studio-lwazi-thumbnail-20261026.js'
+      - 'public-profile-landing.js'
+      - 'public-profile-landing-test.mjs'
+      - 'studio-board-search-visual-regression-test.mjs'
+      - 'owner-preview-action-test.mjs'
+      - 'media-viewport.js'
+      - 'media-placeholders.js'
+      - 'section-scroll-assistant-20261020.js'
+      - 'avatar-studio.js'
+      - 'avatar-studio-bitmoji-20261017-v3.js'
+      - 'orbit-account-links.js'
+      - 'orbit-connections.js'
+      - 'orbit-preview-eight-20261016.js'
+      - 'preview-rideshare-twitch-performance-20261215.test.mjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -267,6 +288,29 @@ jobs:
           node login-path-and-guide-test.mjs
           node auth-history-tooltip-regression-test.mjs
           node tutorial-symbol-key-test.mjs
+          node --check account-boot.js
+          node --check account-chrome.js
+          node --check account-photo.js
+          node --check settings-photo.js
+          node --check studio-onboarding.js
+          node --check studio-yellow-collapse-20261026.js
+          node --check studio-lwazi-thumbnail-20261026.js
+          node --check studio-interaction-stability.js
+          node --check media-viewport.js
+          node --check media-placeholders.js
+          node --check section-scroll-assistant-20261020.js
+          node --check avatar-studio.js
+          node --check avatar-studio-bitmoji-20261017-v3.js
+          node --check orbit-account-links.js
+          node --check orbit-connections.js
+          node --check orbit-preview-eight-20261016.js
+          node --check public-profile-landing.js
+          node --check module-pages.js
+          node --check studio-preview.js
+          node --test preview-rideshare-twitch-performance-20261215.test.mjs
+          node public-profile-landing-test.mjs
+          node studio-board-search-visual-regression-test.mjs
+          node owner-preview-action-test.mjs
           node orbit-session-stability-test.mjs
           node veve-studio-pinterest-regression-test.mjs
           node --check session-restore.js

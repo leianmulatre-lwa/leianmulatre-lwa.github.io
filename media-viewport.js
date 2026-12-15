@@ -73,7 +73,7 @@ export function watchVideoVisibility(doc = document, win = window) {
     });
   };
   const schedule = () => { if (!frame) frame = win.requestAnimationFrame(measure); };
-  if (!observer) { win.addEventListener('scroll', schedule, true); win.addEventListener('resize', schedule); schedule(); }
+  if (!observer) { win.addEventListener('scroll', schedule, { capture: true, passive: true }); win.addEventListener('resize', schedule, { passive: true }); schedule(); }
   return () => {
     changes.disconnect(); observer?.disconnect();
     doc.removeEventListener('visibilitychange', visibility);

@@ -858,22 +858,35 @@
   let started=false;
   function start(){
     if(started)return;started=true;
-    let queued=false;
+    let queued=false,positionFrame=0;
     let auraObserved=null;
-    const colorWatch=new MutationObserver(()=>requestAnimationFrame(position));
+    const queuePosition=()=>{
+      if(positionFrame)return;
+      positionFrame=requestAnimationFrame(()=>{positionFrame=0;position()});
+    };
+    const colorWatch=new MutationObserver(queuePosition);
     const watchAura=()=>{const aura=one('#studioApp .aura-card');if(aura&&aura!==auraObserved){colorWatch.disconnect();auraObserved=aura;colorWatch.observe(aura,{attributes:true,attributeFilter:['class','style','hidden']});}};
     const obs=new MutationObserver(()=>{
       watchAura();
       if(queued)return;
       queued=true;requestAnimationFrame(()=>{queued=false;mount();mountEditor();});
     });
-    obs.observe(document.body,{subtree:true,childList:true});
+    // Watch only the Studio subtree. A body-wide childList observer made every
+    // unrelated feed/widget mutation re-measure the upper rail during scrolling.
+    const observeApp=()=>{
+      const app=one('#studioApp');if(!app)return false;
+      obs.observe(app,{subtree:true,childList:true});watchAura();return true;
+    };
+    if(!observeApp()){
+      const bootWatch=new MutationObserver(()=>{if(observeApp())bootWatch.disconnect()});
+      bootWatch.observe(document.body,{childList:true});
+    }
     // Body and document theme toggles do not necessarily mutate Aura's own style.
-    const paletteWatch=new MutationObserver(()=>requestAnimationFrame(position));
+    const paletteWatch=new MutationObserver(queuePosition);
     paletteWatch.observe(document.body,{attributes:true,attributeFilter:['class','style']});
     paletteWatch.observe(document.documentElement,{attributes:true,attributeFilter:['class','style']});
     let count=0;const timer=setInterval(()=>{if(mount()||++count>120)clearInterval(timer)},600);
-    window.addEventListener('resize',()=>requestAnimationFrame(position));
+    window.addEventListener('resize',queuePosition,{passive:true});
     window.addEventListener('pageshow',mount);
     window.addEventListener('biglwa:public-profile-ready',showAvatar);
     window.addEventListener('biglwa:public-mirror-ready',showAvatar);

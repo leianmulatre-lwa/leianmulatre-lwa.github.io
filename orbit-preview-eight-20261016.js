@@ -22,7 +22,8 @@
     ['spotify','SP','Spotify'],
     ['goodreads','GR','Goodreads'],
     ['letterboxd','LB','Letterboxd'],
-    ['imdb','IMDb','IMDb']
+    ['imdb','IMDb','IMDb'],
+    ['twitch','TW','Twitch']
   ];
   const allApps=[...APPS,...MORE];
   const byId=new Map(allApps.map(entry=>[entry[0],entry]));
@@ -70,7 +71,8 @@
     x:['x.com','www.x.com','twitter.com','www.twitter.com'],
     snapchat:['snapchat.com','www.snapchat.com'],
     tumblr:['tumblr.com','www.tumblr.com'],
-    deviantart:['deviantart.com','www.deviantart.com']
+    deviantart:['deviantart.com','www.deviantart.com'],
+    twitch:['twitch.tv','www.twitch.tv']
   };
   function ownerLink(id){
     const profile=window.__biglwaViewedProfile;
@@ -128,7 +130,7 @@
       if(id==='tiktok')return !!window.__biglwaTikTokOrbit?.state?.connected;
       if(id==='pinterest')return !!window.__biglwaPinterest?.state?.connected;
       if(id==='youtube'||id==='calendar'||id==='drive')return !!window.__biglwaGoogleOrbit?.state?.connected;
-      if(['spotify','soundcloud','goodreads','letterboxd','imdb'].includes(id))
+      if(['spotify','soundcloud','goodreads','letterboxd','imdb','twitch'].includes(id))
         return !!window.BigLWAOrbitAccountLinks?.get?.()?.[id];
       if(id==='facebook')return !!window.BigLWAFacebookPersonal?.state?.connected &&
         !!window.BigLWAFacebookPersonal?.state?.profile;
@@ -209,7 +211,7 @@
       case 'pinterest':return window.__biglwaPinterest?.connect?.();
       case 'tiktok':return window.__biglwaTikTokOrbit?.connect?.();
       case 'youtube':case 'calendar':case 'drive':return window.__biglwaGoogleOrbit?.connect?.();
-      case 'spotify':case 'soundcloud':case 'goodreads':case 'letterboxd':case 'imdb':case 'deviantart':
+      case 'spotify':case 'soundcloud':case 'goodreads':case 'letterboxd':case 'imdb':case 'deviantart':case 'twitch':
         openOrbit();
         requestAnimationFrame(()=>document.querySelector(
           '#moduleWorkspace[data-module-key="orbit"] [data-orbit-row="'+id+'"] input[data-orbit-path]'
@@ -250,7 +252,7 @@
         calendar:window.__biglwaGoogleOrbit?.connect,
         drive:window.__biglwaGoogleOrbit?.connect,
         spotify:openOrbit,soundcloud:openOrbit,goodreads:openOrbit,
-        letterboxd:openOrbit,imdb:openOrbit,
+        letterboxd:openOrbit,imdb:openOrbit,twitch:openOrbit,
         facebook:window.BigLWAFacebookPersonal?.connect,
         tumblr:window.BigLWAOrbitOAuth?.connect,
         snapchat:window.BigLWAOrbitOAuth?.connect,

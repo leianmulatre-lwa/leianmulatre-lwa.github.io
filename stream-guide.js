@@ -180,8 +180,10 @@ return json;
  };
  const liveSnapshot=new Map();let liveRefresh=null,liveTimer=null;
  const liveKey=item=>item?.provider==='twitch'?'twitch:'+item.twitchChannel:item?.videoId?'youtube:'+item.videoId:'';
- const requiresLive=item=>Boolean(item&&(item.provider==='twitch'||!item.searchResult&&(item.chatEligible||item.category==='live'&&!item.recording)));
- const verifiedLive=item=>(liveSnapshot.get(liveKey(item))||0)>Date.now();
+ const requiresLive=item=>Boolean(item&&!item.searchResult&&(item.chatEligible||item.category==='live'&&!item.recording));
+ // Twitch channels are surfaced as unverified creator links; only YouTube live
+ // broadcasts participate in the verified live snapshot.
+ const verifiedLive=item=>item?.provider==='twitch'?false:(liveSnapshot.get(liveKey(item))||0)>Date.now();
  const eligibleSource=item=>!requiresLive(item)||verifiedLive(item)||(item?.searchResult&&item.live===true&&Date.now()-item.checkedAt<60000);
  function liveFallback(){
   if(!root)return;
@@ -743,7 +745,7 @@ item.videoId&&/^[A-Za-z0-9_-]{11}$/.test(item.videoId)));
   if(category==='live'){
    const currentDay=day===localDay();
    const youtube=youtubeLive.filter(item=>playableFeature(item)&&(!requiresLive(item)||currentDay&&verifiedLive(item))).map(item=>({kind:'feature',id:item.id,title:item.title,subtitle:item.subtitle,status:requiresLive(item)?'YOUTUBE · LIVE NOW':'YOUTUBE · RECORDING'}));
-   const twitch=currentDay?twitchChannels.filter(verifiedLive).map(channel=>({kind:'twitch',id:channel.id,title:channel.title,subtitle:channel.subtitle,status:'TWITCH · LIVE NOW'})):[];
+   const twitch=twitchChannels.map(channel=>({kind:'twitch',id:channel.id,title:channel.title,subtitle:channel.subtitle,status:'TWITCH · LIVE UNVERIFIED'}));
    return discoveryPreference(shuffled([...youtube,...twitch],day,category,offset),category);
   }
   return [];
@@ -779,16 +781,16 @@ return discoveryPreference(shuffled(videos,day,category,offset),category);
 if(category==='live'){
 const currentDay=day===localDay();
 const youtube=youtubeLive.filter(item=>playableFeature(item)&&(!requiresLive(item)||currentDay&&verifiedLive(item))).map(item=>({kind:'feature',id:item.id,title:item.title,subtitle:item.subtitle,status:requiresLive(item)?'YOUTUBE · LIVE NOW':'YOUTUBE · RECORDING'}));
-const twitch=currentDay?twitchChannels.filter(verifiedLive).map(channel=>({kind:'twitch',id:channel.id,title:channel.title,subtitle:channel.subtitle,status:'TWITCH · LIVE NOW'})):[];
+const twitch=twitchChannels.map(channel=>({kind:'twitch',id:channel.id,title:channel.title,subtitle:channel.subtitle,status:'TWITCH · LIVE UNVERIFIED'}));
 return discoveryPreference(shuffled([...youtube,...twitch],day,category,offset),category);
 }
 return [];
  }
  function guidePick(category,hour,day=state.day,offset=state.shuffleOffset,section){
 let queue=dailyPlaylist(category,day,offset,section);
-if(category==='live'&&(day!==localDay()||hour!==new Date().getHours()))queue=queue.filter(p=>p.status.includes('RECORDING'));
+if(category==='live'&&(day!==localDay()||hour!==new Date().getHours()))queue=queue.filter(p=>p.status.includes('RECORDING')||p.status.includes('TWITCH · LIVE UNVERIFIED'));
 if(category==='podcast'&&(section||state.radioSection)==='music'&&window.BigLWADiscoveryCatalog){return window.BigLWADiscoveryCatalog.radioPick(queue.map(p=>({...p,id:stations[p.index][0]})),day,hour)}
-if(category==='live'&&queue.some(p=>p.status.includes('LIVE NOW')))queue=queue.filter(p=>p.status.includes('LIVE NOW'));
+if(category==='live'&&queue.some(p=>p.status.includes('LIVE NOW')))queue=queue.filter(p=>p.status.includes('LIVE NOW')||p.status.includes('TWITCH · LIVE UNVERIFIED'));
 return queue.length?queue[hour%queue.length]:null;
  }
  function renderGrid(){
@@ -1204,7 +1206,7 @@ showSource(source,options);
  }
  function selectTwitch(id,options={}){
 const source=twitchChannels.find(item=>item.id===id);
-if(!source||!source.url||!verifiedLive(source))return;
+if(!source||!source.url)return;
 showSource(source,options);
  }
  function tuneCurrent(){
