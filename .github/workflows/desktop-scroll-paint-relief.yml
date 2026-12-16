@@ -1,0 +1,35 @@
+name: BIG LWA desktop scroll paint-relief regression
+on:
+  pull_request:
+    paths:
+      - 'instagram-connect-inline-20261212.js'
+      - '.github/scripts/studio-scroll-performance-smoke.cjs'
+      - '.github/workflows/desktop-scroll-paint-relief.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'instagram-connect-inline-20261212.js'
+      - '.github/scripts/studio-scroll-performance-smoke.cjs'
+      - '.github/workflows/desktop-scroll-paint-relief.yml'
+permissions:
+  contents: read
+concurrency:
+  group: desktop-scroll-paint-relief-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  desktop-scroll-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated Playwright runner
+        run: npm install --prefix "${RUNNER_TEMP}/biglwa-scroll-smoke" playwright@1.55.1 --no-audit --no-fund
+      - name: Install Chromium
+        run: "${RUNNER_TEMP}/biglwa-scroll-smoke/node_modules/.bin/playwright install --with-deps chromium"
+      - name: Verify heading navigation and desktop scroll paint relief
+        env:
+          NODE_PATH: ${{ runner.temp }}/biglwa-scroll-smoke/node_modules
+        run: node .github/scripts/studio-scroll-performance-smoke.cjs
