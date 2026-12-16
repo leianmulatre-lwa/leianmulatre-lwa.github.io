@@ -68,9 +68,9 @@ if(matchMedia('(min-width: 900px)').matches){
   },{passive:true});
   const style=document.createElement('style');style.id='biglwa-desktop-scroll-paint-relief';
   style.textContent=`@media(min-width:900px){
-    html[data-biglwa-scrolling] #studioApp#studioApp :is(.card,.module-card,.profile-card,.customizable-widget,.module-orbit-row,.orbit-planet,.orbit-platform-badge,.widget-window,.hero-widget-rail>*),
-    html[data-biglwa-scrolling] #studioApp#studioApp[data-widget-finish] :is(.card,.module-card,.profile-card,.customizable-widget,.module-orbit-row,.orbit-planet,.orbit-platform-badge,.widget-window,.hero-widget-rail>*),
-    html[data-biglwa-scrolling] #studioApp#studioApp[data-widget-depth]:not([data-widget-depth="0"]) :is(.card,.module-card,.profile-card,.customizable-widget,.module-orbit-row,.orbit-planet,.orbit-platform-badge,.widget-window,.hero-widget-rail>*) {
+    html[data-biglwa-scrolling] #studioApp#studioApp :is(.card,.module-card,.profile-card,.customizable-widget,.module-orbit-row,.orbit-planet,.orbit-platform-badge,.widget-window,.hero-widget-rail>*,.profile-card:not(.profile-is-editing),.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card):not(#orbit),#bl-studio-search-results .bl-widget-result),
+    html[data-biglwa-scrolling] #studioApp#studioApp[data-widget-finish] :is(.card,.module-card,.profile-card,.customizable-widget,.module-orbit-row,.orbit-planet,.orbit-platform-badge,.widget-window,.hero-widget-rail>*,.profile-card:not(.profile-is-editing),.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card):not(#orbit),#bl-studio-search-results .bl-widget-result),
+    html[data-biglwa-scrolling] #studioApp#studioApp[data-widget-depth]:not([data-widget-depth="0"]) :is(.card,.module-card,.profile-card,.customizable-widget,.module-orbit-row,.orbit-planet,.orbit-platform-badge,.widget-window,.hero-widget-rail>*,.profile-card:not(.profile-is-editing),.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card):not(#orbit),#bl-studio-search-results .bl-widget-result) {
       -webkit-backdrop-filter:none!important;
       backdrop-filter:none!important;
       box-shadow:none!important;
