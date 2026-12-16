@@ -25,11 +25,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await paintPage.setContent(`
   <style>
    html,body{margin:0;min-height:100%}body{height:2600px}
-   #studioApp#studioApp[data-widget-finish="frosted"] :is(.card,.profile-card,.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card)){
+   #studioApp#studioApp[data-widget-finish="frosted"] :is(.card,.profile-card,.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card):not(#orbit),#bl-studio-search-results .bl-widget-result){
     -webkit-backdrop-filter:blur(18px)!important;backdrop-filter:blur(18px)!important;
     box-shadow:0 8px 24px rgba(0,0,0,.35)!important;transition:box-shadow .28s linear!important;
    }
-   #studioApp#studioApp[data-widget-depth]:not([data-widget-depth="0"]) :is(.card,.profile-card,.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card)){
+   #studioApp#studioApp[data-widget-depth]:not([data-widget-depth="0"]) :is(.card,.profile-card,.aura-card,.guest-check-card,.masonry .card:not(.manifesto-card):not(#orbit),#bl-studio-search-results .bl-widget-result){
     box-shadow:0 10px 30px rgba(0,0,0,.4)!important;
    }
    #pageWallpaper#pageWallpaper{transition:opacity .28s linear!important}
@@ -37,7 +37,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    #studioApp .card{width:240px;height:120px}
    #pageWallpaper{position:absolute;top:300px;width:100%;height:100px}
   </style>
-  <div id="studioApp" data-widget-finish="frosted" data-widget-depth="40"><div class="card" id="scrollPaintCard"></div></div>
+  <div id="studioApp" data-widget-finish="frosted" data-widget-depth="40"><div class="masonry"><div class="card" id="scrollPaintCard"></div></div></div>
   <div id="pageWallpaper"></div>
  `);
  const initial=await paintPage.evaluate(()=>{
