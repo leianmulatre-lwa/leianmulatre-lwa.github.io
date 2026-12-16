@@ -67,7 +67,21 @@ if(matchMedia('(min-width: 900px)').matches){
     clearTimeout(release);release=setTimeout(finish,150);
   },{passive:true});
   const style=document.createElement('style');style.id='biglwa-desktop-scroll-paint-relief';
-  style.textContent='@media(min-width:900px){html[data-biglwa-scrolling] #studioApp :where(.card,.module-card,.profile-card,.customizable-widget,.module-orbit-row,.orbit-planet,.orbit-platform-badge,.widget-window,.hero-widget-rail>*){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;filter:none!important;transition:none!important;animation-play-state:paused!important}}';
+  style.textContent=`@media(min-width:900px){
+    html[data-biglwa-scrolling] #studioApp#studioApp :is(.card,.module-card,.profile-card,.customizable-widget,.module-orbit-row,.orbit-planet,.orbit-platform-badge,.widget-window,.hero-widget-rail>*),
+    html[data-biglwa-scrolling] #studioApp#studioApp[data-widget-finish] :is(.card,.module-card,.profile-card,.customizable-widget,.module-orbit-row,.orbit-planet,.orbit-platform-badge,.widget-window,.hero-widget-rail>*),
+    html[data-biglwa-scrolling] #studioApp#studioApp[data-widget-depth]:not([data-widget-depth="0"]) :is(.card,.module-card,.profile-card,.customizable-widget,.module-orbit-row,.orbit-planet,.orbit-platform-badge,.widget-window,.hero-widget-rail>*) {
+      -webkit-backdrop-filter:none!important;
+      backdrop-filter:none!important;
+      box-shadow:none!important;
+      filter:none!important;
+      transition:none!important;
+      animation-play-state:paused!important;
+    }
+    html[data-biglwa-scrolling] #pageWallpaper#pageWallpaper {
+      transition:none!important;
+    }
+  }`;
   document.head.append(style);
 }
 })();
