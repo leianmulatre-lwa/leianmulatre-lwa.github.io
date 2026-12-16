@@ -60,7 +60,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  assert.equal(during.transition,'0s','Card transitions are paused while scrolling');
  assert.equal(during.animation,'paused','Card animations are paused while scrolling');
  assert.equal(during.wallpaperTransition,'0s','Wallpaper opacity is not repeatedly transitioned during scroll');
- await paintPage.waitForFunction(()=>!document.documentElement.hasAttribute('data-biglwa-scrolling'),{timeout:3000});
+ await paintPage.waitForFunction(()=>!document.documentElement.hasAttribute('data-biglwa-scrolling'),undefined,{timeout:3000});
  const restored=await paintPage.evaluate(()=>{
   const card=getComputedStyle(document.querySelector('#scrollPaintCard'));
   return {blur:card.backdropFilter,shadow:card.boxShadow,wallpaperTransition:getComputedStyle(document.querySelector('#pageWallpaper')).transitionDuration};
