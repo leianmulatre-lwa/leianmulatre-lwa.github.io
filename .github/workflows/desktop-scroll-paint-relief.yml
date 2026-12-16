@@ -3,6 +3,10 @@ on:
   pull_request:
     paths:
       - 'instagram-connect-inline-20261212.js'
+      - 'studio/index.html'
+      - 'live-studio-shell.html'
+      - '404.html'
+      - 'index.html'
       - '.github/scripts/studio-scroll-performance-smoke.cjs'
       - '.github/workflows/desktop-scroll-paint-relief.yml'
   push:
