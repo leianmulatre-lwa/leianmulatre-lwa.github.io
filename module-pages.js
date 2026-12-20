@@ -4702,6 +4702,27 @@ say('That connection is still loading. Try again in a moment.');return;}
           (cards?'<div class="archive-page-list">'+cards+'</div>':'<div class="archive-empty">'+(media.length&&!mediaShown.length?'No cards match the filters you chose.':'No media has been imported yet.')+'</div>')+
           (owner&&archiveHasMore?'<div class="module-actions" style="justify-content:center;margin-top:18px"><button class="module-action ghost" id="archiveLoadMore" type="button">Load older photos</button></div>':'')+
         '</section>'+visibility+'</div>';
+      if(owner&&window.BigLWAViews?.archivedGroups){
+        const shelf=document.createElement('section');shelf.className='module-card wide studio-archive-shelf';
+        const titleNode=document.createElement('h2');titleNode.textContent='Studio Archive';shelf.append(titleNode);
+        const intro=document.createElement('p');intro.textContent='Folders and portfolios moved out of Studio stay here until you restore or permanently delete them.';shelf.append(intro);
+        const statusNode=document.createElement('small');statusNode.className='studio-archive-status';statusNode.setAttribute('role','status');shelf.append(statusNode);
+        const list=document.createElement('div');list.className='studio-archive-list';
+        const archived=window.BigLWAViews.archivedGroups();
+        if(!archived.length){const empty=document.createElement('p');empty.className='studio-archive-empty';empty.textContent='Nothing in Studio Archive yet.';list.append(empty);}
+        for(const record of archived){
+          const row=document.createElement('article');row.className='studio-archive-row';
+          const copy=document.createElement('div'),name=document.createElement('strong'),meta=document.createElement('small');
+          name.textContent=record.name;meta.textContent=(record.kind==='portfolio'?'Portfolio':'Folder')+' · '+record.items+' saved item(s)'+(record.pages?' · '+record.pages+' page(s)':'');copy.append(name,meta);
+          const actions=document.createElement('div');actions.className='studio-archive-actions';
+          const restore=document.createElement('button');restore.type='button';restore.className='module-action';restore.textContent='Restore to Studio';
+          restore.addEventListener('click',async()=>{restore.disabled=true;try{if(!window.BigLWAViews.restoreArchived(record.id))throw Error('This item could not be restored.');await draw();}catch(error){statusNode.textContent=error?.message||'Restore failed.';restore.disabled=false}});
+          const remove=document.createElement('button');remove.type='button';remove.className='module-action ghost';remove.textContent='Delete permanently';
+          remove.addEventListener('click',async()=>{if(!window.confirm('Permanently delete '+record.name+' and its saved media? This cannot be undone.'))return;remove.disabled=true;try{await window.BigLWAViews.deleteArchived(record.id);await draw();}catch(error){statusNode.textContent=error?.message||'Permanent deletion failed.';remove.disabled=false}});
+          actions.append(restore,remove);row.append(copy,actions);list.append(row);
+        }
+        shelf.append(list);body.querySelector('.module-grid')?.append(shelf);
+      }
 
     // Both owners and approved friends can browse carousel cards. Old media
     // URLs get a second chance via their saved thumbnail when an image fails.

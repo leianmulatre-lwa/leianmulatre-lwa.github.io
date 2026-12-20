@@ -27,7 +27,7 @@ assert.ok(orbit.includes('--key-shadow:#f36b21'),'Instagram has one orange sourc
 assert.ok(archive.includes('--key-shadow:#1658be'),'Archive retains Facebook source tint');
 assert.ok(css.includes('background:#eee7db'),'Every preview uses a neutral bone-ivory face');
 assert.ok(orbit.includes('data-key-source="website"'),'Own website has an Aura-colored key');
-assert.ok(orbit.includes('data-key-source="lwa"'),'BIG LWA rainbow key is present');
+assert.ok(orbit.includes('data-key-source="lwa"'),'BIG LWA source is present');assert.ok(orbit.includes('--key-shadow:rgb(var(--aura-rgb,216,95,109))'),'BIG LWA source shadow follows the member Aura');assert.ok(!css.includes('conic-gradient(#f36b79,#f2cd39'),'BIG LWA no longer uses a fixed rainbow');
 assert.ok(orbit.includes('data-key-source="ad"'),'Ads have a white shadow key');
 assert.ok(!orbit.includes('Other source'),'No invented brown other-source category');
 assert.ok(skeletonMarkup.includes('data-key-source="drive"'),'Skeleton contains Google Drive');

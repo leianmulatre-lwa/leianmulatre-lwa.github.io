@@ -414,3 +414,16 @@ html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-e
 html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed .sv-video-play{pointer-events:auto!important;position:absolute!important;right:4px!important;bottom:4px!important;top:auto!important;width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;padding:0!important}
 
 .sv-video-sound{position:absolute;left:5px;bottom:5px;z-index:5;min-height:30px;font-size:10px;padding:3px 6px;border:1px solid #fff8;border-radius:4px;background:#241a22d9;color:white;cursor:pointer}
+
+/* The tab color picker sits beside the editable portfolio page title. */
+.sv-page-editor .sv-page-color{flex:0 0 42px;width:42px;min-width:42px;height:34px;padding:3px;border:1px solid #9f8a7b;border-radius:5px;background:#fffaf0;cursor:pointer}
+.studio-archive-shelf{grid-column:1/-1}
+.studio-archive-shelf>p{margin:4px 0 12px;color:inherit;opacity:.8;font-size:12px}
+.studio-archive-list{display:grid;gap:8px}
+.studio-archive-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:11px;border:1px solid rgba(130,98,79,.26);border-radius:8px;background:rgba(255,250,240,.52)}
+.studio-archive-row>div:first-child{display:grid;gap:4px;min-width:0}
+.studio-archive-row strong{overflow-wrap:anywhere}
+.studio-archive-row small,.studio-archive-status{font-size:11px;opacity:.75}
+.studio-archive-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.studio-archive-empty{margin:0;padding:16px;border:1px dashed rgba(130,98,79,.34);border-radius:7px;opacity:.7}
+@media(max-width:560px){.studio-archive-row{align-items:flex-start;flex-direction:column}.studio-archive-actions{justify-content:flex-start}}

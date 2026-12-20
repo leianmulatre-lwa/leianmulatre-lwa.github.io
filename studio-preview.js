@@ -929,6 +929,7 @@ if(isOwnerPreview()){cards.forEach(node=>{if(node.matches('[data-sv-standalone],
 const visible=new Set();
 if(profile.accountVisibility!=='private'){
 if(profile.journalVisibility==='public')visible.add('diary');
+if(profile.widgetAudience?.feed==='everyone')visible.add('feed');
 if((profile.socials||[]).some(x=>x?.id==='pinterest'))visible.add('boards');
 if((profile.socials||[]).length)visible.add('orbit');
 if(profile.archiveVisibility==='public')visible.add('archive');

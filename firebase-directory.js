@@ -251,7 +251,7 @@ function sanitizeLayout(raw,includeMobile=true){
  const used=new Set(),shortcutUsed=new Set();
  const widgetFolders=Array.isArray(value.widgetFolders)?value.widgetFolders.slice(0,24).flatMap(g=>{
   const members=cleanIds(g?.members).filter(k=>!used.has(k));if(g?.standalone||!members.length)return [];members.forEach(k=>used.add(k));
-  return [{name:folderName(g.name),color:folderColor(g.color),members,folded:g.folded===true,closed:g.closed===true}];
+  return [{name:folderName(g.name),color:folderColor(g.color),members,folded:g.folded===true,closed:g.closed===true,...(g.archived===true?{archived:true}:{})}];
  }):[];
  const shortcutFolders=Array.isArray(value.shortcutFolders)?value.shortcutFolders.slice(0,8).flatMap(g=>{
   const members=cleanIds(g).filter(k=>navigation.includes(k)&&!shortcutUsed.has(k));if(members.length<2)return [];members.forEach(k=>shortcutUsed.add(k));return [members];
