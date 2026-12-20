@@ -17,7 +17,7 @@
   ['bereal','BeReal','#777b83'],['substack','Substack','#da521b'],
   ['xbox','Xbox','#a3d65e'],
   ['website','My website · Aura','rgb(var(--aura-rgb,216,95,109))'],
-  ['lwa','BIG LWA','rainbow'],['ad','Advertisement','#ffffff']
+  ['lwa','BIG LWA','rgb(var(--aura-rgb,216,95,109))'],['ad','Advertisement','#ffffff']
  ]);
  const widgetColors=Object.freeze({individual:'#d9c6ee',social:'#f7cddd',political:'#f8d4b0'});
  const groups=Object.freeze({
