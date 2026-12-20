@@ -17,14 +17,9 @@
  background:#eee7db!important;
  box-shadow:3px 3px 0 var(--key-shadow,#ffffff)!important;
 }
-/* A rainbow L-shaped offset is the single visible BIG LWA shadow. */
-#studioApp .module-shadow-key-item[data-key-source="lwa"]>.shadow-preview{box-shadow:none!important}
-#studioApp .module-shadow-key-item[data-key-source="lwa"]>.shadow-preview::after{
- content:"";position:absolute;top:3px;left:3px;width:100%;height:100%;
- border-radius:3px;background:conic-gradient(#f36b79,#f2cd39,#58aa70,#4530bb,#f36b79);
- clip-path:polygon(100% 0,100% 100%,0 100%,0 calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 0);
- pointer-events:none
-}
+/* BIG LWA uses the member's Aura as its single platform shadow. */
+#studioApp .module-shadow-key-item[data-key-source="lwa"]>.shadow-preview{box-shadow:3px 3px 0 var(--key-shadow)!important}
+#studioApp .module-shadow-key-item[data-key-source="lwa"]>.shadow-preview::after{content:none!important}
 #studioApp .module-workspace[data-module-key="orbit"] .module-shadow-key{gap:5px 9px;padding:8px 10px}
 #studioApp .module-heading .module-shadow-key{justify-content:flex-end}
 #studioApp .biglwa-skeleton-hub .module-shadow-key{justify-content:flex-start;width:100%}
