@@ -3,7 +3,8 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const read=name=>readFileSync(new URL('./'+name,import.meta.url),'utf8');
 const orbit=read('orbit-feed.js'),pages=read('module-pages.js'),feed=read('feed-view.js'),
-  publisher=read('collective-publish.js'),html=read('index.html'),boot=read('account-boot.js');
+  publisher=read('collective-publish.js'),html=read('index.html'),boot=read('account-boot.js'),
+  viewer=read('viewer-comments-20261201.js'),worker=read('cloudflare-worker-instagram.js');
 for(const [p,source] of [['orbit-feed.js',orbit],['module-pages.js',pages],['collective-publish.js',publisher]]){
  assert.doesNotThrow(()=>new vm.Script(source,{filename:p}),p+' syntax');
 }
@@ -22,6 +23,10 @@ assert.match(feed,/createFeedDraft\(\{ url, blob: file \|\| null, caption \}\)/)
 assert.match(publisher,/async function createFeedDraft\(\{url,blob,caption\}=\{\}\)/);
 assert.ok(publisher.includes('caption:clean(caption).slice(0,500)'));
 assert.ok(feed.includes('biglwa-lightbox-caption')&&feed.includes('esc(caption.slice(0,500))'));
+assert.ok(feed.includes('biglwa-lightbox-video-stage')&&feed.includes('width:auto!important;height:auto!important'),'Portrait video controls follow the intrinsic media width');
+assert.ok(feed.includes('viewer-comments-20261220-stitch-video-comments-1')&&feed.includes('mountViewerComments(box,post'),'Video and source embeds attach stitched comments');
+assert.ok(viewer.includes('biglwa-comment-avatar')&&viewer.includes('instagram.com/'),'Instagram handles link out and use a styled avatar fallback');
+assert.ok(worker.includes("fields:'id,text,from,timestamp'")&&worker.includes('c.from?.username||c.username'),'Instagram commenter username is read from the Graph API from object');
 assert.ok(feed.includes("esc(String(post.caption||'Collective feed media').slice(0,160))"));
 assert.ok(/module-pages\.js\?v=[\w.-]+/.test(html));
 assert.ok(html.includes('orbit-feed.js?v=20261015-mixed-source-6'));

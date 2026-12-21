@@ -414,11 +414,11 @@ async function proxyViewerComments(request,env){
   if(!saved||saved.firebaseUid!==uid||saved.expiresAt<Date.now())return json({error:'Reconnect Instagram in Orbit.'},401,request,env);
   const session=await refreshInstagramSession(env,sessionId,saved);
   try{
-    const params=new URLSearchParams({fields:'id,text,username,timestamp',limit:'50'});
+    const params=new URLSearchParams({fields:'id,text,from,timestamp',limit:'50'});
     const cursor=new URL(request.url).searchParams.get('cursor')||'';
     if(cursor&&cursor.length<500)params.set('after',cursor);
     const data=await graph('/'+mediaId+'/comments?'+params,session);
-    return json({items:(data.data||[]).map(c=>({id:String(c.id||''),username:String(c.username||'Instagram user'),text:String(c.text||''),createdAt:Date.parse(c.timestamp)||0})),cursor:data.paging?.next?data.paging?.cursors?.after||null:null,checkedAt:Date.now()},200,request,env);
+    return json({items:(data.data||[]).map(c=>({id:String(c.id||''),username:String(c.from?.username||c.username||''),instagramUserId:String(c.from?.id||''),text:String(c.text||''),createdAt:Date.parse(c.timestamp)||0})),cursor:data.paging?.next?data.paging?.cursors?.after||null:null,checkedAt:Date.now()},200,request,env);
   }catch(error){return json({error:'Instagram comments unavailable. Check instagram_business_manage_comments approval and reconnect with that permission.'},403,request,env)}
 }
 async function proxyMedia(request, env) {
