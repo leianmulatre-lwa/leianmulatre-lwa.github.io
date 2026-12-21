@@ -4,7 +4,7 @@ import vm from 'node:vm';
 const read=name=>readFileSync(new URL('./'+name,import.meta.url),'utf8');
 const orbit=read('orbit-feed.js'),pages=read('module-pages.js'),feed=read('feed-view.js'),
   publisher=read('collective-publish.js'),html=read('index.html'),boot=read('account-boot.js'),
-  viewer=read('viewer-comments-20261201.js'),worker=read('cloudflare-worker-instagram.js');
+  viewer=read('viewer-comments-20261201.js'),worker=read('cloudflare-worker-instagram.js'),social=read('social-service.js');
 for(const [p,source] of [['orbit-feed.js',orbit],['module-pages.js',pages],['collective-publish.js',publisher]]){
  assert.doesNotThrow(()=>new vm.Script(source,{filename:p}),p+' syntax');
 }
