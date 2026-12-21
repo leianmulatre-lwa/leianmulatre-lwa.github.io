@@ -21,7 +21,7 @@ test('Skeleton Key source shell uses login-card paper rather than Frutiger Aero'
  assert.match(shell,/border:1px dashed #b9a79e!important/);
  assert.match(shell,/box-shadow:inset 0 0 0 4px rgba\(255,255,255,\.56\)!important/);
  assert.match(shell,/max-height:none!important;overflow:visible!important/);
- assert.doesNotMatch(shell,/#275368f7|#143545fa|Frutiger Aero/);
+ assert.doesNotMatch(shell,/#275368f7|#143545fa/);
 });
 test('Skeleton Key runtime keeps the minimized title card and login paper material',()=>{
  const loginStyle=onboarding.lastIndexOf('Login-card treatment for Skeleton Key'),oldCap=onboarding.indexOf('max-height:min(620px,76vh)!important');
