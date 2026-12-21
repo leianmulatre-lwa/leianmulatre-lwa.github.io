@@ -397,6 +397,9 @@ const STYLE = `
 .biglwa-lightbox-stage{position:relative;display:grid;place-items:center;width:100%;max-width:min(960px,92vw)}
 .biglwa-lightbox-stage img{display:block;max-width:100%;max-height:72vh;object-fit:contain;border-radius:10px;
   box-shadow:0 24px 60px -24px rgba(0,0,0,.7)}
+.biglwa-lightbox-video-stage{width:auto;max-width:min(92vw,100%)}
+.biglwa-lightbox-video{display:block;width:auto!important;height:auto!important;max-width:min(92vw,100%)!important;max-height:76dvh!important;object-fit:contain;background:#171310;border:1px solid #b78a65;border-radius:6px;box-shadow:3px 3px 0 #a52a0c}
+.biglwa-lightbox-embed-stage{width:min(900px,92vw)}
 .biglwa-lightbox-count{position:absolute;left:10px;top:10px;z-index:2;padding:4px 10px;border-radius:999px;
   background:rgba(24,16,14,.6);color:#fff;font:700 11px/1.5 system-ui;letter-spacing:.05em}
 .biglwa-lightbox-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:40px;height:40px;
@@ -1652,30 +1655,39 @@ if(m&&(m[1]!=='p'||post.isVideo===true||(post.mediaItems||[]).some(x=>x?.isPictu
 }catch{}
 }
 if(embedded){
+const caption=String(post.caption||'').trim(),instagramEmbed=embedded.includes('instagram.com/');
 const box=document.createElement('div');box.className='biglwa-lightbox';
 box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
 box.setAttribute('aria-label','Preview source on Big LWA');
 box.innerHTML='<button type="button" class="biglwa-lightbox-close" data-lightbox-close aria-label="Close">×</button>'+
-'<div class="biglwa-lightbox-stage"><iframe title="In-page post preview" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen style="display:block;width:min(900px,90vw);height:min(75vh,650px);border:0;border-radius:12px;background:#fff"></iframe></div>'+
-'<a href="'+esc(post.sourceUrl)+'" target="_blank" rel="noopener noreferrer" style="color:#fff">Original source ↗</a>';
-box.querySelector('iframe').src=embedded;
+'<div class="biglwa-lightbox-stage biglwa-lightbox-embed-stage"><iframe title="In-page post preview" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>'+
+'<div class="biglwa-lightbox-meta">'+(caption?'<p class="biglwa-lightbox-caption">'+esc(caption.slice(0,2000))+'</p>':'')+
+'<a class="biglwa-lightbox-view" href="'+esc(post.sourceUrl)+'" target="_blank" rel="noopener noreferrer">Original source ↗</a></div>';
+const frame=box.querySelector('iframe');
+frame.style.cssText='display:block;width:'+(instagramEmbed?'min(420px,92vw)':'min(900px,92vw)')+';height:min(76dvh,650px);border:1px solid #b78a65;border-radius:6px;background:#fff;box-shadow:3px 3px 0 #a52a0c';
+frame.src=embedded;
 box.addEventListener('click',event=>{if(event.target===box||event.target.closest('[data-lightbox-close]'))closeLightbox()});
 document.body.append(box);lightbox={box,urls:[],index:0};
 document.documentElement.style.overflow='hidden';box.querySelector('button')?.focus({preventScroll:true});
+import('/viewer-comments-20261201.js?v=20261220-stitch-video-comments-1').then(m=>{if(lightbox?.box===box)m.mountViewerComments(box,post,{source:post.uid===identity()?.uid})}).catch(()=>{});
 return;
 }
 if(playable&&(!Array.isArray(post.mediaItems)||post.mediaItems.length<=1)){
+const caption=String(post.caption||'').trim();
 const box=document.createElement('div');box.className='biglwa-lightbox';
 box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
 box.setAttribute('aria-label','Watch video in Big LWA');
 box.innerHTML='<button type="button" class="biglwa-lightbox-close" data-lightbox-close aria-label="Close">×</button>'+
-'<div class="biglwa-lightbox-stage"><video controls autoplay playsinline preload="metadata" style="width:100%;max-width:min(960px,92vw);max-height:75vh;object-fit:contain"'+
+'<div class="biglwa-lightbox-stage biglwa-lightbox-video-stage"><video class="biglwa-lightbox-video" controls autoplay playsinline preload="metadata"'+
 (thumbnailFor(post)?' poster="'+esc(thumbnailFor(post))+'"':'')+'></video></div>'+
-(post.sourceUrl?'<a href="'+esc(post.sourceUrl)+'" target="_blank" rel="noopener noreferrer" style="color:white">Original source ↗</a>':'');
+'<div class="biglwa-lightbox-meta">'+(caption?'<p class="biglwa-lightbox-caption">'+esc(caption.slice(0,2000))+'</p>':'')+
+(post.sourceUrl?'<a class="biglwa-lightbox-view" href="'+esc(post.sourceUrl)+'" target="_blank" rel="noopener noreferrer">Original source ↗</a>':'')+'</div>';
 const vid=box.querySelector('video');vid.src=playable;
+vid.addEventListener('loadedmetadata',()=>{vid.dataset.orientation=vid.videoHeight>vid.videoWidth?'portrait':'landscape'});
 box.addEventListener('click',event=>{if(event.target===box||event.target.closest('[data-lightbox-close]'))closeLightbox()});
 document.body.append(box);lightbox={box,urls:[playable],index:0};
 document.documentElement.style.overflow='hidden';box.querySelector('button')?.focus({preventScroll:true});
+import('/viewer-comments-20261201.js?v=20261220-stitch-video-comments-1').then(m=>{if(lightbox?.box===box)m.mountViewerComments(box,post,{source:post.uid===identity()?.uid})}).catch(()=>{});
 return;
 }
 const urls = slideUrls(post);
@@ -1714,7 +1726,7 @@ if(identity()?.uid&&!window.__biglwaPublicStorageView&&!document.documentElement
  open.onclick=()=>{if(!saved||saved.uid!==identity()?.uid||saved.uid!==window.BigLWAAccountStorage?.uid)return;const route=window.openBIGLWAModule||window.BigLWAOpenModule;if(typeof route!=='function'){status.textContent='Map is not ready. Your pin is saved; open Map from Studio.';return}window.__biglwaPhotoMapFocus={uid:saved.uid,id:saved.pin.id};closeLightbox();route('map')};
 }
 
-import('/viewer-comments-20261201.js?v=1').then(m=>{if(lightbox?.box===box)m.mountViewerComments(box,post,{source:post.uid===identity()?.uid})}).catch(()=>{});
+import('/viewer-comments-20261201.js?v=20261220-stitch-video-comments-1').then(m=>{if(lightbox?.box===box)m.mountViewerComments(box,post,{source:post.uid===identity()?.uid})}).catch(()=>{});
 const img = box.querySelector("img");
 const go = (next) => {
 if (!lightbox) return;
