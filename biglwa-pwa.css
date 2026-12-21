@@ -883,57 +883,39 @@ html:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode) body.biglwa-sidebar-
 }
 
 
-/* 2026-12-21 · Collapsed Skeleton Key is an overlay on portrait phones:
-   reclaim its former 44px reserved gutter for the Studio canvas. */
+/* 2026-12-21 · Hidden/collapsed Skeleton Key: remove the main canvas rail reservation.
+   This deliberately outranks the legacy 16-ID iOS rail geometry rule above. */
 @media (pointer:coarse) and (orientation:portrait) and (max-width:700px){
-  html.biglwa-ios:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode)
-  body.sidebar-collapsed #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp
-  #home.main:not(.module-view){
-    margin-right:0!important;
-    width:auto!important;
-    min-width:0!important;
-    max-width:none!important;
-    padding-right:0!important;
+  html.biglwa-ios:not(.biglwa-preview-mode) body:is(.sidebar-collapsed,.biglwa-sidebar-hidden) #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp #home.main:not(.module-view){
+    box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:none!important;
+    margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important;
   }
-  html.biglwa-ios:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode)
-  body.sidebar-collapsed #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp
-  #home.main:not(.module-view)>#hero,
-  html.biglwa-ios:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode)
-  body.sidebar-collapsed #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp
-  #home.main:not(.module-view)>.hero,
-  html.biglwa-ios:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode)
-  body.sidebar-collapsed #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp
-  #home.main:not(.module-view)>.masonry{
-    width:100%!important;
-    min-width:0!important;
-    max-width:none!important;
-    margin-left:0!important;
-    margin-right:0!important;
+  html.biglwa-ios:not(.biglwa-preview-mode) body:is(.sidebar-collapsed,.biglwa-sidebar-hidden) #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp #home.main:not(.module-view)>#hero,
+  html.biglwa-ios:not(.biglwa-preview-mode) body:is(.sidebar-collapsed,.biglwa-sidebar-hidden) #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp #home.main:not(.module-view)>.hero,
+  html.biglwa-ios:not(.biglwa-preview-mode) body:is(.sidebar-collapsed,.biglwa-sidebar-hidden) #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp #home.main:not(.module-view)>.masonry{
+    box-sizing:border-box!important;display:block!important;width:100%!important;min-width:0!important;max-width:none!important;
+    margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important;
   }
-  html.biglwa-ios:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode)
-  body.sidebar-collapsed #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp
-  #home.main:not(.module-view)>.masonry:not(.biglwa-free-layout){
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  html.biglwa-ios:not(.biglwa-preview-mode) body:is(.sidebar-collapsed,.biglwa-sidebar-hidden) #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp #home.main:not(.module-view)>.masonry:not(.biglwa-free-layout){
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row dense!important;
+    columns:auto!important;column-count:initial!important;column-width:auto!important;column-gap:0!important;gap:10px!important;
+    align-items:start!important;
   }
-  html.biglwa-ios:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode)
-  body.sidebar-collapsed #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp
-  #home.main:not(.module-view) .mobile-dock,
-  html.biglwa-ios:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode)
-  body.sidebar-collapsed #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp
-  #home.main:not(.module-view) .hero-action-bar{
-    width:100%!important;
-    min-width:0!important;
-    max-width:none!important;
-    margin-inline:0!important;
+  html.biglwa-ios:not(.biglwa-preview-mode) body:is(.sidebar-collapsed,.biglwa-sidebar-hidden) #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp #home.main:not(.module-view)>.masonry:not(.biglwa-free-layout)>.card:not(.widget-is-expanded){
+    display:block!important;width:100%!important;min-width:0!important;max-width:none!important;
+    box-sizing:border-box!important;break-inside:auto!important;grid-column:span 1!important;
   }
-  html.biglwa-ios:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode)
-  body.sidebar-collapsed #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp
-  #home .widget-is-expanded{
-    left:8px!important;
-    right:8px!important;
-    max-width:none!important;
+  html.biglwa-ios:not(.biglwa-preview-mode) body:is(.sidebar-collapsed,.biglwa-sidebar-hidden) #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp #home.main:not(.module-view)>.masonry:not(.biglwa-free-layout)>.manifesto-card.is-skeleton-open{
+    grid-column:1/-1!important;width:100%!important;max-width:none!important;
   }
-  html.biglwa-ios:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode)
-  body.sidebar-collapsed #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp
-  #pageWallpaper.page-wallpaper{right:0!important}
+  html.biglwa-ios:not(.biglwa-preview-mode) body:is(.sidebar-collapsed,.biglwa-sidebar-hidden) #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp #home.main:not(.module-view) :is(.hero-widget-rail,.mobile-dock,.hero-action-bar){
+    box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:none!important;
+    margin-left:0!important;margin-right:0!important;
+  }
+  html.biglwa-ios:not(.biglwa-preview-mode) body:is(.sidebar-collapsed,.biglwa-sidebar-hidden) #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp #home.main .widget-is-expanded{
+    left:8px!important;right:8px!important;width:auto!important;max-width:none!important;
+  }
+  html.biglwa-ios:not(.biglwa-preview-mode) body:is(.sidebar-collapsed,.biglwa-sidebar-hidden) #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp #pageWallpaper.page-wallpaper{
+    left:0!important;right:0!important;width:100%!important;
+  }
 }

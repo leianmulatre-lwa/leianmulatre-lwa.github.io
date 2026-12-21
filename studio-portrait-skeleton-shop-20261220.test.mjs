@@ -3,20 +3,30 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL('./'+path,import.meta.url),'utf8');
 const pwa=read('biglwa-pwa.css'),onboarding=read('studio-onboarding.js'),shop=read('studio-shop.js'),shopCss=read('studio-shop.css');
-test('portrait mode reclaims the right gutter and keeps two Body columns',()=>{
- assert.match(pwa,/margin-right:var\(--ios-right,0px\)!important/);
- assert.match(pwa,/display:grid!important;\s*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
- assert.match(pwa,/manifesto-card\.is-skeleton-open[\s\S]*?grid-column:1\/-1!important/);
- assert.match(pwa,/hero-widget-rail\{[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
- assert.match(pwa,/biglwa-profile-scoreboard\{[\s\S]*?position:relative!important/);
+test('hidden and collapsed portrait rails release the full mobile canvas with two Body columns',()=>{
+ assert.match(pwa,/body:is\(\.sidebar-collapsed,\.biglwa-sidebar-hidden\)/);
+ assert.match(pwa,/remove the main canvas rail reservation/);
+ assert.match(pwa,/margin-right:0!important/);
+ assert.match(pwa,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important/);
+ assert.match(pwa,/manifesto-card\.is-skeleton-open\{\s*grid-column:1\/-1!important/);
+ assert.match(pwa,/hero-widget-rail,\.mobile-dock,\.hero-action-bar/);
  assert.match(pwa,/profile-identity-rail>\.profile-avatar\{[\s\S]*?width:min\(100%,82px\)!important/);
 });
-test('Skeleton Key uses the login paper treatment and flows to the document bottom',()=>{
+test('Skeleton Key source shell uses login-card paper rather than Frutiger Aero',()=>{
+ const start=shopCss.indexOf('Skeleton Key: login-card paper shell');
+ const end=shopCss.indexOf('Shop + Closet live in the module heading',start);
+ assert.ok(start>=0&&end>start,'source shell is replaced in the cascade-owning stylesheet');
+ const shell=shopCss.slice(start,end);
+ assert.match(shell,/background:linear-gradient\(145deg,#fffaf2 0%,#f8eee5 100%\)!important/);
+ assert.match(shell,/border:1px dashed #b9a79e!important/);
+ assert.match(shell,/box-shadow:inset 0 0 0 4px rgba\(255,255,255,\.56\)!important/);
+ assert.match(shell,/max-height:none!important;overflow:visible!important/);
+ assert.doesNotMatch(shell,/#275368f7|#143545fa|Frutiger Aero/);
+});
+test('Skeleton Key runtime keeps the minimized title card and login paper material',()=>{
  const loginStyle=onboarding.lastIndexOf('Login-card treatment for Skeleton Key'),oldCap=onboarding.indexOf('max-height:min(620px,76vh)!important');
  assert.ok(loginStyle>oldCap,'expanded-window override follows the previous height cap');
  assert.match(onboarding.slice(loginStyle),/max-height:none!important;overflow:visible!important/);
- assert.match(onboarding,/background:linear-gradient\(145deg,#fffaf2 0%,#f8eee5 100%\)!important/);
- assert.match(onboarding,/border:1px dashed #b9a79e!important/);
  assert.match(onboarding,/is-skeleton-collapsed/);
  assert.match(onboarding,/manifesto-card\\.is-skeleton-open\\.is-skeleton-collapsed/);
  assert.match(onboarding,/login-card material/);
