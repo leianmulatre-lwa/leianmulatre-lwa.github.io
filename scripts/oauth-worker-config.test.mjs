@@ -91,6 +91,16 @@ test('public account saves pass Worker env into ownership verification',()=>{
  assert.match(worker,/await accountSyncVerifyPublic\(env,\s*uid,\s*match\[1\],\s*currentUserRow\)/);
 });
 
+test('Instagram viewer comments return Meta source commenter handles and IDs',()=>{
+ const start=worker.indexOf('async function proxyViewerComments('),end=worker.indexOf('async function proxyMedia(',start);
+ assert.ok(start>=0&&end>start,'authenticated Instagram comments proxy exists');
+ const route=worker.slice(start,end);
+ assert.match(route,/fields:'id,text,from,timestamp'/,'request the documented comment from object');
+ assert.match(route,/username:String\\(c\\.from\\?\\.username\\|\\|c\\.username\\|\\|''\\)/,'return source username with a legacy fallback');
+ assert.match(route,/instagramUserId:String\\(c\\.from\\?\\.id\\|\\|''\\)/,'return source IGSID for identity');
+ assert.match(route,/fields\\.uid\\?\\.stringValue!==uid/,'comments remain restricted to the signed-in owner');
+});
+
 test('link preview blocks private hosts and revalidates every redirect target',()=>{
  const start=worker.indexOf('function mediaBlockedHost(');
  const end=worker.indexOf('async function mediaLinkPreview(');
