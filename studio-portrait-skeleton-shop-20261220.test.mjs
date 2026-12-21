@@ -18,6 +18,8 @@ test('Skeleton Key uses the login paper treatment and flows to the document bott
  assert.match(onboarding,/background:linear-gradient\(145deg,#fffaf2 0%,#f8eee5 100%\)!important/);
  assert.match(onboarding,/border:1px dashed #b9a79e!important/);
  assert.match(onboarding,/is-skeleton-collapsed/);
+ assert.match(onboarding,/manifesto-card\\.is-skeleton-open\\.is-skeleton-collapsed/);
+ assert.match(onboarding,/login-card material/);
 });
 test('Profile banner stitch is managed in Shop, not Skeleton Key UI preferences',()=>{
  assert.match(shop,/shop-profile-stitch/);assert.match(shop,/bannerSelect\.id='lwaProfileBannerStitch'/);
