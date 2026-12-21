@@ -347,6 +347,18 @@ function playbackControl(video){
  for(const event of ['play','pause','ended'])video.addEventListener(event,update);
  update();return b;
 }
+function soundControl(video){
+ const b=button('Sound off',()=>{video.muted=!video.muted;update()},'sv-video-sound');
+ const update=()=>{
+  const muted=video.muted;
+  b.textContent=muted?'Sound off':'Sound on';
+  b.setAttribute('aria-label',muted?'Unmute video':'Mute video');
+  b.setAttribute('aria-pressed',String(!muted));
+  b.title=muted?'Turn video sound on':'Mute video';
+ };
+ video.addEventListener('volumechange',update);
+ update();return b;
+}
 function coverMedia(host,g,account,onMove=null){
  const items=groupMedia(g).filter(item=>onPage(item,pageIndex(g))).slice(0,3);if(!items.length)return;
  const box=el('div','sv-portfolio-embed');box.dataset.mediaCount=String(items.length);
@@ -366,7 +378,7 @@ function coverMedia(host,g,account,onMove=null){
    else{node.controls=false;node.preload='metadata';if(tag==='video'){node.playsInline=true;node.muted=true;}}
    const url=URL.createObjectURL(blob);tileUrls.set(node,url);node.src=url;
    const visual=croppedMedia(node,m.crop);cell.replaceChildren(visual);if(handle)cell.append(handle);
-   if(tag==='video'){node.loop=true;node.preload='none';node.setAttribute('data-viewport-autoplay','');cell.append(playbackControl(node));}
+   if(tag==='video'){node.loop=true;node.preload='none';node.setAttribute('data-viewport-autoplay','');cell.append(playbackControl(node),soundControl(node));}
 
   }).catch(()=>{if(active())status.textContent='Media unavailable on this device';});});
  }
@@ -381,7 +393,7 @@ function mediaPreview(host,d,account,m,file,group){
   tileUrls.set(preview,url);preview.src=url;
   if(tag==='video'){preview.muted=true;preview.loop=true;preview.autoplay=!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;}
   const visual=croppedMedia(preview,m.crop);item.insertBefore(visual,name);
-  if(tag==='video'&&visual!==preview){preview.controls=false;visual.append(playbackControl(preview));const sound=button('Sound off',()=>{preview.muted=!preview.muted;sound.textContent=preview.muted?'Sound off':'Sound on';sound.setAttribute('aria-pressed',String(!preview.muted))},'sv-video-sound');sound.setAttribute('aria-label','Toggle video sound');sound.setAttribute('aria-pressed','false');visual.append(sound);}
+  if(tag==='video'&&visual!==preview){preview.controls=false;visual.append(playbackControl(preview),soundControl(preview));}
   if(tag==='video'&&preview.autoplay)preview.play().catch(()=>{});
   status.remove();
   // Shared detached-node cleanup releases media when a row or dialog is removed.
