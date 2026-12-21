@@ -26,6 +26,8 @@ class El {
  replaceChildren(...children){this.children.splice(0,this.children.length,...children);}
  matches(sel){return this.tagName==='A'&&sel==='a,button';}
  querySelector(sel){return sel==='img,svg'&&this.children.find(ch=>ch.tagName==='IMG'||ch.tagName==='SVG')||null;}
+ querySelectorAll(sel){const tags=String(sel).split(',').map(s=>s.trim().toUpperCase()),out=[];const visit=node=>(node.children||[]).forEach(child=>{if(tags.includes(child.tagName))out.push(child);visit(child)});visit(this);return out;}
+ addEventListener(){}
  cloneNode(){const cloned=new El(this.tagName);cloned.className=this.className;cloned.textContent=this.textContent;cloned.children=this.children.map(c=>c.cloneNode(true));cloned.childNodes=cloned.children;cloned.src=this.src;return cloned;}
 }
 const actualSVG=new El('svg');actualSVG.className='live-projects-icon';
@@ -36,7 +38,9 @@ const archiveSel='#studioApp .sidebar-navigation-row[data-sidebar-route-row="arc
 const lookup=new Map([[projectSel,liveProjects],[archiveSel,liveArchive]]);
 const doc={createElement:tag=>new El(tag)};
 const snippet=src.slice(start,end);
-const helpers=new Function('document','$',snippet+'\nreturn {symbolKey,renderSymbolKey};')(doc,q=>lookup.get(q)||null);
+const context={document:doc,window:{},$:q=>lookup.get(q)||null};
+vm.runInNewContext(snippet+';globalThis.__symbolHelpers={symbolKey,renderSymbolKey};',context);
+const helpers=context.__symbolHelpers;
 assert.ok(helpers.symbolKey.length>=14,'render meaningful visual coverage of site symbols');
 const keys=helpers.symbolKey.map(s=>s.key);
 for(const key of ['projects','games','diary','map','orbit','connect','feed','archive','boards','notes','calendar','veve','library'])

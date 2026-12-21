@@ -136,7 +136,44 @@ function mount(body,catalog,progress){
  stickers.id='shopStickers';status.setAttribute('role','status');
  const selected=widgetMark(widget.value||'head');
  filters.append(section,selected,widget);
- panel.append(filters,title,grid,status,stickers);
+ const showroom=el('section',null,'shop-style-showroom');
+ const rotationCard=el('article',null,'shop-style-rotation');
+ const rotationStage=el('div',null,'shop-preview shop-preview-rotating');
+ const rotationLabel=el('span','CURRENT FINISH','shop-preview-name');
+ const rotationName=el('strong','No. 2 pencil');
+ const rotationDetail=el('small','Neck · shortcut-bar finish');
+ rotationStage.dataset.sample='pencil';rotationStage.dataset.finishKind='neck';
+ rotationStage.append(rotationLabel);rotationCard.append(rotationStage,rotationName,rotationDetail);
+ const bannerCard=el('section',null,'shop-profile-stitch');
+ bannerCard.append(el('strong','Profile banner stitch'),el('p','Choose whether the stitched outline appears around your profile card.'));
+ const bannerLabel=el('label','Profile banner finish');bannerLabel.htmlFor='lwaProfileBannerStitch';
+ const bannerSelect=el('select');bannerSelect.id='lwaProfileBannerStitch';bannerSelect.setAttribute('aria-label','Profile banner stitch');
+ for(const [value,label] of [['auto','Automatic · use the Shop design'],['on','Stitch on'],['off','Stitch off']]){const option=el('option',label);option.value=value;bannerSelect.append(option)}
+ bannerSelect.value=bannerPreference();bannerSelect.disabled=!owner();
+ const bannerStatus=el('small',owner()?'Saved to your BIG LWA account.':'Sign in to save this setting.');bannerStatus.setAttribute('role','status');
+ bannerLabel.append(bannerSelect);bannerCard.append(bannerLabel,bannerStatus);
+ bannerSelect.onchange=async()=>{bannerSelect.disabled=true;try{await saveBannerPreference(bannerSelect.value,bannerStatus)}finally{bannerSelect.disabled=!owner();bannerSelect.value=bannerPreference()}};
+ showroom.append(rotationCard,bannerCard);panel.append(filters,showroom,title,grid,status,stickers);
+ const rotatingFinishes=[
+  {sample:'pencil',kind:'neck',name:'No. 2 pencil',detail:'Neck · shortcut-bar finish'},
+  {sample:'pen',kind:'neck',name:'Midnight pen',detail:'Neck · shortcut-bar finish'},
+  {sample:'pearl',kind:'head',name:'Pearl glass',detail:'Head · profile finish'},
+  {sample:'velvet',kind:'head',name:'Red velvet',detail:'Head · profile finish'},
+  {sample:'stitch',kind:'profile',name:'Profile banner stitch',detail:'Profile · dashed outline finish'},
+  {sample:'chrome',kind:'widget',name:'Liquid chrome',detail:'Widget · chrome finish'},
+  {sample:'stitch',kind:'widget',name:'Aura stitch',detail:'Widget · stitched finish'}
+ ];
+ let rotatingIndex=0;
+ if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+  const rotationTimer=window.setInterval(()=>{
+   const workspace=body.closest('#moduleWorkspace');
+   if(!rotationStage.isConnected){window.clearInterval(rotationTimer);return}
+   if((workspace&&workspace.hidden)||closetView)return;
+   rotatingIndex=(rotatingIndex+1)%rotatingFinishes.length;const finish=rotatingFinishes[rotatingIndex];
+   rotationStage.dataset.sample=finish.sample;rotationStage.dataset.finishKind=finish.kind;
+   rotationName.textContent=finish.name;rotationDetail.textContent=finish.detail;
+  },2800);
+ }
 
  const marketplace=el('section',null,'shop-marketplace');
  const marketHead=el('div',null,'shop-marketplace-head');
@@ -213,7 +250,7 @@ function mount(body,catalog,progress){
   const state=read(),active=state.active||{},owned=state.owned||[];
   shop.setAttribute('aria-pressed',String(!closetView));closet.setAttribute('aria-pressed',String(closetView));
   marketplace.hidden=closetView;resale.hidden=!closetView;
-  filters.hidden=closetView;stickers.hidden=!closetView;
+  filters.hidden=closetView;stickers.hidden=!closetView;showroom.hidden=closetView;
   grid.hidden=false;status.hidden=false;
   widget.hidden=section.value!=='widget';selected.hidden=widget.hidden;
   if(!widget.hidden){selected.dataset.shopSymbol=widget.value;paintMark(selected,widget.value)}
@@ -289,8 +326,8 @@ function shortcuts(hub){
 window.BigLWAStore={mount,shortcuts,apply,refreshMarks};
 let queued=false;
 function sync(){
- const prefs=document.querySelector('#biglwaSkeletonHub .lwa-ui-prefs');
- if(prefs&&!prefs.querySelector('#lwaProfileBannerStitch')){const label=el('label','Profile banner stitch'),select=el('select'),status=el('small','');select.id='lwaProfileBannerStitch';status.setAttribute('role','status');for(const [v,t] of [['auto','Use shop design'],['on','On'],['off','Off']]){const o=el('option',t);o.value=v;select.append(o)}select.value=bannerPreference();select.onchange=async()=>{select.disabled=true;try{await saveBannerPreference(select.value,status)}finally{select.disabled=false;select.value=bannerPreference()}};label.append(select,status);prefs.append(label);}
+ const picker=document.querySelector('#studioApp #lwaProfileBannerStitch');
+ if(picker&&document.activeElement!==picker){picker.value=bannerPreference();picker.disabled=!owner()}
  if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;apply()});
 }
 new MutationObserver(records=>{
