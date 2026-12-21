@@ -414,6 +414,7 @@ async function proxyViewerComments(request,env){
   if(!saved||saved.firebaseUid!==uid||saved.expiresAt<Date.now())return json({error:'Reconnect Instagram in Orbit.'},401,request,env);
   const session=await refreshInstagramSession(env,sessionId,saved);
   try{
+    // Meta's Instagram Comment `from` object is the source of commenter username and IGSID.
     const params=new URLSearchParams({fields:'id,text,from,timestamp',limit:'50'});
     const cursor=new URL(request.url).searchParams.get('cursor')||'';
     if(cursor&&cursor.length<500)params.set('after',cursor);
