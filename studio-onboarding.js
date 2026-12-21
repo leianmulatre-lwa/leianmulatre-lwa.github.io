@@ -675,6 +675,36 @@ html body.night-mode #studioApp .manifesto-card.is-skeleton-open:not(.is-skeleto
 html body.night-mode #studioApp .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed) #biglwaSkeletonHub{
   background:linear-gradient(145deg,#fffdf8,#f7eee7)!important;color:#514047!important;border-color:#b9a79e!important;
 }
+
+/* The minimized/title-only Skeleton Key keeps the same login-card material. */
+#studioApp .manifesto-card.is-skeleton-open.is-skeleton-collapsed{
+  position:relative!important;display:block!important;min-height:70px!important;height:auto!important;
+  max-height:none!important;overflow:hidden!important;padding:28px 13px 9px!important;
+  background:linear-gradient(145deg,#fffaf2 0%,#f8eee5 100%)!important;
+  background-image:linear-gradient(145deg,#fffaf2 0%,#f8eee5 100%)!important;
+  border:1px solid #b98f81!important;border-radius:13px!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.85),0 5px 14px rgba(31,10,17,.12)!important;
+  color:#514047!important;
+}
+#studioApp .manifesto-card.is-skeleton-open.is-skeleton-collapsed::before{
+  content:"";position:absolute;left:13px;top:8px;width:43px;height:12px;pointer-events:none;z-index:2;
+  background:radial-gradient(circle at 6px 6px,#e35d67 0 5px,transparent 5.8px),radial-gradient(circle at 21px 6px,#e8bf4c 0 5px,transparent 5.8px),radial-gradient(circle at 36px 6px,#57a46e 0 5px,transparent 5.8px);
+}
+#studioApp .manifesto-card.is-skeleton-open.is-skeleton-collapsed>#biglwaSkeletonHub{
+  max-height:none!important;overflow:visible!important;padding:0!important;margin:0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;color:#514047!important;
+}
+#studioApp .manifesto-card.is-skeleton-open.is-skeleton-collapsed .biglwa-skeleton-title{
+  min-height:42px!important;height:auto!important;padding:0 42px 0 0!important;margin:0!important;
+  border:0!important;align-items:center!important;
+}
+#studioApp .manifesto-card.is-skeleton-open.is-skeleton-collapsed .skeleton-title-copy h2{
+  display:block!important;visibility:visible!important;color:#6e3449!important;
+  font:400 clamp(19px,4.4vw,26px)/1.1 "CS Bergamot Stitched",Georgia,"Times New Roman",serif!important;
+  text-shadow:none!important;
+}
+
 `;
 document.head.append(css);
 }
