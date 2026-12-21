@@ -150,6 +150,7 @@ on:
       - 'profile-music-test.mjs'
       - 'profile-music.js'
       - 'studio-experience.js'
+      - 'studio-portrait-skeleton-shop-20261220.test.mjs'
       - 'studio-preview.js'
       - 'cloudflare-worker-instagram.js'
       - 'login-path-and-guide-test.mjs'
@@ -245,6 +246,7 @@ jobs:
           node --check profile-scoreboard-compact-20261118.js
           node --test profile-scoreboard-widget-20261118.test.mjs
           node --test studio-profile-banner-balance-20261120.test.mjs
+          node --test studio-portrait-skeleton-shop-20261220.test.mjs
           node --check studio-appearance.js
           node --test widget-finishes-20261127.test.mjs widget-aura-glare-20261127.test.mjs widget-shadow-direction-20261127.test.mjs
           node studio-myfeed-archive-filmstrip-test.mjs

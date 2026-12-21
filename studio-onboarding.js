@@ -615,6 +615,66 @@ left:auto!important;right:57px!important;transform:none!important;
 }
 }
 
+
+/* Login-card treatment for Skeleton Key. The expanded window grows with its contents. */
+#studioApp .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed){
+  position:relative!important;display:flex!important;flex-direction:column!important;
+  min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important;
+  padding:31px 12px 14px!important;isolation:isolate!important;
+  background:linear-gradient(145deg,#fffaf2 0%,#f8eee5 100%)!important;
+  background-image:linear-gradient(145deg,#fffaf2 0%,#f8eee5 100%)!important;
+  border:1px solid #b98f81!important;border-radius:15px!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),0 8px 22px rgba(31,10,17,.14)!important;
+}
+#studioApp .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed)::before{
+  content:"";position:absolute;left:13px;top:10px;width:43px;height:12px;pointer-events:none;z-index:2;
+  background:radial-gradient(circle at 6px 6px,#e35d67 0 5px,transparent 5.8px),radial-gradient(circle at 21px 6px,#e8bf4c 0 5px,transparent 5.8px),radial-gradient(circle at 36px 6px,#57a46e 0 5px,transparent 5.8px);
+}
+#studioApp .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed)>#biglwaSkeletonHub{
+  position:relative!important;display:grid!important;flex:0 0 auto!important;min-width:0!important;
+  width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;overflow-y:visible!important;overflow-x:visible!important;
+  padding:19px 14px 16px!important;margin:0!important;box-sizing:border-box!important;
+  color:#514047!important;background:linear-gradient(145deg,#fffdf8,#f7eee7)!important;
+  border:1px dashed #b9a79e!important;border-radius:10px!important;
+  box-shadow:inset 0 0 0 4px rgba(255,255,255,.56)!important;scrollbar-width:auto!important;overscroll-behavior:visible!important;
+}
+#studioApp #biglwaSkeletonHub .biglwa-skeleton-title{
+  align-items:center!important;gap:10px!important;padding:0 54px 13px 0!important;border-bottom:1px solid rgba(105,63,76,.16)!important;margin:0 0 12px!important;
+}
+#studioApp #biglwaSkeletonHub .skeleton-title-mark img{filter:none!important;opacity:1!important}
+#studioApp #biglwaSkeletonHub .skeleton-title-copy h2{
+  margin:0!important;color:#6e3449!important;font:400 clamp(25px,5vw,34px)/1.05 "CS Bergamot Stitched",Georgia,"Times New Roman",serif!important;text-shadow:none!important;
+}
+#studioApp #biglwaSkeletonHub .skeleton-quick-actions{gap:8px!important;align-items:center!important}
+#studioApp #biglwaSkeletonHub .skeleton-quick-actions :is(a,button){
+  border:1px dashed #a86e70!important;border-radius:6px!important;background:#fffaf4!important;color:#633448!important;box-shadow:0 2px 0 rgba(105,47,66,.12)!important;
+}
+#studioApp #biglwaSkeletonHub>details,
+#studioApp #biglwaSkeletonHub .skeleton-public-record{
+  min-width:0!important;max-width:100%!important;overflow:visible!important;background:rgba(255,255,255,.54)!important;
+  border:1px solid #e3d3c9!important;border-radius:8px!important;padding:11px 12px!important;margin:0!important;color:#514047!important;box-shadow:none!important;
+}
+#studioApp #biglwaSkeletonHub>details>summary,
+#studioApp #biglwaSkeletonHub .skeleton-public-record>summary{color:#72384e!important;font:700 13px/1.3 Georgia,"Times New Roman",serif!important;letter-spacing:.025em!important}
+#studioApp #biglwaSkeletonHub :is(p,small,figcaption){color:#68545a!important}
+#studioApp #biglwaSkeletonHub :is(input,select,textarea){
+  box-sizing:border-box!important;max-width:100%!important;background:#fffdf9!important;border:1px dashed #c4aaa0!important;
+  border-radius:6px!important;color:#47333b!important;color-scheme:light!important;
+}
+#studioApp #biglwaSkeletonHub .pr-row{background:#fffdf8!important;border:1px dashed #d5beb3!important;border-radius:7px!important}
+#studioApp #biglwaSkeletonHub .skeleton-hint-setting{
+  background:#fffaf4!important;border:1px dashed #d6beb5!important;border-radius:7px!important;color:#5e4650!important;padding:10px 12px!important;
+}
+#studioApp .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed) .biglwa-skeleton-hub,
+#studioApp .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed) #biglwaSkeletonHub{min-height:0!important;max-height:none!important;overflow:visible!important}
+html body.night-mode #studioApp .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed){
+  background:linear-gradient(145deg,#fffaf2 0%,#f8eee5 100%)!important;background-image:linear-gradient(145deg,#fffaf2 0%,#f8eee5 100%)!important;
+  color:#514047!important;border-color:#b98f81!important;
+}
+html body.night-mode #studioApp .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed) #biglwaSkeletonHub{
+  background:linear-gradient(145deg,#fffdf8,#f7eee7)!important;color:#514047!important;border-color:#b9a79e!important;
+}
 `;
 document.head.append(css);
 }
