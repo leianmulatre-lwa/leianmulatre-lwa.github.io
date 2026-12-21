@@ -15,14 +15,19 @@
  const findParent=()=>document.querySelector(APP+' .masonry');
  const raf=callback=>typeof requestAnimationFrame==='function'?requestAnimationFrame(callback):setTimeout(callback,0);
  const columns=()=>{
+  const matches=query=>typeof window.matchMedia==='function'&&window.matchMedia(query).matches;
+  const parent=findParent(),available=parent?.clientWidth||parent?.getBoundingClientRect().width||0;
+  // Portrait phones have room for two compact Body widgets. The old 468px
+  // threshold forced almost every phone into one column even after the rail
+  // stopped reserving width; keep a safety floor for genuinely narrow embeds.
+  if(matches('(pointer:coarse) and (orientation:portrait) and (max-width:700px)'))
+   return available>=194?2:1;
   if(document.documentElement.classList.contains('biglwa-ios')){
-   const parent=findParent(),available=parent?.clientWidth||parent?.getBoundingClientRect().width||0;
-   // Match the CSS 3 x 208px + 2 x 8px threshold; use actual rail-adjusted width.
-   if(available>=640&&typeof window.matchMedia==='function'&&window.matchMedia('(orientation:landscape)').matches)return 3;
+   // Match the CSS 3 x 208px + 2 x 8px threshold; use actual available width.
+   if(available>=640&&matches('(orientation:landscape)'))return 3;
    return available>=468?2:1;
   }
-  const narrow=query=>typeof window.matchMedia==='function'&&window.matchMedia(query).matches;
-  return narrow('(max-width:620px)')?1:narrow('(max-width:980px)')?2:4;
+  return matches('(max-width:620px)')?1:matches('(max-width:980px)')?2:4;
  };
  const widePolitique=el=>el?.id==='politc'&&el.classList.contains('widget-is-expanded');
  const rowMode=count=>count>=2&&document.documentElement.classList.contains('biglwa-ios')&&typeof window.matchMedia==='function'&&window.matchMedia('(orientation:landscape)').matches;

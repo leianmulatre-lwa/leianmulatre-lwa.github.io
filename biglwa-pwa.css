@@ -840,3 +840,44 @@ html:not(.biglwa-ios-bottom-dock):not(.biglwa-preview-mode) body.biglwa-sidebar-
   }
   html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero>.hero-action-bar{grid-column:1/-1!important;grid-row:3!important;width:100%!important;margin:0!important}
 }
+
+
+/* 2026-12-21 · Mobile Studio: let Head, Neck and Body use the canvas beside
+   the floating Skeleton Key rail instead of keeping a phantom reserved gutter. */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:700px){
+  html body #studioApp#studioApp#studioApp #home.main:not(.module-view){
+    box-sizing:border-box!important;
+    width:auto!important;min-width:0!important;max-width:none!important;
+    margin-left:env(safe-area-inset-left,0px)!important;
+    margin-right:env(safe-area-inset-right,0px)!important;
+    padding-inline:0!important;
+  }
+  /* Head: profile banner, scoreboard and upper widget rail. */
+  html body #studioApp#studioApp#studioApp #home.main:not(.module-view)>#hero,
+  html body #studioApp#studioApp#studioApp #home.main:not(.module-view)>.hero{
+    box-sizing:border-box!important;
+    width:100%!important;min-width:0!important;max-width:none!important;
+    margin-inline:0!important;
+  }
+  html body #studioApp#studioApp#studioApp #home.main:not(.module-view) .hero-widget-rail,
+  html body #studioApp#studioApp#studioApp #home.main:not(.module-view) .hero-widget-rail>*{
+    box-sizing:border-box!important;
+    min-width:0!important;max-width:100%!important;
+  }
+  /* Neck: keep the shortcut/action strip aligned to the same full-width edge. */
+  html body #studioApp#studioApp#studioApp #home.main:not(.module-view) .mobile-dock,
+  html body #studioApp#studioApp#studioApp #home.main:not(.module-view) .hero-action-bar{
+    box-sizing:border-box!important;
+    width:100%!important;min-width:0!important;max-width:none!important;
+    margin-left:0!important;margin-right:0!important;
+  }
+  /* Body: JS owns card placement, but its masonry canvas must span the same width. */
+  html body #studioApp#studioApp#studioApp #home.main:not(.module-view)>.masonry{
+    box-sizing:border-box!important;
+    width:100%!important;min-width:0!important;max-width:none!important;
+    margin-left:0!important;margin-right:0!important;
+  }
+  html body #studioApp#studioApp#studioApp #home.main:not(.module-view)>.masonry:not(.biglwa-free-layout){
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+}
