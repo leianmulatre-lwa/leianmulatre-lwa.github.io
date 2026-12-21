@@ -797,19 +797,44 @@ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
 if(host){host.append(dialog);dialog.insertAdjacentHTML('beforeend','<a class="pn-inline-original" href="https://www.pinterest.com/pin/'+esc(selected[0])+'/" target="_blank" rel="noopener noreferrer">↗ Open original</a>');paint()}else{document.body.append(dialog);paint();dialog.showModal()}
 if(savedUid!==authUid)loadSaved().then(()=>{if(dialog.isConnected)paint()});
 }
-async function discoveryDestination(postId,featured){
+function chooseVeveMyFeedVisibility(){
+return new Promise(resolve=>{
+document.querySelector('#pnVevePublishOptions')?.remove();
+const dialog=document.createElement('dialog');dialog.id='pnVevePublishOptions';
+dialog.className='pn-board-destination pn-veve-publish-options';
+dialog.setAttribute('aria-label','Veve publishing options');
+dialog.innerHTML='<header><h2>Post to Veve</h2><button type="button" data-pn-veve-close aria-label="Close">×</button></header>'+
+'<p>Choose whether these Pins should also appear on your public MyFeed profile. Veve discovery remains on either way.</p>'+
+'<label class="pn-veve-myfeed-option"><input type="checkbox" checked><span><strong>Also show on MyFeed</strong><small>Turn this off to publish to Veve only.</small></span></label>'+
+'<footer><button type="button" data-pn-veve-cancel>Cancel</button><button type="button" data-pn-veve-publish>Post to Veve</button></footer>';
+const checkbox=dialog.querySelector('input[type="checkbox"]');let settled=false;
+const finish=value=>{if(settled)return;settled=true;resolve(value);dialog.close()};
+dialog.querySelector('[data-pn-veve-close]').addEventListener('click',()=>finish(null));
+dialog.querySelector('[data-pn-veve-cancel]').addEventListener('click',()=>finish(null));
+dialog.querySelector('[data-pn-veve-publish]').addEventListener('click',()=>finish(checkbox.checked));
+dialog.addEventListener('cancel',event=>{event.preventDefault();finish(null)});
+dialog.addEventListener('close',()=>{if(!settled)resolve(null);dialog.remove()},{once:true});
+document.body.append(dialog);dialog.showModal();
+});
+}
+async function discoveryDestination(postId,featured,showOnMyFeed=true){
 const [{getApps},{getAuth},{getFirestore,doc,writeBatch}]=await Promise.all([
 import('https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js')]);
 const app=getApps()[0],user=app&&getAuth(app).currentUser;
 if(!user||user.uid!==authUid)throw Error('Account changed; posting stopped.');
-const db=getFirestore(app),batch=writeBatch(db),patch={veveFeatured:featured,veveOptOut:!featured};
+const db=getFirestore(app),batch=writeBatch(db),patch={veveFeatured:featured,veveOptOut:!featured,myFeedOptOut:featured&&!showOnMyFeed};
 batch.update(doc(db,'posts',postId),patch);batch.set(doc(db,'users',user.uid,'posts',postId),patch,{merge:true});await batch.commit();
 }
 async function publishSelection(ids,destination){
 const picked=ids.map(pinById).filter(Boolean);if(!picked.length){notice('Select Pins first.');return}
 if(activeSavedBoard&&boardLocks[activeSavedBoard]===true){notice('Unlock this board before posting its Pins.');return}
 const label=destination==='veve'?'Veve':'MyFeed';
-if(!window.confirm('Post '+picked.length+' selected Pin'+(picked.length===1?'':'s')+' publicly to '+label+'?'+(destination==='veve'?' Veve posts also appear on MyFeed.':'')))return;
+let showOnMyFeed=true;
+if(destination==='veve'){
+showOnMyFeed=await chooseVeveMyFeedVisibility();
+if(showOnMyFeed===null)return;
+}
+if(!window.confirm('Post '+picked.length+' selected Pin'+(picked.length===1?'':'s')+' publicly to '+label+'?'))return;
 const uid=authUid;
 await run(async()=>{
 const importer=await waitForImporter(),publisher=window.__biglwaOrbitPosts?.publishOrbitPost;
@@ -818,11 +843,12 @@ let posted=0;
 for(const pin of picked){
 if(uid!==authUid)throw Error('Account changed; posting stopped.');
 await publishOnePin({...pin,biglwaPinterestOrigin:originalView?'created':'board',biglwaPinterestBoardId:activeSavedBoard||boardId},importer,async postId=>{
-await discoveryDestination(postId,destination==='veve');await publisher(postId);
+await discoveryDestination(postId,destination==='veve',showOnMyFeed);await publisher(postId);
 });posted++;profilePinStates.set(String(pin.id),'live');
 progress('Posted '+posted+' / '+picked.length+' to '+label);
 }
-selectedBoardPins.clear();selectedOriginalPins.clear();notice(posted+' Pin'+(posted===1?'':'s')+' posted to '+label+'.');
+selectedBoardPins.clear();selectedOriginalPins.clear();
+notice(posted+' Pin'+(posted===1?'':'s')+' posted to '+label+(destination==='veve'&&!showOnMyFeed?' only.':'.'));
 window.dispatchEvent(new CustomEvent('biglwa:orbit-imported',{detail:{source:'pinterest',published:posted}}));window.BigLWAVeve?.refresh?.();
 });
 }

@@ -24,3 +24,19 @@ test('verification readiness is private and fail-closed until providers exist',(
  assert.match(read('verification/PROVIDER-INTEGRATION.md'),/server-side/);
  assert.match(read('verification/PROVIDER-INTEGRATION.md'),/identity-document images/i);
 });
+
+test('portrait mobile docks Neck shortcuts only after the original bar scrolls away',()=>{
+ const source=read('studio-shortcut-aura.js');
+ assert.ok(source.includes('neck-dock-anchor'));
+ assert.ok(source.includes('getBoundingClientRect().bottom<=0'));
+ assert.ok(source.includes('is-neck-docked'));
+ assert.ok(source.includes('grid-template-columns:42px minmax(0,1fr) 32px 38px'));
+ assert.ok(source.includes('position:fixed!important'));
+});
+test('portrait content has side gutters and a full-height scrollable Skeleton Key',()=>{
+ const source=read('studio-shortcut-aura.js');
+ assert.ok(source.includes('padding-left:8px!important;padding-right:8px!important'));
+ assert.ok(source.includes('manifesto-card.is-skeleton-open'));
+ assert.ok(source.includes('100dvh'));
+ assert.ok(source.includes('overflow-y:auto!important'));
+});

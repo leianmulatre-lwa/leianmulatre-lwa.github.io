@@ -348,10 +348,14 @@ function playbackControl(video){
  update();return b;
 }
 function soundControl(video){
- const b=button('Sound off',()=>{video.muted=!video.muted;update()},'sv-video-sound');
+ const b=button('🔇',()=>{video.muted=!video.muted;update()},'sv-video-sound');
+ const isolate=e=>e.stopPropagation();
+ // Sound is a control, never a media-open or drag target.
+ for(const event of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click'])b.addEventListener(event,isolate);
+ b.addEventListener('keydown',e=>{if(['Enter',' ','Spacebar'].includes(e.key))e.stopPropagation()});
  const update=()=>{
   const muted=video.muted;
-  b.textContent=muted?'Sound off':'Sound on';
+  b.textContent=muted?'🔇':'🔊';
   b.setAttribute('aria-label',muted?'Unmute video':'Mute video');
   b.setAttribute('aria-pressed',String(!muted));
   b.title=muted?'Turn video sound on':'Mute video';

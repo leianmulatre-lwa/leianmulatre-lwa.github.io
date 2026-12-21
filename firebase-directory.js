@@ -469,14 +469,14 @@ async function loadPublicFeedPhotos(profile){
 async function readPublishedPhotos(uid){
  const {db}=await getFirebase();
  const {collection,query,where,limit,getDocs}=await import("https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js");
- const snap=await getDocs(query(collection(db,'posts'),where('uid','==',uid),where('state','==','approved'),where('veveFeatured','==',true),where('veveOptOut','==',false),limit(40)));
+ const snap=await getDocs(query(collection(db,'posts'),where('uid','==',uid),where('state','==','approved'),where('veveFeatured','==',true),where('veveOptOut','==',false),limit(100)));
  const base='https://biglwa-instagram-api.leianmulatre-284.workers.dev';
  const orbitKey=k=>{const v=String(k||'').replace(/^orbit\//,'');return v.startsWith(uid+'/')&&/^[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/.test(v)?base+'/media/orbit/'+v:''};
  const url=v=>{try{const u=new URL(String(v||''));return u.protocol==='https:'&&!u.username&&!u.password&&!/\.(mp4|webm|mov|m3u8)(?:$|\?)/i.test(u.href)?u.href:''}catch{return ''}};
  const seen=new Set();
  return snap.docs.flatMap(doc=>{
   const p=doc.data();
-  if(p.uid!==uid||p.state!=='approved'||p.veveFeatured!==true||p.veveOptOut!==false||p.visibility==='private'||p.isVideo===true||/^(video|reel|clip)/i.test(String(p.mediaType||p.kind||p.type||'')))return [];
+  if(p.uid!==uid||p.state!=='approved'||p.veveFeatured!==true||p.veveOptOut!==false||p.myFeedOptOut===true||p.visibility==='private'||p.isVideo===true||/^(video|reel|clip)/i.test(String(p.mediaType||p.kind||p.type||'')))return [];
   const parts=Array.isArray(p.mediaItems)?p.mediaItems.filter(Boolean):[];
   const candidates=parts.length?parts.filter(x=>x.isPicture!==false&&!/^video/i.test(String(x.mediaType||x.type||x.kind||''))).flatMap(x=>[orbitKey(x.key),x.url]):[...(Array.isArray(p.imageKeys)?p.imageKeys.map(orbitKey):[]),orbitKey(p.imageUrlKey),...(Array.isArray(p.imageUrls)?p.imageUrls:[]),p.imageUrl];
   const urls=candidates.map(url).filter(Boolean),managed=p.orbitImported&&['instagram','pinterest'].includes(String(p.source||'').toLowerCase());

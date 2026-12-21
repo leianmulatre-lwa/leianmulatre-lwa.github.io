@@ -439,3 +439,14 @@ html body #studioApp #pinterestBoards .pn-selection-toolbar .pn-selected-count{f
 html body #studioApp #pinterestBoards.pn-selection-active :is(.pinterest-pin,.pn-owned-pin-choice)>.pn-pin-check{opacity:1!important;visibility:visible!important;pointer-events:auto!important}
 html body #studioApp #pinterestBoards.pn-selection-active .pn-pin-photo{cursor:pointer}
 #pinterestBoards .pn-owned-pin-choice:has(.pn-pin-check input:checked){outline:3px solid #e60023;outline-offset:1px}
+
+/* Separate MyFeed visibility from Veve discovery when publishing selected Pins. */
+.pn-veve-publish-options{width:min(440px,94vw)}
+.pn-veve-myfeed-option{display:flex;align-items:flex-start;gap:11px;margin:12px 0 4px;padding:14px;border:1px dashed #d2b5a8;border-radius:10px;background:#f4eae1;cursor:pointer}
+.pn-veve-myfeed-option>input{width:18px;height:18px;flex:0 0 18px;margin:2px 0 0;accent-color:#76394c}
+.pn-veve-myfeed-option>span{display:grid;gap:3px}
+.pn-veve-myfeed-option strong{font-size:13px;color:#4f303b}
+.pn-veve-myfeed-option small{font-size:11px;color:#806d65}
+.pn-veve-publish-options footer{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.pn-veve-publish-options footer button{min-height:38px;padding:8px 14px;border:1px solid #d5bcb1;border-radius:8px;background:#fff9f0;color:#653d43;font:650 12px/1.2 system-ui;cursor:pointer}
+.pn-veve-publish-options footer [data-pn-veve-publish]{border-color:#76394c;background:#76394c;color:#fff9f0}
