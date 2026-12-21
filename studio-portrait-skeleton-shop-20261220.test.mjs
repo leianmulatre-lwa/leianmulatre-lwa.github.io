@@ -28,7 +28,7 @@ test('Skeleton Key runtime keeps the minimized title card and login paper materi
  assert.ok(loginStyle>oldCap,'expanded-window override follows the previous height cap');
  assert.match(onboarding.slice(loginStyle),/max-height:none!important;overflow:visible!important/);
  assert.match(onboarding,/is-skeleton-collapsed/);
- assert.match(onboarding,/manifesto-card\\.is-skeleton-open\\.is-skeleton-collapsed/);
+ assert.ok(onboarding.includes('.manifesto-card.is-skeleton-open.is-skeleton-collapsed'));
  assert.match(onboarding,/login-card material/);
 });
 test('Profile banner stitch is managed in Shop, not Skeleton Key UI preferences',()=>{

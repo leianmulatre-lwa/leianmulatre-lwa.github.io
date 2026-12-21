@@ -396,6 +396,10 @@ jobs:
           # The actual published payload must contain the pending Studio fixes,
           # not merely pass tests against files in the repository.
           grep -Fq 'REAL ★ RANKINGS' dist/public/profile-stats-row-20261116.js
+          grep -Fq 'Hidden/collapsed Skeleton Key: remove the main canvas rail reservation.' dist/public/biglwa-pwa.css
+          grep -Fq 'Skeleton Key: login-card paper shell' dist/public/studio-shop.css
+          grep -Fq 'railfill=20261221-3' dist/public/index.html
+          grep -Fq 'sklogin=20261221-3' dist/public/index.html
           grep -Fq 'REAL ★ RANK' dist/public/profile-stats-row-20261116.js
           grep -Fq 'biglwa-scoreboard-lights' dist/public/profile-stats-row-20261116.js
           grep -Fq 'scoreboardClock' dist/public/profile-scoreboard-compact-20261118.js
