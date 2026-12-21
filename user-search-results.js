@@ -652,7 +652,7 @@
       const snapshot=await f.getDocs(f.query(f.collection(db,'posts'),f.where('uid','==',profile.uid),f.where('state','==','approved'),f.where('veveFeatured','==',true),f.where('veveOptOut','==',false),f.limit(12)));
       const cards=[];
       for(const d of snapshot.docs){
-        const p=d.data();if(p.uid!==profile.uid||p.state!=='approved'||p.veveFeatured!==true||p.veveOptOut!==false||p.visibility==='private')continue;
+        const p=d.data();if(p.uid!==profile.uid||p.state!=='approved'||p.veveFeatured!==true||p.veveOptOut!==false||p.myFeedOptOut===true||p.visibility==='private')continue;
         const raw=p.thumbnailUrl||p.coverImageUrl||p.imageUrl||p.imageUrls?.[0]||'';
         let photo='';try{const u=new URL(raw);if(u.protocol==='https:'&&!u.username&&!u.password)photo=u.href}catch{}
         if(!photo)continue;

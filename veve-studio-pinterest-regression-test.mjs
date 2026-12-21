@@ -4,7 +4,7 @@ import {Script} from 'node:vm';
 const read=path=>readFileSync(new URL('./'+path,import.meta.url),'utf8');
 const veve=read('veve.js'),veveCss=read('veve.css'),pinterest=read('pinterest-orbit.js'),studioViews=read('studio-views.js'),directory=read('firebase-directory.js'),
  boardsCss=read('pinterest-boards.css'),onboarding=read('studio-onboarding.js'),
- modules=read('module-pages.js'),settings=read('settings/index.html'),
+ modules=read('module-pages.js'),userSearch=read('user-search-results.js'),settings=read('settings/index.html'),
  brand=read('brand-policy.css'),index=read('index.html');
 for(const [name,code] of [['veve.js',veve],['pinterest-orbit.js',pinterest],['studio-views.js',studioViews],
  ['studio-onboarding.js',onboarding],['module-pages.js',modules]])
@@ -19,7 +19,7 @@ const checks=[
  ['Saved boards can be locked',pinterest.includes('data-pn-lock-board')&&pinterest.includes('boardLocks[board.id]===true')],
  ['Boards requires confirmation for selected public posts',pinterest.includes("window.confirm('Post '")&&pinterest.includes('picked.length')],
  ['Veve offers an explicit MyFeed visibility choice',pinterest.includes('Also show on MyFeed')&&pinterest.includes('myFeedOptOut:featured&&!showOnMyFeed')],
- ['Veve-only posts remain out of MyFeed without changing Veve discovery',directory.includes('p.myFeedOptOut===true')&&veve.includes("where('veveFeatured','==',true)")&&veve.includes("where('veveOptOut','==',false)")],
+ ['Veve-only posts remain out of MyFeed and creator previews without changing Veve discovery',directory.includes('p.myFeedOptOut===true')&&userSearch.includes('p.myFeedOptOut===true')&&veve.includes("where('veveFeatured','==',true)")&&veve.includes("where('veveOptOut','==',false)")],
  ['Portfolio video sound is an icon control that stops pointer propagation',studioViews.includes("muted?'🔇':'🔊'")&&studioViews.includes("'pointerup'")&&studioViews.includes("'touchend'")],
  ['Bulk posts reuse verified publisher',pinterest.includes("await importer('pinterest',[media]")&&pinterest.includes('await publisher(postId)')],
  ['Pinterest 401 does not reset Big LWA login',!pinterest.includes("if(res.status===401){save('');resetView()}")&&pinterest.includes('needsReconnect:true')],
