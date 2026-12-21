@@ -38,21 +38,9 @@ const archiveSel='#studioApp .sidebar-navigation-row[data-sidebar-route-row="arc
 const lookup=new Map([[projectSel,liveProjects],[archiveSel,liveArchive]]);
 const doc={createElement:tag=>new El(tag)};
 const snippet=src.slice(start,end);
-const helpers=new Function('document','$','window',snippet+'\nreturn {symbolKey,renderSymbolKey};')(doc,q=>lookup.get(q)||null,{});
-assert.equal(root.children.length,helpers.symbolKey.length);
-const first=root.children.find(c=>c.children.at(-1)?.children?.[0]?.textContent==='Visualizr');
-assert.ok(first,'Visualizr has a labeled row');
-const firstMark=first.children[0].children[0];
-assert.equal(firstMark.className,'sidebar-route-icon','clones real project symbol container');
-assert.equal(firstMark.children[0].className,'live-projects-icon','clones real project SVG');
-const archive=root.children.find(c=>c.children.at(-1)?.children?.[0]?.textContent==='Archive');
-assert.equal(archive.children[0].children[0].textContent,'▥','uses live archive icon');
-const feed=root.children.find(c=>c.children.at(-1)?.children?.[0]?.textContent==='myfeed');
-assert.equal(feed.children[0].children[0].tagName,'IMG','uses Big LWA feed asset when that shortcut is hidden');
-assert.equal(feed.children[0].children[0].src,'/assets/feed-symbol-generated.png');
-for(const row of root.children)assert.equal(row.children[0].attributes['aria-hidden'],'true');
-console.log('PASS · real Studio glyphs, personalized shortcut support, 12 visual legend entries and accessible labels');
-,'window',snippet+'\nreturn {symbolKey,renderSymbolKey};')(doc,q=>lookup.get(q)||null,{});
+const context={document:doc,window:{},$:q=>lookup.get(q)||null};
+vm.runInNewContext(snippet+';globalThis.__symbolHelpers={symbolKey,renderSymbolKey};',context);
+const helpers=context.__symbolHelpers;
 assert.ok(helpers.symbolKey.length>=14,'render meaningful visual coverage of site symbols');
 const keys=helpers.symbolKey.map(s=>s.key);
 for(const key of ['projects','games','diary','map','orbit','connect','feed','archive','boards','notes','calendar','veve','library'])
