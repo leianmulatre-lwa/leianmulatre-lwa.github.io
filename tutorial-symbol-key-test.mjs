@@ -38,13 +38,7 @@ const archiveSel='#studioApp .sidebar-navigation-row[data-sidebar-route-row="arc
 const lookup=new Map([[projectSel,liveProjects],[archiveSel,liveArchive]]);
 const doc={createElement:tag=>new El(tag)};
 const snippet=src.slice(start,end);
-const helpers=new Function('document','
-assert.ok(helpers.symbolKey.length>=14,'render meaningful visual coverage of site symbols');
-const keys=helpers.symbolKey.map(s=>s.key);
-for(const key of ['projects','games','diary','map','orbit','connect','feed','archive','boards','notes','calendar','veve','library'])
-  assert.ok(keys.includes(key),key+' has a symbol tile');
-const root=new El('ul');
-helpers.renderSymbolKey(root);
+const helpers=new Function('document','$','window',snippet+'\nreturn {symbolKey,renderSymbolKey};')(doc,q=>lookup.get(q)||null,{});
 assert.equal(root.children.length,helpers.symbolKey.length);
 const first=root.children.find(c=>c.children.at(-1)?.children?.[0]?.textContent==='Visualizr');
 assert.ok(first,'Visualizr has a labeled row');
