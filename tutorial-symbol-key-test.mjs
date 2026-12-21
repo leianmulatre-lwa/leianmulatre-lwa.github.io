@@ -26,6 +26,8 @@ class El {
  replaceChildren(...children){this.children.splice(0,this.children.length,...children);}
  matches(sel){return this.tagName==='A'&&sel==='a,button';}
  querySelector(sel){return sel==='img,svg'&&this.children.find(ch=>ch.tagName==='IMG'||ch.tagName==='SVG')||null;}
+ querySelectorAll(sel){const tags=String(sel).split(',').map(s=>s.trim().toUpperCase()),out=[];const visit=node=>(node.children||[]).forEach(child=>{if(tags.includes(child.tagName))out.push(child);visit(child)});visit(this);return out;}
+ addEventListener(){}
  cloneNode(){const cloned=new El(this.tagName);cloned.className=this.className;cloned.textContent=this.textContent;cloned.children=this.children.map(c=>c.cloneNode(true));cloned.childNodes=cloned.children;cloned.src=this.src;return cloned;}
 }
 const actualSVG=new El('svg');actualSVG.className='live-projects-icon';
