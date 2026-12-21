@@ -96,9 +96,9 @@ test('Instagram viewer comments return Meta source commenter handles and IDs',()
  assert.ok(start>=0&&end>start,'authenticated Instagram comments proxy exists');
  const route=worker.slice(start,end);
  assert.match(route,/fields:'id,text,from,timestamp'/,'request the documented comment from object');
- assert.match(route,/username:String\\(c\\.from\\?\\.username\\|\\|c\\.username\\|\\|''\\)/,'return source username with a legacy fallback');
- assert.match(route,/instagramUserId:String\\(c\\.from\\?\\.id\\|\\|''\\)/,'return source IGSID for identity');
- assert.match(route,/fields\\.uid\\?\\.stringValue!==uid/,'comments remain restricted to the signed-in owner');
+ assert.ok(route.includes("username:String(c.from?.username||c.username||'')"),'return source username with a legacy fallback');
+ assert.ok(route.includes("instagramUserId:String(c.from?.id||'')"),'return source IGSID for identity');
+ assert.ok(route.includes('fields.uid?.stringValue!==uid'),'comments remain restricted to the signed-in owner');
 });
 
 test('link preview blocks private hosts and revalidates every redirect target',()=>{
