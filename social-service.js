@@ -210,9 +210,11 @@ export async function socialRoute(request,env,{user,json,preflight,allowed}){
      await b.delete(ROOT+key);return reply({});
    }
    const text=clean(input.text,1000);if(!text)fail('Write a comment first.');
+   const replyTo=clean(input.replyTo,100);
+   if(replyTo){if(!/^\\d{13}_[0-9a-f-]{36}$/.test(replyTo))fail('Invalid reply target.');const parent=await get(b,prefix+replyTo+'.json');if(!parent||parent.replyTo)fail('Replies must attach to an existing top-level comment.',404)}
    const profile=await meProfile(request,uid,env,b),username=profile.username?.stringValue||'';
    if(!username)fail('Set your BIG LWA username before commenting.');
-   const commentId=reverse(),comment={id:commentId,uid,username,text,createdAt:Date.now()};
+   const commentId=reverse(),comment={id:commentId,uid,username,text,createdAt:Date.now(),...(replyTo?{replyTo}:{})};
    await put(b,prefix+commentId+'.json',comment);return reply({comment,visibility});
  }
  if(path==='presence'){
