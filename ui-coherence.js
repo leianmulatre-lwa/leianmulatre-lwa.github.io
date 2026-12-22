@@ -331,6 +331,17 @@
       #studioApp #sidebarCollapse{display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;width:100%!important;min-height:34px!important;border:1px solid rgba(80,70,64,.14)!important;border-radius:10px!important;background:rgba(255,255,255,.46)!important;color:inherit!important;margin:0 0 12px!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
       body.biglwa-sidebar-hidden #studioApp .sidebar{transform:translateX(-105%)!important;pointer-events:none!important}
       body.biglwa-sidebar-hidden #studioApp .main{margin-left:0!important}
+      /* Portrait phones: when Skeleton Key is hidden/collapsed, reclaim the full viewport width instead of leaving its former rail gutter on the right. */
+      @media(max-width:560px) and (orientation:portrait){
+        body.biglwa-sidebar-hidden #studioApp .main,
+        body.sidebar-collapsed #studioApp .main{margin-left:0!important;margin-right:0!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+        body.biglwa-sidebar-hidden #studioApp #home.main,
+        body.sidebar-collapsed #studioApp #home.main{padding-left:0!important;padding-right:0!important}
+        body.biglwa-sidebar-hidden #studioApp #home.main>.masonry,
+        body.sidebar-collapsed #studioApp #home.main>.masonry{margin-left:8px!important;margin-right:8px!important;width:calc(100% - 16px)!important;max-width:calc(100% - 16px)!important;box-sizing:border-box!important}
+        body.biglwa-sidebar-hidden #studioApp .page-wallpaper,
+        body.sidebar-collapsed #studioApp .page-wallpaper{left:0!important;right:0!important;width:100%!important}
+      }
       body.biglwa-sidebar-hidden #studioApp .page-wallpaper{left:0!important}
       #biglwaSidebarShowTab{position:fixed;left:0;top:94px;z-index:70;width:28px;height:52px;border:1px solid rgba(70,62,58,.18);border-left:0;border-radius:0 11px 11px 0;background:rgba(249,246,240,.94);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;font-size:18px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
       body.biglwa-sidebar-hidden #biglwaSidebarShowTab{display:flex!important}

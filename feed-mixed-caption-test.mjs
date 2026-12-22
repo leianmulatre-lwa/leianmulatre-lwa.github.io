@@ -24,7 +24,7 @@ assert.match(publisher,/async function createFeedDraft\(\{url,blob,caption\}=\{\
 assert.ok(publisher.includes('caption:clean(caption).slice(0,500)'));
 assert.ok(feed.includes('biglwa-lightbox-caption')&&feed.includes('esc(caption.slice(0,500))'));
 assert.ok(feed.includes('biglwa-lightbox-video-stage')&&feed.includes('width:auto!important;height:auto!important'),'Portrait video controls follow the intrinsic media width');
-assert.ok(feed.includes('viewer-comments-20261220-stitch-video-comments-1')&&feed.includes('mountViewerComments(box,post'),'Video and source embeds attach stitched comments');
+assert.ok(feed.includes('viewer-comments-20261201.js?v=20261220-stitch-video-comments-1')&&feed.includes('mountViewerComments(box,post'),'Video and source embeds attach stitched comments');
 assert.ok(viewer.includes('biglwa-comment-avatar')&&viewer.includes('instagram.com/'),'Instagram handles link out and use a styled avatar fallback');
 assert.ok(viewer.includes('biglwa-comment-replies')&&viewer.includes('Replying to @')&&viewer.includes('replyTo:replyTo||undefined'),'Viewer renders attached reply threads and contextual reply composer');
 assert.ok(social.includes('const replyTo=clean(input.replyTo,100)')&&social.includes('...(replyTo?{replyTo}:{})'),'Social service persists reply parent IDs');
