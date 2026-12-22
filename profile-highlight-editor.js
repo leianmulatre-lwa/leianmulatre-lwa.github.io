@@ -131,24 +131,47 @@ const blob=await response.blob();
 if(!blob.size||!/^image\//i.test(blob.type))throw Error('The original photo blocked the copy.');
 return blob;
 }
-async function copyHighlightToFeed(imageUrl,caption,sourceUrl){
+async function highlightPhotoHash(blob){
+if(!(blob instanceof Blob)||!blob.size||!globalThis.crypto?.subtle)return '';
+try{const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer()));return 'sha256:'+Array.from(bytes).map(byte=>byte.toString(16).padStart(2,'0')).join('')}catch{return ''}
+}
+async function requireUniqueHighlightPhoto(candidate,expectedUid){
+const guard=window.__biglwaOrbitPosts?.assertVevePhotoUnique;
+if(typeof guard!=='function')throw Error('Veve duplicate checking is still loading. No post was made; retry shortly.');
+try{await guard({...candidate,uid:expectedUid})}
+catch(error){
+if(error?.code==='veve-photo-duplicate'||error?.code==='veve-photo-check-failed')window.alert(error.message);
+throw error;
+}
+if(owner()!==expectedUid)throw Error('Account changed; Veve posting stopped.');
+}
+async function copyHighlightToFeed(imageUrl,caption,sourceUrl,checkVeve=false){
 const publisher=window.__biglwaCollectivePublish;
 if(typeof publisher?.createFeedDraft!=='function')throw Error('The Collective Feed is still loading. Try again in a moment.');
+const expectedUid=owner();
+if(checkVeve&&!expectedUid)throw Error('Sign in to send a highlight to Veve.');
 let blob=null;
 try{blob=await copyHighlightImage(imageUrl)}catch{}
+if(checkVeve){
+await requireUniqueHighlightPhoto({
+source:'profile-highlight',sourceUrl:sourceUrl||null,imageUrl:imageUrl||null,
+photoContentHash:await highlightPhotoHash(blob)
+},expectedUid);
+}
 /* A copied image is uploaded into BIG LWA storage. When the source refuses that copy the
      post still goes out as a link back to the original rather than failing outright. */
 const draft=blob
 ?await publisher.createFeedDraft({blob,caption})
 :await publisher.createFeedDraft({url:sourceUrl||imageUrl,caption});
 if(!draft?.id)throw Error('That highlight could not be posted.');
+if(checkVeve&&owner()!==expectedUid)throw Error('Account changed; Veve posting stopped.');
 const orbit=window.__biglwaOrbitPosts;
 if(typeof orbit?.publishOrbitPost==='function')await orbit.publishOrbitPost(draft.id);
 else if(typeof orbit?.setOrbitState==='function')await orbit.setOrbitState(draft.id,'approved');
 return draft.id;
 }
 async function featureHighlightOnVeve(postId){
-const [{getApps,initializeApp},{getAuth},{getFirestore,doc,updateDoc,setDoc}]=await Promise.all([
+const [{getApps,initializeApp},{getAuth},{getFirestore,doc,getDoc,updateDoc,setDoc}]=await Promise.all([
 import('https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js'),
 import('https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js'),
 import('https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js')
@@ -157,17 +180,20 @@ const app=getApps()[0]||initializeApp({
 apiKey:'AIzaSyAPUT8_pLNxdh5tbGpAmXBJiID3jVcA9DY',
 authDomain:'biglwa.firebaseapp.com',projectId:'biglwa',appId:'1:83232670555:web:e04927b20458390b3b507e'
 });
-const user=getAuth(app).currentUser;
-if(!user)throw Error('Sign in to send a highlight to Veve.');
-const db=getFirestore(app);
+const auth=getAuth(app),user=auth.currentUser;
+if(!user||user.uid!==owner())throw Error('Sign in to send a highlight to Veve.');
+const db=getFirestore(app),postRef=doc(db,'posts',postId),snapshot=await getDoc(postRef),post=snapshot.exists()?snapshot.data():null;
+if(!post||post.uid!==user.uid||post.state!=='approved')throw Error('Only your own published highlight can be sent to Veve.');
+await requireUniqueHighlightPhoto({...post,id:postId},user.uid);
+if(auth.currentUser?.uid!==user.uid||owner()!==user.uid)throw Error('Account changed; Veve posting stopped.');
 const patch={veveFeatured:true,veveOptOut:false};
-await updateDoc(doc(db,'posts',postId),patch);
+await updateDoc(postRef,patch);
 try{await setDoc(doc(db,'users',user.uid,'posts',postId),patch,{merge:true})}catch(error){console.warn('Veve profile mirror could not update:',error)}
 document.dispatchEvent(new CustomEvent('biglwa:feed-ready'));
 }
 async function sendHighlightPhoto(destination,imageUrl,caption,sourceUrl){
 if(destination==='boards')return saveHighlightToBoards(imageUrl,caption,sourceUrl);
-const postId=await copyHighlightToFeed(imageUrl,caption,sourceUrl);
+const postId=await copyHighlightToFeed(imageUrl,caption,sourceUrl,destination==='veve');
 if(destination==='veve'){
 await featureHighlightOnVeve(postId);
 return 'Sent to Veve. The post stays on your Collective Feed.';
