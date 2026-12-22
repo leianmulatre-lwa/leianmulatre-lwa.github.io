@@ -12,6 +12,7 @@ const shop=read('studio-shop.js');
 const css=read('studio-shop.css');
 const modules=read('module-pages.js');
 const shortcut=read('studio-shortcut-aura.js');
+const highlight=read('profile-highlight-editor.js');
 
 test('Veve duplicate detection is owner-scoped, fingerprint based and fail-closed',()=>{
  const code=orbit.replace(/^export\s+/gm,'');
@@ -35,6 +36,19 @@ test('Feed and Pinterest stop duplicates before publishing and show an alert',()
  assert.match(pins,/window\.alert\(diagnostic\)/);
  assert.match(pins,/already on your Veve and/);
  assert.match(pins,/discoveryDestination\(postId,true,showOnMyFeed\)/,'Pinterest Board publishing really marks the post as Veve-featured');
+});
+
+
+test('Profile Highlights also guard Veve before creating a duplicate post',()=>{
+ assert.match(highlight,/async function highlightPhotoHash\(blob\)/);
+ assert.match(highlight,/async function requireUniqueHighlightPhoto/);
+ const composer=highlight.slice(highlight.indexOf('async function copyHighlightToFeed'),highlight.indexOf('async function featureHighlightOnVeve'));
+ assert.ok(composer.indexOf('await requireUniqueHighlightPhoto(')<composer.indexOf('publisher.createFeedDraft'), 'Duplicate guard runs before draft creation');
+ assert.match(highlight,/copyHighlightToFeed\(imageUrl,caption,sourceUrl,destination==='veve'\)/);
+ const feature=highlight.slice(highlight.indexOf('async function featureHighlightOnVeve'),highlight.indexOf('async function sendHighlightPhoto'));
+ assert.match(feature,/await getDoc\(postRef\)/);
+ assert.match(feature,/await requireUniqueHighlightPhoto\(\.\.\.post,id:postId\},user\.uid\)/);
+ assert.match(feature,/auth\.currentUser\?\.uid!==user\.uid/);
 });
 
 test('new image uploads persist a SHA-256 fingerprint for future duplicate checks',()=>{
