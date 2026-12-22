@@ -10,6 +10,7 @@ const feed=read('feed-view.js');
 const pins=read('pinterest-orbit.js');
 const shop=read('studio-shop.js');
 const css=read('studio-shop.css');
+const mapcss=read('studio-default-images-20261029.css');
 const modules=read('module-pages.js');
 const shortcut=read('studio-shortcut-aura.js');
 const highlight=read('profile-highlight-editor.js');
@@ -84,8 +85,12 @@ test('Studio widgets, Map, Veve shortcut, Back and Feed use the shared Aura stit
  assert.match(css,/module-heading-bottom>p/);
  assert.match(css,/body\.night-mode #studioApp \.module-heading \.module-shadow-key/);
  assert.match(shortcut,/neck-dock-anchor>\.hero-action-bar\.is-neck-docked>\.studio-veve-launcher/);
- assert.match(modules,/mapCard\.insertBefore\(activate,slot\.nextSibling\)/);
- assert.match(modules,/slot\.after\(explore\)/);
+ assert.match(modules,/slot\.append\(activate\)/,'Explore control stays in preview slot, after image');
+ assert.match(modules,/slot\.append\(explore\)/,'refresh keeps the Explore control below the image');
+ assert.match(modules,/slot\.after\(openMap\)/,'main Open Map action remains outside the preview frame');
+ assert.match(mapcss,/studio-map-preview-slot\[data-map-preview-owner="module-pages"\]\{\s*display:flex/);
+ assert.match(mapcss,/studio-map-explore-action\{/);
+ assert.match(mapcss,/flex:1 1 0!important;min-height:0!important;height:calc\(100% - 42px\)!important/);
 });
 
 test('all live Studio shells refresh the new CSS, JS, page, Feed, Orbit and Shortcut modules',()=>{
