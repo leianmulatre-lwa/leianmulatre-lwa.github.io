@@ -156,13 +156,18 @@ if(published)window.dispatchEvent(new CustomEvent('biglwa:orbit-imported',{detai
 notice(published+' original Pins posted to the Collective Feed.'+(failed?' '+failed+' failed.':''));
 });
 }
-async function publishOnePin(pin,importer,publisher){
+async function publishOnePin(pin,importer,publisher,checkVeve=false){
 const id=String(pin?.id||'');
 if(!/^\d+$/.test(id))throw Error('Invalid Pin identifier.');
 const media={...pin,id,image_url:image(pin)||pin.image||'',url:'https://www.pinterest.com/pin/'+id+'/',
 biglwaPinterestOrigin:pin.biglwaPinterestOrigin||'created',
 biglwaPinterestBoardId:pin.biglwaPinterestBoardId||''};
 if(!media.image_url)throw Error('Missing Pin image. Sync this Pin first.');
+if(checkVeve){
+const guard=window.__biglwaOrbitPosts?.assertVevePhotoUnique;
+if(typeof guard!=='function')throw Error('Veve duplicate checking is still loading. No post was made; retry shortly.');
+await guard({source:'pinterest',sourcePostId:id,sourceUrl:media.url,imageUrl:media.image_url});
+}
 const imported=await importer('pinterest',[media],profile,window.__biglwaIdentity||{});
 if(!imported?.imported||imported.partial)throw Error('Pin '+id+' did not finish importing.');
 const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pinterest:'+id)));
@@ -178,6 +183,8 @@ const requested=selectedIds instanceof Set&&selectedIds.size?[...selectedIds]:nu
 const label=String(board.title||board.name||'Board').slice(0,100);
 if(!window.confirm('Publish '+(requested?requested.length+' selected Pins':'all available Pins')+' from "'+label+
 '"? This makes them public in your Collective Feed AND Veve. It will not publish Pins from other boards.'))return;
+const showOnMyFeed=await chooseVeveMyFeedVisibility();
+if(showOnMyFeed===null)return;
 const uid=authUid;
 await run(async()=>{
 if(uid!==authUid||!uid)throw Error('Account changed; publishing cancelled.');
@@ -208,12 +215,12 @@ const unique=[...new Map(loaded.filter(p=>/^\d+$/.test(String(p?.id||''))).
 filter(p=>!requested||requested.includes(String(p.id))).map(p=>[String(p.id),p])).values()];
 const list=unique.filter(p=>image(p)||p.image);
 if(!list.length)throw Error('No usable Pin images found. Sync the selected board before publishing.');
-let posted=0,failed=0;
+let posted=0,failed=0,duplicates=0;
 for(const pin of list){
 if(uid!==authUid)throw Error('Account changed; publishing stopped.');
 if(saved&&boardLocks[id]===true)throw Error('Board locked while publishing.');
-try{await publishOnePin({...pin,biglwaPinterestOrigin:'board',biglwaPinterestBoardId:String(id)},importer,publisher);posted++;publishedPinIds.add(String(pin.id));profilePinStates.set(String(pin.id),'live')}
-catch(err){failed++;console.warn('[BIGLWA] Pinterest publish:',pin.id,err)}
+try{await publishOnePin({...pin,biglwaPinterestOrigin:'board',biglwaPinterestBoardId:String(id)},importer,async postId=>{await discoveryDestination(postId,true,showOnMyFeed);await publisher(postId)},true);posted++;publishedPinIds.add(String(pin.id));profilePinStates.set(String(pin.id),'live')}
+catch(err){failed++;if(err?.code==='veve-photo-duplicate')duplicates++;console.warn('[BIGLWA] Pinterest publish:',pin.id,err)}
 if((posted+failed)%4===0||posted+failed===list.length)
 progress('Publishing to Collective + Veve · '+(posted+failed)+' / '+list.length+' · '+posted+' live');
 }
@@ -222,7 +229,7 @@ window.dispatchEvent(new CustomEvent('biglwa:orbit-imported',{detail:{source:'pi
 window.BigLWAVeve?.refresh?.();
 }
 if(requested)for(const id of requested)selectedBoardPins.delete(id);
-notice(posted+' Pins are live in Collective Feed and Veve.'+(failed?' '+failed+' could not publish; retry them individually.':''));
+notice(posted+' Pins are live in Collective Feed and Veve.'+(duplicates?' '+duplicates+' already on Veve and were skipped.':'')+(failed>duplicates?' '+(failed-duplicates)+' could not publish; retry them individually.':''));
 });
 }
 async function publishPin(pinId,fromBoard=''){
@@ -844,7 +851,7 @@ for(const pin of picked){
 if(uid!==authUid)throw Error('Account changed; posting stopped.');
 await publishOnePin({...pin,biglwaPinterestOrigin:originalView?'created':'board',biglwaPinterestBoardId:activeSavedBoard||boardId},importer,async postId=>{
 await discoveryDestination(postId,destination==='veve',showOnMyFeed);await publisher(postId);
-});posted++;profilePinStates.set(String(pin.id),'live');
+},destination==='veve');posted++;profilePinStates.set(String(pin.id),'live');
 progress('Posted '+posted+' / '+picked.length+' to '+label);
 }
 selectedBoardPins.clear();selectedOriginalPins.clear();
