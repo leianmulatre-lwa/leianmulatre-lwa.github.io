@@ -53,6 +53,75 @@ const bytes = new TextEncoder().encode(raw);
 const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
 return "orbit_" + Array.from(digest).map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 40);
 }
+
+function normalizedPhotoUrl(value){
+try{const url=new URL(clean(value));if(url.protocol!=="https:")return "";url.search="";url.hash="";return (url.origin+url.pathname).toLowerCase()}catch{return ""}
+}
+function normalizedSourceUrl(value){
+return normalizedPhotoUrl(value).replace(/\/$/,"");
+}
+function veveDuplicateError(){
+const error=new Error("This photo is already posted to Veve. It was not posted again.");
+error.code="veve-photo-duplicate";return error;
+}
+async function assertVevePhotoUnique(candidate={}){
+const store=await firebase();
+await store.auth.authStateReady();
+const user=store.auth.currentUser;
+if(!user)throw new Error("Sign in before checking Veve photos.");
+if(candidate.uid&&candidate.uid!==user.uid)throw new Error("Account changed; Veve posting stopped.");
+if(candidate.veveFeatured===true&&candidate.veveOptOut===false)throw veveDuplicateError();
+const source=clean(candidate.source).toLowerCase();
+const sourcePostId=clean(candidate.sourcePostId);
+const postId=clean(candidate.id||candidate.postId);
+const sourceUrl=normalizedSourceUrl(candidate.sourceUrl||candidate.permalink);
+const urls=new Set([
+candidate.imageUrl,candidate.image_url,candidate.thumbnailUrl,candidate.coverImageUrl,
+...(Array.isArray(candidate.imageUrls)?candidate.imageUrls:[]),
+...(Array.isArray(candidate.mediaItems)?candidate.mediaItems.flatMap(item=>[item?.url,item?.thumbnailUrl]):[])
+].map(normalizedPhotoUrl).filter(Boolean));
+const hashes=new Set([
+clean(candidate.photoContentHash),
+clean(candidate.sourceImageFingerprint),
+...[
+candidate.imageUrl,candidate.image_url,...(Array.isArray(candidate.imageUrls)?candidate.imageUrls:[])
+].map(pinterestImageFingerprint).filter(Boolean)
+].filter(Boolean));
+let snapshot;
+try{
+snapshot=await store.getDocs(store.query(
+store.collection(store.db,"users",user.uid,"posts"),
+store.where("veveFeatured","==",true),
+store.limit(300)
+));
+}catch(error){
+const blocked=new Error("BIG LWA could not verify whether this photo is already on Veve. No post was made. Please retry.");
+blocked.code="veve-photo-check-failed";throw blocked;
+}
+for(const row of snapshot.docs){
+const existing=row.data()||{};
+if(existing.uid&&existing.uid!==user.uid)continue;
+if(existing.state!=="approved"||existing.veveFeatured!==true||existing.veveOptOut!==false)continue;
+if(postId&&row.id===postId)throw veveDuplicateError();
+if(source==="pinterest"&&String(existing.source||"").toLowerCase()==="pinterest"&&sourcePostId&&clean(existing.sourcePostId)===sourcePostId)throw veveDuplicateError();
+if(sourceUrl&&sourceUrl===normalizedSourceUrl(existing.sourceUrl||existing.permalink))throw veveDuplicateError();
+const oldHashes=new Set([
+clean(existing.photoContentHash),clean(existing.sourceImageFingerprint),
+...[
+existing.imageUrl,existing.image_url,...(Array.isArray(existing.imageUrls)?existing.imageUrls:[])
+].map(pinterestImageFingerprint).filter(Boolean)
+].filter(Boolean));
+if([...hashes].some(hash=>oldHashes.has(hash)))throw veveDuplicateError();
+const oldUrls=new Set([
+existing.imageUrl,existing.image_url,existing.thumbnailUrl,existing.coverImageUrl,
+...(Array.isArray(existing.imageUrls)?existing.imageUrls:[]),
+...(Array.isArray(existing.mediaItems)?existing.mediaItems.flatMap(item=>[item?.url,item?.thumbnailUrl]):[])
+].map(normalizedPhotoUrl).filter(Boolean));
+if([...urls].some(url=>oldUrls.has(url)))throw veveDuplicateError();
+}
+return true;
+}
+
 function sourcePostIdFor(item, fallbackUrl) {
 return clean(item.id || item.pk || item.code || item.url || fallbackUrl);
 }
