@@ -71,12 +71,12 @@ test('mobile Neck docks above Body widgets, inherits its original skin, and retu
  assert.match(source,/body>\.mobile-dock\.hero-action-bar\.is-neck-docked\{[\s\S]*?z-index:2147483647!important/);
  assert.match(source,/background:var\(--widget-bg,rgba\(250,247,241,\.84\)\)!important/);
  assert.match(source,/border-radius:var\(--widget-radius,16px\)!important/);
- assert.match(source,/body>\.mobile-dock\.hero-action-bar\.is-neck-docked \[data-shortcut-route\]\.is-current/);
+ assert.match(source,/body>\.mobile-dock\.hero-action-bar\.is-neck-docked \[data-shortcut-route\]\.is-current/);\n assert.match(source,/body>\.mobile-dock\.hero-action-bar\.is-neck-docked \[data-shortcut-route\],body>\.mobile-dock\.hero-action-bar\.is-neck-docked/);
 });
 
 test('portrait dark-mode search field matches the desktop velvet surface',()=>{
  const source=read('studio-shortcut-aura.js');
- assert.match(source,/body\.night-mode '[+]highApp\+' \.topbar>\.search-wrap\{background:#21090f!important/);
+ assert.ok(source.includes("body.night-mode '+highApp+' .topbar>.search-wrap{background:#21090f!important"));
  assert.match(source,/\.topbar>\.search-wrap #globalSearch\{background:transparent!important;background-color:transparent!important/);
  assert.match(source,/-webkit-text-fill-color:#fff5ec!important/);
 });
