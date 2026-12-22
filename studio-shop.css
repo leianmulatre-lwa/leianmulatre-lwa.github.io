@@ -9,13 +9,13 @@ html body #studioApp#studioApp #moduleWorkspace :is(.biglwa-feed-compose-actions
 html body #studioApp#studioApp .biglwa-feed-photo-picker{
  box-sizing:border-box!important;
  min-height:34px!important;
- border:1px dashed rgb(var(--aura-rgb,216,95,109))!important;
+ border:1px dashed rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;
  border-radius:5px!important;
  background:transparent!important;
  background-image:none!important;
- color:rgb(var(--aura-rgb,216,95,109))!important;
+ color:rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;
  -webkit-text-fill-color:currentColor!important;
- box-shadow:inset 0 0 0 1px rgba(var(--aura-rgb,216,95,109),.12)!important;
+ box-shadow:inset 0 0 0 1px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.12)!important;
  text-shadow:none!important;
  opacity:1!important;
 }
@@ -23,23 +23,23 @@ html body #studioApp#studioApp .masonry>.card :is(.arrow-btn,.card-cta):is(:hove
 html body #studioApp#studioApp #moduleWorkspace :is(.module-back,#moduleBack,.module-heading-right>.module-action):is(:hover,:focus-visible),
 html body #studioApp#studioApp #moduleWorkspace :is(.module-heading-versions,.diary-section-nav,.politique-section-tabs,.visualz-tabs,.calendar-modes,.booth-tabs,.room-mode-tabs,.bookiniz-tabs,.stream-channels,.shop-switch) button:is(:hover,:focus-visible),
 html body #studioApp#studioApp #moduleWorkspace :is(.biglwa-feed-compose-actions,.biglwa-feed-heading-tools,[data-feed-nav],[data-feed-tab]) button:is(:hover,:focus-visible){
- background:rgba(var(--aura-rgb,216,95,109),.12)!important;
+ background:rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.12)!important;
 }
 html body #studioApp#studioApp .masonry>.card :is(.arrow-btn,.card-cta):is([aria-pressed=true],[aria-selected=true],.is-active,.active,.is-current),
 html body #studioApp#studioApp #moduleWorkspace :is(.module-back,#moduleBack,.module-heading-right>.module-action):is([aria-pressed=true],[aria-selected=true],.is-active,.active,.is-current),
 html body #studioApp#studioApp #moduleWorkspace :is(.module-heading-versions,.diary-section-nav,.politique-section-tabs,.visualz-tabs,.calendar-modes,.booth-tabs,.room-mode-tabs,.bookiniz-tabs,.stream-channels,.shop-switch) button:is([aria-pressed=true],[aria-selected=true],.is-active,.active,.is-current),
 html body #studioApp#studioApp #moduleWorkspace :is(.biglwa-feed-compose-actions,.biglwa-feed-heading-tools,[data-feed-nav],[data-feed-tab]) button:is([aria-pressed=true],[aria-selected=true],.is-active,.active,.is-current){
- background:rgb(var(--aura-rgb,216,95,109))!important;
+ background:rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;
  background-image:none!important;
  color:var(--aura-button-ink,#201318)!important;
  -webkit-text-fill-color:currentColor!important;
- border-color:rgb(var(--aura-rgb,216,95,109))!important;
+ border-color:rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;
  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)!important;
 }
 html body #studioApp#studioApp #moduleWorkspace :is(.module-heading-versions,.diary-section-nav,.politique-section-tabs,.visualz-tabs,.calendar-modes,.booth-tabs,.room-mode-tabs,.bookiniz-tabs,.stream-channels,.shop-switch){
  display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px!important;
  padding:0 0 8px!important;margin:0 0 12px!important;
- border:0!important;border-bottom:1px dashed rgba(var(--aura-rgb,216,95,109),.6)!important;
+ border:0!important;border-bottom:1px dashed rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.6)!important;
  border-radius:0!important;background:transparent!important;box-shadow:none!important;
 }
 html body #studioApp#studioApp #moduleWorkspace :is(.module-heading-versions,.diary-section-nav,.politique-section-tabs,.visualz-tabs,.calendar-modes,.booth-tabs,.room-mode-tabs,.bookiniz-tabs,.stream-channels,.shop-switch) button{
@@ -63,14 +63,14 @@ html body #studioApp#studioApp #map .studio-map-explore-action{
  display:flex!important;align-items:center!important;justify-content:center!important;
  width:100%!important;min-height:38px!important;margin:10px 0 6px!important;
  padding:8px 12px!important;cursor:pointer!important;
- border:1px dashed rgb(var(--aura-rgb,216,95,109))!important;
+ border:1px dashed rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;
  border-radius:5px!important;background:transparent!important;
- color:rgb(var(--aura-rgb,216,95,109))!important;
- box-shadow:inset 0 0 0 1px rgba(var(--aura-rgb,216,95,109),.12)!important;
+ color:rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;
+ box-shadow:inset 0 0 0 1px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.12)!important;
  font:750 10px/1.25 system-ui,sans-serif!important;letter-spacing:.03em!important;
 }
 html body #studioApp#studioApp #map .studio-map-explore-action:hover{
- background:rgba(var(--aura-rgb,216,95,109),.12)!important;
+ background:rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.12)!important;
 }
 
 /* Remove the legacy paper block behind module descriptions, including Archive. */
@@ -83,13 +83,13 @@ html body #studioApp#studioApp #moduleWorkspace .module-heading-bottom>p{
 
 /* Shadow keys follow the room's color mode instead of staying ivory in the dark room. */
 html body:not(.night-mode) #studioApp .module-heading .module-shadow-key{
- background:transparent!important;border:1px dashed rgba(var(--aura-rgb,216,95,109),.42)!important;
+ background:transparent!important;border:1px dashed rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.42)!important;
  border-radius:5px!important;color:var(--market-ink,#514047)!important;box-shadow:none!important;
 }
 html body.night-mode #studioApp .module-heading .module-shadow-key,
 html body.night-mode #studioApp .biglwa-skeleton-hub .module-shadow-key{
  background:linear-gradient(145deg,#241d2a,#191722)!important;
- border:1px dashed rgba(var(--aura-rgb,216,95,109),.58)!important;
+ border:1px dashed rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.58)!important;
  border-radius:5px!important;color:#f3eaf2!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.035)!important;
 }
 html body.night-mode #studioApp .module-shadow-key-item,
@@ -101,7 +101,7 @@ html body.night-mode #studioApp .module-shadow-key-item>.shadow-preview{
 /* Section stitches are separators, not nested cards inside another card. */
 html body #studioApp#studioApp #moduleWorkspace .shop-style-showroom{
  padding:0 0 13px!important;margin:10px 0 14px!important;
- border:0!important;border-bottom:1px dashed rgba(var(--aura-rgb,216,95,109),.58)!important;
+ border:0!important;border-bottom:1px dashed rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.58)!important;
  border-radius:0!important;background:transparent!important;box-shadow:none!important;
 }
 html body #studioApp#studioApp #moduleWorkspace :is(.shop-style-rotation,.shop-profile-stitch){
@@ -110,20 +110,20 @@ html body #studioApp#studioApp #moduleWorkspace :is(.shop-style-rotation,.shop-p
  box-shadow:none!important;
 }
 html body #studioApp#studioApp #moduleWorkspace .shop-style-rotation{
- border-right:1px dashed rgba(var(--aura-rgb,216,95,109),.42)!important;
+ border-right:1px dashed rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.42)!important;
 }
 html body #studioApp#studioApp #moduleWorkspace :is(.shop-marketplace,.shop-closet-area){
  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
 }
 html body #studioApp#studioApp #moduleWorkspace :is(.shop-marketplace-head,.shop-closet-heading){
  padding:0 0 9px!important;margin:0 0 10px!important;
- border-bottom:1px dashed rgba(var(--aura-rgb,216,95,109),.58)!important;
+ border-bottom:1px dashed rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.58)!important;
 }
 html body #studioApp#studioApp #moduleWorkspace .shop-look-card [data-shop-locked=true]{
  opacity:1!important;cursor:not-allowed!important;
- border:1px dashed rgb(var(--aura-rgb,216,95,109))!important;
- background:transparent!important;color:rgb(var(--aura-rgb,216,95,109))!important;
- box-shadow:inset 0 0 0 1px rgba(var(--aura-rgb,216,95,109),.12)!important;
+ border:1px dashed rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;
+ background:transparent!important;color:rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;
+ box-shadow:inset 0 0 0 1px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.12)!important;
 }
 html body #studioApp#studioApp #moduleWorkspace .shop-preview[data-sample="orbit-light"]{
  position:relative!important;overflow:hidden!important;
@@ -151,7 +151,7 @@ html body #studioApp#studioApp #biglwaSkeletonHub>details,
 html body #studioApp#studioApp #biglwaSkeletonHub>.skeleton-public-record,
 html body #studioApp#studioApp #biglwaSkeletonHub>.skeleton-hint-setting{
  margin:0!important;padding:10px 0!important;
- border:0!important;border-bottom:1px dashed rgba(var(--aura-rgb,216,95,109),.48)!important;
+ border:0!important;border-bottom:1px dashed rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.48)!important;
  border-radius:0!important;background:transparent!important;box-shadow:none!important;
 }
 html body #studioApp#studioApp #biglwaSkeletonHub>details:last-child,
@@ -160,17 +160,17 @@ html body #studioApp#studioApp #biglwaSkeletonHub>.skeleton-hint-setting:last-ch
 html body.night-mode #studioApp .manifesto-card.is-skeleton-open{
  color:#f4eaf2!important;background:linear-gradient(145deg,#29212f 0%,#1f1b29 58%,#171823 100%)!important;
  background-image:linear-gradient(145deg,#29212f 0%,#1f1b29 58%,#171823 100%)!important;
- border-color:rgba(var(--aura-rgb,216,95,109),.55)!important;
+ border-color:rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.55)!important;
  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 10px 26px rgba(0,0,0,.38)!important;
 }
 html body.night-mode #studioApp #biglwaSkeletonHub{
  background:transparent!important;color:#f4eaf2!important;
 }
 html body.night-mode #studioApp #biglwaSkeletonHub :is(.biglwa-skeleton-title,.biglwa-skeleton-title h2,details,summary,.shop-keys>div>div,.shop-keys>div>div span){
- color:#f4eaf2!important;-webkit-text-fill-color:currentColor!important;border-color:rgba(var(--aura-rgb,216,95,109),.42)!important;
+ color:#f4eaf2!important;-webkit-text-fill-color:currentColor!important;border-color:rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.42)!important;
 }
 @media(max-width:700px){
- html body #studioApp#studioApp #moduleWorkspace .shop-style-rotation{border-right:0!important;border-bottom:1px dashed rgba(var(--aura-rgb,216,95,109),.42)!important}
+ html body #studioApp#studioApp #moduleWorkspace .shop-style-rotation{border-right:0!important;border-bottom:1px dashed rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.42)!important}
 }
 
 /* Important layer keeps active text above legacy wallpaper and Aura rules. */
@@ -187,7 +187,7 @@ html body.night-mode #studioApp #biglwaSkeletonHub :is(.biglwa-skeleton-title,.b
  }
  #studioApp #moduleWorkspace :is(.module-heading-versions,.diary-section-nav,.politique-section-tabs,.visualz-tabs,.calendar-modes,.booth-tabs,.room-mode-tabs,.bookiniz-tabs,.stream-channels,.shop-switch) button:is([aria-pressed=true],[aria-selected=true],.is-active),
  #studioApp #moduleWorkspace :is(.biglwa-feed-compose-actions button,.biglwa-feed-photo-picker,#feedComposerToggle,.shop-grid button,[data-profile-share] button,.module-heading-right>.module-action,.studio-import-action,.biglwa-avatar-upload,#feedComposer button){
-  background:rgb(var(--aura-rgb,216,95,109))!important;color:var(--aura-button-ink,#171010)!important;
+  background:rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;color:var(--aura-button-ink,#171010)!important;
   -webkit-text-fill-color:currentColor!important;text-shadow:none!important;opacity:1!important;mix-blend-mode:normal!important;border-color:currentColor!important
  }
  #studioApp #moduleWorkspace :is(.module-heading-versions,.shop-switch) button *{color:inherit!important;-webkit-text-fill-color:currentColor!important}
@@ -225,7 +225,7 @@ html body.night-mode #studioApp #biglwaSkeletonHub :is(.biglwa-skeleton-title,.b
  #studioApp [data-shop-look=pearl],.shop-preview[data-sample=pearl]{box-shadow:inset 0 0 0 3px #e3ffff,inset 0 12px 19px #a3eaff9c,0 3px 10px #164e6c66!important}
  #studioApp [data-shop-look=velvet],.shop-preview[data-sample=velvet]{box-shadow:inset 0 0 0 5px #79172e,inset 0 0 0 6px #fac394,0 4px 0 #450612!important}
  #studioApp [data-shop-look=chrome],.shop-preview[data-sample=chrome]{box-shadow:inset 0 3px 0 #fff,inset 0 -4px 0 #5e6c7c,inset 0 0 0 4px #bacad9,0 2px 6px #141d25aa!important}
- #studioApp [data-shop-look=stitch],.shop-preview[data-sample=stitch]{outline:3px dashed rgb(var(--aura-rgb,216,95,109))!important;outline-offset:-6px!important}
+ #studioApp [data-shop-look=stitch],.shop-preview[data-sample=stitch]{outline:3px dashed rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;outline-offset:-6px!important}
 }
 #studioApp .shop-switch{width:fit-content;max-width:100%;border-radius:14px;padding:6px;margin:12px 0}
 #studioApp .shop-switch button{padding:10px 24px;border:0;border-radius:9px;font:bold 15px system-ui;cursor:pointer}
@@ -289,7 +289,7 @@ html body.night-mode #studioApp #biglwaSkeletonHub :is(.biglwa-skeleton-title,.b
  #studioApp #moduleWorkspace .shop-filters .shop-widget-mark[hidden]{display:none!important}
  #studioApp #moduleWorkspace .shop-filters select{min-width:0;max-width:100%}
  #studioApp #moduleWorkspace .trophy-frame-preview>span{color:#ffe7a5!important;-webkit-text-fill-color:currentColor!important}
- #studioApp #moduleWorkspace [data-trophy-for-widget]{background:rgb(var(--aura-rgb,216,95,109))!important;color:var(--aura-button-ink,#171010)!important;-webkit-text-fill-color:currentColor!important}
+ #studioApp #moduleWorkspace [data-trophy-for-widget]{background:rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;color:var(--aura-button-ink,#171010)!important;-webkit-text-fill-color:currentColor!important}
  body:not(.night-mode) #studioApp #moduleWorkspace :is(.module-heading-versions,.diary-section-nav,.politique-section-tabs,.visualz-tabs,.calendar-modes,.booth-tabs,.room-mode-tabs,.bookiniz-tabs,.stream-channels,.shop-switch,.module-update-privacy,.module-heading-bottom>p,.biglwa-feed-heading-tools label,.biglwa-feed-compose-card){
   background:var(--market-paper)!important;color:var(--market-ink)!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important
  }
@@ -322,7 +322,7 @@ html body.night-mode #studioApp #biglwaSkeletonHub :is(.biglwa-skeleton-title,.b
 
 /* Explicit account-backed profile banner stitch; does not alter the scoreboard. */
 html body #studioApp#studioApp#studioApp[data-profile-banner-stitch="off"] .hero>.profile-card{outline:none!important;outline-offset:0!important}
-html body #studioApp#studioApp#studioApp[data-profile-banner-stitch="on"] .hero>.profile-card:not(.profile-is-editing){outline:3px dashed rgb(var(--aura-rgb,216,95,109))!important;outline-offset:-6px!important}
+html body #studioApp#studioApp#studioApp[data-profile-banner-stitch="on"] .hero>.profile-card:not(.profile-is-editing){outline:3px dashed rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;outline-offset:-6px!important}
 
 /* Skeleton Key: login-card paper shell (no Frutiger Aero glass). */
 @layer studioControls {
@@ -480,12 +480,12 @@ html body #studioApp#studioApp#studioApp[data-profile-banner-stitch="on"] .hero>
  width:fit-content!important;max-width:100%!important;margin:0!important;padding:5px!important;
 }
 #studioApp #moduleWorkspace[data-module-key="closet"] .shop-switch button{
- min-height:32px!important;padding:7px 14px!important;border:1px dashed rgba(var(--aura-rgb,216,95,109),.85)!important;
+ min-height:32px!important;padding:7px 14px!important;border:1px dashed rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.85)!important;
  border-radius:3px!important;background:transparent!important;color:#fff5eb!important;
  font:700 11px/1.15 Georgia,"Times New Roman",serif!important;cursor:pointer!important;
 }
 #studioApp #moduleWorkspace[data-module-key="closet"] .shop-switch button[aria-pressed="true"]{
- background:rgb(var(--aura-rgb,216,95,109))!important;color:#211416!important;
+ background:rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;color:#211416!important;
  box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)!important;
 }
 #studioApp #moduleWorkspace[data-module-key="closet"] .shop-marketplace,
@@ -518,7 +518,7 @@ html body #studioApp#studioApp#studioApp[data-profile-banner-stitch="on"] .hero>
 }
 #studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-card:hover,
 #studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-card:focus-within{
- transform:translateY(-2px)!important;box-shadow:4px 5px 0 rgba(var(--aura-rgb,216,95,109),.28)!important;
+ transform:translateY(-2px)!important;box-shadow:4px 5px 0 rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.28)!important;
 }
 #studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-media{
  display:grid!important;place-items:center!important;aspect-ratio:4/3!important;overflow:hidden!important;background:var(--market-tint)!important;
@@ -537,7 +537,7 @@ html body #studioApp#studioApp#studioApp[data-profile-banner-stitch="on"] .hero>
 #studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-detail-body p{margin:0!important;font:500 10px/1.45 system-ui,sans-serif!important;color:var(--market-muted)!important;overflow-wrap:anywhere!important}
 #studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-detail-body p b{color:var(--market-ink)!important}
 #studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-recommended-message{
- margin:2px 0!important;padding:9px!important;border-left:3px solid rgb(var(--aura-rgb,216,95,109))!important;
+ margin:2px 0!important;padding:9px!important;border-left:3px solid rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;
  background:var(--market-tint)!important;color:var(--market-ink)!important;font:italic 12px/1.4 Georgia,serif!important;
 }
 #studioApp #moduleWorkspace[data-module-key="closet"] .shop-listing-actions{display:flex!important;align-items:center!important;gap:7px!important;flex-wrap:wrap!important}
@@ -557,9 +557,9 @@ html body #studioApp#studioApp#studioApp[data-profile-banner-stitch="on"] .hero>
 #studioApp #moduleWorkspace[data-module-key="closet"] .shop-panel[hidden]{display:none!important}
 #studioApp .shop-preview[data-sample="aura-glow"],
 #studioApp [data-shop-look="aura-glow"]{
- background-image:radial-gradient(ellipse at 50% 42%,rgba(var(--aura-rgb,216,95,109),.36),transparent 56%),linear-gradient(145deg,rgba(var(--aura-rgb,216,95,109),.18),rgba(255,244,231,.08))!important;
- border:1px solid rgba(var(--aura-rgb,216,95,109),.52)!important;
- box-shadow:inset 0 0 0 2px rgba(var(--aura-rgb,216,95,109),.22),0 0 18px rgba(var(--aura-rgb,216,95,109),.25)!important;
+ background-image:radial-gradient(ellipse at 50% 42%,rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.36),transparent 56%),linear-gradient(145deg,rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.18),rgba(255,244,231,.08))!important;
+ border:1px solid rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.52)!important;
+ box-shadow:inset 0 0 0 2px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.22),0 0 18px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.25)!important;
 }
 #studioApp .shop-preview[data-sample="aura-glow"]{border-radius:50%!important;min-height:106px}
 @media(max-width:720px){
@@ -607,15 +607,15 @@ html body #studioApp#studioApp#studioApp[data-profile-banner-stitch="on"] .hero>
 html body #studioApp #feedPageList .biglwa-card-options .biglwa-send-tray button,
 html body #studioApp .biglwa-myfeed-bulk-toolbar .biglwa-myfeed-bulk-actions button{
  min-height:34px!important;padding:8px 10px!important;
- border:1px dashed rgb(var(--aura-rgb,216,95,109))!important;
+ border:1px dashed rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;
  border-radius:5px!important;background:transparent!important;
- color:rgb(var(--aura-rgb,216,95,109))!important;
+ color:rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;
  -webkit-text-fill-color:currentColor!important;
- box-shadow:inset 0 0 0 1px rgba(var(--aura-rgb,216,95,109),.12)!important;
+ box-shadow:inset 0 0 0 1px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.12)!important;
 }
 html body #studioApp #feedPageList .biglwa-card-options .biglwa-send-tray button:hover,
 html body #studioApp .biglwa-myfeed-bulk-toolbar .biglwa-myfeed-bulk-actions button:hover{
- background:rgba(var(--aura-rgb,216,95,109),.12)!important;
+ background:rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.12)!important;
 }
 html body #studioApp #feedPageList .biglwa-card-options .biglwa-send-tray button:disabled,
 html body #studioApp .biglwa-myfeed-bulk-toolbar .biglwa-myfeed-bulk-actions button:disabled{
