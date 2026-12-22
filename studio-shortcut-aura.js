@@ -5,7 +5,9 @@
  if(window.BigLWAStudioShortcutAura)return;
  const ALIASES={camera:'booth',sqwib:'notes',sqwidz:'notes',notes:'notes',room:'rooms',myfeed:'feed',journal:'diary',visualz:'projects',project:'projects',politique:'politc',lwazi:'tools'};
  const norm=value=>{const key=String(value||'').trim().replace(/^#|\/$/g,'').toLowerCase();return ALIASES[key]||key};
- let app=null,bar=null,lastRoute='',queued=false,appObserver=null,appStyleObserver=null,auraObserver=null,neckAnchor=null,dockFrame=0;\n const DOCK_THEME_VARS=['--widget-bg','--widget-ink','--widget-radius','--widget-shadow','--widget-blur','--widget-glare-light','--widget-opacity','--aura-rgb'];\n const dockThemeOriginals=new Map();
+ let app=null,bar=null,lastRoute='',queued=false,appObserver=null,appStyleObserver=null,auraObserver=null,neckAnchor=null,dockFrame=0;
+ const DOCK_THEME_VARS=['--widget-bg','--widget-ink','--widget-radius','--widget-shadow','--widget-blur','--widget-glare-light','--widget-opacity','--aura-rgb'];
+ const dockThemeOriginals=new Map();
  const style=document.createElement('style');style.id='biglwa-shortcut-aura-style';
  const mobileStyle=document.createElement('style');mobileStyle.id='biglwa-neck-dock-style';
  const highApp='#studioApp'.repeat(36);
