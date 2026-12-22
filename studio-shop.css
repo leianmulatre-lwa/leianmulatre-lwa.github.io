@@ -641,6 +641,7 @@ html body #studioApp #moduleWorkspace .module-heading:has(.module-heading-versio
 }
 html body #studioApp #moduleWorkspace .module-heading:has(.module-heading-versions)>.module-heading-right>.module-heading-versions{
  flex:0 1 auto!important;max-width:100%!important;margin:0!important;
+ padding:0 0 6px!important;
 }
 html body #studioApp #moduleWorkspace .module-heading:has(.module-heading-versions)>.module-heading-right>.module-shadow-key{
  flex:0 1 auto!important;max-width:100%!important;
