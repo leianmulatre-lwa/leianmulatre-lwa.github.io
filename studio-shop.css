@@ -621,3 +621,27 @@ html body #studioApp #feedPageList .biglwa-card-options .biglwa-send-tray button
 html body #studioApp .biglwa-myfeed-bulk-toolbar .biglwa-myfeed-bulk-actions button:disabled{
  opacity:.45!important;cursor:not-allowed!important;
 }
+
+
+/* When a page has section tabs, put them opposite Back to Studio in the
+   return row. Keep the Shadow Key inside that same right-hand slot. */
+html body #studioApp #moduleWorkspace .module-heading:has(.module-heading-versions){
+ grid-template-columns:minmax(88px,max-content) minmax(0,1fr) minmax(0,max-content)!important;
+ grid-template-areas:"back controls route" "title title title" "meta meta meta"!important;
+ grid-template-rows:auto auto auto!important;
+ row-gap:12px!important;
+}
+html body #studioApp #moduleWorkspace .module-heading:has(.module-heading-versions) #moduleBack{
+ margin:0!important;align-self:center!important;
+}
+html body #studioApp #moduleWorkspace .module-heading:has(.module-heading-versions)>.module-heading-right{
+ grid-area:controls!important;justify-self:stretch!important;align-self:center!important;
+ display:flex!important;flex-wrap:wrap!important;align-items:center!important;
+ justify-content:flex-end!important;gap:7px!important;min-width:0!important;
+}
+html body #studioApp #moduleWorkspace .module-heading:has(.module-heading-versions)>.module-heading-right>.module-heading-versions{
+ flex:0 1 auto!important;max-width:100%!important;margin:0!important;
+}
+html body #studioApp #moduleWorkspace .module-heading:has(.module-heading-versions)>.module-heading-right>.module-shadow-key{
+ flex:0 1 auto!important;max-width:100%!important;
+}
