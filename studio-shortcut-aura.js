@@ -195,7 +195,7 @@
   if(!document.getElementById(mobileStyle.id))document.head.append(mobileStyle);
   watchAura();queue();
  }
- document.addEventListener('click',event=>{const control=event.target.closest?.('#studioApp .hero-action-bar [data-shortcut-route]');if(!control)return;lastRoute=norm(control.dataset.shortcutRoute||control.dataset.open||control.getAttribute('href'));queue()},true);
+ document.addEventListener('click',event=>{const control=event.target.closest?.('#studioApp .hero-action-bar [data-shortcut-route],body>.mobile-dock.hero-action-bar.is-neck-docked [data-shortcut-route]');if(!control)return;lastRoute=norm(control.dataset.shortcutRoute||control.dataset.open||control.getAttribute('href'));queue()},true);
  document.addEventListener('biglwa:module-open',queue);
  document.addEventListener('biglwa:module-close',()=>{lastRoute='';queue()});
  window.addEventListener('hashchange',()=>{lastRoute=norm(location.hash);queue()});
