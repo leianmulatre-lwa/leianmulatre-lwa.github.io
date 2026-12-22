@@ -50,11 +50,14 @@ test('portrait search keeps the Lwazi stitch ring centered at the actual control
  assert.doesNotMatch(source,/border-radius:13px!important/);
 });
 
-test('portrait Neck fits the full shortcut count in a translucent, compact Aura-glass row',()=>{
+test('portrait Neck preserves its original surface, fits all shortcuts in one row, and clears the Head',()=>{
  const source=read('studio-shortcut-aura.js');
- assert.match(source,/grid-template-columns:repeat\(var\(--studio-action-count,9\),minmax\(0,1fr\)\)!important/);
- assert.match(source,/border-radius:15px!important/);
- assert.match(source,/background:rgba\(250,247,241,\.58\)!important/);
- assert.match(source,/\[data-shortcut-route\]\.is-current\{/);
- assert.doesNotMatch(source,/grid-template-columns:repeat\(9,minmax\(0,1fr\)\)!important/);
+ const inPage=source.slice(source.indexOf('.neck-dock-anchor>.hero-action-bar:not(.is-neck-docked){'),source.indexOf('.neck-dock-anchor>.hero-action-bar.is-neck-docked{'));
+ assert.match(inPage,/grid-template-columns:repeat\\(var\\(--studio-action-count,9\\),minmax\\(0,1fr\\)\\)!important/);
+ assert.match(inPage,/grid-auto-flow:row!important/);
+ assert.match(inPage,/margin:12px auto 0!important/);
+ assert.doesNotMatch(inPage,/background:|border:|border-radius:|box-shadow:|backdrop-filter:/);
+ assert.match(source,/\\[data-shortcut-route\\]\\.is-current:not\\(\\.studio-veve-launcher\\)/);
+ assert.match(source,/\\.studio-veve-launcher\\.is-current\\{border-width:2px!important/);
+ assert.doesNotMatch(source,/neck-dock-anchor>\\.hero-action-bar:not\\(\\.is-neck-docked\\)>:is\\(a,button\\)\\[data-shortcut-route\\]\\.is-current/);
 });
