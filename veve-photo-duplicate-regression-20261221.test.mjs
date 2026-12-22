@@ -72,7 +72,7 @@ test('Orbit Daylight and Midnight are $5 locked listings, never client-side unlo
 });
 
 test('Studio widgets, Map, Veve shortcut, Back and Feed use the shared Aura stitch rule',()=>{
- assert.match(css,/\.masonry>\.card :is\(\.arrow-btn,\.card-cta\)/);
+ assert.match(css,/\.masonry :is\(\.arrow-btn,\.card-cta\)/);
  assert.match(css,/\.module-back,#moduleBack/);
  assert.match(css,/background:transparent!important/);
  assert.match(css,/background:rgb\(var\(--studio-shortcut-aura-rgb/);
