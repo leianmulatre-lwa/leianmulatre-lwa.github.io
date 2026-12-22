@@ -61,8 +61,8 @@ test('new image uploads persist a SHA-256 fingerprint for future duplicate check
 });
 
 test('Orbit Daylight and Midnight are $5 locked listings, never client-side unlocked',()=>{
- assert.match(shop,/orbit-light:'Orbit · Daylight'/);
- assert.match(shop,/orbit-dark:'Orbit · Midnight'/);
+ assert.match(shop,/'orbit-light':'Orbit · Daylight'/);
+ assert.match(shop,/'orbit-dark':'Orbit · Midnight'/);
  assert.match(shop,/'orbit\/orbit-light','orbit\/orbit-dark'/);
  assert.match(shop,/🔒 Locked · \$5\.00/);
  assert.match(shop,/action\.disabled=premium\|\|!owner\(\)/);
