@@ -426,3 +426,12 @@ html body #studioApp#studioApp#studioApp[data-profile-banner-stitch="on"] .hero>
 }
 #studioApp #moduleWorkspace #lwaProfileBannerStitch:focus-visible{outline:2px solid #a44d64!important;outline-offset:2px!important}
 @media(max-width:700px){#studioApp #moduleWorkspace .shop-style-showroom{grid-template-columns:minmax(0,1fr)!important}}
+
+
+/* Skeleton Key mobile polish: remove the redundant left traffic lights, preserve the two window controls, and keep its content inside the paper shell. */
+html body #studioApp#studioApp#studioApp .manifesto-card.is-skeleton-open::before{content:none!important;display:none!important;background:none!important}
+html body #studioApp#studioApp#studioApp #biglwaSkeletonHub,
+html body #studioApp#studioApp#studioApp .manifesto-card.is-skeleton-open>#biglwaSkeletonHub{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+html body #studioApp#studioApp#studioApp #biglwaSkeletonHub :is(p,small,span,label,button,a,li,summary,strong,h2,input,textarea,select,details,section,div){min-width:0!important;max-width:100%!important;box-sizing:border-box!important;overflow-wrap:anywhere!important}
+html body #studioApp#studioApp#studioApp #biglwaSkeletonHub :is(p,small,span,label,button,a,li,summary,strong,h2){white-space:normal!important;word-break:normal!important}
+@media(max-width:480px){html body #studioApp#studioApp#studioApp .manifesto-card.is-skeleton-open .skeleton-pin-marker{left:50%!important;right:auto!important;transform:translateX(-50%)!important}}

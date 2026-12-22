@@ -427,3 +427,7 @@ html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-e
 .studio-archive-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
 .studio-archive-empty{margin:0;padding:16px;border:1px dashed rgba(130,98,79,.34);border-radius:7px;opacity:.7}
 @media(max-width:560px){.studio-archive-row{align-items:flex-start;flex-direction:column}.studio-archive-actions{justify-content:flex-start}}
+
+
+/* Portfolio embedded-video sound is interactive even when its media cell is inert. */
+html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed .sv-portfolio-media-cell .sv-video-sound{pointer-events:auto!important;touch-action:manipulation!important;z-index:6!important}
