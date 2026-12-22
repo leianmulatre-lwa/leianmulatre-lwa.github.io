@@ -40,3 +40,21 @@ test('portrait content has side gutters and a full-height scrollable Skeleton Ke
  assert.ok(source.includes('100dvh'));
  assert.ok(source.includes('overflow-y:auto!important'));
 });
+
+test('portrait search keeps the Lwazi stitch ring centered at the actual control size',()=>{
+ const source=read('studio-shortcut-aura.js');
+ assert.match(source,/border-radius:999px!important;transform:none!important;translate:none!important;z-index:12!important;overflow:visible!important/);
+ assert.match(source,/\.bl-lwazi-stitch\{position:relative!important;width:30px!important;height:30px!important/);
+ assert.match(source,/\.bl-lwazi-ring\{inset:0!important;width:30px!important;height:30px!important/);
+ assert.match(source,/\.bl-lwazi-ring\{width:26px!important;height:26px!important/);
+ assert.doesNotMatch(source,/border-radius:13px!important/);
+});
+
+test('portrait Neck fits the full shortcut count in a translucent, compact Aura-glass row',()=>{
+ const source=read('studio-shortcut-aura.js');
+ assert.match(source,/grid-template-columns:repeat\(var\(--studio-action-count,9\),minmax\(0,1fr\)\)!important/);
+ assert.match(source,/border-radius:15px!important/);
+ assert.match(source,/background:rgba\(250,247,241,\.58\)!important/);
+ assert.match(source,/\[data-shortcut-route\]\.is-current\{/);
+ assert.doesNotMatch(source,/grid-template-columns:repeat\(9,minmax\(0,1fr\)\)!important/);
+});
