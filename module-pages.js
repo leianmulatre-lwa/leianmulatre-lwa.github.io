@@ -5425,17 +5425,17 @@ say('That connection is still loading. Try again in a moment.');return;}
       window.addEventListener('message',listener);mini.addEventListener('error',fail);
       retry.addEventListener('click',event=>{event.stopPropagation();load()});
       const activate=document.createElement('button');
-      activate.type='button';activate.textContent='Explore map';
-      activate.style.cssText='position:absolute;z-index:2;bottom:8px;right:8px;min-height:48px;min-width:48px;padding:8px 14px;background:#fff7eb;color:#382129;border:1px dashed currentColor;border-radius:7px;cursor:pointer';
+      activate.type='button';activate.className='studio-map-explore-action';activate.textContent='Explore map';
       activate.addEventListener('click',event=>{event.stopPropagation();activate.remove();load()},{once:true});
-      slot.dataset.mapPreviewState='idle';slot.append(activate);
+      slot.dataset.mapPreviewState='idle';mapCard.insertBefore(activate,slot.nextSibling);
     }
     const mini=slot.querySelector('#biglwaStudioMiniMap'),pins=readMapPreviewPins();
     if(mini.dataset.pinCount!==String(pins.length)){
       mini.dataset.pinCount=String(pins.length);
       mini.contentWindow?.postMessage({type:'biglwa:map-preview-refresh'},location.origin);
     }
-    const openMap=mapCard.querySelector('.card-cta');if(openMap){if(slot.nextElementSibling!==openMap)slot.after(openMap);openMap.style.cssText='';}
+    const explore=mapCard.querySelector('.studio-map-explore-action');if(explore&&slot.nextElementSibling!==explore)slot.after(explore);
+    const openMap=mapCard.querySelector('.card-cta');if(openMap){if(explore){if(explore.nextElementSibling!==openMap)explore.after(openMap)}else if(slot.nextElementSibling!==openMap)slot.after(openMap);openMap.style.cssText='';}
     mapCard.querySelectorAll('.studio-mini-map-open').forEach(el=>el.remove());
   }
 
