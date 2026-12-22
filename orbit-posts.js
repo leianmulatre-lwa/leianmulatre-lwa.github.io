@@ -1053,6 +1053,7 @@ state.provenMediaBackedUp=false;
 return state;
 }
 window.__biglwaOrbitPosts = {
+assertVevePhotoUnique,
 importOrbitMedia,
 storedOrbitImageUrls,
 publishOrbitPost,
