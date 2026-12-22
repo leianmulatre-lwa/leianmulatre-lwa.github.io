@@ -61,7 +61,7 @@ test('Studio widgets, Map, Veve shortcut, Back and Feed use the shared Aura stit
  assert.match(css,/\.masonry>\.card :is\(\.arrow-btn,\.card-cta\)/);
  assert.match(css,/\.module-back,#moduleBack/);
  assert.match(css,/background:transparent!important/);
- assert.match(css,/background:rgb\(var\(--aura-rgb/);
+ assert.match(css,/background:rgb\(var\(--studio-shortcut-aura-rgb/);
  assert.match(css,/\.studio-map-explore-action/);
  assert.match(css,/\.biglwa-send-tray button/);
  assert.match(css,/\.biglwa-myfeed-bulk-actions button/);
