@@ -2,7 +2,7 @@
 
 /* BIG LWA Studio interaction rule — the Shortcut/Neck is the source of truth.
    Inactive destinations stay transparent; selected destinations use the member Aura. */
-html body #studioApp#studioApp .masonry>.card :is(.arrow-btn,.card-cta),
+html body #studioApp#studioApp .masonry :is(.arrow-btn,.card-cta),
 html body #studioApp#studioApp #moduleWorkspace :is(.module-back,#moduleBack,.module-heading-right>.module-action),
 html body #studioApp#studioApp #moduleWorkspace :is(.module-heading-versions,.diary-section-nav,.politique-section-tabs,.visualz-tabs,.calendar-modes,.booth-tabs,.room-mode-tabs,.bookiniz-tabs,.stream-channels,.shop-switch) button,
 html body #studioApp#studioApp #moduleWorkspace :is(.biglwa-feed-compose-actions,.biglwa-feed-heading-tools,[data-feed-nav],[data-feed-tab]) button,
@@ -19,13 +19,13 @@ html body #studioApp#studioApp .biglwa-feed-photo-picker{
  text-shadow:none!important;
  opacity:1!important;
 }
-html body #studioApp#studioApp .masonry>.card :is(.arrow-btn,.card-cta):is(:hover,:focus-visible),
+html body #studioApp#studioApp .masonry :is(.arrow-btn,.card-cta):is(:hover,:focus-visible),
 html body #studioApp#studioApp #moduleWorkspace :is(.module-back,#moduleBack,.module-heading-right>.module-action):is(:hover,:focus-visible),
 html body #studioApp#studioApp #moduleWorkspace :is(.module-heading-versions,.diary-section-nav,.politique-section-tabs,.visualz-tabs,.calendar-modes,.booth-tabs,.room-mode-tabs,.bookiniz-tabs,.stream-channels,.shop-switch) button:is(:hover,:focus-visible),
 html body #studioApp#studioApp #moduleWorkspace :is(.biglwa-feed-compose-actions,.biglwa-feed-heading-tools,[data-feed-nav],[data-feed-tab]) button:is(:hover,:focus-visible){
  background:rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.12)!important;
 }
-html body #studioApp#studioApp .masonry>.card :is(.arrow-btn,.card-cta):is([aria-pressed=true],[aria-selected=true],.is-active,.active,.is-current),
+html body #studioApp#studioApp .masonry :is(.arrow-btn,.card-cta):is([aria-pressed=true],[aria-selected=true],.is-active,.active,.is-current),
 html body #studioApp#studioApp #moduleWorkspace :is(.module-back,#moduleBack,.module-heading-right>.module-action):is([aria-pressed=true],[aria-selected=true],.is-active,.active,.is-current),
 html body #studioApp#studioApp #moduleWorkspace :is(.module-heading-versions,.diary-section-nav,.politique-section-tabs,.visualz-tabs,.calendar-modes,.booth-tabs,.room-mode-tabs,.bookiniz-tabs,.stream-channels,.shop-switch) button:is([aria-pressed=true],[aria-selected=true],.is-active,.active,.is-current),
 html body #studioApp#studioApp #moduleWorkspace :is(.biglwa-feed-compose-actions,.biglwa-feed-heading-tools,[data-feed-nav],[data-feed-tab]) button:is([aria-pressed=true],[aria-selected=true],.is-active,.active,.is-current){
