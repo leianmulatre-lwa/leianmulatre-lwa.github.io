@@ -1,3 +1,178 @@
+
+
+/* BIG LWA Studio interaction rule — the Shortcut/Neck is the source of truth.
+   Inactive destinations stay transparent; selected destinations use the member Aura. */
+html body #studioApp#studioApp .masonry>.card :is(.arrow-btn,.card-cta),
+html body #studioApp#studioApp #moduleWorkspace :is(.module-back,#moduleBack,.module-heading-right>.module-action),
+html body #studioApp#studioApp #moduleWorkspace :is(.module-heading-versions,.diary-section-nav,.politique-section-tabs,.visualz-tabs,.calendar-modes,.booth-tabs,.room-mode-tabs,.bookiniz-tabs,.stream-channels,.shop-switch) button,
+html body #studioApp#studioApp #moduleWorkspace :is(.biglwa-feed-compose-actions,.biglwa-feed-heading-tools,[data-feed-nav],[data-feed-tab]) button,
+html body #studioApp#studioApp .biglwa-feed-photo-picker{
+ box-sizing:border-box!important;
+ min-height:34px!important;
+ border:1px dashed rgb(var(--aura-rgb,216,95,109))!important;
+ border-radius:5px!important;
+ background:transparent!important;
+ background-image:none!important;
+ color:rgb(var(--aura-rgb,216,95,109))!important;
+ -webkit-text-fill-color:currentColor!important;
+ box-shadow:inset 0 0 0 1px rgba(var(--aura-rgb,216,95,109),.12)!important;
+ text-shadow:none!important;
+ opacity:1!important;
+}
+html body #studioApp#studioApp .masonry>.card :is(.arrow-btn,.card-cta):is(:hover,:focus-visible),
+html body #studioApp#studioApp #moduleWorkspace :is(.module-back,#moduleBack,.module-heading-right>.module-action):is(:hover,:focus-visible),
+html body #studioApp#studioApp #moduleWorkspace :is(.module-heading-versions,.diary-section-nav,.politique-section-tabs,.visualz-tabs,.calendar-modes,.booth-tabs,.room-mode-tabs,.bookiniz-tabs,.stream-channels,.shop-switch) button:is(:hover,:focus-visible),
+html body #studioApp#studioApp #moduleWorkspace :is(.biglwa-feed-compose-actions,.biglwa-feed-heading-tools,[data-feed-nav],[data-feed-tab]) button:is(:hover,:focus-visible){
+ background:rgba(var(--aura-rgb,216,95,109),.12)!important;
+}
+html body #studioApp#studioApp .masonry>.card :is(.arrow-btn,.card-cta):is([aria-pressed=true],[aria-selected=true],.is-active,.active,.is-current),
+html body #studioApp#studioApp #moduleWorkspace :is(.module-back,#moduleBack,.module-heading-right>.module-action):is([aria-pressed=true],[aria-selected=true],.is-active,.active,.is-current),
+html body #studioApp#studioApp #moduleWorkspace :is(.module-heading-versions,.diary-section-nav,.politique-section-tabs,.visualz-tabs,.calendar-modes,.booth-tabs,.room-mode-tabs,.bookiniz-tabs,.stream-channels,.shop-switch) button:is([aria-pressed=true],[aria-selected=true],.is-active,.active,.is-current),
+html body #studioApp#studioApp #moduleWorkspace :is(.biglwa-feed-compose-actions,.biglwa-feed-heading-tools,[data-feed-nav],[data-feed-tab]) button:is([aria-pressed=true],[aria-selected=true],.is-active,.active,.is-current){
+ background:rgb(var(--aura-rgb,216,95,109))!important;
+ background-image:none!important;
+ color:var(--aura-button-ink,#201318)!important;
+ -webkit-text-fill-color:currentColor!important;
+ border-color:rgb(var(--aura-rgb,216,95,109))!important;
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)!important;
+}
+html body #studioApp#studioApp #moduleWorkspace :is(.module-heading-versions,.diary-section-nav,.politique-section-tabs,.visualz-tabs,.calendar-modes,.booth-tabs,.room-mode-tabs,.bookiniz-tabs,.stream-channels,.shop-switch){
+ display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px!important;
+ padding:0 0 8px!important;margin:0 0 12px!important;
+ border:0!important;border-bottom:1px dashed rgba(var(--aura-rgb,216,95,109),.6)!important;
+ border-radius:0!important;background:transparent!important;box-shadow:none!important;
+}
+html body #studioApp#studioApp #moduleWorkspace :is(.module-heading-versions,.diary-section-nav,.politique-section-tabs,.visualz-tabs,.calendar-modes,.booth-tabs,.room-mode-tabs,.bookiniz-tabs,.stream-channels,.shop-switch) button{
+ padding:7px 11px!important;min-height:34px!important;
+}
+html body #studioApp#studioApp #moduleWorkspace :is(.module-back,#moduleBack){
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:auto!important;min-width:88px!important;padding:8px 12px!important;
+ margin:0 0 12px!important;font:700 10px/1.2 system-ui,sans-serif!important;
+}
+html body #studioApp#studioApp #moduleWorkspace .module-heading{
+ row-gap:12px!important;
+}
+html body #studioApp#studioApp #moduleWorkspace .module-heading #moduleBack{
+ margin-bottom:12px!important;
+}
+
+/* The map's secondary Explore control belongs under the image, never over it. */
+html body #studioApp#studioApp #map .studio-map-explore-action{
+ position:relative!important;inset:auto!important;z-index:auto!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ width:100%!important;min-height:38px!important;margin:10px 0 6px!important;
+ padding:8px 12px!important;cursor:pointer!important;
+ border:1px dashed rgb(var(--aura-rgb,216,95,109))!important;
+ border-radius:5px!important;background:transparent!important;
+ color:rgb(var(--aura-rgb,216,95,109))!important;
+ box-shadow:inset 0 0 0 1px rgba(var(--aura-rgb,216,95,109),.12)!important;
+ font:750 10px/1.25 system-ui,sans-serif!important;letter-spacing:.03em!important;
+}
+html body #studioApp#studioApp #map .studio-map-explore-action:hover{
+ background:rgba(var(--aura-rgb,216,95,109),.12)!important;
+}
+
+/* Remove the legacy paper block behind module descriptions, including Archive. */
+html body #studioApp#studioApp #moduleWorkspace .module-heading-bottom>p{
+ background:transparent!important;background-image:none!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;
+ padding:0!important;backdrop-filter:none!important;
+ color:inherit!important;
+}
+
+/* Shadow keys follow the room's color mode instead of staying ivory in the dark room. */
+html body:not(.night-mode) #studioApp .module-heading .module-shadow-key{
+ background:transparent!important;border:1px dashed rgba(var(--aura-rgb,216,95,109),.42)!important;
+ border-radius:5px!important;color:var(--market-ink,#514047)!important;box-shadow:none!important;
+}
+html body.night-mode #studioApp .module-heading .module-shadow-key,
+html body.night-mode #studioApp .biglwa-skeleton-hub .module-shadow-key{
+ background:linear-gradient(145deg,#241d2a,#191722)!important;
+ border:1px dashed rgba(var(--aura-rgb,216,95,109),.58)!important;
+ border-radius:5px!important;color:#f3eaf2!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.035)!important;
+}
+html body.night-mode #studioApp .module-shadow-key-item,
+html body.night-mode #studioApp .module-shadow-key>b{color:#f3eaf2!important}
+html body.night-mode #studioApp .module-shadow-key-item>.shadow-preview{
+ border-color:rgba(255,255,255,.35)!important;background:#d9d0df!important;
+}
+
+/* Section stitches are separators, not nested cards inside another card. */
+html body #studioApp#studioApp #moduleWorkspace .shop-style-showroom{
+ padding:0 0 13px!important;margin:10px 0 14px!important;
+ border:0!important;border-bottom:1px dashed rgba(var(--aura-rgb,216,95,109),.58)!important;
+ border-radius:0!important;background:transparent!important;box-shadow:none!important;
+}
+html body #studioApp#studioApp #moduleWorkspace :is(.shop-style-rotation,.shop-profile-stitch){
+ min-width:0!important;padding:7px 12px 9px!important;
+ border:0!important;border-radius:0!important;background:transparent!important;
+ box-shadow:none!important;
+}
+html body #studioApp#studioApp #moduleWorkspace .shop-style-rotation{
+ border-right:1px dashed rgba(var(--aura-rgb,216,95,109),.42)!important;
+}
+html body #studioApp#studioApp #moduleWorkspace :is(.shop-marketplace,.shop-closet-area){
+ border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+}
+html body #studioApp#studioApp #moduleWorkspace :is(.shop-marketplace-head,.shop-closet-heading){
+ padding:0 0 9px!important;margin:0 0 10px!important;
+ border-bottom:1px dashed rgba(var(--aura-rgb,216,95,109),.58)!important;
+}
+html body #studioApp#studioApp #moduleWorkspace .shop-look-card [data-shop-locked=true]{
+ opacity:1!important;cursor:not-allowed!important;
+ border:1px dashed rgb(var(--aura-rgb,216,95,109))!important;
+ background:transparent!important;color:rgb(var(--aura-rgb,216,95,109))!important;
+ box-shadow:inset 0 0 0 1px rgba(var(--aura-rgb,216,95,109),.12)!important;
+}
+html body #studioApp#studioApp #moduleWorkspace .shop-preview[data-sample="orbit-light"]{
+ position:relative!important;overflow:hidden!important;
+ background:linear-gradient(140deg,#fffaf1,#e6e9f7 52%,#d1ddec)!important;
+ border:1px dashed #9a91ae!important;box-shadow:inset 0 0 0 5px rgba(255,255,255,.62)!important;
+ color:#46384f!important;
+}
+html body #studioApp#studioApp #moduleWorkspace .shop-preview[data-sample="orbit-light"]::after{
+ content:"ORBIT / DAYLIGHT";position:absolute;left:12px;right:12px;bottom:13px;
+ color:#50445f;font:800 11px/1.2 Georgia,serif;letter-spacing:.16em;text-align:center;
+}
+html body #studioApp#studioApp #moduleWorkspace .shop-preview[data-sample="orbit-dark"]{
+ position:relative!important;overflow:hidden!important;
+ background:radial-gradient(circle at 72% 25%,#e8d8a8 0 2px,transparent 3px),radial-gradient(circle at 26% 68%,#f4d7c9 0 2px,transparent 3px),linear-gradient(145deg,#171522,#30233f 56%,#0e1728)!important;
+ border:1px dashed #8b718f!important;box-shadow:inset 0 0 0 5px rgba(255,255,255,.06)!important;
+ color:#fff1e8!important;
+}
+html body #studioApp#studioApp #moduleWorkspace .shop-preview[data-sample="orbit-dark"]::after{
+ content:"ORBIT / MIDNIGHT";position:absolute;left:12px;right:12px;bottom:13px;
+ color:#fff0e8;font:800 11px/1.2 Georgia,serif;letter-spacing:.16em;text-align:center;
+}
+
+/* Flatten the Skeleton Key's inner boxes; keep one stitched rule between sections. */
+html body #studioApp#studioApp #biglwaSkeletonHub>details,
+html body #studioApp#studioApp #biglwaSkeletonHub>.skeleton-public-record,
+html body #studioApp#studioApp #biglwaSkeletonHub>.skeleton-hint-setting{
+ margin:0!important;padding:10px 0!important;
+ border:0!important;border-bottom:1px dashed rgba(var(--aura-rgb,216,95,109),.48)!important;
+ border-radius:0!important;background:transparent!important;box-shadow:none!important;
+}
+html body #studioApp#studioApp #biglwaSkeletonHub>details:last-child,
+html body #studioApp#studioApp #biglwaSkeletonHub>.skeleton-public-record:last-child,
+html body #studioApp#studioApp #biglwaSkeletonHub>.skeleton-hint-setting:last-child{border-bottom:0!important}
+html body.night-mode #studioApp .manifesto-card.is-skeleton-open{
+ color:#f4eaf2!important;background:linear-gradient(145deg,#29212f 0%,#1f1b29 58%,#171823 100%)!important;
+ background-image:linear-gradient(145deg,#29212f 0%,#1f1b29 58%,#171823 100%)!important;
+ border-color:rgba(var(--aura-rgb,216,95,109),.55)!important;
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 10px 26px rgba(0,0,0,.38)!important;
+}
+html body.night-mode #studioApp #biglwaSkeletonHub{
+ background:transparent!important;color:#f4eaf2!important;
+}
+html body.night-mode #studioApp #biglwaSkeletonHub :is(.biglwa-skeleton-title,.biglwa-skeleton-title h2,details,summary,.shop-keys>div>div,.shop-keys>div>div span){
+ color:#f4eaf2!important;-webkit-text-fill-color:currentColor!important;border-color:rgba(var(--aura-rgb,216,95,109),.42)!important;
+}
+@media(max-width:700px){
+ html body #studioApp#studioApp #moduleWorkspace .shop-style-rotation{border-right:0!important;border-bottom:1px dashed rgba(var(--aura-rgb,216,95,109),.42)!important}
+}
+
 /* Important layer keeps active text above legacy wallpaper and Aura rules. */
 @layer studioControls {
  #studioApp .module-shell .lwa-pixel-curtain[data-lwa-curtain="module"]{
