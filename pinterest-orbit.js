@@ -157,6 +157,8 @@ notice(published+' original Pins posted to the Collective Feed.'+(failed?' '+fai
 });
 }
 async function publishOnePin(pin,importer,publisher,checkVeve=false){
+const expectedUid=authUid;
+if(!expectedUid)throw Error('Sign in to publish Pins.');
 const id=String(pin?.id||'');
 if(!/^\d+$/.test(id))throw Error('Invalid Pin identifier.');
 const media={...pin,id,image_url:image(pin)||pin.image||'',url:'https://www.pinterest.com/pin/'+id+'/',
@@ -166,13 +168,16 @@ if(!media.image_url)throw Error('Missing Pin image. Sync this Pin first.');
 if(checkVeve){
 const guard=window.__biglwaOrbitPosts?.assertVevePhotoUnique;
 if(typeof guard!=='function')throw Error('Veve duplicate checking is still loading. No post was made; retry shortly.');
-await guard({source:'pinterest',sourcePostId:id,sourceUrl:media.url,imageUrl:media.image_url});
+await guard({uid:expectedUid,source:'pinterest',sourcePostId:id,sourceUrl:media.url,imageUrl:media.image_url});
+if(authUid!==expectedUid)throw Error('Account changed; posting stopped.');
 }
 const imported=await importer('pinterest',[media],profile,window.__biglwaIdentity||{});
+if(authUid!==expectedUid)throw Error('Account changed; posting stopped.');
 if(!imported?.imported||imported.partial)throw Error('Pin '+id+' did not finish importing.');
 const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pinterest:'+id)));
 const postId='orbit_'+Array.from(digest).map(n=>n.toString(16).padStart(2,'0')).join('').slice(0,40);
 await publisher(postId);
+if(authUid!==expectedUid)throw Error('Account changed; posting stopped.');
 return postId;
 }
 async function publishBoardToVeve(id,saved,selectedIds=null){
