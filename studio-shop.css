@@ -601,3 +601,23 @@ html body #studioApp#studioApp#studioApp[data-profile-banner-stitch="on"] .hero>
 }
 #studioApp #moduleWorkspace #lwaProfileBannerStitch:focus-visible{outline:2px solid #a44d64!important;outline-offset:2px!important}
 @media(max-width:700px){#studioApp #moduleWorkspace .shop-style-showroom{grid-template-columns:minmax(0,1fr)!important}}
+
+
+/* MyFeed's post destination tray and bulk action row use the same Aura stitches. */
+html body #studioApp #feedPageList .biglwa-card-options .biglwa-send-tray button,
+html body #studioApp .biglwa-myfeed-bulk-toolbar .biglwa-myfeed-bulk-actions button{
+ min-height:34px!important;padding:8px 10px!important;
+ border:1px dashed rgb(var(--aura-rgb,216,95,109))!important;
+ border-radius:5px!important;background:transparent!important;
+ color:rgb(var(--aura-rgb,216,95,109))!important;
+ -webkit-text-fill-color:currentColor!important;
+ box-shadow:inset 0 0 0 1px rgba(var(--aura-rgb,216,95,109),.12)!important;
+}
+html body #studioApp #feedPageList .biglwa-card-options .biglwa-send-tray button:hover,
+html body #studioApp .biglwa-myfeed-bulk-toolbar .biglwa-myfeed-bulk-actions button:hover{
+ background:rgba(var(--aura-rgb,216,95,109),.12)!important;
+}
+html body #studioApp #feedPageList .biglwa-card-options .biglwa-send-tray button:disabled,
+html body #studioApp .biglwa-myfeed-bulk-toolbar .biglwa-myfeed-bulk-actions button:disabled{
+ opacity:.45!important;cursor:not-allowed!important;
+}
