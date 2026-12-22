@@ -1,0 +1,84 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {Script} from 'node:vm';
+
+const read=name=>readFileSync(new URL('./'+name,import.meta.url),'utf8');
+const orbit=read('orbit-posts.js');
+const publish=read('collective-publish.js');
+const feed=read('feed-view.js');
+const pins=read('pinterest-orbit.js');
+const shop=read('studio-shop.js');
+const css=read('studio-shop.css');
+const modules=read('module-pages.js');
+const shortcut=read('studio-shortcut-aura.js');
+
+test('Veve duplicate detection is owner-scoped, fingerprint based and fail-closed',()=>{
+ const code=orbit.replace(/^export\s+/gm,'');
+ assert.doesNotThrow(()=>new Script(code),'Orbit post module parses after ESM export removal');
+ assert.match(orbit,/async function assertVevePhotoUnique/);
+ assert.match(orbit,/store\.collection\(store\.db,"users",user\.uid,"posts"\)/);
+ assert.match(orbit,/photoContentHash/);
+ assert.match(orbit,/sourceImageFingerprint/);
+ assert.match(orbit,/array-contains/);
+ assert.match(orbit,/veve-photo-duplicate/);
+ assert.match(orbit,/veve-photo-check-failed/);
+ assert.doesNotMatch(orbit,/store\.limit\(300\)/,'Duplicate checks do not scan hundreds of owner posts on every action');
+ assert.match(orbit,/assertVevePhotoUnique,\s*importOrbitMedia/,'Guard is shared with Feed and Pinterest');
+});
+
+test('Feed and Pinterest stop duplicates before publishing and show an alert',()=>{
+ assert.match(feed,/await guard\(\{\.\.\.post,id:post\.id\}\)/);
+ assert.match(feed,/window\.alert\(error\.message\)/);
+ const pinFn=pins.slice(pins.indexOf('async function publishOnePin'),pins.indexOf('async function publishBoardToVeve'));
+ assert.ok(pinFn.indexOf('await guard(')<pinFn.indexOf("await importer('pinterest'"),'Pinterest checks before import/publish');
+ assert.match(pins,/window\.alert\(diagnostic\)/);
+ assert.match(pins,/already on your Veve and/);
+ assert.match(pins,/discoveryDestination\(postId,true,showOnMyFeed\)/,'Pinterest Board publishing really marks the post as Veve-featured');
+});
+
+test('new image uploads persist a SHA-256 fingerprint for future duplicate checks',()=>{
+ assert.match(publish,/async function photoContentHash\(blob\)/);
+ assert.match(publish,/crypto\.subtle\.digest\("SHA-256"/);
+ assert.match(publish,/photoContentHash:photoHash\|\|null/);
+ assert.match(publish,/photoHash=clean\(post\?\.photoContentHash\)\|\|photoHash/);
+ assert.doesNotThrow(()=>new Script(publish),'Collective publisher parses');
+});
+
+test('Orbit Daylight and Midnight are $5 locked listings, never client-side unlocked',()=>{
+ assert.match(shop,/orbit-light:'Orbit · Daylight'/);
+ assert.match(shop,/orbit-dark:'Orbit · Midnight'/);
+ assert.match(shop,/'orbit\/orbit-light','orbit\/orbit-dark'/);
+ assert.match(shop,/🔒 Locked · \$5\.00/);
+ assert.match(shop,/action\.disabled=premium\|\|!owner\(\)/);
+ assert.match(shop,/if\(!premium\)action\.onclick/);
+ assert.match(shop,/style==='orbit-light'\|\|style==='orbit-dark'/);
+ assert.match(css,/shop-preview\[data-sample="orbit-light"\]/);
+ assert.match(css,/shop-preview\[data-sample="orbit-dark"\]/);
+});
+
+test('Studio widgets, Map, Veve shortcut, Back and Feed use the shared Aura stitch rule',()=>{
+ assert.match(css,/\.masonry>\.card :is\(\.arrow-btn,\.card-cta\)/);
+ assert.match(css,/\.module-back,#moduleBack/);
+ assert.match(css,/background:transparent!important/);
+ assert.match(css,/background:rgb\(var\(--aura-rgb/);
+ assert.match(css,/\.studio-map-explore-action/);
+ assert.match(css,/\.biglwa-send-tray button/);
+ assert.match(css,/\.biglwa-myfeed-bulk-actions button/);
+ assert.match(css,/\.module-heading:has\(\.module-heading-versions\)/);
+ assert.match(css,/module-heading-bottom>p/);
+ assert.match(css,/body\.night-mode #studioApp \.module-heading \.module-shadow-key/);
+ assert.match(shortcut,/neck-dock-anchor>\.hero-action-bar\.is-neck-docked>\.studio-veve-launcher/);
+ assert.match(modules,/mapCard\.insertBefore\(activate,slot\.nextSibling\)/);
+ assert.match(modules,/slot\.after\(explore\)/);
+});
+
+test('all live Studio shells refresh the new CSS, JS, page, Feed, Orbit and Shortcut modules',()=>{
+ for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
+  const html=read(path);
+  for(const version of ['orbitpremium=20261221-1','mapExplore=20261221-1','veveDuplicate=20261221-1','photoHash=20261221-1','veveCheck=20261221-1','vevecheck=20261221-1','veveStitch=20261221-1'])
+   assert.ok(html.includes(version),path+' includes '+version);
+ }
+ assert.match(read('account-boot.js'),/vevecheck=20261221-1/);
+});
+console.log('PASS BIG LWA Veve duplicate guard, Shop locks, Aura consistency and release asset wiring');
