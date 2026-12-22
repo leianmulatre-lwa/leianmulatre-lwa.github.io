@@ -41,6 +41,7 @@ test('Feed and Pinterest stop duplicates before publishing and show an alert',()
 
 test('Profile Highlights also guard Veve before creating a duplicate post',()=>{
  assert.match(highlight,/async function highlightPhotoHash\(blob\)/);
+ assert.doesNotThrow(()=>new Script(highlight),'Profile Highlight Veve route parses');
  assert.match(highlight,/async function requireUniqueHighlightPhoto/);
  const composer=highlight.slice(highlight.indexOf('async function copyHighlightToFeed'),highlight.indexOf('async function featureHighlightOnVeve'));
  assert.ok(composer.indexOf('await requireUniqueHighlightPhoto(')<composer.indexOf('publisher.createFeedDraft'), 'Duplicate guard runs before draft creation');
