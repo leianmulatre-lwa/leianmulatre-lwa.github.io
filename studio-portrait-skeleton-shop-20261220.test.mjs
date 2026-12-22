@@ -38,3 +38,15 @@ test('Profile banner stitch is managed in Shop, not Skeleton Key UI preferences'
  assert.doesNotMatch(shop,/const prefs=document\.querySelector\('#biglwaSkeletonHub \.lwa-ui-prefs'\)/);
  assert.match(shopCss,/\.shop-style-showroom/);assert.match(shopCss,/shop-profile-stitch/);
 });
+
+test('embedded Portfolio sound control receives taps instead of opening the parent card',()=>{
+ const viewsCss=read('studio-views.css'),views=read('studio-views.js');
+ assert.match(viewsCss,/\.sv-portfolio-media-cell \.sv-video-sound\{pointer-events:auto!important/);
+ const sound=views.slice(views.indexOf('function soundControl('),views.indexOf('function coverMedia('));
+ assert.match(sound,/video\.muted=!video\.muted/);assert.match(sound,/e=>e\.stopPropagation\(\)/);
+});
+test('Skeleton Key removes left decorative dots, centers the pin, and wraps mobile content',()=>{
+ assert.match(shopCss,/\.manifesto-card\.is-skeleton-open::before\{content:none!important;display:none!important;background:none!important\}/);
+ assert.match(shopCss,/\.manifesto-card\.is-skeleton-open \.skeleton-pin-marker\{left:50%!important;right:auto!important;transform:translateX\(-50%\)!important\}/);
+ assert.match(shopCss,/#biglwaSkeletonHub :is\(p,small,span,label,button,a,li,summary,strong,h2,input,textarea,select,details,section,div\)\{min-width:0!important;max-width:100%!important/);
+});

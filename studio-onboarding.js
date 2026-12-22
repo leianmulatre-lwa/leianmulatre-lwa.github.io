@@ -611,7 +611,7 @@ outline:2px solid currentColor!important;outline-offset:2px!important;
 }
 @media(max-width:480px){
 #studioApp .manifesto-card.is-skeleton-open .skeleton-pin-marker{
-left:auto!important;right:57px!important;transform:none!important;
+left:50%!important;right:auto!important;transform:translateX(-50%)!important;
 }
 }
 
