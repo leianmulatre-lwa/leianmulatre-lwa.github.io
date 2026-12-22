@@ -60,6 +60,18 @@
  box-shadow:inset 0 0 0 1px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.28),inset 0 0 16px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.24),0 0 14px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.3)!important;
  filter:drop-shadow(0 0 5px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.28))!important;
 }
+/* Veve's icon keeps the same stitched edge as the other Neck shortcuts,
+   including while the mobile Neck is docked and its base links are borderless. */
+#studioApp .hero-action-bar .studio-veve-launcher,
+#studioApp .neck-dock-anchor>.hero-action-bar.is-neck-docked>.studio-veve-launcher{
+ border:2px dashed rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;
+ border-radius:10px!important;
+ box-shadow:inset 0 0 0 1px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.18),0 0 0 1px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.1)!important;
+}
+#studioApp .hero-action-bar .studio-veve-launcher.is-current{
+ border-width:2px!important;
+ background:rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.15)!important;
+}
 `;
  function toRgb(value){
   const raw=String(value||'').trim();
