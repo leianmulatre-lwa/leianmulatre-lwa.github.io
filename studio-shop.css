@@ -645,3 +645,9 @@ html body #studioApp #moduleWorkspace .module-heading:has(.module-heading-versio
 html body #studioApp #moduleWorkspace .module-heading:has(.module-heading-versions)>.module-heading-right>.module-shadow-key{
  flex:0 1 auto!important;max-width:100%!important;
 }
+
+html body:not(.night-mode) #studioApp #biglwaSkeletonHub .module-shadow-key{
+ background:transparent!important;
+ border:1px dashed rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.42)!important;
+ border-radius:5px!important;color:var(--market-ink,#514047)!important;box-shadow:none!important;
+}
