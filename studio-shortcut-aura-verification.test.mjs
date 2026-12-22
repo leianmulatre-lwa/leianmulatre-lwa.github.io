@@ -71,7 +71,8 @@ test('mobile Neck docks above Body widgets, inherits its original skin, and retu
  assert.match(source,/body>\.mobile-dock\.hero-action-bar\.is-neck-docked\{[\s\S]*?z-index:2147483647!important/);
  assert.match(source,/background:var\(--widget-bg,rgba\(250,247,241,\.84\)\)!important/);
  assert.match(source,/border-radius:var\(--widget-radius,16px\)!important/);
- assert.match(source,/body>\.mobile-dock\.hero-action-bar\.is-neck-docked \[data-shortcut-route\]\.is-current/);\n assert.match(source,/body>\.mobile-dock\.hero-action-bar\.is-neck-docked \[data-shortcut-route\],body>\.mobile-dock\.hero-action-bar\.is-neck-docked/);
+ assert.match(source,/body>\.mobile-dock\.hero-action-bar\.is-neck-docked \[data-shortcut-route\]\.is-current/);
+ assert.match(source,/body>\.mobile-dock\.hero-action-bar\.is-neck-docked \[data-shortcut-route\],body>\.mobile-dock\.hero-action-bar\.is-neck-docked/);
 });
 
 test('portrait dark-mode search field matches the desktop velvet surface',()=>{
