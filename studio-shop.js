@@ -7,7 +7,7 @@ const el=(tag,label,cls)=>{const n=document.createElement(tag);if(label)n.textCo
 const head=['profile','scoreboard','aura','avatar','music','guest-check'];
 const aliases={profile:'.profile-card',scoreboard:'.biglwa-profile-scoreboard,.profile-scoreboard,#profileScoreboard,[data-widget-id="real-rankings"],[data-widget-id="rank"]',music:'.music-card',aura:'.aura-card',avatar:'#avatar,.avatar-card','guest-check':'.guest-check-card',neck:'.hero-action-bar'};
 const looks={neck:['pencil','pen'],head:['pearl','velvet'],widget:['chrome','stitch','aura-glow']};
-const names={pencil:'No. 2 pencil',pen:'Midnight pen',pearl:'Pearl glass',velvet:'Red velvet',chrome:'Liquid chrome',stitch:'Aura stitch','aura-glow':'Sunsum glow · free'};
+const names={pencil:'No. 2 pencil',pen:'Midnight pen',pearl:'Pearl glass',velvet:'Red velvet',chrome:'Liquid chrome',stitch:'Aura stitch','aura-glow':'Sunsum glow · free','orbit-light':'Orbit · Daylight','orbit-dark':'Orbit · Midnight'};
 const read=()=>{try{return owner()?JSON.parse(localStorage.getItem(storageKey()))||{}:{}}catch{return {}}};
 let bannerPending=null;
 const validBanner=v=>['on','off'].includes(v)?v:'auto';
@@ -40,7 +40,7 @@ function apply(){
   if(/^import (?:framed )?image$/i.test(button.textContent.trim()))button.classList.add('studio-import-action');
  }
  for(const [id,style] of Object.entries(state.active||{})){
-  if(!names[style]||!state.owned?.includes(id+'/'+style)||!/^[-\w]+$/.test(id)||(style==='aura-glow'&&id!=='aura'))continue;
+  if(!names[style]||!state.owned?.includes(id+'/'+style)||!/^[-\w]+$/.test(id)||(style==='aura-glow'&&id!=='aura')||style==='orbit-light'||style==='orbit-dark')continue;
   for(const part of id==='head'?head:[id]){
    const selector=aliases[part]||'#'+CSS.escape(part);
    for(const n of app.querySelectorAll(selector+',[data-widget-id="'+part+'"]')){
@@ -131,6 +131,7 @@ function mount(body,catalog,progress){
  for(const w of document.querySelectorAll('#studioApp .masonry > [data-widget-id]')){
   const id=w.dataset.widgetId;if(!w.matches('.manifesto-card,.biglwa-aura-avatar-pair')&&!all.has(id))all.set(id,w.dataset.widgetLabel||id);
  }
+ if(!all.has('orbit'))all.set('orbit','Orbit');
  for(const [id,label] of all)if(!['market','reading','room','create','reviews'].includes(id))widget.add(new Option(label,id));
  const title=el('h2'),grid=el('div',null,'shop-grid'),status=el('p'),stickers=el('section');
  stickers.id='shopStickers';status.setAttribute('role','status');
@@ -258,15 +259,17 @@ function mount(body,catalog,progress){
   const part=widget.hidden?section.value:widget.value;
   const label=id=>({head:'Head',neck:'Neck'}[id]||all.get(id)||id);
   title.textContent=closetView?'Your unlocked looks':label(part)+' designs';
-  const available=closetView?owned:looks[section.value].filter(style=>style!=='aura-glow'||part==='aura').map(style=>part+'/'+style);
+  const available=closetView?owned:[...looks[section.value].filter(style=>style!=='aura-glow'||part==='aura').map(style=>part+'/'+style),...(section.value==='widget'&&part==='orbit'?['orbit/orbit-light','orbit/orbit-dark']:[])];
   for(const code of available){
    const [id,style]=code.split('/');if(!names[style]||(style==='aura-glow'&&id!=='aura'))continue;
    const card=el('article',null,'shop-look-card'),preview=el('div',null,'shop-preview'),worn=active[id]===style;
    preview.dataset.sample=style;const badge=el('span',label(id),'shop-preview-name');badge.prepend(widgetMark(id));preview.append(badge);
-   const action=el('button',worn?'Remove':owned.includes(code)?'Apply':'Get free & apply','module-action');
-   action.disabled=!owner();
-   const detail=el('small',style==='aura-glow'?'Free finish for your Aura widget':'Free Studio finish · apply any time');
-   action.onclick=async()=>{
+   const premium=style==='orbit-light'||style==='orbit-dark';
+   const action=el('button',premium?'🔒 Locked · $5.00':worn?'Remove':owned.includes(code)?'Apply':'Get free & apply','module-action');
+   action.disabled=premium||!owner();
+   if(premium){action.dataset.shopLocked='true';action.title='Secure checkout is not connected yet.';}
+   const detail=el('small',premium?'Premium Orbit appearance · $5.00 one-time · locked until secure checkout is connected.':style==='aura-glow'?'Free finish for your Aura widget':'Free Studio finish · apply any time');
+   if(!premium)action.onclick=async()=>{
     if(!owner())return;
     const next=read(),a={...next.active};
     if(worn)delete a[id];else a[id]=style;

@@ -1038,6 +1038,10 @@ try{
 const {db,auth,doc,updateDoc,setDoc}=await firebase();
 const uid=auth.currentUser?.uid;
 if(!uid||post.uid!==uid)throw Error('Only the post owner can send it to Veve.');
+sendStatus(tray,'Checking whether this photo is already on Veve…');
+const guard=window.__biglwaOrbitPosts?.assertVevePhotoUnique;
+if(typeof guard!=='function')throw new Error('Veve duplicate checking is still loading. No post was made; retry shortly.');
+await guard({...post,id:post.id});
 sendStatus(tray,'Sending to Veve…');
 const patch={veveFeatured:true,veveOptOut:false};
 await updateDoc(doc(db,'posts',post.id),patch);
@@ -1047,7 +1051,7 @@ await setDoc(doc(db,'users',uid,'posts',post.id),patch,{merge:true});
 Object.assign(post,patch);
 sendStatus(tray,'Sent to Veve. Your post remains on Collective Feed.');
 document.dispatchEvent(new CustomEvent('biglwa:feed-ready'));
-}catch(error){sendStatus(tray,error?.message||'Could not send this post to Veve.')}
+}catch(error){sendStatus(tray,error?.message||'Could not send this post to Veve.');if(error?.code==='veve-photo-duplicate'||error?.code==='veve-photo-check-failed')window.alert(error.message)}
 return;
 }
 const picture = slideUrls(post)[0] || "";

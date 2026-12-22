@@ -223,7 +223,7 @@ jobs:
           node --check feed-view.js
           node --check studio-shop.js
           node --check studio-shortcut-aura.js
-          node --test myfeed-bulk-selection-regression-20261212.test.mjs studio-shop-marketplace-regression-20261212.test.mjs studio-shortcut-aura-verification.test.mjs
+          node --test myfeed-bulk-selection-regression-20261212.test.mjs studio-shop-marketplace-regression-20261212.test.mjs studio-shortcut-aura-verification.test.mjs veve-photo-duplicate-regression-20261221.test.mjs
           node --check orbit-space-20261114.js
           node --test orbit-space-20261114.test.mjs
           node --test orbit-portal-aura-20261126.test.mjs
