@@ -61,3 +61,30 @@ test('portrait Neck preserves its original surface, fits all shortcuts in one ro
  assert.match(source,/\.studio-veve-launcher\.is-current\{border-width:2px!important/);
  assert.doesNotMatch(source,/neck-dock-anchor>\.hero-action-bar:not\(\.is-neck-docked\)>:is\(a,button\)\[data-shortcut-route\]\.is-current/);
 });
+
+test('mobile Neck docks above Body widgets, inherits its original skin, and returns to its anchor',()=>{
+ const source=read('studio-shortcut-aura.js');
+ assert.match(source,/document\.body\.append\(bar\)/);
+ assert.match(source,/neckAnchor\.append\(bar\)/);
+ assert.match(source,/function mirrorDockTheme\(/);
+ assert.match(source,/function restoreDockTheme\(/);
+ assert.match(source,/body>\.mobile-dock\.hero-action-bar\.is-neck-docked\{[\s\S]*?z-index:2147483647!important/);
+ assert.match(source,/background:var\(--widget-bg,rgba\(250,247,241,\.84\)\)!important/);
+ assert.match(source,/border-radius:var\(--widget-radius,16px\)!important/);
+ assert.match(source,/body>\.mobile-dock\.hero-action-bar\.is-neck-docked \[data-shortcut-route\]\.is-current/);
+});
+
+test('portrait dark-mode search field matches the desktop velvet surface',()=>{
+ const source=read('studio-shortcut-aura.js');
+ assert.match(source,/body\.night-mode '[+]highApp\+' \.topbar>\.search-wrap\{background:#21090f!important/);
+ assert.match(source,/\.topbar>\.search-wrap #globalSearch\{background:transparent!important;background-color:transparent!important/);
+ assert.match(source,/-webkit-text-fill-color:#fff5ec!important/);
+});
+
+test('portrait Skeleton Key headings and inner copy wrap inside their paper width',()=>{
+ const css=read('studio-shop.css');
+ assert.match(css,/Portrait Skeleton Key text must fit its own paper rail/);
+ assert.match(css,/grid-template-columns:24px minmax\(0,1fr\)!important/);
+ assert.match(css,/\.biglwa-skeleton-title h2\{[\s\S]*?white-space:normal!important;overflow-wrap:anywhere!important/);
+ assert.match(css,/#biglwaSkeletonHub :is\(h1,h3,p,small,span,strong,a,label,summary,li,figcaption\)/);
+});
