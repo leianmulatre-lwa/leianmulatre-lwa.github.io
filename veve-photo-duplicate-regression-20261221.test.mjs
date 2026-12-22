@@ -47,7 +47,7 @@ test('Profile Highlights also guard Veve before creating a duplicate post',()=>{
  assert.match(highlight,/copyHighlightToFeed\(imageUrl,caption,sourceUrl,destination==='veve'\)/);
  const feature=highlight.slice(highlight.indexOf('async function featureHighlightOnVeve'),highlight.indexOf('async function sendHighlightPhoto'));
  assert.match(feature,/await getDoc\(postRef\)/);
- assert.match(feature,/await requireUniqueHighlightPhoto\(\.\.\.post,id:postId\},user\.uid\)/);
+ assert.match(feature,/await requireUniqueHighlightPhoto\(\{\.\.\.post,id:postId\},user\.uid\)/);
  assert.match(feature,/auth\.currentUser\?\.uid!==user\.uid/);
 });
 
