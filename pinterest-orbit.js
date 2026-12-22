@@ -230,6 +230,7 @@ window.BigLWAVeve?.refresh?.();
 }
 if(requested)for(const id of requested)selectedBoardPins.delete(id);
 notice(posted+' Pins are live in Collective Feed and Veve.'+(duplicates?' '+duplicates+' already on Veve and were skipped.':'')+(failed>duplicates?' '+(failed-duplicates)+' could not publish; retry them individually.':''));
+if(duplicates)window.alert(duplicates+' photo'+(duplicates===1?' is':'s are')+' already posted to your Veve and '+(duplicates===1?'was':'were')+' skipped.');
 });
 }
 async function publishPin(pinId,fromBoard=''){
@@ -408,7 +409,7 @@ workQueue.push({fn,silent,uid:authUid});queuedTasks=workQueue.length;
 message='Pinterest is working · '+queuedTasks+' action'+(queuedTasks===1?'':'s')+' queued';render();return;
 }
 busy=true;if(!silent)message='Loading Pinterest…';render();
-try{await fn();if(!silent)message=''}catch(e){diagnostic=e?.message||'Pinterest unavailable. Reconnect in Orbit.';if(!silent)notice(diagnostic);else console.warn('Pinterest background restore:',diagnostic)}
+try{await fn();if(!silent)message=''}catch(e){diagnostic=e?.message||'Pinterest unavailable. Reconnect in Orbit.';if(!silent){if(e?.code==='veve-photo-duplicate'||e?.code==='veve-photo-check-failed')window.alert(diagnostic);else notice(diagnostic)}else console.warn('Pinterest background restore:',diagnostic)}
 finally{
 busy=false;operationProgress='';
 const next=workQueue.shift();queuedTasks=workQueue.length;render();
