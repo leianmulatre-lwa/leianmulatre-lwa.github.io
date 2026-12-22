@@ -91,7 +91,7 @@ test('Studio widgets, Map, Veve shortcut, Back and Feed use the shared Aura stit
 test('all live Studio shells refresh the new CSS, JS, page, Feed, Orbit and Shortcut modules',()=>{
  for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
   const html=read(path);
-  for(const version of ['orbitpremium=20261221-1','mapExplore=20261221-1','veveDuplicate=20261221-1','photoHash=20261221-1','veveCheck=20261221-1','vevecheck=20261221-1','veveStitch=20261221-1'])
+  for(const version of ['orbitpremium=20261221-1','mapExplore=20261222-1','mapbutton=20261222-1','veveDuplicate=20261221-1','photoHash=20261221-1','veveCheck=20261221-1','vevecheck=20261221-1','veveStitch=20261221-1'])
    assert.ok(html.includes(version),path+' includes '+version);
  }
  assert.match(read('account-boot.js'),/vevecheck=20261221-1/);
