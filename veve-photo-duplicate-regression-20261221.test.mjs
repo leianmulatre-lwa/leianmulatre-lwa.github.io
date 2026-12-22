@@ -34,7 +34,7 @@ test('Feed and Pinterest stop duplicates before publishing and show an alert',()
  const pinFn=pins.slice(pins.indexOf('async function publishOnePin'),pins.indexOf('async function publishBoardToVeve'));
  assert.ok(pinFn.indexOf('await guard(')<pinFn.indexOf("await importer('pinterest'"),'Pinterest checks before import/publish');
  assert.match(pins,/window\.alert\(diagnostic\)/);
- assert.match(pins,/already on your Veve and/);
+ assert.match(pins,/already posted to your Veve and/);
  assert.match(pins,/discoveryDestination\(postId,true,showOnMyFeed\)/,'Pinterest Board publishing really marks the post as Veve-featured');
 });
 
