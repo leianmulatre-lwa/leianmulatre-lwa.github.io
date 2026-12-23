@@ -64,6 +64,8 @@
 @media(min-width:701px){
  html:not(.biglwa-preview-mode) body #studioApp#studioApp .hero-action-bar{display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:30!important;grid-column:1/-1!important;grid-row:3!important;align-items:stretch!important;justify-content:space-between!important;width:100%!important;min-width:0!important;max-width:100%!important;overflow:visible!important;pointer-events:auto!important}
  html:not(.biglwa-preview-mode) body #studioApp#studioApp .hero-action-bar>[data-shortcut-route]{display:flex!important;visibility:visible!important;opacity:1!important;flex:1 1 0!important;min-width:0!important;pointer-events:auto!important}
+ /* The grid item is the wrapper created below, not the nested navigation itself. */
+ html:not(.biglwa-preview-mode) body ${highApp} .hero>.neck-dock-anchor{display:block!important;position:relative!important;inset:auto!important;transform:none!important;translate:none!important;grid-column:1/-1!important;grid-row:3!important;align-self:start!important;justify-self:stretch!important;width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:0!important;box-sizing:border-box!important;overflow:visible!important;z-index:31!important}
 }
 
 #studioApp .hero-action-bar [data-shortcut-route]{box-sizing:border-box!important;position:relative!important}
@@ -148,6 +150,13 @@
    app.dataset.neckDocked='1';
   }else removeNeckDock();
  }
+ function placeNeckAfterHead(){
+  if(!neckAnchor?.isConnected)return;
+  const hero=app?.querySelector('.hero');
+  if(!hero||neckAnchor.parentElement!==hero)return;
+  const rail=[...hero.children].find(el=>el.id==='heroWidgetRail'||el.classList?.contains('hero-widget-rail'));
+  if(rail&&rail.nextElementSibling!==neckAnchor)rail.after(neckAnchor);
+ }
  function ensureNeckDock(){
   if(!app?.isConnected)return;
   const next=app.querySelector('.hero-action-bar')||(bar?.isConnected?bar:null);if(!next)return;
@@ -161,6 +170,7 @@
    const anchor=document.createElement('div');anchor.className='neck-dock-anchor';
    bar.before(anchor);anchor.append(bar);neckAnchor=anchor;
   }
+  placeNeckAfterHead();
   syncNeckDock();
  }
  function queueDock(){

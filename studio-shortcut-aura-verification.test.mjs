@@ -92,26 +92,15 @@ test('portrait Skeleton Key headings and inner copy wrap inside their paper widt
 
 
 
-test('desktop Neck spans the full row below all Head widgets',()=>{
- const active=read('avatar-studio-bitmoji-20261017-v3.js');
- const activeSelector='#studioApp .hero:has(#biglwaAuraAvatarPair)>.hero-action-bar{';
- const activeStart=active.indexOf(activeSelector);
- assert.notEqual(activeStart,-1,'live desktop Neck placement rule exists');
- const activeRule=active.slice(activeStart,active.indexOf('}',activeStart));
- assert.ok(activeRule.includes('grid-column:1/-1!important'));
- assert.ok(activeRule.includes('grid-row:3!important'));
 
- const fallback=read('avatar-studio.js');
- const fallbackSelector='#studioApp:not(.profile-editor-wallpaper) .hero:has(#biglwaAuraAvatarPair)>.hero-action-bar{';
- const fallbackStart=fallback.indexOf(fallbackSelector);
- assert.notEqual(fallbackStart,-1,'fallback desktop Neck placement rule exists');
- const fallbackRule=fallback.slice(fallbackStart,fallback.indexOf('}',fallbackStart));
- assert.ok(fallbackRule.includes('grid-column:1/-1!important'));
- assert.ok(fallbackRule.includes('grid-row:3!important'));
-
- for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
-  const shell=read(path);
-  assert.ok(shell.includes('avatar-studio-bitmoji-20261017-v3.js?')&&shell.includes('neckrow=20261222-1'),
-   path+' must load the restored desktop Neck placement');
- }
+test('desktop Neck is moved after the Head widget rail and spans the Head-to-Body row',()=>{
+ const source=read('studio-shortcut-aura.js');
+ assert.ok(source.includes('function placeNeckAfterHead()'),'desktop Head-to-Neck placement helper exists');
+ assert.ok(source.includes("el.id==='heroWidgetRail'||el.classList?.contains('hero-widget-rail')"),'placement locates the live Head widget rail');
+ assert.ok(source.includes('rail.after(neckAnchor)'),'Neck anchor is moved immediately after the Head rail');
+ assert.ok(source.includes('placeNeckAfterHead();'),'placement runs whenever the Neck dock is ensured');
+ const anchorStart=source.indexOf('.hero>.neck-dock-anchor{');
+ const anchor=source.slice(anchorStart,source.indexOf('}',anchorStart));
+ assert.ok(anchor.includes('grid-column:1/-1!important'));
+ assert.ok(anchor.includes('grid-row:3!important'));
 });
