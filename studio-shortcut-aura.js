@@ -156,7 +156,11 @@
   const rail=[...hero.children].find(el=>el.id==='heroWidgetRail'||el.classList?.contains('hero-widget-rail'));
   // Desktop targets the direct Neck nav; portrait mobile targets its dock placeholder.
   const target=neckAnchor?.isConnected?neckAnchor:bar;
-  if(target.parentElement!==hero)return;
+  // Recover even when another Head component has incorrectly captured the Neck.
+  if(target.parentElement!==hero){
+   if(rail)rail.after(target);else hero.append(target);
+   return;
+  }
   if(rail&&rail.nextElementSibling!==target)rail.after(target);
  }
  function ensureNeckDock(){
