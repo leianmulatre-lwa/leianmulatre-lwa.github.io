@@ -232,7 +232,7 @@ jobs:
           node --check module-pages.js
           NODE_PATH=/tmp/biglwa-preflight-test/node_modules node --test studio-module-page-resilience-20261223.test.mjs studio-shop-marketplace-regression-20261212.test.mjs map-focused-test.mjs
           /tmp/biglwa-preflight-test/node_modules/.bin/playwright install --with-deps chromium
-          NODE_PATH=/tmp/biglwa-preflight-test/node_modules node .github/scripts/studio-views-smoke.cjs
+          NODE_PATH=/tmp/biglwa-preflight-test/node_modules node .github/scripts/portfolio-crop-handle-smoke.cjs
           node feed-mixed-caption-test.mjs
           node orbit-badge-layout-test.mjs
           node --check orbit-space-20261114.js
