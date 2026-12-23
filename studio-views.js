@@ -448,11 +448,41 @@ function adjustPortfolioImage(group,m){
   update(x,y,w,h);
  };
  selection.tabIndex=0;selection.setAttribute('role','group');selection.setAttribute('aria-label','Crop selection; arrow keys move, Shift plus arrows resize');
- for(const corner of ['nw','ne','sw','se']){const grip=el('span','sv-crop-grip sv-crop-'+corner);grip.dataset.corner=corner;selection.append(grip)}
- selection.onpointerdown=e=>{if(!ready||e.button!==0)return;e.preventDefault();const r=frame.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,w:r.width,h:r.height,mode:e.target.dataset.corner||'move',start:{...draft}};selection.setPointerCapture(e.pointerId)};
- selection.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;bounds(drag.mode,(e.clientX-drag.x)/drag.w,(e.clientY-drag.y)/drag.h,drag.start)};
- selection.onpointerup=selection.onpointercancel=selection.onlostpointercapture=()=>{drag=null};
- selection.onkeydown=e=>{const delta={ArrowLeft:[-.02,0],ArrowRight:[.02,0],ArrowUp:[0,-.02],ArrowDown:[0,.02]}[e.key];if(!ready||!delta)return;e.preventDefault();bounds(e.shiftKey?'se':'move',...delta,{...draft})};
+ const cornerLabels={nw:'top-left',ne:'top-right',sw:'bottom-left',se:'bottom-right'};
+ for(const corner of ['nw','ne','sw','se']){
+  const grip=el('span','sv-crop-grip sv-crop-'+corner);grip.dataset.corner=corner;
+  grip.setAttribute('role','button');grip.tabIndex=0;grip.setAttribute('aria-label','Resize crop from '+cornerLabels[corner]);
+  selection.append(grip);
+ }
+ // Capture on the fixed stage, not the moving crop rectangle. The selection
+ // changes size and position while dragging; its geometry must never own capture.
+ const stopDrag=e=>{
+  if(!drag||(e&&e.pointerId!==undefined&&e.pointerId!==drag.id))return;
+  const pointerId=drag.id;drag=null;
+  try{if(frame.hasPointerCapture?.(pointerId))frame.releasePointerCapture(pointerId)}catch{}
+ };
+ frame.addEventListener('pointerdown',e=>{
+  const grip=e.target.closest?.('.sv-crop-grip[data-corner]');
+  if(!ready||e.button!==0||drag||(!grip&&!selection.contains(e.target)))return;
+  const r=frame.getBoundingClientRect();if(!r.width||!r.height)return;
+  e.preventDefault();
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,w:r.width,h:r.height,mode:grip?.dataset.corner||'move',start:{...draft}};
+  try{frame.setPointerCapture(e.pointerId)}catch{drag=null}
+ });
+ frame.addEventListener('pointermove',e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  e.preventDefault();
+  bounds(drag.mode,(e.clientX-drag.x)/drag.w,(e.clientY-drag.y)/drag.h,drag.start);
+ });
+ frame.addEventListener('pointerup',stopDrag);
+ frame.addEventListener('pointercancel',stopDrag);
+ frame.addEventListener('lostpointercapture',stopDrag);
+ selection.onkeydown=e=>{
+  const delta={ArrowLeft:[-.02,0],ArrowRight:[.02,0],ArrowUp:[0,-.02],ArrowDown:[0,.02]}[e.key];
+  if(!ready||!delta)return;e.preventDefault();
+  const grip=e.target.closest?.('.sv-crop-grip[data-corner]');
+  bounds(grip?.dataset.corner||(e.shiftKey?'se':'move'),...delta,{...draft});
+ };
  const actions=el('div','sv-crop-actions'),reset=button('Reset crop',()=>update(0,0,1,1));
  if(video){actions.append(playbackControl(media));const seek=el('input','sv-crop-seek');seek.type='range';seek.min='0';seek.step='.1';seek.value='0';seek.setAttribute('aria-label','Choose video frame');media.addEventListener('loadedmetadata',()=>{seek.max=String(Number.isFinite(media.duration)?media.duration:0)});media.addEventListener('timeupdate',()=>{seek.value=String(media.currentTime)});seek.oninput=()=>{media.currentTime=Number(seek.value)};actions.append(seek);}
  actions.append(reset,button('Cancel',()=>browse(group)));
