@@ -348,14 +348,10 @@ function playbackControl(video){
  update();return b;
 }
 function soundControl(video){
- const b=button('🔇',()=>{video.muted=!video.muted;update()},'sv-video-sound');
- // Isolate the toggle as an independent action; never allow parent portfolio
- // preview handlers to interpret this activation as opening/enlarging media.
- b.onclick=e=>{e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();video.muted=!video.muted;update()};
- const isolate=e=>e.stopPropagation();
- // Sound is a control, never a media-open or drag target.
- for(const event of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click'])b.addEventListener(event,isolate);
- b.addEventListener('keydown',e=>{if(['Enter',' ','Spacebar'].includes(e.key))e.stopPropagation()});
+ const b=button('🔇',()=>{},'sv-video-sound');
+ // This button is a media control, not a thumbnail-open target. Handle its
+ // click in the capture phase so the parent tile never receives the action.
+ b.onclick=null;
  const update=()=>{
   const muted=video.muted;
   b.textContent=muted?'🔇':'🔊';
@@ -363,6 +359,28 @@ function soundControl(video){
   b.setAttribute('aria-pressed',String(!muted));
   b.title=muted?'Turn video sound on':'Mute video';
  };
+ const isolate=e=>{e.stopPropagation();e.stopImmediatePropagation()};
+ // Block drag/click delegation before it reaches the enclosing media tile.
+ for(const event of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend'])b.addEventListener(event,isolate,true);
+ const toggleAudio=e=>{
+  e.preventDefault();isolate(e);
+  if(video.muted){
+   video.muted=false;
+   if(video.volume===0)video.volume=1;
+   // Unmuting must also resume a paused preview from the user's gesture.
+   if(video.paused){
+    const playback=video.play();
+    if(playback&&typeof playback.catch==='function')playback.catch(()=>{
+     video.muted=true;
+     b.title='Playback could not start. Press Play, then unmute.';
+     update();
+    });
+   }
+  }else video.muted=true;
+  update();
+ };
+ b.addEventListener('click',toggleAudio,true);
+ b.addEventListener('keydown',e=>{if(['Enter',' ','Spacebar'].includes(e.key))isolate(e)},true);
  video.addEventListener('volumechange',update);
  update();return b;
 }
