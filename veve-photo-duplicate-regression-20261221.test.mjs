@@ -86,12 +86,11 @@ test('Studio widgets, Map, Veve shortcut, Back and Feed use the shared Aura stit
  assert.match(css,/module-heading-bottom>p/);
  assert.match(css,/body\.night-mode #studioApp \.module-heading \.module-shadow-key/);
  assert.match(shortcut,/neck-dock-anchor>\.hero-action-bar\.is-neck-docked>\.studio-veve-launcher/);
- assert.match(modules,/slot\.append\(activate\)/,'Explore control stays in preview slot, after image');
- assert.match(modules,/slot\.append\(explore\)/,'refresh keeps the Explore control below the image');
- assert.match(modules,/slot\.after\(openMap\)/,'main Open Map action remains outside the preview frame');
- assert.match(mapcss,/studio-map-preview-slot\[data-map-preview-owner="module-pages"\]\{\s*display:flex/);
- assert.match(mapcss,/studio-map-explore-action\{/);
- assert.match(mapcss,/flex:1 1 0!important;min-height:0!important;height:calc\(100% - 42px\)!important/);
+ assert.match(modules,/actions\.replaceChildren\(explore,retry\)/,'Explore and retry are in a separate Map action row');
+ assert.match(modules,/actions\.after\(openMap\)/,'Open Map follows the preview action row');
+ assert.match(mapcss,/studio-map-preview-actions/);
+ assert.match(mapcss,/studio-map-preview-actions>button/);
+ assert.doesNotMatch(mapcss,/studio-map-preview-slot\[data-map-preview-owner="module-pages"\]\s*\{\s*display:flex/);
 });
 
 test('all live Studio shells refresh the new CSS, JS, page, Feed, Orbit and Shortcut modules',()=>{
@@ -101,6 +100,9 @@ test('all live Studio shells refresh the new CSS, JS, page, Feed, Orbit and Shor
    assert.ok(html.includes(version),path+' includes '+version);
   assert.ok(html.includes('audioPlayback=20261222-1'),path+' refreshes Portfolio audio');
   assert.ok(html.includes('widgetCTA=20261222-1'),path+' refreshes widget CTA styling');
+  assert.ok(html.includes('shopRecover=20261223-1'),path+' refreshes Shop recovery');
+  assert.ok(html.includes('pageRecovery=20261223-1'),path+' refreshes module-page recovery');
+  assert.ok(html.includes('mapBelow=20261223-1'),path+' refreshes Map action row');
  }
  assert.match(read('account-boot.js'),/vevecheck=20261221-1/);
 });
