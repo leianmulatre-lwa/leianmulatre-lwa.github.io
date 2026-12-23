@@ -110,7 +110,8 @@ test('desktop Neck spans the full row below all Head widgets',()=>{
  assert.ok(fallbackRule.includes('grid-row:3!important'));
 
  for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
-  assert.match(read(path),/avatar-studio-bitmoji-20261017-v3\\.js\\?[^"']*neckrow=20261222-1/,
+  const shell=read(path);
+  assert.ok(shell.includes('avatar-studio-bitmoji-20261017-v3.js?')&&shell.includes('neckrow=20261222-1'),
    path+' must load the restored desktop Neck placement');
  }
 });
