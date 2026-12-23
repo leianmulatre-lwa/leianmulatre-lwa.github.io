@@ -349,6 +349,9 @@ function playbackControl(video){
 }
 function soundControl(video){
  const b=button('🔇',()=>{video.muted=!video.muted;update()},'sv-video-sound');
+ // Isolate the toggle as an independent action; never allow parent portfolio
+ // preview handlers to interpret this activation as opening/enlarging media.
+ b.onclick=e=>{e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();video.muted=!video.muted;update()};
  const isolate=e=>e.stopPropagation();
  // Sound is a control, never a media-open or drag target.
  for(const event of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click'])b.addEventListener(event,isolate);
