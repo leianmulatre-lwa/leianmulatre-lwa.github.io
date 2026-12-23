@@ -60,6 +60,12 @@
  ].join('');
 
  style.textContent=`
+/* Restore the desktop Neck shortcuts row: visible in the Head-to-Body gap, not just on mobile. */
+@media(min-width:701px){
+ html:not(.biglwa-preview-mode) body #studioApp#studioApp .hero-action-bar{display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:30!important;grid-column:1/-1!important;grid-row:3!important;align-items:stretch!important;justify-content:space-between!important;width:100%!important;min-width:0!important;max-width:100%!important;overflow:visible!important;pointer-events:auto!important}
+ html:not(.biglwa-preview-mode) body #studioApp#studioApp .hero-action-bar>[data-shortcut-route]{display:flex!important;visibility:visible!important;opacity:1!important;flex:1 1 0!important;min-width:0!important;pointer-events:auto!important}
+}
+
 #studioApp .hero-action-bar [data-shortcut-route]{box-sizing:border-box!important;position:relative!important}
 #studioApp .hero-action-bar .studio-veve-launcher{border:1px dashed rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;box-shadow:inset 0 0 0 1px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.16)!important}
 #studioApp .hero-action-bar [data-shortcut-route].is-current:not(.studio-veve-launcher){border:1px dashed rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;background:rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.15)!important;box-shadow:inset 0 0 0 1px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.12)!important}
