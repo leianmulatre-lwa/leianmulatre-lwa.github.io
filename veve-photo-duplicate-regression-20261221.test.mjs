@@ -14,6 +14,8 @@ const mapcss=read('studio-default-images-20261029.css');
 const modules=read('module-pages.js');
 const shortcut=read('studio-shortcut-aura.js');
 const views=read('studio-views.js');
+const sections=read('studio-page-sections-20261222.css');
+const politique=read('politc-research-desk-20261113.js');
 const highlight=read('profile-highlight-editor.js');
 
 test('Veve duplicate detection is owner-scoped, fingerprint based and fail-closed',()=>{
@@ -103,6 +105,10 @@ test('all live Studio shells refresh the new CSS, JS, page, Feed, Orbit and Shor
   assert.ok(html.includes('shopRecover=20261223-1'),path+' refreshes Shop recovery');
   assert.ok(html.includes('pageRecovery=20261223-1'),path+' refreshes module-page recovery');
   assert.ok(html.includes('mapBelow=20261223-1'),path+' refreshes Map action row');
+  assert.ok(html.includes('cropCloud=20261222-1'),path+' refreshes cloud-synced Portfolio crop code');
+  assert.ok(html.includes('shopReopen=20261222-1'),path+' refreshes repeatable Shop mounting');
+  assert.ok(html.includes('quoteFormat=20261222-1'),path+' refreshes Politique Daily Quote');
+  assert.ok(html.includes('studio-page-sections-20261222.css?v=20261222-reference-1'),path+' loads the canonical section stylesheet last');
  }
  assert.match(read('account-boot.js'),/vevecheck=20261221-1/);
 });
@@ -117,6 +123,27 @@ test('Portfolio audio control unmutes and resumes playback without opening its m
  assert.ok(sound.includes('isolatePortfolioMediaEvent'));
  const isolation=views.slice(0,views.indexOf('function playbackControl(video)'));
  assert.ok(isolation.includes('function isolatePortfolioMediaEvent(e){e.stopPropagation();e.stopImmediatePropagation();}'));
+});
+test('Portfolio crop metadata is synced to an existing cloud portfolio',()=>{
+ const sync=views.slice(views.indexOf('async function syncPortfolio'),views.indexOf('function groupMedia'));
+ const crop=views.slice(views.indexOf('function adjustPortfolioImage'),views.indexOf('function browse'));
+ assert.match(sync,/async function syncPortfolio\(g,shared,status,uploadMedia=true\)/);
+ assert.match(sync,/if\(uploadMedia\)for\(const m of media\)/);
+ assert.match(crop,/syncPortfolio\(group,group\.cloudShared===true,status,false\)/);
+ assert.match(crop,/Crop saved on this device\. Use Sync \/ publish/);
+});
+test('All widget section controls use the Calendar Month / Week / Day stitched reference',()=>{
+ for(const selector of ['.calendar-modes','.calendar-view-tabs','.visualz-tabs','.politique-section-tabs','.booth-tabs','.diary-section-nav','.room-mode-tabs','.stream-radio-modes','.bookiniz-tabs','.shop-switch','[role="tablist"]'])
+  assert.ok(sections.includes(selector),'shared section style includes '+selector);
+ assert.match(sections,/border:1px dashed rgba\(var\(--lwa-canonical-section-rgb\),\.76\)/);
+ assert.match(sections,/border-radius:7px!important/);
+ assert.match(sections,/background:rgb\(var\(--lwa-canonical-section-rgb\)\)!important/);
+});
+test('Politique Daily Quote separates the quote from its original source attribution',()=>{
+ assert.ok(politique.includes('politique-quote-text'));
+ assert.ok(politique.includes('politique-quote-citation'));
+ assert.ok(sections.includes('.politique-daily-quote'));
+ assert.ok(sections.includes('.politique-quote-citation'));
 });
 test('All widget-entry buttons use the member Aura fill and stitched outline',()=>{
  const cta=css.slice(css.indexOf('Widget-entry controls: every card CTA'));
