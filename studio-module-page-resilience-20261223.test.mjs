@@ -5,7 +5,7 @@ const pages=read('module-pages.js');
 const shop=read('studio-shop.js');
 const mapCss=read('studio-default-images-20261029.css');
 const mapSmoke=read('.github/scripts/studio-map-single-preview-smoke.cjs');
-const known=pages.match(/const known = new Set\\(\\[([^\\]]+)\\]\\)/)?.[1]||'';
+const known=pages.match(/const known = new Set\(\[([^\]]+)\]\)/)?.[1]||'';
 const routes=[...known.matchAll(/'([^']+)'/g)].map(match=>match[1]);
 assert(routes.length>=20,'Studio module route catalog is present');
 const dispatcher=pages.slice(pages.indexOf('function openModule(rawKey'),pages.indexOf('window.openBIGLWAModule=openModule;'));
