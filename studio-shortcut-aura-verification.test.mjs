@@ -98,6 +98,8 @@ test('desktop Neck stays a direct Head-to-Body grid item after the Head widget r
  assert.ok(source.includes('function placeNeckAfterHead()'),'Head-to-Neck placement helper exists');
  assert.ok(source.includes("el.id==='heroWidgetRail'||el.classList?.contains('hero-widget-rail')"),'placement locates the live Head widget rail');
  assert.ok(source.includes('const target=neckAnchor?.isConnected?neckAnchor:bar;'),'desktop targets the original nav, mobile targets its measured anchor');
+ assert.ok(source.includes('if(target.parentElement!==hero){'),'Neck is recovered when incorrectly nested in a Head component');
+ assert.ok(source.includes('if(rail)rail.after(target);else hero.append(target);'),'recovery inserts Neck after the Head rail or at the end until the rail mounts');
  assert.ok(source.includes('rail.after(target)'),'Neck is moved immediately after the complete Head widget rail');
  assert.ok(source.includes("const portraitDock=!!window.matchMedia?.('(max-width:700px) and (orientation:portrait)').matches"),'only portrait mobile creates the wrapper');
  assert.ok(source.includes('neckAnchor.replaceWith(bar);neckAnchor=null;'),'desktop unwraps the Neck and restores the direct-child layout contract');
