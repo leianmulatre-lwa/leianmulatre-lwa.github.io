@@ -114,7 +114,9 @@ test('Portfolio audio control unmutes and resumes playback without opening its m
  assert.ok(sound.includes('video.muted=false'));
  assert.ok(sound.includes('video.play()'));
  assert.ok(sound.includes('video.volume===0'));
- assert.ok(sound.includes('stopImmediatePropagation'));
+ assert.ok(sound.includes('isolatePortfolioMediaEvent'));
+ const isolation=views.slice(0,views.indexOf('function playbackControl(video)'));
+ assert.ok(isolation.includes('function isolatePortfolioMediaEvent(e){e.stopPropagation();e.stopImmediatePropagation();}'));
 });
 test('All widget-entry buttons use the member Aura fill and stitched outline',()=>{
  const cta=css.slice(css.indexOf('Widget-entry controls: every card CTA'));
