@@ -99,25 +99,26 @@ test('all live Studio shells refresh the new CSS, JS, page, Feed, Orbit and Shor
   const html=read(path);
   for(const version of ['orbitpremium=20261221-1','mapExplore=20261222-1','mapbutton=20261222-1','veveDuplicate=20261221-1','photoHash=20261221-1','veveCheck=20261221-1','vevecheck=20261221-1','veveStitch=20261221-1'])
    assert.ok(html.includes(version),path+' includes '+version);
+  assert.ok(html.includes('audioPlayback=20261222-1'),path+' refreshes Portfolio audio');
+  assert.ok(html.includes('widgetCTA=20261222-1'),path+' refreshes widget CTA styling');
  }
  assert.match(read('account-boot.js'),/vevecheck=20261221-1/);
 });
 
 test('Portfolio audio control unmutes and resumes playback without opening its media tile',()=>{
  const sound=views.slice(views.indexOf('function soundControl(video)'),views.indexOf('function coverMedia'));
- assert.match(sound,/b\\.onclick=null/);
- assert.match(sound,/addEventListener\\('click',toggleAudio,true\\)/);
- assert.match(sound,/video\\.muted=false/);
- assert.match(sound,/video\\.play\\(\\)/);
- assert.match(sound,/video\\.volume===0/);
- assert.match(sound,/stopImmediatePropagation/);
+ assert.ok(sound.includes('b.onclick=null'));
+ assert.ok(sound.includes("b.addEventListener('click',toggleAudio,true)"));
+ assert.ok(sound.includes('video.muted=false'));
+ assert.ok(sound.includes('video.play()'));
+ assert.ok(sound.includes('video.volume===0'));
+ assert.ok(sound.includes('stopImmediatePropagation'));
 });
 test('All widget-entry buttons use the member Aura fill and stitched outline',()=>{
  const cta=css.slice(css.indexOf('Widget-entry controls: every card CTA'));
- assert.match(cta,/\\.masonry :is\\(\\.arrow-btn,\\.card-cta\\)/);
- assert.match(cta,/background:rgb\\(var\\(--studio-shortcut-aura-rgb/);
- assert.match(cta,/border:1px dashed rgb\\(var\\(--studio-shortcut-aura-rgb/);
- assert.match(cta,/studio-map-explore-action/);
+ assert.ok(cta.includes('.masonry :is(.arrow-btn,.card-cta)'));
+ assert.ok(cta.includes('background:rgb(var(--studio-shortcut-aura-rgb'));
+ assert.ok(cta.includes('border:1px dashed rgb(var(--studio-shortcut-aura-rgb'));
+ assert.ok(cta.includes('studio-map-explore-action'));
 });
-
 console.log('PASS BIG LWA Veve duplicate guard, Portfolio audio, widget Aura CTAs and release asset wiring');
