@@ -56,7 +56,7 @@ test('Studio thumbnail waits for trusted readiness; timeout and retry preserve t
  w.eval("const $=(s,r=document)=>r.querySelector(s);const readMapPreviewPins=()=>[];"+all.slice(start,end)+';window.syncMini=syncMapCardPreview;');
  w.syncMini();const frame=w.document.querySelector('iframe'),image=w.document.querySelector('img'),actions=w.document.querySelector('.studio-map-preview-actions');
  assert.equal(frame.style.visibility,'hidden');assert(actions);assert.equal(w.document.querySelector('.studio-map-preview-slot button'),null,'Map action is outside the image frame');
- timeout();assert.equal(actions.querySelector('.studio-map-preview-retry').hidden,false);assert(image.isConnected);
+ actions.querySelector('.studio-map-explore-action').click();timeout();assert.equal(actions.querySelector('.studio-map-preview-retry').hidden,false);assert(image.isConnected);
  w.syncMini();assert.equal(w.document.querySelectorAll('iframe').length,1);
  w.dispatchEvent(new w.MessageEvent('message',{origin:'https://other.example',source:frame.contentWindow,data:{type:'biglwa:map-ready'}}));assert.equal(frame.style.visibility,'hidden');
  w.dispatchEvent(new w.MessageEvent('message',{origin:w.location.origin,source:frame.contentWindow,data:{type:'biglwa:map-ready'}}));assert.equal(frame.style.visibility,'visible');
