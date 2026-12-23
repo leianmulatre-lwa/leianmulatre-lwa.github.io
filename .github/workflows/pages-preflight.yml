@@ -21,6 +21,12 @@ on:
       - 'brand-policy.css'
       - 'policy-card-cohesion.js'
       - 'module-pages.js'
+      - 'map-focused-test.mjs'
+      - '.github/scripts/studio-map-single-preview-smoke.cjs'
+      - 'studio-default-images-20261029.css'
+      - 'studio-shop.js'
+      - 'studio-shop-marketplace-regression-20261212.test.mjs'
+      - 'studio-module-page-resilience-20261223.test.mjs'
       - 'calendar-culture-news-profile-20261116.test.mjs'
       - 'calendar-external-overview-20261118.test.mjs'
       - 'calendar-editorial-20261116.css'
@@ -223,6 +229,8 @@ jobs:
           node orbit-oauth-repair-test.mjs
           node mii-webport-test.mjs
           node feed-auth-tools-regression-test.mjs
+          node --check module-pages.js
+          NODE_PATH=/tmp/biglwa-preflight-test/node_modules node --test studio-module-page-resilience-20261223.test.mjs studio-shop-marketplace-regression-20261212.test.mjs map-focused-test.mjs
           node feed-mixed-caption-test.mjs
           node orbit-badge-layout-test.mjs
           node --check orbit-space-20261114.js
