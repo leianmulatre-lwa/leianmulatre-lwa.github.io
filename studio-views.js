@@ -364,7 +364,7 @@ function soundControl(video){
   b.setAttribute('aria-pressed',String(!muted));
   b.title=muted?'Turn video sound on':'Mute video';
  };
- const isolate=e=>{e.stopPropagation();e.stopImmediatePropagation()};
+ const isolate=isolatePortfolioMediaEvent;
  // Block drag/click delegation before it reaches the enclosing media tile.
  for(const event of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend'])b.addEventListener(event,isolate,true);
  const toggleAudio=e=>{
