@@ -134,8 +134,12 @@
   if(!heading.querySelector('.politique-daily-quote')){
    const q=make('aside','politique-daily-quote');q.setAttribute('aria-label','Daily quote');
    const d=new Date(),day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000),item=quotes[day%quotes.length];
-   q.append(make('span','politique-quote-kicker','Daily quote'),make('blockquote','','“'+item.text+'”'));
-   const cite=make('a','',item.author+' · '+item.work);cite.href=item.url;cite.target='_blank';cite.rel='noopener noreferrer';q.append(cite);heading.append(q);
+   const label=make('span','politique-quote-kicker','Daily quote');
+   const quote=make('blockquote','politique-quote-text','“'+item.text+'”');quote.setAttribute('cite',item.url);
+   const cite=make('a','politique-quote-citation','— '+item.author+' · '+item.work+' ↗');
+   cite.href=item.url;cite.target='_blank';cite.rel='noopener noreferrer';
+   cite.setAttribute('aria-label','Read source: '+item.author+', '+item.work);
+   q.append(label,quote,cite);heading.append(q);
   }
  }
  function mount(){
