@@ -14,7 +14,7 @@
         window.__biglwaModulePagesWaitingForMain = false;
         if (!document.querySelector('.main') || window.__biglwaModulePagesReadyV3) return;
         const script = document.createElement('script');
-        script.src = '/module-pages.js?v=20261118-map-live-guide&widgets=20261110-2&previewfix=20261110-1&crushes=20261110-2&y8=20261112-1&polish=20261112-2&mapsplit=20261113-1&booth=20261114-1&rfont=20261114-mixed1&roomheader=20261114-1&orbitcanvas=20261114-2&calendar=20261116-events-news&studioTour=20261116-1&desk=20261116-2&faceicon=20261117-1&igpersonal=20261124-1&orbitsync=20261127-1&callback=20261124-2&threads=20261125-1&avatarload=20261125-1&linkmedia=20261125-1&myfeed=20261125-1&crushlayout=20261126-1&caldedupe=20261126-1&orbitex=20261127-3&orbitpolish=20261127-2&lounge=20261127-2&boothalign=20261128-1&dayreader=20261128-1&accountability=20261201-2&widgetcollectibles=20261202-1&release=20261202-4&orbitportrait=20261204-1&livingplanets=20261204-1&realm=20261206-2&realmgallery=20261208-1&realmHover=20261209-1&orbitHeader=20261209-1&shopSections=20261212-1';
+        script.src = '/module-pages.js?v=20261118-map-live-guide&widgets=20261110-2&previewfix=20261110-1&crushes=20261110-2&y8=20261112-1&polish=20261112-2&mapsplit=20261113-1&booth=20261114-1&rfont=20261114-mixed1&roomheader=20261114-1&orbitcanvas=20261114-2&calendar=20261116-events-news&studioTour=20261116-1&desk=20261116-2&faceicon=20261117-1&igpersonal=20261124-1&orbitsync=20261127-1&callback=20261124-2&threads=20261125-1&avatarload=20261125-1&linkmedia=20261125-1&myfeed=20261125-1&crushlayout=20261126-1&caldedupe=20261126-1&orbitex=20261127-3&orbitpolish=20261127-2&lounge=20261127-2&boothalign=20261128-1&dayreader=20261128-1&accountability=20261201-2&widgetcollectibles=20261202-1&release=20261202-4&orbitportrait=20261204-1&livingplanets=20261204-1&realm=20261206-2&realmgallery=20261208-1&realmHover=20261209-1&orbitHeader=20261209-1&shopSections=20261212-1&shopRecover=20261223-1&pageRecovery=20261223-1&mapBelow=20261223-1';
         document.head.appendChild(script);
       }, 250);
     }
@@ -4979,7 +4979,7 @@ say('That connection is still loading. Try again in a moment.');return;}
     const closetDetails=fd=>['sale','brand','price','size','condition','description','delivery','bid','ends','link'].map(k=>fd.get(k)?({bid:'Opening bid ',ends:'Ends '}[k]||'')+fd.get(k):'').filter(Boolean).join(' · ');
     const storage='biglwaModule_closet',depopKey='biglwaDepopPath';const items=readJSON(storage,[]),depop=localStorage.getItem(depopKey)||'';
     body.innerHTML=heading('closet')+`<div class="module-grid"><section class="module-card wide"><h2>Facebook Marketplace</h2><p>Import a public listing link into your private closet. Facebook does not provide general Marketplace listing imports through Facebook Login.</p><div class="closet-connect"><input class="module-input" id="marketplaceUrl" type="url" placeholder="https://www.facebook.com/marketplace/item/..."><button class="module-action" id="marketplaceSave" type="button">Add listing</button></div><p id="marketplaceStatus" class="module-status" role="status"></p></section><section class="module-card"><h2>Depop connection</h2><p>Keep a store/profile path here now; we can wire a real connection/import flow later.</p><div class="closet-connect"><span class="depop-mark">DEPOP</span><input class="module-input" id="depopPath" value="${esc(depop)}" placeholder="https://depop.com/yourshop"></div><div class="module-actions"><button class="module-action" id="saveDepop" type="button">Save path</button><button class="module-action ghost" id="openDepop" type="button" ${depop?'':'disabled'}>Open Depop</button></div><div class="module-status" id="depopStatus"></div></section><section class="module-card"><h2>Create a listing</h2><form class="module-form" id="closetForm"><label>Sale format<select class="module-input" name="sale"><option>Fixed price</option><option>Offers welcome</option><option>External auction</option></select></label><input class="module-input" name="title" placeholder="Item name" required><div class="module-form two"><input class="module-input" name="price" placeholder="Price"><input class="module-input" name="size" placeholder="Size"></div><input class="module-input" name="condition" placeholder="Condition / notes"><input class="module-input" name="brand" placeholder="Brand and category"><textarea class="module-input" name="description" maxlength="1200" placeholder="Description, materials, measurements and flaws"></textarea><input class="module-input" name="delivery" placeholder="Shipping or local pickup area"><label>Opening bid, if listed elsewhere<input class="module-input" name="bid" type="number" min="0" step="0.01"></label><label>Auction ends (local time)<input class="module-input" name="ends" type="datetime-local"></label><input class="module-input" name="link" type="url" pattern="https://.+" placeholder="https://… Facebook Marketplace, eBay or Depop"><button class="module-action" type="submit">Save item</button><button class="module-action secondary" id="closetFeedUpload" type="button">Make a feed draft</button></form></section><section class="module-card wide"><h2>Your closet</h2><div class="module-list" id="closetList">${listHtml(items,'item')}</div></section></div>`;
-    window.BigLWAStore?.mount(body,trophyWidgetCatalog,widgetProgress);
+    mountClosetShopUI(body);
     let editingListing='';
     const render=()=>{
      const list=$('#closetList',body),rows=readJSON(storage,[]);list.innerHTML=listHtml(rows,'item');
@@ -5218,33 +5218,115 @@ say('That connection is still loading. Try again in a moment.');return;}
   }
   function renderCreate(){const mods=['calendar','feed','projects','trophies','camera','diary','boards','closet','archive','stream','map','orbit'];body.innerHTML=heading('create')+`<div class="module-grid"><section class="module-card wide"><h2>Choose where this belongs</h2><div class="module-launchers">${mods.map(k=>`<button class="module-launcher" type="button" data-module-launch="${k}"><b>${labels[k]}</b><small>${desc[k]}</small></button>`).join('')}</div></section></div>`;body.onclick=e=>{const b=e.target.closest('[data-module-launch]');if(b)openModule(b.dataset.moduleLaunch)}};
 
-  let activeModuleKey='';
+  let activeModuleKey='',moduleRenderGeneration=0;
+  let shopStoreLoadPromise=null;
+  function ensureShopStore(){
+    if(window.BigLWAStore?.mount)return Promise.resolve(window.BigLWAStore);
+    if(shopStoreLoadPromise)return shopStoreLoadPromise;
+    shopStoreLoadPromise=new Promise((resolve,reject)=>{
+      const script=document.createElement('script');script.async=true;
+      script.src='/studio-shop.js?v=20261223-shop-recovery-1';
+      let settled=false;const finish=error=>{if(settled)return;settled=true;clearTimeout(timer);script.onload=script.onerror=null;if(error)reject(error);else resolve(window.BigLWAStore)};
+      const timer=setTimeout(()=>finish(Error('Shop controls did not finish loading.')),12000);
+      script.onload=()=>window.BigLWAStore?.mount?finish():finish(Error('Shop controls loaded without their mount interface.'));
+      script.onerror=()=>finish(Error('Shop controls could not be downloaded.'));
+      document.head.appendChild(script);
+    }).finally(()=>{shopStoreLoadPromise=null});
+    return shopStoreLoadPromise;
+  }
+  function mountClosetShopUI(host){
+    const status=document.createElement('section');status.className='module-card wide shop-mount-recovery';
+    const message=document.createElement('p');message.setAttribute('role','status');message.textContent='Loading Shop controls…';
+    const retry=document.createElement('button');retry.type='button';retry.className='module-action';retry.textContent='Retry Shop loading';retry.hidden=true;
+    status.append(message,retry);
+    const mount=store=>{
+      if(!host.isConnected||host!==body||activeModuleKey!=='closet'||workspace.hidden)return;
+      if(host.dataset.biglwaShopMounted==='true')return;
+      if(!store?.mount)throw Error('The Shop controls are unavailable.');
+      store.mount(host,trophyWidgetCatalog,widgetProgress);
+      host.dataset.biglwaShopMounted='true';status.remove();
+    };
+    const attempt=async()=>{
+      retry.disabled=true;retry.hidden=true;message.textContent='Loading Shop controls…';
+      try{mount(window.BigLWAStore?.mount?window.BigLWAStore:await ensureShopStore())}
+      catch(error){console.error('[BIGLWA] Shop page mount failed:',error);message.textContent='Shop controls could not load. Your Closet items remain saved.';retry.hidden=false;retry.disabled=false;}
+    };
+    const grid=host.querySelector('.module-grid');if(grid)grid.before(status);else host.append(status);
+    retry.addEventListener('click',()=>void attempt());
+    if(window.BigLWAStore?.mount){try{mount(window.BigLWAStore)}catch(error){console.error('[BIGLWA] Shop page mount failed:',error);message.textContent='Shop controls could not finish mounting. Your Closet items remain saved.';retry.hidden=false}}
+    else void attempt();
+  }
+  function showModuleRenderFailure(key,error,generation){
+    if(generation!==moduleRenderGeneration||activeModuleKey!==key||workspace.hidden)return;
+    console.error('[BIGLWA] Module page failed to render:',key,error);
+    body.innerHTML=heading(key);
+    const card=document.createElement('section');card.className='module-card wide module-load-recovery';
+    const title=document.createElement('h2');title.textContent=(labels[key]||'This page')+' could not finish loading';
+    const message=document.createElement('p');message.setAttribute('role','alert');message.textContent='Your saved content has not been cleared. You can retry this page or return to Studio.';
+    const actions=document.createElement('div');actions.className='module-actions';
+    const retry=document.createElement('button');retry.type='button';retry.className='module-action';retry.textContent='Try again';retry.addEventListener('click',()=>openModule(key,'',false));
+    const home=document.createElement('button');home.type='button';home.className='module-action ghost';home.textContent='Return to Studio';home.addEventListener('click',()=>closeModule());
+    actions.append(retry,home);card.append(title,message,actions);body.append(card);
+  }
   function openModule(rawKey, context='', push=true){
     if(disposeMap){disposeMap();disposeMap=null}
     stopCamera();let key=(rawKey||'').toLowerCase();if(key==='politic'||key==='politics'||key==='politque')key='politc';
-    if(activeModuleKey==='stream'&&key!=='stream')window.BigLWAStreamGuide?.parkInStudio?.();if(key==='room')key='rooms';if(key==='project'||key==='visualz'||key==='visualizr')key='projects';if(key==='lwazi')key='tools';if(key==='didyouknow')key='learn';if(!known.has(key))key='create';if(activeModuleKey==='orbit'&&key!=='orbit'){detachRealmBackdrop();window.BigLWAOrbitSpace?.detachPage?.();}activeModuleKey=key;workspace.dataset.moduleKey=key;main.classList.add('module-view');workspace.hidden=false;routeName.textContent=labels[key]||key;
+    if(activeModuleKey==='stream'&&key!=='stream')window.BigLWAStreamGuide?.parkInStudio?.();
+    if(key==='room')key='rooms';if(key==='project'||key==='visualz'||key==='visualizr')key='projects';if(key==='lwazi')key='tools';if(key==='didyouknow')key='learn';
+    if(!known.has(key))key='create';
+    if(activeModuleKey==='orbit'&&key!=='orbit'){detachRealmBackdrop();window.BigLWAOrbitSpace?.detachPage?.();}
+    activeModuleKey=key;const generation=++moduleRenderGeneration;workspace.dataset.moduleKey=key;main.classList.add('module-view');workspace.hidden=false;routeName.textContent=labels[key]||key;
     const publicView=Boolean(window.__biglwaPublicStorageView)||document.documentElement.classList.contains("biglwa-preview-mode");
-    const publicRendered=window.BigLWAProfileModules?.render(key,body);
-    if(publicView&&!publicRendered&&!["games","learn","tools"].includes(key)){
-      body.innerHTML=heading(key)+'<section class="module-card"><p>Public widget content is unavailable. Please return to this profile and retry.</p></section>';
-    }else if(!publicRendered){
-    if(key==='calendar')renderCalendar();else if(key==='orbit')renderOrbitPage();else if(key==='diary'||key==='notes')renderWriting(key);else if(key==='feed')renderFeed();else if(key==='connect')renderConnect();else if(key==='camera')renderCamera();else if(key==='rooms')renderRoom();else if(key==='politc')renderPolitc();else if(key==='tools')renderTools();else if(key==='games')renderGames();else if(key==='learn')renderLearn();else if(key==='closet')renderCloset();else if(key==='archive')renderArchive();else if(key==='trophies')renderTrophies();else if(key==='map')renderMap();else if(key==='reviews')renderReviews();else if(key==='create')renderCreate();else if(key==='veve')renderVeve();else if(key==='library')renderCollection('library',[{name:'title',placeholder:'Resource title'},{name:'detail',placeholder:'URL, author, or collection'}],[]);else if(key==='boards')body.innerHTML=heading('boards');else if(key==='projects')renderCollection('projects',[{name:'title',placeholder:'Project name'},{name:'detail',placeholder:'Status · collaborators · next step'}],[]);else if(key==='stream'){body.innerHTML=heading('stream')+'<div id="biglwaStreamGuide"></div>';if(window.BigLWAStreamGuide?.mount)window.BigLWAStreamGuide.mount($('#biglwaStreamGuide',body));else body.innerHTML=heading('stream')+'<section class="module-card"><h2>Stream is loading</h2><p>Refresh to try again.</p></section>'}}
+    let renderTask=null;
+    try{
+      const publicRendered=window.BigLWAProfileModules?.render(key,body);
+      if(publicRendered&&typeof publicRendered.then==='function')renderTask=publicRendered;
+      if(publicView&&!publicRendered&&!["games","learn","tools"].includes(key)){
+        body.innerHTML=heading(key)+'<section class="module-card"><p>Public widget content is unavailable. Please return to this profile and retry.</p></section>';
+      }else if(!publicRendered){
+        if(key==='calendar')renderCalendar();
+        else if(key==='orbit')renderOrbitPage();
+        else if(key==='diary'||key==='notes')renderWriting(key);
+        else if(key==='feed')renderFeed();
+        else if(key==='connect')renderConnect();
+        else if(key==='camera')renderCamera();
+        else if(key==='rooms')renderRoom();
+        else if(key==='politc')renderPolitc();
+        else if(key==='tools')renderTools();
+        else if(key==='games')renderGames();
+        else if(key==='learn')renderLearn();
+        else if(key==='closet')renderCloset();
+        else if(key==='archive')renderArchive();
+        else if(key==='trophies')renderTrophies();
+        else if(key==='map')renderMap();
+        else if(key==='reviews')renderTask=renderReviews();
+        else if(key==='create')renderCreate();
+        else if(key==='veve')renderVeve();
+        else if(key==='library')renderCollection('library',[{name:'title',placeholder:'Resource title'},{name:'detail',placeholder:'URL, author, or collection'}],[]);
+        else if(key==='boards')body.innerHTML=heading('boards');
+        else if(key==='projects')renderCollection('projects',[{name:'title',placeholder:'Project name'},{name:'detail',placeholder:'Status · collaborators · next step'}],[]);
+        else if(key==='stream'){
+          body.innerHTML=heading('stream')+'<div id="biglwaStreamGuide"></div>';
+          if(window.BigLWAStreamGuide?.mount)renderTask=window.BigLWAStreamGuide.mount($('#biglwaStreamGuide',body));
+          else body.innerHTML=heading('stream')+'<section class="module-card"><h2>Stream is loading</h2><p>Refresh to try again.</p></section>';
+        }
+      }
+    }catch(error){showModuleRenderFailure(key,error,generation);return}
+    if(renderTask&&typeof renderTask.then==='function'){
+      const watchdog=setTimeout(()=>showModuleRenderFailure(key,Error('The page took too long to finish loading.'),generation),25000);
+      Promise.resolve(renderTask).catch(error=>showModuleRenderFailure(key,error,generation)).finally(()=>clearTimeout(watchdog));
+    }
     document.dispatchEvent(new CustomEvent('biglwa:module-open',{detail:{key}}));
-    // The banner remains above, but entering a widget lands at the actual page
-    // heading rather than resetting users to the top of the Studio.
     const openedKey=key;
     requestAnimationFrame(()=>{
-      if(workspace.hidden||activeModuleKey!==openedKey)return;
+      if(workspace.hidden||activeModuleKey!==openedKey||generation!==moduleRenderGeneration)return;
       const target=$('.sv-module-crossbar',workspace)||$('.module-heading',workspace)||$('#moduleWorkspaceBody',workspace)||workspace;
-      // The fixed header changes with orientation and the Studio toolbar.
-      // Keep the original offset for embedded shells without a measured dock.
       const dock=$('#studioApp .topbar')?.getBoundingClientRect().bottom;
-      const top=Math.max(0,dock>0
-        ? target.getBoundingClientRect().top+window.scrollY-dock-8
-        : target.getBoundingClientRect().top+window.scrollY-88);
+      const top=Math.max(0,dock>0?target.getBoundingClientRect().top+window.scrollY-dock-8:target.getBoundingClientRect().top+window.scrollY-88);
       const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
       window.scrollTo({top,behavior:reduced?'instant':'smooth'});
-    });if(push&&!publicView){try{history.pushState({biglwaModule:key},'',(key==='map'||key==='politc')?`/studio?panel=${encodeURIComponent(key)}`:(key==='orbit'?'/studio?view=orbit':`/studio/${encodeURIComponent(key==='projects'?'visualz':key)}`))}catch{}}
+    });
+    if(push&&!publicView){try{history.pushState({biglwaModule:key},'',(key==='map'||key==='politc')?'/studio?panel='+encodeURIComponent(key):(key==='orbit'?'/studio?view=orbit':'/studio/'+encodeURIComponent(key==='projects'?'visualz':key)))}catch{}}
   }
   window.openBIGLWAModule=openModule;
   // Authenticated Community Roles hydrate asynchronously from Firestore.
@@ -5291,7 +5373,7 @@ say('That connection is still loading. Try again in a moment.');return;}
     else window.BigLWAStudioMark?.refreshHome?.();
     // A home click refreshes the existing view; never open Orbit or Veve.
   },true);
-  function closeModule(push=true){if(activeModuleKey==='stream')window.BigLWAStreamGuide?.parkInStudio?.();if(activeModuleKey==='orbit')window.BigLWAOrbitSpace?.detachPage?.();stopCamera();if(disposeMap){disposeMap();disposeMap=null}activeModuleKey='';delete workspace.dataset.moduleKey;main.classList.remove('module-view');workspace.hidden=true;body.innerHTML='';routeName.textContent='Module';document.dispatchEvent(new CustomEvent('biglwa:module-close'));if(push&&!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')){try{history.pushState({},'', '/studio')}catch{}}}
+  function closeModule(push=true){moduleRenderGeneration++;if(activeModuleKey==='stream')window.BigLWAStreamGuide?.parkInStudio?.();if(activeModuleKey==='orbit')window.BigLWAOrbitSpace?.detachPage?.();stopCamera();if(disposeMap){disposeMap();disposeMap=null}activeModuleKey='';delete workspace.dataset.moduleKey;main.classList.remove('module-view');workspace.hidden=true;body.innerHTML='';routeName.textContent='Module';document.dispatchEvent(new CustomEvent('biglwa:module-close'));if(push&&!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')){try{history.pushState({},'', '/studio')}catch{}}}
   moduleBack.addEventListener('click',()=>closeModule());
   workspace.addEventListener('change',event=>{
     const control=event.target.closest('[data-silent-update]');if(!control)return;
@@ -5382,60 +5464,57 @@ say('That connection is still loading. Try again in a moment.');return;}
     const mapCard=$('#map');if(!mapCard)return;
     let slot=$('.studio-map-preview-slot',mapCard);
     if(!slot){
-      slot=document.createElement('div');
-      slot.className='studio-map-preview-slot';
+      slot=document.createElement('div');slot.className='studio-map-preview-slot';
       slot.setAttribute('aria-label','Map thumbnail. Open Map for interactive navigation.');
       const oldVisual=$('.studio-map-visual',mapCard),cta=$('.card-cta',mapCard);
-      if(oldVisual)oldVisual.replaceWith(slot);
-      else if(cta)cta.before(slot);else mapCard.appendChild(slot);
+      if(oldVisual)oldVisual.replaceWith(slot);else if(cta)cta.before(slot);else mapCard.appendChild(slot);
     }
-    // Restore the interactive baseline (6858a0ef, Nov 16), keeping one frame
-    // alive across Studio refreshes. An unavailable map leaves the artwork intact.
-    slot.setAttribute('aria-label','Interactive map preview');
-    slot.dataset.mapPreviewOwner='module-pages';
-    slot.querySelectorAll(':scope > .biglwa-map-error-fallback').forEach(node=>node.remove());
+    slot.setAttribute('aria-label','Interactive map preview');slot.dataset.mapPreviewOwner='module-pages';slot.style.position='relative';
+    let actions=mapCard.querySelector(':scope > .studio-map-preview-actions');
+    if(!actions){actions=document.createElement('div');actions.className='studio-map-preview-actions';actions.setAttribute('aria-label','Map preview controls')}
     if(!slot.querySelector('#biglwaStudioMiniMap')){
       slot.replaceChildren();
       const image=document.createElement('img');image.className='studio-map-still';
-      image.src='/assets/studio-defaults/map-bikini-bottom-fallback.webp';
-      image.alt='Bikini Bottom map';image.width=720;image.height=405;image.loading='lazy';image.decoding='async';
-      image.style.cssText='display:block;width:100%;height:auto;object-fit:contain';
+      image.src='/assets/studio-defaults/map-bikini-bottom-fallback.webp';image.alt='Bikini Bottom map';
+      image.width=720;image.height=405;image.loading='lazy';image.decoding='async';
       const mini=document.createElement('iframe');mini.id='biglwaStudioMiniMap';
       mini.title='Interactive map — drag to explore, plus and minus to zoom';
       mini.className='studio-mini-map';mini.referrerPolicy='same-origin';
       mini.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden';
-      const retry=document.createElement('button');retry.type='button';retry.textContent='Retry interactive map';retry.hidden=true;
-      retry.className='studio-map-preview-retry';
-      retry.textContent='Retry map ↻';
       const failure=document.createElement('div');failure.className='studio-map-preview-error';failure.hidden=true;
       const note=document.createElement('span');note.textContent='Map could not open. Your saved pins are safe.';
-      failure.append(note,retry);retry.hidden=false;
-      slot.style.position='relative';slot.append(image,mini,failure);
+      failure.append(note);slot.append(image,mini,failure);
       let timeout,ready=false;
-      const fail=()=>{if(ready||!slot.isConnected)return;clearTimeout(timeout);slot.dataset.mapPreviewState='failed';mini.style.visibility='hidden';failure.hidden=false;};
-      const load=()=>{ready=false;slot.dataset.mapPreviewState='loading';failure.hidden=true;mini.classList.remove('biglwa-map-unavailable');mini.style.visibility='hidden';clearTimeout(timeout);
+      const explore=document.createElement('button');explore.type='button';explore.className='studio-map-explore-action';explore.textContent='Explore map';
+      const retry=document.createElement('button');retry.type='button';retry.className='studio-map-preview-retry';retry.textContent='Retry map ↻';retry.hidden=true;
+      const fail=()=>{
+        if(ready||!slot.isConnected)return;
+        clearTimeout(timeout);slot.dataset.mapPreviewState='failed';mini.style.visibility='hidden';
+        failure.hidden=false;actions.hidden=false;explore.hidden=true;retry.hidden=false;
+      };
+      const load=()=>{
+        ready=false;slot.dataset.mapPreviewState='loading';failure.hidden=true;
+        actions.hidden=true;explore.hidden=true;retry.hidden=true;mini.classList.remove('biglwa-map-unavailable');mini.style.visibility='hidden';clearTimeout(timeout);
         mini.src='/map-app.html?embed=1&preview=1&v=20261118-preview-guide&discovery=20261117-1&retry='+Date.now();
-        timeout=setTimeout(fail,18000);};
+        timeout=setTimeout(fail,18000);
+      };
       const listener=event=>{
-        if(!slot.isConnected){clearTimeout(timeout);window.removeEventListener('message',listener);return;}
+        if(!slot.isConnected){clearTimeout(timeout);window.removeEventListener('message',listener);return}
         if(event.origin!==location.origin||event.source!==mini.contentWindow||!['biglwa:map-ready','biglwa:map-failed'].includes(event.data?.type))return;
-        if(event.data.type==='biglwa:map-failed'){ready=false;fail();return;}
-        ready=true;clearTimeout(timeout);slot.dataset.mapPreviewState='ready';mini.classList.remove('biglwa-map-unavailable');mini.style.visibility='visible';failure.hidden=true;
+        if(event.data.type==='biglwa:map-failed'){ready=false;fail();return}
+        ready=true;clearTimeout(timeout);slot.dataset.mapPreviewState='ready';mini.classList.remove('biglwa-map-unavailable');
+        mini.style.visibility='visible';failure.hidden=true;actions.hidden=true;explore.hidden=true;retry.hidden=true;
       };
       window.addEventListener('message',listener);mini.addEventListener('error',fail);
-      retry.addEventListener('click',event=>{event.stopPropagation();load()});
-      const activate=document.createElement('button');
-      activate.type='button';activate.className='studio-map-explore-action';activate.textContent='Explore map';
-      activate.addEventListener('click',event=>{event.stopPropagation();activate.remove();load()},{once:true});
-      slot.dataset.mapPreviewState='idle';slot.append(activate);
+      explore.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();load()});
+      retry.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();load()});
+      actions.replaceChildren(explore,retry);slot.dataset.mapPreviewState='idle';
     }
     const mini=slot.querySelector('#biglwaStudioMiniMap'),pins=readMapPreviewPins();
-    if(mini.dataset.pinCount!==String(pins.length)){
-      mini.dataset.pinCount=String(pins.length);
-      mini.contentWindow?.postMessage({type:'biglwa:map-preview-refresh'},location.origin);
-    }
-    const explore=mapCard.querySelector('.studio-map-explore-action');if(explore&&explore.parentElement!==slot)slot.append(explore);else if(explore&&slot.lastElementChild!==explore)slot.append(explore);
-    const openMap=mapCard.querySelector('.card-cta');if(openMap){if(slot.nextElementSibling!==openMap)slot.after(openMap);openMap.style.cssText='';}
+    if(mini&&mini.dataset.pinCount!==String(pins.length)){mini.dataset.pinCount=String(pins.length);mini.contentWindow?.postMessage({type:'biglwa:map-preview-refresh'},location.origin)}
+    if(actions.parentElement!==mapCard||actions.previousElementSibling!==slot)slot.after(actions);
+    const openMap=mapCard.querySelector('.card-cta');
+    if(openMap){if(actions.nextElementSibling!==openMap)actions.after(openMap);openMap.style.cssText=''}
     mapCard.querySelectorAll('.studio-mini-map-open').forEach(el=>el.remove());
   }
 

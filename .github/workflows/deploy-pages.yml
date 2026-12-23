@@ -252,6 +252,7 @@ jobs:
           node --test studio-profile-banner-balance-20261120.test.mjs
           node --check studio-appearance.js
           node --test studio-portrait-skeleton-shop-20261220.test.mjs
+          NODE_PATH=/tmp/biglwa-deploy-test/node_modules node --test studio-module-page-resilience-20261223.test.mjs studio-shop-marketplace-regression-20261212.test.mjs map-focused-test.mjs
           node --test widget-finishes-20261127.test.mjs widget-aura-glare-20261127.test.mjs widget-shadow-direction-20261127.test.mjs
           node --test map-first-paint-stable-20261118.test.mjs
           node --test calendar-external-overview-20261118.test.mjs

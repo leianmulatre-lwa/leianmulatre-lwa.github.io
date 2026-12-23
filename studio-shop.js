@@ -1,5 +1,6 @@
 (()=>{
 'use strict';
+if(window.BigLWAStore?.mount)return;
 const key='biglwaShopLooksV1';
 const storageKey=()=>window.BigLWAStoragePolicy?.accepted(key)?key:key+':'+encodeURIComponent(owner());
 const owner=()=>!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode')&&window.BigLWAAccountStorage?.uid;
