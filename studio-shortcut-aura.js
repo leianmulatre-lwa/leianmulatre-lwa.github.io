@@ -64,8 +64,7 @@
 @media(min-width:701px){
  html:not(.biglwa-preview-mode) body #studioApp#studioApp .hero-action-bar{display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:30!important;grid-column:1/-1!important;grid-row:3!important;align-items:stretch!important;justify-content:space-between!important;width:100%!important;min-width:0!important;max-width:100%!important;overflow:visible!important;pointer-events:auto!important}
  html:not(.biglwa-preview-mode) body #studioApp#studioApp .hero-action-bar>[data-shortcut-route]{display:flex!important;visibility:visible!important;opacity:1!important;flex:1 1 0!important;min-width:0!important;pointer-events:auto!important}
- /* The grid item is the wrapper created below, not the nested navigation itself. */
- html:not(.biglwa-preview-mode) body ${highApp} .hero>.neck-dock-anchor{display:block!important;position:relative!important;inset:auto!important;transform:none!important;translate:none!important;grid-column:1/-1!important;grid-row:3!important;align-self:start!important;justify-self:stretch!important;width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:0!important;box-sizing:border-box!important;overflow:visible!important;z-index:31!important}
+ /* Desktop uses the direct .hero-action-bar grid item; only portrait mobile wraps it. */
 }
 
 #studioApp .hero-action-bar [data-shortcut-route]{box-sizing:border-box!important;position:relative!important}
@@ -151,11 +150,14 @@
   }else removeNeckDock();
  }
  function placeNeckAfterHead(){
-  if(!neckAnchor?.isConnected)return;
+  if(!bar?.isConnected)return;
   const hero=app?.querySelector('.hero');
-  if(!hero||neckAnchor.parentElement!==hero)return;
+  if(!hero)return;
   const rail=[...hero.children].find(el=>el.id==='heroWidgetRail'||el.classList?.contains('hero-widget-rail'));
-  if(rail&&rail.nextElementSibling!==neckAnchor)rail.after(neckAnchor);
+  // Desktop targets the direct Neck nav; portrait mobile targets its dock placeholder.
+  const target=neckAnchor?.isConnected?neckAnchor:bar;
+  if(target.parentElement!==hero)return;
+  if(rail&&rail.nextElementSibling!==target)rail.after(target);
  }
  function ensureNeckDock(){
   if(!app?.isConnected)return;
@@ -166,9 +168,27 @@
    bar=next;neckAnchor=null;
   }
   if(bar.parentElement?.classList.contains('neck-dock-anchor'))neckAnchor=bar.parentElement;
-  else if(!(neckAnchor?.isConnected&&bar.parentElement===document.body)){
-   const anchor=document.createElement('div');anchor.className='neck-dock-anchor';
-   bar.before(anchor);anchor.append(bar);neckAnchor=anchor;
+  const portraitDock=!!window.matchMedia?.('(max-width:700px) and (orientation:portrait)').matches&&!document.documentElement.classList.contains('biglwa-preview-mode');
+  if(portraitDock){
+   if(!(neckAnchor?.isConnected&&(bar.parentElement===neckAnchor||bar.parentElement===document.body))){
+    const anchor=document.createElement('div');anchor.className='neck-dock-anchor';
+    bar.before(anchor);anchor.append(bar);neckAnchor=anchor;
+   }
+  }else{
+   if(bar.parentElement===document.body){
+    if(neckAnchor?.isConnected)neckAnchor.append(bar);
+    else app.querySelector('.hero')?.append(bar);
+    bar.classList.remove('is-neck-docked');
+    restoreDockTheme();
+   }
+   if(neckAnchor?.isConnected&&bar.parentElement===neckAnchor){
+    neckAnchor.replaceWith(bar);neckAnchor=null;
+   }
+   if(neckAnchor){
+    neckAnchor.removeAttribute('data-neck-placeholder');
+    neckAnchor.style.removeProperty('--neck-dock-space');
+   }
+   app.removeAttribute('data-neck-docked');
   }
   placeNeckAfterHead();
   syncNeckDock();
