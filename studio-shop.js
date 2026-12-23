@@ -8,7 +8,8 @@ const el=(tag,label,cls)=>{const n=document.createElement(tag);if(label)n.textCo
 const head=['profile','scoreboard','aura','avatar','music','guest-check'];
 const aliases={profile:'.profile-card',scoreboard:'.biglwa-profile-scoreboard,.profile-scoreboard,#profileScoreboard,[data-widget-id="real-rankings"],[data-widget-id="rank"]',music:'.music-card',aura:'.aura-card',avatar:'#avatar,.avatar-card','guest-check':'.guest-check-card',neck:'.hero-action-bar'};
 const looks={neck:['pencil','pen'],head:['pearl','velvet'],widget:['chrome','stitch','aura-glow']};
-const names={pencil:'No. 2 pencil',pen:'Midnight pen',pearl:'Pearl glass',velvet:'Red velvet',chrome:'Liquid chrome',stitch:'Aura stitch','aura-glow':'Sunsum glow · free','orbit-light':'Orbit · Daylight','orbit-dark':'Orbit · Midnight'};
+const names={pencil:'No. 2 pencil',pen:'Midnight pen',pearl:'Pearl glass',velvet:'Red velvet',chrome:'Liquid chrome',stitch:'Aura stitch','aura-glow':'Sunsum glow · free','orbit-light':'Orbit · Daylight','orbit-dark':'Orbit · Midnight','aether-portal':'Aether Portal','nether-portal':'Nether Portal','burn-book':'Burn Book'};
+const shopArtwork={'aether-portal':'/assets/orbit/better-aether-portal.gif?v=20261127-12','nether-portal':'/assets/orbit/841666uly00b1%282%29.gif?v=20261222-1','burn-book':'/assets/journal-burn-book-night-20261118.avif?v=20261118-burn-cover-1'};
 const read=()=>{try{return owner()?JSON.parse(localStorage.getItem(storageKey()))||{}:{}}catch{return {}}};
 let bannerPending=null;
 const validBanner=v=>['on','off'].includes(v)?v:'auto';
@@ -133,6 +134,7 @@ function mount(body,catalog,progress){
   const id=w.dataset.widgetId;if(!w.matches('.manifesto-card,.biglwa-aura-avatar-pair')&&!all.has(id))all.set(id,w.dataset.widgetLabel||id);
  }
  if(!all.has('orbit'))all.set('orbit','Orbit');
+ if(document.getElementById('diary')&&!all.has('diary'))all.set('diary','Diary');
  for(const [id,label] of all)if(!['market','reading','room','create','reviews'].includes(id))widget.add(new Option(label,id));
  const title=el('h2'),grid=el('div',null,'shop-grid'),status=el('p'),stickers=el('section');
  stickers.id='shopStickers';status.setAttribute('role','status');
@@ -146,8 +148,15 @@ function mount(body,catalog,progress){
  const rotationDetail=el('small','Neck · shortcut-bar finish');
  rotationStage.dataset.sample='pencil';rotationStage.dataset.finishKind='neck';
  rotationStage.append(rotationLabel);rotationCard.append(rotationStage,rotationName,rotationDetail);
+ const setStageArtwork=(stage,sample)=>{
+  const src=shopArtwork[sample];let image=stage.querySelector('.shop-preview-art');
+  if(!src){image?.remove();return}
+  if(!image){image=el('img');image.className='shop-preview-art';stage.insertBefore(image,stage.firstChild)}
+  image.src=src;image.alt=names[sample]||sample;image.loading='lazy';image.decoding='async';image.draggable=false;
+ };
  const bannerCard=el('section',null,'shop-profile-stitch');
  bannerCard.append(el('strong','Profile banner stitch'),el('p','Choose whether the stitched outline appears around your profile card.'));
+ const bannerSwatch=el('div',null,'shop-banner-stitch-preview');bannerSwatch.append(el('span','FREE · PROFILE BANNER STITCH'));bannerCard.append(bannerSwatch);
  const bannerLabel=el('label','Profile banner finish');bannerLabel.htmlFor='lwaProfileBannerStitch';
  const bannerSelect=el('select');bannerSelect.id='lwaProfileBannerStitch';bannerSelect.setAttribute('aria-label','Profile banner stitch');
  for(const [value,label] of [['auto','Automatic · use the Shop design'],['on','Stitch on'],['off','Stitch off']]){const option=el('option',label);option.value=value;bannerSelect.append(option)}
@@ -163,7 +172,10 @@ function mount(body,catalog,progress){
   {sample:'velvet',kind:'head',name:'Red velvet',detail:'Head · profile finish'},
   {sample:'stitch',kind:'profile',name:'Profile banner stitch',detail:'Profile · dashed outline finish'},
   {sample:'chrome',kind:'widget',name:'Liquid chrome',detail:'Widget · chrome finish'},
-  {sample:'stitch',kind:'widget',name:'Aura stitch',detail:'Widget · stitched finish'}
+  {sample:'stitch',kind:'widget',name:'Aura stitch',detail:'Widget · stitched finish'},
+  {sample:'aether-portal',kind:'widget',name:'Aether Portal',detail:'Orbit · animated portal finish'},
+  {sample:'nether-portal',kind:'widget',name:'Nether Portal',detail:'Orbit · animated portal finish'},
+  {sample:'burn-book',kind:'widget',name:'Burn Book',detail:'Diary · cover finish'}
  ];
  let rotatingIndex=0;
  if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
@@ -172,7 +184,7 @@ function mount(body,catalog,progress){
    if(!rotationStage.isConnected){window.clearInterval(rotationTimer);return}
    if((workspace&&workspace.hidden)||closetView)return;
    rotatingIndex=(rotatingIndex+1)%rotatingFinishes.length;const finish=rotatingFinishes[rotatingIndex];
-   rotationStage.dataset.sample=finish.sample;rotationStage.dataset.finishKind=finish.kind;
+   rotationStage.dataset.sample=finish.sample;rotationStage.dataset.finishKind=finish.kind;setStageArtwork(rotationStage,finish.sample);
    rotationName.textContent=finish.name;rotationDetail.textContent=finish.detail;
   },2800);
  }
@@ -260,16 +272,18 @@ function mount(body,catalog,progress){
   const part=widget.hidden?section.value:widget.value;
   const label=id=>({head:'Head',neck:'Neck'}[id]||all.get(id)||id);
   title.textContent=closetView?'Your unlocked looks':label(part)+' designs';
-  const available=closetView?owned:[...looks[section.value].filter(style=>style!=='aura-glow'||part==='aura').map(style=>part+'/'+style),...(section.value==='widget'&&part==='orbit'?['orbit/orbit-light','orbit/orbit-dark']:[])];
+  const available=closetView?owned:[...looks[section.value].filter(style=>style!=='aura-glow'||part==='aura').map(style=>part+'/'+style),...(section.value==='widget'&&part==='orbit'?['orbit/orbit-light','orbit/orbit-dark','orbit/aether-portal','orbit/nether-portal']:[]),...(section.value==='widget'&&part==='diary'?['diary/burn-book']:[])];
   for(const code of available){
    const [id,style]=code.split('/');if(!names[style]||(style==='aura-glow'&&id!=='aura'))continue;
    const card=el('article',null,'shop-look-card'),preview=el('div',null,'shop-preview'),worn=active[id]===style;
-   preview.dataset.sample=style;const badge=el('span',label(id),'shop-preview-name');badge.prepend(widgetMark(id));preview.append(badge);
+   preview.dataset.sample=style;const badge=el('span',label(id),'shop-preview-name');badge.prepend(widgetMark(id));
+   const artSrc=shopArtwork[style];if(artSrc){const artImage=el('img');artImage.className='shop-preview-art';artImage.src=artSrc;artImage.alt=names[style];artImage.loading='lazy';artImage.decoding='async';artImage.draggable=false;preview.append(artImage)}
+   preview.append(badge);if(artSrc)preview.append(el('span','FREE','shop-item-ribbon'));
    const premium=style==='orbit-light'||style==='orbit-dark';
    const action=el('button',premium?'🔒 Locked · $5.00':worn?'Remove':owned.includes(code)?'Apply':'Get free & apply','module-action');
    action.disabled=premium||!owner();
    if(premium){action.dataset.shopLocked='true';action.title='Secure checkout is not connected yet.';}
-   const detail=el('small',premium?'Premium Orbit appearance · $5.00 one-time · locked until secure checkout is connected.':style==='aura-glow'?'Free finish for your Aura widget':'Free Studio finish · apply any time');
+   const detail=el('small',premium?'Premium Orbit appearance · $5.00 one-time · locked until secure checkout is connected.':style==='aura-glow'?'Free finish for your Aura widget':style==='aether-portal'||style==='nether-portal'?'Free animated portal finish · applies to Orbit':style==='burn-book'?'Free Burn Book cover finish · applies to Diary':'Free Studio finish · apply any time');
    if(!premium)action.onclick=async()=>{
     if(!owner())return;
     const next=read(),a={...next.active};

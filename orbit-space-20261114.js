@@ -5,8 +5,8 @@
 (()=>{'use strict';
  if(window.BigLWAOrbitSpace)return;
  const selectors=[
-  ['#studioApp #orbit','widget',260],
-  ['#studioApp #moduleWorkspace[data-module-key="orbit"]','page',500]
+  ['#studioApp #orbit','widget',140],
+  ['#studioApp #moduleWorkspace[data-module-key="orbit"]','page',210]
  ];
  const layers=new Map();
  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -82,11 +82,7 @@
   const {ctx,width:w,height:h}=layer;
   if(!w||!h)return;
   ctx.clearRect(0,0,w,h);
-  layer.elapsed+=dt;
-  // The same 3D-style entry warp is shared by the thumbnail AND full page.
-  // Cursor position steers the camera, NOT the velocity of the stars.
-  const launch=Math.pow(.5,layer.elapsed*1.5)*8;
-  const warp=1+launch;
+  // Calm parallax and twinkling replace the expensive first-entry warp.
   const points=[];
   for(const star of layer.twinkles){
    star.phase+=dt*star.rate;
@@ -111,7 +107,7 @@
   layer.cursorMotion*=Math.max(0,1-dt*1.9);
   layer.target.style?.setProperty('--orbit-cursor-x',layer.cursorX.toFixed(3));
   layer.target.style?.setProperty('--orbit-cursor-y',layer.cursorY.toFixed(3));
-  const speed=dt*.20*Math.min(warp,12);
+  const speed=dt*.12;
   const cx=w*(.50+layer.cursorX*.28),cy=h*(.49+layer.cursorY*.28);
   for(const star of layer.stars){
    const z=star.z;
@@ -136,15 +132,6 @@
    // Bright individual points remain visible on first paint and at rest.
    ctx.fillStyle='rgba('+shade+','+(alpha*.18)+')';
    ctx.beginPath();ctx.arc(nx,ny,radius*2.6,0,Math.PI*2);ctx.fill();
-   ctx.strokeStyle='rgba('+shade+','+(alpha*.84)+')';
-   // Space-warp reference: luminous points STRETCH into radial trails during
-   // launch, then visibly contract to dots as velocity decays.
-   const distance=Math.max(.001,Math.hypot(nx-cx,ny-cy));
-   const length=Math.min(Math.min(w,h)*.18,Math.max(0,launch)*Math.min(w,h)*.021);
-   const tx=nx-(nx-cx)/distance*length;
-   const ty=ny-(ny-cy)/distance*length;
-   ctx.lineWidth=(z<.4?1.8:1.15)+(Math.min(8,warp)*.06);
-   ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(nx,ny);ctx.stroke();
    ctx.fillStyle='rgba('+shade+','+alpha+')';
    ctx.beginPath();ctx.arc(nx,ny,radius,0,Math.PI*2);ctx.fill();
   }
@@ -181,17 +168,17 @@
      const y=head?Math.round(head.y+(point.y-head.y)*i/steps):point.y;
      trail.push({x,y,time});
     }
-    if(trail.length>32)trail.splice(0,trail.length-32);
+    if(trail.length>24)trail.splice(0,trail.length-32);
    }else{head.time=time}
   }
-  while(trail.length && time-trail[0].time>=850)trail.shift();
+  while(trail.length && time-trail[0].time>=950)trail.shift();
   if(!trail.length){
    if(layer.portalMask){layer.portal?.style.removeProperty('mask-image');layer.portal?.style.removeProperty('-webkit-mask-image');layer.portalMask=''}
    return;
   }
   const radius=Math.min(99,Math.max(48,layer.width*.155));
   const mask=trail.map(({x,y,time:born})=>{
-   const size=radius*Math.max(0,1-(time-born)/850);
+   const size=radius*Math.max(0,1-(time-born)/950);
    return 'radial-gradient(circle at '+x+'px '+y+'px,transparent '+(size*.64).toFixed(1)+'px,#000 '+size.toFixed(1)+'px)';
   }).join(',');
   if(mask!==layer.portalMask&&layer.portal){
@@ -207,6 +194,8 @@
  // keyboard and account actions; the copy never intercepts input.
  function paintForeground(layer,time){
   if(layer.kind!=='widget'||reduced?.matches)return;
+  if(layer.foregroundLast&&time-layer.foregroundLast<240)return;
+  layer.foregroundLast=time;
   const glyphs=Array.from(layer.target.querySelectorAll?.('#orbitGrid>button[data-orbit-app]>.orbit-glyph')||[]);
   if(!glyphs.length){layer.foreground?.remove();layer.foreground=null;layer.foregroundSource=null;return}
   if(!layer.foreground||layer.foreground.parentElement!==layer.target){
@@ -237,11 +226,11 @@
   frame=0;
   if(reduced?.matches||document.hidden)return;
   const dt=Math.min(.055,Math.max(0,(time-(last||time))/1000));
-  if(last&&time-last<32){frame=requestAnimationFrame(tick);return}
+  if(last&&time-last<40){frame=requestAnimationFrame(tick);return}
   last=time;let any=false;
   for(const layer of layers.values()){
    if(!active(layer))continue;
-   any=true;size(layer);paint(layer,Math.max(dt,.032));paintPortalTrail(layer,time);paintForeground(layer,time);
+   any=true;size(layer);paint(layer,Math.max(dt,.04));paintPortalTrail(layer,time);paintForeground(layer,time);
   }
   if(any)frame=requestAnimationFrame(tick);
  }
@@ -275,8 +264,8 @@
   if(!ctx)return;
   target.insertBefore(canvas,target.firstChild);
   target.dataset.orbitSpaceMounted='true';
-  const layer={target,canvas,ctx,kind,stars:[],twinkles:seedTwinkle(kind==='widget'?80:130),
-   elapsed:0,width:0,height:0,visible:!visibility,hover:false,
+  const layer={target,canvas,ctx,kind,stars:[],twinkles:seedTwinkle(kind==='widget'?44:72),
+   width:0,height:0,visible:!visibility,hover:false,
    cursorX:0,cursorY:0,cursorTargetX:0,cursorTargetY:0,cursorMotion:0};
   for(let i=0;i<count;i++){
    const star={};seed(star);layer.stars.push(star);

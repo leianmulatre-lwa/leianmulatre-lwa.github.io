@@ -438,3 +438,15 @@ html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-e
 .studio-archive-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
 .studio-archive-empty{margin:0;padding:16px;border:1px dashed rgba(130,98,79,.34);border-radius:7px;opacity:.7}
 @media(max-width:560px){.studio-archive-row{align-items:flex-start;flex-direction:column}.studio-archive-actions{justify-content:flex-start}}
+
+
+/* Shared folder glyph edge repair: keep the shape inside its own paint box. */
+.sv-folder{overflow:visible!important}
+.sv-folder:before,.sv-folder:after{left:2px!important;right:1px!important}
+.sv-cover>.sv-folder:before,.sv-cover>.sv-folder:after{left:0!important;right:0!important}
+.sv-shortcut .sv-folder{font-size:20px!important}
+.sv-cue .sv-folder{font-size:54px!important}
+.sv-fields .sv-folder{font-size:30px!important}
+.sv-shortcut-cue .sv-folder{font-size:34px!important}
+.sv-contents h3 .sv-folder{font-size:23px!important}
+html.biglwa-preview-mode #studioApp .biglwa-visitor-shortcuts .sv-shortcut .sv-folder{font-size:19px!important}

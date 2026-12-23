@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL('./'+path,import.meta.url),'utf8');
-const pwa=read('biglwa-pwa.css'),onboarding=read('studio-onboarding.js'),shop=read('studio-shop.js'),shopCss=read('studio-shop.css');
+const pwa=read('biglwa-pwa.css'),onboarding=read('studio-onboarding.js'),shop=read('studio-shop.js'),shopCss=read('studio-shop.css'),defaults=read('studio-default-images-20261029.js'),defaultsCss=read('studio-default-images-20261029.css');
 test('hidden and collapsed portrait rails release the full mobile canvas with two Body columns',()=>{
  assert.match(pwa,/body:is\(\.sidebar-collapsed,\.biglwa-sidebar-hidden\)/);
  assert.match(pwa,/remove the main canvas rail reservation/);
@@ -37,4 +37,16 @@ test('Profile banner stitch is managed in Shop, not Skeleton Key UI preferences'
  assert.match(shop,/Profile banner stitch/);assert.match(shop,/window\.setInterval\(\(\)=>/);
  assert.doesNotMatch(shop,/const prefs=document\.querySelector\('#biglwaSkeletonHub \.lwa-ui-prefs'\)/);
  assert.match(shopCss,/\.shop-style-showroom/);assert.match(shopCss,/shop-profile-stitch/);
+});
+
+test('Shop preview and catalogue feature the free banner stitch, Aether, Nether, and Burn Book',()=>{
+ for(const item of ['Aether Portal','Nether Portal','Burn Book','aether-portal','nether-portal','burn-book'])assert(shop.includes(item),item);
+ assert.match(shop,/section\.value==='widget'&&part==='orbit'/);
+ assert.match(shop,/section\.value==='widget'&&part==='diary'/);
+ assert.match(shop,/shopArtwork\[style\]/);
+ assert.match(defaults,/function shopPreview\(\)/);
+ assert.match(defaults,/shopPreview\(\)/);
+ assert.match(defaults,/journal-burn-book-night-20261118\.avif/);
+ assert.match(defaultsCss,/shop-studio-thumbnail-grid/);
+ assert.match(shopCss,/shop-banner-stitch-preview/);
 });

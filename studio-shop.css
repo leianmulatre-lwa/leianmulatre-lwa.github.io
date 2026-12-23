@@ -807,3 +807,96 @@ html body #studioApp#studioApp#studioApp #map .studio-map-explore-action:is(:hov
  background:rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;
  filter:brightness(1.06)!important;
 }
+
+
+/* BIG LWA featured cosmetics: an original storefront, not a copy of another game's shop. */
+html body #studioApp#studioApp #moduleWorkspace[data-module-key="closet"] .shop-grid{
+ display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))!important;
+ align-items:stretch!important;gap:14px!important;width:100%!important;min-width:0!important;
+}
+html body #studioApp#studioApp #moduleWorkspace[data-module-key="closet"] .shop-look-card{
+ position:relative!important;display:flex!important;flex-direction:column!important;gap:8px!important;
+ min-width:0!important;padding:10px!important;box-sizing:border-box!important;
+ color:var(--market-ink)!important;background:var(--market-card)!important;
+ border:1px solid var(--market-line)!important;border-radius:9px!important;
+ box-shadow:0 5px 15px rgba(28,12,18,.12)!important;
+}
+html body #studioApp#studioApp #moduleWorkspace[data-module-key="closet"] .shop-look-card>.shop-preview{
+ position:relative!important;display:grid!important;place-items:center!important;width:100%!important;
+ height:132px!important;min-height:132px!important;margin:0!important;overflow:hidden!important;
+ border:1px solid rgba(97,58,55,.55)!important;border-radius:7px!important;
+ background:linear-gradient(145deg,#501b2a,#1d121d)!important;
+}
+html body #studioApp#studioApp #moduleWorkspace[data-module-key="closet"] .shop-preview-art,
+html body #studioApp#studioApp #moduleWorkspace[data-module-key="closet"] .shop-style-rotation .shop-preview-art{
+ position:absolute!important;inset:0!important;z-index:1!important;display:block!important;
+ width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+ margin:0!important;padding:0!important;object-fit:cover!important;object-position:center!important;
+ border:0!important;border-radius:0!important;opacity:1!important;
+}
+html body #studioApp#studioApp #moduleWorkspace[data-module-key="closet"] .shop-preview>.shop-preview-name{
+ position:absolute!important;left:8px!important;bottom:8px!important;z-index:2!important;
+ display:inline-flex!important;align-items:center!important;gap:5px!important;padding:5px 8px!important;
+ border:1px dashed rgba(255,244,230,.82)!important;border-radius:4px!important;
+ background:rgba(31,13,22,.88)!important;color:#fff4e8!important;font:700 10px/1.1 Georgia,serif!important;
+}
+html body #studioApp#studioApp #moduleWorkspace[data-module-key="closet"] .shop-item-ribbon{
+ position:absolute!important;top:8px!important;right:8px!important;z-index:3!important;
+ padding:4px 7px!important;border:1px dashed #fff1e3!important;border-radius:3px!important;
+ color:#fff6e9!important;background:#812d40!important;font:800 9px/1.1 system-ui,sans-serif!important;
+ letter-spacing:.09em!important;
+}
+html body #studioApp#studioApp #moduleWorkspace[data-module-key="closet"] .shop-look-card>strong{
+ display:block!important;margin:0!important;font:700 16px/1.2 Georgia,serif!important;
+ color:var(--market-ink)!important;overflow-wrap:anywhere!important;
+}
+html body #studioApp#studioApp #moduleWorkspace[data-module-key="closet"] .shop-look-card>small{
+ display:block!important;min-height:2.4em!important;color:var(--market-muted)!important;font:500 11px/1.4 system-ui,sans-serif!important;
+}
+html body #studioApp#studioApp #moduleWorkspace[data-module-key="closet"] .shop-banner-stitch-preview{
+ position:relative!important;display:grid!important;place-items:center!important;min-height:68px!important;
+ margin:8px 0 10px!important;padding:12px!important;border:1px dashed #a86e70!important;border-radius:7px!important;
+ background:linear-gradient(135deg,#fff2e7,#f3d9cf)!important;color:#633448!important;
+ box-shadow:inset 0 0 0 4px rgba(255,255,255,.55)!important;
+}
+html body #studioApp#studioApp #moduleWorkspace[data-module-key="closet"] .shop-banner-stitch-preview::before{
+ content:"";position:absolute!important;inset:7px!important;pointer-events:none!important;border:2px dashed rgba(119,52,73,.7)!important;
+}
+html body #studioApp#studioApp #moduleWorkspace[data-module-key="closet"] .shop-banner-stitch-preview>span{
+ position:relative!important;z-index:1!important;font:700 10px/1.3 Georgia,serif!important;letter-spacing:.06em!important;text-align:center!important;
+}
+
+/* Widget entry buttons match the filled, square, stitched My Inspiration CTA. */
+html body #studioApp#studioApp .masonry :is(.card-cta,.primary-btn,.secondary-btn,.widget-cta,.widget-action,[data-widget-cta]),
+html body #studioApp#studioApp #moduleWorkspace :is(.module-action,.module-heading-right>.module-action){
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;
+ width:auto!important;max-width:100%!important;min-width:0!important;min-height:35px!important;height:auto!important;
+ padding:8px 13px!important;margin:0!important;border:1px dashed rgba(67,35,31,.82)!important;border-radius:7px!important;
+ background:rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;background-image:none!important;
+ color:var(--aura-button-ink,#261519)!important;-webkit-text-fill-color:currentColor!important;
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.26),0 2px 0 rgba(64,30,34,.18)!important;
+ text-shadow:none!important;font:700 12px/1.25 Georgia,"Times New Roman",serif!important;letter-spacing:.01em!important;
+ text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;cursor:pointer!important;
+ transition:filter .14s ease,transform .14s ease!important;
+}
+html body #studioApp#studioApp .masonry :is(.card-cta,.primary-btn,.secondary-btn,.widget-cta,.widget-action,[data-widget-cta]):is(:hover,:focus-visible),
+html body #studioApp#studioApp #moduleWorkspace :is(.module-action,.module-heading-right>.module-action):is(:hover,:focus-visible){
+ filter:brightness(1.045)!important;transform:translateY(-1px)!important;
+}
+html body #studioApp#studioApp .masonry :is(.card-cta,.primary-btn,.secondary-btn,.widget-cta,.widget-action,[data-widget-cta]):focus-visible,
+html body #studioApp#studioApp #moduleWorkspace :is(.module-action,.module-heading-right>.module-action):focus-visible{
+ outline:2px solid rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;outline-offset:3px!important;
+}
+html body #studioApp#studioApp .masonry :is(.card-cta,.primary-btn,.secondary-btn,.widget-cta,.widget-action,[data-widget-cta]):disabled,
+html body #studioApp#studioApp #moduleWorkspace :is(.module-action,.module-heading-right>.module-action):disabled{
+ opacity:.55!important;cursor:not-allowed!important;transform:none!important;
+}
+html body #studioApp#studioApp #orbit[data-shop-look="aether-portal"]>.orbit-portal-tiles{
+ background-image:url("/assets/orbit/better-aether-portal.gif?v=20261127-12")!important;
+}
+html body #studioApp#studioApp #orbit[data-shop-look="nether-portal"]>.orbit-portal-tiles{
+ background-image:url("/assets/orbit/841666uly00b1%282%29.gif?v=20261222-1")!important;
+}
+html body #studioApp#studioApp #diary[data-shop-look="burn-book"] .diary-page{
+ background:#d12a77 url("/assets/journal-burn-book-night-20261118.avif?v=20261118-burn-cover-1") center/cover no-repeat!important;
+}

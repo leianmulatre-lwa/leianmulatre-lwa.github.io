@@ -160,3 +160,25 @@ html body #studioApp #map .studio-map-preview-actions>button:hover{filter:bright
 html body #studioApp #map .studio-map-preview-actions>button[hidden]{display:none!important}
 html body #studioApp #map .studio-map-preview-actions[hidden]{display:none!important}
 html body #studioApp #map .studio-map-preview-actions>button:focus-visible{outline:2px solid rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;outline-offset:3px!important}
+
+
+/* Small, lazy-loaded cosmetics strip inside the Studio Shop widget card. */
+#studioApp #closet .shop-studio-thumbnail{
+ display:block!important;min-width:0!important;margin:8px 0 10px!important;padding:9px!important;box-sizing:border-box!important;
+ overflow:hidden!important;border:1px solid rgba(153,82,70,.55)!important;border-radius:10px!important;
+ background:linear-gradient(145deg,#341923,#17131b)!important;color:#fff1e7!important;
+ box-shadow:inset 0 0 0 3px rgba(255,255,255,.055)!important;
+}
+#studioApp #closet .shop-studio-thumbnail-heading{margin:0 0 7px!important;color:#f5d8c7!important;font:800 9px/1.25 system-ui,sans-serif!important;letter-spacing:.1em!important}
+#studioApp #closet .shop-studio-thumbnail-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;min-width:0!important}
+#studioApp #closet .shop-studio-thumbnail-tile{
+ position:relative!important;display:grid!important;grid-template-rows:58px auto auto!important;gap:3px!important;
+ min-width:0!important;overflow:hidden!important;padding:4px!important;border:1px dashed rgba(255,231,214,.38)!important;
+ border-radius:6px!important;background:rgba(255,255,255,.065)!important;
+}
+#studioApp #closet .shop-studio-thumbnail-media{position:relative!important;display:block!important;width:100%!important;height:58px!important;overflow:hidden!important;border-radius:3px!important;background:#4a2432!important}
+#studioApp #closet .shop-studio-thumbnail-media img{display:block!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:cover!important}
+#studioApp #closet .shop-studio-banner-swatch{position:absolute!important;inset:4px!important;border:3px dashed #f4b2b0!important;background:linear-gradient(145deg,#f1b88a,#a84958)!important;box-shadow:inset 0 0 0 3px rgba(255,255,255,.3)!important}
+#studioApp #closet .shop-studio-thumbnail-name{display:block!important;min-width:0!important;overflow:hidden!important;color:#fff3e7!important;font:700 9px/1.2 Georgia,serif!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+#studioApp #closet .shop-studio-thumbnail-free{display:block!important;color:#f4bf8b!important;font:800 8px/1.1 system-ui,sans-serif!important;letter-spacing:.08em!important}
+@media(max-width:520px){#studioApp #closet .shop-studio-thumbnail-tile{grid-template-rows:50px auto auto!important}#studioApp #closet .shop-studio-thumbnail-media{height:50px!important}}

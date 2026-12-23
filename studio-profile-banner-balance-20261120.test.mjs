@@ -335,3 +335,8 @@ test('desktop Studio preview keeps four masonry columns above 980px',()=>{
  });
  assert.equal(new Set(urls).size,1,'all entry routes fetch the same versioned legacy bootstrap');
 });
+
+test('Edit Profile width tracks the responsive avatar width rather than the wider rail',()=>{
+ assert.match(css,/\.profile-identity-rail>#editProfileBtn\{[\s\S]*?width:var\(--boo-avatar-width,108px\)!important/);
+ assert.match(css,/max-width:min\(100%,var\(--boo-avatar-width,108px\)\)!important/);
+});

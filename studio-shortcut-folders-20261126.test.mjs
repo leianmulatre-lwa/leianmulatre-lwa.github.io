@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL('./'+path,import.meta.url),'utf8');
-const ui=read('ui-coherence.js');
+const ui=read('ui-coherence.js'),css=read('studio-views.css');
 test('original shortcut drag and intentional grouping are published together with account storage',()=>{
  for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
   const html=read(path);
@@ -28,4 +28,11 @@ test('installed iOS reads saved folders but cannot edit shortcut order or member
  assert.match(ui,/function readFolders\(\)\{\s*if\(!canReadFolders\(\)\)return \[\]/);
  assert.match(ui,/if\(shortcutsReadOnly\(\)\|\|!navigationCatalog.has\(key\)\)return false/);
  assert.match(ui,/if\(!handle\|\|shortcutsReadOnly\(\)\)return/);
+});
+
+test('shared folder glyph has a safe left edge, smaller UI sizes, and a full-width cover exception',()=>{
+ assert.match(css,/\.sv-folder:before,\.sv-folder:after\{left:2px!important;right:1px!important\}/);
+ assert.match(css,/\.sv-cover>\.sv-folder:before,\.sv-cover>\.sv-folder:after\{left:0!important;right:0!important\}/);
+ assert.match(css,/\.sv-shortcut \.sv-folder\{font-size:20px!important\}/);
+ assert.match(css,/\.sv-fields \.sv-folder\{font-size:30px!important\}/);
 });

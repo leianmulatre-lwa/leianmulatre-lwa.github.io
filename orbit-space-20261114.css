@@ -379,7 +379,7 @@ body.night-mode #studioApp :is(#orbit,#moduleWorkspace[data-module-key="orbit"])
  opacity:1;mask-composite:intersect;-webkit-mask-composite:source-in;
 }
 body.night-mode #studioApp #orbit>.orbit-portal-tiles{
- background-image:var(--orbit-block,url("/assets/orbit/841666uly00b1%282%29.gif?v=20261127-12"))!important;
+ background-image:var(--orbit-block,url("/assets/orbit/841666uly00b1%282%29.gif?v=20261222-1"))!important;
  animation:none!important; }
 #studioApp #orbit[data-orbit-space-mounted]>:not(#orbitGrid):not(.orbit-space-canvas):not(.orbit-portal-tiles){z-index:5!important}
 #studioApp #orbit[data-orbit-space-mounted]>#orbitGrid:focus-within{z-index:6!important}
@@ -411,7 +411,7 @@ html.biglwa-aura-cursor,html.biglwa-aura-cursor *{cursor:none!important}
   image-rendering:pixelated;
  }
  body.night-mode #studioApp #orbit:not([data-orbit-space-mounted])::before{
-  background-image:var(--orbit-block,url("/assets/orbit/841666uly00b1%282%29.gif?v=20261127-12"))!important;
+  background-image:var(--orbit-block,url("/assets/orbit/841666uly00b1%282%29.gif?v=20261222-1"))!important;
  }
  @media(hover:none){#studioApp #orbit:not([data-orbit-space-mounted])::before{opacity:.75!important}}
 }
@@ -427,7 +427,7 @@ html.biglwa-aura-cursor,html.biglwa-aura-cursor *{cursor:none!important}
  background-repeat:repeat!important;background-size:var(--orbit-tile,96px) var(--orbit-tile,96px)!important;
 }
 body.night-mode #studioApp#studioApp #orbit#orbit>.orbit-portal-tiles{
- background-image:url("/assets/orbit/841666uly00b1%282%29.gif?v=20261127-12")!important;
+ background-image:url("/assets/orbit/841666uly00b1%282%29.gif?v=20261222-1")!important;
 }
 #studioApp#studioApp #orbit#orbit #orbitGrid{position:relative!important;z-index:3!important}
 #studioApp#studioApp #orbit#orbit>:is(.card-head,.card-kicker,.orbit-note,.window-controls,.widget-window-controls,.widget-drag-handle,.sub){z-index:42!important}
@@ -440,7 +440,7 @@ body.night-mode #studioApp#studioApp #orbit#orbit>.orbit-portal-tiles{
  background-repeat:repeat!important;background-size:50% auto!important;background-position:0 0!important;image-rendering:pixelated;
 }
 body.night-mode #studioApp#studioApp #orbit#orbit:not(:has(>.orbit-portal-tiles))::before{
- background-image:url("/assets/orbit/841666uly00b1%282%29.gif?v=20261127-12")!important;
+ background-image:url("/assets/orbit/841666uly00b1%282%29.gif?v=20261222-1")!important;
 }
 @media(prefers-reduced-motion:reduce){
  #studioApp#studioApp #orbit#orbit>.orbit-portal-tiles,

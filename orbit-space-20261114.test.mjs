@@ -120,8 +120,8 @@ test('lavender glass reveals the starfield and keeps status and app text legible
 
 
 test('Star density and mouse position affect only the canvas (not the buttons)',()=>{
- assert.match(js,/\['#studioApp #orbit','widget',260\]/);
- assert.match(js,/\['#studioApp #moduleWorkspace\[data-module-key="orbit"\]','page',500\]/);
+ assert.match(js,/\['#studioApp #orbit','widget',140\]/);
+ assert.match(js,/\['#studioApp #moduleWorkspace\[data-module-key="orbit"\]','page',210\]/);
  assert.match(js,/cursorTargetX/);
  assert.match(js,/cursorTargetY/);
  assert.match(js,/layer\.cursorMotion/);
@@ -185,12 +185,13 @@ test('bright Orbit stars survive Studio replacing the same card contents',()=>{
  assert.equal(canvas.isConnected,false,'Fake DOM models detachment; real insertBefore reconnects it');
 });
 
-test('Studio Orbit thumbnail paints twinkling stars AND a decelerating launch warp',()=>{
+test('Studio Orbit thumbnail paints a lightweight, steady star field without an entry burst',()=>{
  assert.match(css,/#studioApp #orbit::before,/,'Studio card has an animated fallback sky');
  assert.match(css,/animation:biglwa-orbit-twinkle-a 3\.7s/);
  assert.match(css,/animation:biglwa-orbit-twinkle-b 5\.3s/);
- assert.match(js,/seedTwinkle\(kind==='widget'\?80:130\)/,'Widget gets its own stars, not only page');
- assert.match(js,/Math\.pow\(\.5,layer\.elapsed\*1\.5\)\*8/,'Space-warp opening burst decelerates');
+ assert.match(js,/seedTwinkle\(kind==='widget'\?44:72\)/,'Widget and page receive smaller independent star fields');
+ assert.match(js,/const speed=dt\*\.12/,'Particles drift gently without the opening burst');
+ assert.doesNotMatch(js,/const launch=Math\.pow|ctx\.moveTo\(tx,ty\)/,'No initial radial streak burst is rendered');
  assert.match(js,/star\.phase\+=dt\*star\.rate/,'Independent star phases update every frame');
  const env=harness(false);
  env.scheduled.shift()(10);
@@ -211,11 +212,10 @@ test('Studio Orbit thumbnail paints twinkling stars AND a decelerating launch wa
 });
 
 test('both Orbit surfaces use the same cursor-steered camera, not hover speed-up',()=>{
- assert.match(js,/const speed=dt\*\.20\*Math\.min\(warp,12\)/);
+ assert.match(js,/const speed=dt\*\.12/);
  assert.match(js,/const parallaxX=-layer\.cursorX\*w\*\.22/);
  assert.match(js,/const parallaxY=-layer\.cursorY\*h\*\.22/);
- assert.match(js,/const length=Math\.min\(/,'Warp trails visibly stretch and then decay');
- assert.match(js,/ctx\.moveTo\(tx,ty\);ctx\.lineTo\(nx,ny\)/);
+ assert.doesNotMatch(js,/const launch=Math\.pow|ctx\.moveTo\(tx,ty\)/,'Star streaks are removed from the animation path');
  assert.match(css,/var\(--orbit-cursor-x, 0\)/);
  assert.match(css,/var\(--orbit-cursor-y, 0\)/);
  assert.doesNotMatch(js,/pointerBurst\*6|const accelerated=layer\.hover/);
@@ -274,7 +274,7 @@ test('Orbit portal is a separate square tile layer with a fading pointer opening
  env.scheduled.shift()(60);
  assert.match(portal.style.getPropertyValue('mask-image'),/radial-gradient/);
  env.widget.events.pointerleave();
- env.scheduled.shift()(950);
+ env.scheduled.shift()(1030);
  assert.equal(portal.style.getPropertyValue('mask-image'),'');
 });
 

@@ -52,6 +52,33 @@
   const img=make(images.trophy,'Minecraft-style Achievement Made! The Beginning? banner','biglwa-default-trophy-image');
   preview.prepend(img); // Keep saved trophy counts and entries visible beneath the default.
  }
+ function shopPreview(){
+  const card=$('#studioApp #closet');
+  if(!card||card.querySelector('.shop-studio-thumbnail'))return;
+  const anchor=card.querySelector('.sub');if(!anchor)return;
+  const strip=document.createElement('section');strip.className='shop-studio-thumbnail';
+  strip.setAttribute('aria-label','Free Shop customizations preview');
+  const heading=document.createElement('div');heading.className='shop-studio-thumbnail-heading';
+  heading.textContent='FREE COSMETICS · FEATURED ROTATION';
+  const grid=document.createElement('div');grid.className='shop-studio-thumbnail-grid';
+  const items=[
+   {name:'Banner Stitch',kind:'stitch'},
+   {name:'Aether Portal',src:'/assets/orbit/better-aether-portal.gif?v=20261127-12'},
+   {name:'Nether Portal',src:'/assets/orbit/841666uly00b1%282%29.gif?v=20261222-1'},
+   {name:'Burn Book',src:'/assets/journal-burn-book-night-20261118.avif?v=20261118-burn-cover-1'}
+  ];
+  for(const item of items){
+   const tile=document.createElement('div');tile.className='shop-studio-thumbnail-tile';
+   tile.setAttribute('aria-label',item.name+' · free customization');
+   const media=document.createElement('div');media.className='shop-studio-thumbnail-media';
+   if(item.src){const img=document.createElement('img');img.src=item.src;img.alt=item.name;img.loading='lazy';img.decoding='async';img.draggable=false;media.append(img)}
+   else{const swatch=document.createElement('span');swatch.className='shop-studio-banner-swatch';swatch.setAttribute('aria-hidden','true');media.append(swatch)}
+   const label=document.createElement('span');label.className='shop-studio-thumbnail-name';label.textContent=item.name;
+   const free=document.createElement('span');free.className='shop-studio-thumbnail-free';free.textContent='FREE';
+   tile.append(media,label,free);grid.append(tile);
+  }
+  strip.append(heading,grid);anchor.insertAdjacentElement('afterend',strip);
+ }
  function imageFallback(frame){
   if(frames.has(frame))return;
   const parent=frame.parentElement;
@@ -103,7 +130,7 @@
  let queued=false;
  function refresh(){
   queued=false;
-  archive();visualizr();trophy();
+  archive();visualizr();trophy();shopPreview();
   // The mini-map is owned by syncMapCardPreview in module-pages.js.
   // Only the full workspace map needs this separate fallback panel.
   const full=$('#biglwaMapApp');
