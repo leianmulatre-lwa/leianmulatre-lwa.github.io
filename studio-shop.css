@@ -769,31 +769,33 @@ html body #studioApp#studioApp#studioApp #moduleWorkspace :is(
  opacity:.48!important;cursor:not-allowed!important;
 }
 
-/* Widget page-entry controls stay rectangular, rounded and visibly stitched.
-   Keep marker lights and non-entry controls outside this selector. */
+
+/* Page-level navigation and header actions: softly filled stitched rectangles. */
 html body #studioApp#studioApp#studioApp :is(
- #moduleWorkspace .module-back,#moduleWorkspace #moduleBack,#moduleWorkspace .module-heading-right>.module-action,
- .masonry .arrow-btn,.masonry .card-cta
+ #moduleWorkspace .module-back,
+ #moduleWorkspace #moduleBack,
+ #moduleWorkspace .module-heading-right>.module-action
 ){
  box-sizing:border-box!important;min-height:34px!important;
  border:1px dashed rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;
- border-radius:8px!important;background:transparent!important;background-image:none!important;
- color:rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;
+ border-radius:8px!important;background:rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.1)!important;
+ background-image:none!important;color:rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;
  -webkit-text-fill-color:currentColor!important;
  box-shadow:inset 0 0 0 1px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.12)!important;
 }
 html body #studioApp#studioApp#studioApp :is(
- #moduleWorkspace .module-back,#moduleWorkspace #moduleBack,#moduleWorkspace .module-heading-right>.module-action,
- .masonry .arrow-btn,.masonry .card-cta
+ #moduleWorkspace .module-back,
+ #moduleWorkspace #moduleBack,
+ #moduleWorkspace .module-heading-right>.module-action
 ):is(:hover,:focus-visible){
- background:rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.12)!important;
+ background:rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.18)!important;
 }
 
-
-/* Card entry actions keep their full member Aura fill; only the shape changes
-   from a capsule to a stitched rectangle. */
+/* Widget card-entry actions keep the full member Aura fill, with a stitched
+   outline and rounded-rectangle corners rather than capsule geometry. */
 html body #studioApp#studioApp#studioApp .masonry :is(.arrow-btn,.card-cta),
-html body #studioApp#studioApp#studioApp #moduleWorkspace #map .studio-map-explore-action{
+html body #studioApp#studioApp#studioApp #map .studio-map-explore-action{
+ box-sizing:border-box!important;min-height:34px!important;
  border:1px dashed rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;
  border-radius:8px!important;background:rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;
  background-image:none!important;color:var(--aura-button-ink,#201318)!important;
@@ -801,7 +803,7 @@ html body #studioApp#studioApp#studioApp #moduleWorkspace #map .studio-map-explo
  box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 2px 7px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.16)!important;
 }
 html body #studioApp#studioApp#studioApp .masonry :is(.arrow-btn,.card-cta):is(:hover,:focus-visible),
-html body #studioApp#studioApp#studioApp #moduleWorkspace #map .studio-map-explore-action:is(:hover,:focus-visible){
+html body #studioApp#studioApp#studioApp #map .studio-map-explore-action:is(:hover,:focus-visible){
  background:rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;
  filter:brightness(1.06)!important;
 }
