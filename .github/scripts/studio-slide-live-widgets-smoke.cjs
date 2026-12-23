@@ -26,7 +26,7 @@ await $('#lwaAddBodyWidget').click();await page.getByRole('dialog',{name:'Add Bo
 await $('.sv-paper-sticky textarea').blur();
 await $('#lwaAddBodyWidget').click();await page.getByRole('button',{name:'Check',exact:true}).click();await $('.sv-paper-check input[aria-label="New task"]').fill('Finish artwork');await $('.sv-paper-check button[aria-label="Add task"]').click();await $('.sv-paper-check .sv-paper-row input').check();
 await $('#lwaAddBodyWidget').click();await page.getByRole('button',{name:'Clipboard / Portfolio'}).click();await $('.sv-fields input').first().fill('My clipboard');await $('.sv-primary').click();await $('.sv-dialog').waitFor({state:'detached'});await $('.masonry[data-sv-slide] [data-sv-standalone] .sv-cover').waitFor();
-await $('.masonry[data-sv-slide] [data-sv-standalone] .sv-cover').click();await $('.sv-contents').waitFor();await $('.sv-contents .sv-close').click();
+await $('.masonry[data-sv-slide] [data-sv-standalone] [aria-label="Open portfolio"]').click();await $('.sv-contents').waitFor();await $('.sv-contents .sv-close').click();
 await $('.sv-grid-return').click();await page.waitForFunction(()=>!document.querySelector('.masonry').hasAttribute('data-sv-slide'));
 assert.equal(await $('.sv-paper-sticky textarea').inputValue(),'Private reminder');assert.equal(await $('.sv-paper-check .sv-paper-row input').isChecked(),true);
 await $('#lwaStudioView').selectOption('icons');await $('.sv-icons').waitFor();assert(await $('.manifesto-card').isVisible());
