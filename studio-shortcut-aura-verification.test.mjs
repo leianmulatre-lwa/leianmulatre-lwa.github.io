@@ -99,7 +99,7 @@ test('desktop Neck is moved after the Head widget rail and spans the Head-to-Bod
  assert.ok(source.includes("el.id==='heroWidgetRail'||el.classList?.contains('hero-widget-rail')"),'placement locates the live Head widget rail');
  assert.ok(source.includes('rail.after(neckAnchor)'),'Neck anchor is moved immediately after the Head rail');
  assert.ok(source.includes('placeNeckAfterHead();'),'placement runs whenever the Neck dock is ensured');
- const anchorStart=source.indexOf('.hero>.neck-dock-anchor{');
+ const anchorStart=source.lastIndexOf('.hero>.neck-dock-anchor{');
  const anchor=source.slice(anchorStart,source.indexOf('}',anchorStart));
  assert.ok(anchor.includes('grid-column:1/-1!important'));
  assert.ok(anchor.includes('grid-row:3!important'));
