@@ -5225,7 +5225,7 @@ say('That connection is still loading. Try again in a moment.');return;}
     if(shopStoreLoadPromise)return shopStoreLoadPromise;
     shopStoreLoadPromise=new Promise((resolve,reject)=>{
       const script=document.createElement('script');script.async=true;
-      script.src='/studio-shop.js?v=20261223-shop-recovery-1';
+      script.src='/studio-shop.js?v=20261223-shop-recovery-2&remount=20261222-1';
       let settled=false;const finish=error=>{if(settled)return;settled=true;clearTimeout(timer);script.onload=script.onerror=null;if(error)reject(error);else resolve(window.BigLWAStore)};
       const timer=setTimeout(()=>finish(Error('Shop controls did not finish loading.')),12000);
       script.onload=()=>window.BigLWAStore?.mount?finish():finish(Error('Shop controls loaded without their mount interface.'));
@@ -5235,15 +5235,21 @@ say('That connection is still loading. Try again in a moment.');return;}
     return shopStoreLoadPromise;
   }
   function mountClosetShopUI(host){
+    // #moduleWorkspaceBody persists while its inner HTML is replaced between
+    // modules. A previous "mounted" flag is valid only while the Shop panel
+    // itself is still present in the current DOM.
+    if(host.dataset.biglwaShopMounted==='true'&&host.querySelector('.shop-panel'))return;
+    delete host.dataset.biglwaShopMounted;
     const status=document.createElement('section');status.className='module-card wide shop-mount-recovery';
     const message=document.createElement('p');message.setAttribute('role','status');message.textContent='Loading Shop controls…';
     const retry=document.createElement('button');retry.type='button';retry.className='module-action';retry.textContent='Retry Shop loading';retry.hidden=true;
     status.append(message,retry);
     const mount=store=>{
       if(!host.isConnected||host!==body||activeModuleKey!=='closet'||workspace.hidden)return;
-      if(host.dataset.biglwaShopMounted==='true')return;
+      if(host.dataset.biglwaShopMounted==='true'&&host.querySelector('.shop-panel')){status.remove();return;}
       if(!store?.mount)throw Error('The Shop controls are unavailable.');
       store.mount(host,trophyWidgetCatalog,widgetProgress);
+      if(!host.querySelector('.shop-panel'))throw Error('Shop controls did not create the Shop panel.');
       host.dataset.biglwaShopMounted='true';status.remove();
     };
     const attempt=async()=>{
