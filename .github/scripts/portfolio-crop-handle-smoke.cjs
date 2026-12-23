@@ -8,7 +8,7 @@ await page.goto('https://biglwa.com/');
 const $=s=>page.locator(s);
 await $('[data-studio-drag-handle]').first().hover();await page.mouse.down();await page.mouse.move(460,137,{steps:7});await page.waitForTimeout(1200);await $('.sv-cue').waitFor();await page.mouse.up();await $('.sv-dialog').waitFor();
 await $('.sv-fields input').first().fill('Portfolio');await $('input[type=color]').fill('#cb4666');await $('.sv-dialog .sv-primary').click();await page.reload();await $('.sv-cover').waitFor();
-await $('.sv-cover').click();await $('.sv-contents').waitFor();
+await $('.sv-cover').click();await $('.sv-contents').waitFor();await $('.sv-contents .sv-close').click();await $('.sv-contents').waitFor({state:'detached'});
 await $('#lwaSidebarAdd').click();await page.getByRole('button',{name:'Clipboard / Portfolio'}).click();
 await $('.sv-fields input').first().fill('Uploaded portfolio');
 await $('.sv-media-picker').setInputFiles(['art.png','art2.png','art3.png'].map(name=>({name,mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64')})));
