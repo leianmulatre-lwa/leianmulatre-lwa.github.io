@@ -194,11 +194,11 @@ function loadPortfolioCloud(){
   if(!account){cloudPublicStatus='error';cloudPublicGroups=[];signature='';schedule()}
  }).finally(()=>{if(generation===cloudGeneration)cloudLoading=false});
 }
-async function syncPortfolio(g,shared,status){
+async function syncPortfolio(g,shared,status,uploadMedia=true){
  const account=owner();if(!account||!g.standalone||g.cloudPublic)throw Error('Only your own standalone portfolio can be synchronized.');
  const revision=g.cloudRevision||'',fingerprint=cloudFingerprint(g),media=groupMedia(g);
  status.textContent='Backing up portfolio…';
- for(const m of media){
+ if(uploadMedia)for(const m of media){
   const local=await mediaStore(account,m.id).catch(()=>null);
   if(local){const result=await cloudRequest(account,cloudPath(g)+'/'+encodeURIComponent(m.id),'POST',local);if(result.size!==local.size)throw Error('Cloud file differs from this device.')}
  }
@@ -486,7 +486,26 @@ function adjustPortfolioImage(group,m){
  const actions=el('div','sv-crop-actions'),reset=button('Reset crop',()=>update(0,0,1,1));
  if(video){actions.append(playbackControl(media));const seek=el('input','sv-crop-seek');seek.type='range';seek.min='0';seek.step='.1';seek.value='0';seek.setAttribute('aria-label','Choose video frame');media.addEventListener('loadedmetadata',()=>{seek.max=String(Number.isFinite(media.duration)?media.duration:0)});media.addEventListener('timeupdate',()=>{seek.value=String(media.currentTime)});seek.oninput=()=>{media.currentTime=Number(seek.value)};actions.append(seek);}
  actions.append(reset,button('Cancel',()=>browse(group)));
- const saveCrop=button('Save crop',()=>{if(!ready||owner()!==account||visitor()||!state.groups.includes(group))return;const old=group.media;group.media=old.map(row=>row.id===m.id?{...row,crop:{x:50,y:50,zoom:1,fit:'contain',rect:{...draft}}}:row);if(save())browse(group);else group.media=old},'sv-primary');saveCrop.disabled=true;
+ const saveCrop=button('Save crop',async()=>{
+  if(!ready||owner()!==account||visitor()||!state.groups.includes(group)||saveCrop.disabled)return;
+  const old=group.media;
+  group.media=old.map(row=>row.id===m.id?{...row,crop:{x:50,y:50,zoom:1,fit:'contain',rect:{...draft}}}:row);
+  if(!save()){group.media=old;status.textContent='Crop could not be saved on this device. Your previous crop is unchanged.';return;}
+  if(group.standalone&&group.cloudRevision){
+   saveCrop.disabled=true;saveCrop.textContent='Syncing crop…';
+   status.textContent='Crop saved on this device. Syncing the updated crop to your portfolio…';
+   try{
+    await syncPortfolio(group,group.cloudShared===true,status,false);
+    if(d.open&&owner()===account)browse(group);
+   }catch(error){
+    status.textContent='Crop saved on this device, but cloud sync failed: '+(error?.message||'Please retry the crop sync.');
+    saveCrop.disabled=false;saveCrop.textContent='Retry crop sync';
+   }
+  }else{
+   status.textContent='Crop saved on this device. Use Sync / publish in the portfolio to share this crop across devices.';
+   saveCrop.textContent='Crop saved locally';
+  }
+ },'sv-primary');saveCrop.disabled=true;
  d.append(actions,status,saveCrop);let url='';d.onclose=()=>{if(video)media.pause();if(url)URL.revokeObjectURL(url);d.remove();if(dialog===d)dialog=null};document.body.append(d);d.showModal();
  const loaded=()=>{const w=video?media.videoWidth:media.naturalWidth,h=video?media.videoHeight:media.naturalHeight;if(!w||!h)return;ratio=w/h;frame.style.setProperty('--source-ratio',String(ratio));ready=true;saveCrop.disabled=false;paint()};
  media.addEventListener(video?'loadedmetadata':'load',loaded);media.addEventListener('error',()=>{status.textContent='Media could not be decoded.'});
