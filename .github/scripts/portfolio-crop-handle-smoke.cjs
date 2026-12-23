@@ -13,7 +13,7 @@ await $('#lwaSidebarAdd').click();await page.getByRole('button',{name:'Clipboard
 await $('.sv-fields input').first().fill('Uploaded portfolio');
 await $('.sv-media-picker').setInputFiles(['art.png','art2.png','art3.png'].map(name=>({name,mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=','base64')})));
 await $('.sv-primary').click();await page.getByText('Uploaded portfolio',{exact:true}).waitFor();await page.reload();
-await page.waitForFunction(()=>document.querySelectorAll('.sv-portfolio-embed img').length===3);await page.locator('.sv-portfolio-widget-title').first().click({force:true});await $('.sv-contents .sv-media-preview').first().waitFor();
+await page.waitForFunction(()=>document.querySelectorAll('.sv-portfolio-embed img').length===3);await page.getByRole('button',{name:'Open portfolio'}).click();await $('.sv-contents .sv-media-preview').first().waitFor();
 await $('.sv-adjust-image').first().click();await $('.sv-crop-stage').waitFor();await page.waitForFunction(()=>document.querySelector('.sv-crop-source')?.naturalWidth>0);await $('.sv-crop-grip[data-corner="se"]').waitFor();
 const readCropRect=()=>$('.sv-crop-selection').evaluate(n=>({x:parseFloat(n.style.left),y:parseFloat(n.style.top),w:parseFloat(n.style.width),h:parseFloat(n.style.height)}));
 async function dragCropCorner(corner,dx,dy){
