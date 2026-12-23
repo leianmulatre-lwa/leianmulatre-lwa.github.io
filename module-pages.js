@@ -5312,7 +5312,10 @@ say('That connection is still loading. Try again in a moment.');return;}
         }
       }
     }catch(error){showModuleRenderFailure(key,error,generation);return}
-    if(renderTask&&typeof renderTask.then==='function')Promise.resolve(renderTask).catch(error=>showModuleRenderFailure(key,error,generation));
+    if(renderTask&&typeof renderTask.then==='function'){
+      const watchdog=setTimeout(()=>showModuleRenderFailure(key,Error('The page took too long to finish loading.'),generation),25000);
+      Promise.resolve(renderTask).catch(error=>showModuleRenderFailure(key,error,generation)).finally(()=>clearTimeout(watchdog));
+    }
     document.dispatchEvent(new CustomEvent('biglwa:module-open',{detail:{key}}));
     const openedKey=key;
     requestAnimationFrame(()=>{
