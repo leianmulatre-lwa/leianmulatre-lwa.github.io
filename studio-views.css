@@ -252,8 +252,8 @@ html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio.has-page-media:
 #studioApp .sv-portfolio .sv-cover-heading strong{font:700 clamp(14px,4.6cqi,22px)/1.15 system-ui;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #studioApp .sv-portfolio .sv-cover-heading .sv-cover-page{font:500 clamp(10px,3.4cqi,14px)/1.15 system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;opacity:.85}
 #studioApp .sv-portfolio.is-folded .sv-cover-heading{position:relative;inset:auto}
-html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed{inset:30% 15% auto 12%!important;height:auto!important;aspect-ratio:9/8;grid-template-columns:minmax(0,2fr) minmax(0,1fr)!important;grid-template-rows:repeat(2,minmax(0,1fr))!important;gap:5px!important;overflow:visible!important;pointer-events:none!important}
-html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed .sv-portfolio-media-cell{grid-row:auto!important;border-radius:4px;box-shadow:2px 3px 0 var(--portfolio-accent,#a16a44);overflow:hidden;pointer-events:none!important}
+html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed{inset:30% 15% auto 12%!important;height:auto!important;aspect-ratio:9/8;grid-template-columns:minmax(0,2fr) minmax(0,1fr)!important;grid-template-rows:repeat(2,minmax(0,1fr))!important;gap:5px!important;overflow:visible!important;pointer-events:auto!important}
+html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed .sv-portfolio-media-cell{grid-row:auto!important;border-radius:4px;box-shadow:2px 3px 0 var(--portfolio-accent,#a16a44);overflow:hidden;pointer-events:auto!important}
 html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed[data-media-count="3"]{aspect-ratio:auto;grid-template-rows:auto auto!important}
 html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed[data-media-count="3"] .sv-portfolio-media-cell:first-child{grid-row:span 2!important}
 html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed[data-media-count="3"] .sv-portfolio-media-cell:not(:first-child){aspect-ratio:3/4!important}
@@ -272,6 +272,7 @@ html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-e
 /* Match native four-dot handles and center the metal clipboard clip. */
 html body #studioApp .sv-standalone-tile>.sv-standalone-handle{width:23px!important;height:18px!important;border:0!important;border-radius:6px!important;background:rgba(55,47,43,.10)!important;color:var(--widget-muted,#746e68)!important;top:13px!important;left:50%!important;z-index:20!important}
 html body #studioApp .sv-standalone-tile>.sv-standalone-handle svg{display:block!important;width:12px!important;height:12px!important}
+#studioApp .sv-portfolio>.sv-cover{cursor:default!important}
 #studioApp .sv-portfolio>.sv-cover>.sv-clipboard:after{left:50%!important;transform:translateX(-50%)!important}
 
 .sv-crop-frame{width:min(100%,240px);aspect-ratio:3/4;margin:12px auto;background:#e7e1d8;overflow:hidden;border-radius:5px;position:relative}
@@ -280,6 +281,14 @@ html body #studioApp .sv-standalone-tile>.sv-standalone-handle svg{display:block
 .sv-crop-controls label{display:grid;gap:4px;font-size:12px}
 .sv-crop-controls input[type=range]{width:100%;padding:0;accent-color:#a96b36}
 .sv-contents .sv-adjust-image{font-size:11px;padding:5px 8px;border-radius:5px}
+.sv-contents .sv-list .sv-portfolio-media-cell>.sv-adjust-image{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;align-self:flex-start!important;
+ width:auto!important;min-width:0!important;max-width:100%!important;height:32px!important;min-height:32px!important;
+ margin:5px 0 0!important;padding:6px 10px!important;box-sizing:border-box!important;
+ border:1px dashed rgba(var(--aura-rgb,216,95,109),.68)!important;border-radius:7px!important;
+ background:rgba(var(--aura-rgb,216,95,109),.08)!important;color:inherit!important;
+ font:700 11px/1.2 system-ui!important;white-space:nowrap!important;cursor:pointer!important;
+}
 
 /* Clipboard: paper tucks behind the hardware; titles live on different surfaces. */
 #studioApp .sv-portfolio .sv-paper-stack{inset:8% 13% 10% 9%!important}
