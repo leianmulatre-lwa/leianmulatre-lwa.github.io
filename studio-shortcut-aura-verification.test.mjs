@@ -89,3 +89,11 @@ test('portrait Skeleton Key headings and inner copy wrap inside their paper widt
  assert.match(css,/\.biglwa-skeleton-title h2\{[\s\S]*?white-space:normal!important;overflow-wrap:anywhere!important/);
  assert.match(css,/#biglwaSkeletonHub :is\(h1,h3,p,small,span,strong,a,label,summary,li,figcaption\)/);
 });
+
+test('desktop Neck spans the full row below all Head widgets',()=>{
+ const avatar=read('avatar-studio.js');
+ const rule=avatar.match(/#studioApp:not\\(\\.profile-editor-wallpaper\\) \\.hero:has\\(#biglwaAuraAvatarPair\\)>\\.hero-action-bar\\{([^}]*)\\}/);
+ assert.ok(rule,'desktop Neck placement rule exists');
+ assert.match(rule[1],/grid-column:1\\/-1!important/);
+ assert.match(rule[1],/grid-row:3!important/);
+});
