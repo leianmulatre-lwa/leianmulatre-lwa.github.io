@@ -1061,7 +1061,7 @@
   align-self:stretch!important;margin:0!important;
 }
 #studioApp .hero:has(#biglwaAuraAvatarPair)>.hero-action-bar{
-  grid-column:1!important;grid-row:3!important;position:relative!important;margin-top:4px!important;
+  grid-column:1/-1!important;grid-row:3!important;position:relative!important;margin-top:4px!important;
 }
 #studioApp .hero-widget-rail>#biglwaAuraAvatarPair>.aura-card,
 #studioApp .hero-widget-rail>#biglwaAuraAvatarPair>#studioAvatarCard{

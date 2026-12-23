@@ -91,12 +91,26 @@ test('portrait Skeleton Key headings and inner copy wrap inside their paper widt
 });
 
 
+
 test('desktop Neck spans the full row below all Head widgets',()=>{
- const avatar=read('avatar-studio.js');
- const selector='#studioApp:not(.profile-editor-wallpaper) .hero:has(#biglwaAuraAvatarPair)>.hero-action-bar{';
- const start=avatar.indexOf(selector);
- assert.notEqual(start,-1,'desktop Neck placement rule exists');
- const rule=avatar.slice(start,avatar.indexOf('}',start));
- assert.ok(rule.includes('grid-column:1/-1!important'));
- assert.ok(rule.includes('grid-row:3!important'));
+ const active=read('avatar-studio-bitmoji-20261017-v3.js');
+ const activeSelector='#studioApp .hero:has(#biglwaAuraAvatarPair)>.hero-action-bar{';
+ const activeStart=active.indexOf(activeSelector);
+ assert.notEqual(activeStart,-1,'live desktop Neck placement rule exists');
+ const activeRule=active.slice(activeStart,active.indexOf('}',activeStart));
+ assert.ok(activeRule.includes('grid-column:1/-1!important'));
+ assert.ok(activeRule.includes('grid-row:3!important'));
+
+ const fallback=read('avatar-studio.js');
+ const fallbackSelector='#studioApp:not(.profile-editor-wallpaper) .hero:has(#biglwaAuraAvatarPair)>.hero-action-bar{';
+ const fallbackStart=fallback.indexOf(fallbackSelector);
+ assert.notEqual(fallbackStart,-1,'fallback desktop Neck placement rule exists');
+ const fallbackRule=fallback.slice(fallbackStart,fallback.indexOf('}',fallbackStart));
+ assert.ok(fallbackRule.includes('grid-column:1/-1!important'));
+ assert.ok(fallbackRule.includes('grid-row:3!important'));
+
+ for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
+  assert.match(read(path),/avatar-studio-bitmoji-20261017-v3\\.js\\?[^"']*neckrow=20261222-1/,
+   path+' must load the restored desktop Neck placement');
+ }
 });
