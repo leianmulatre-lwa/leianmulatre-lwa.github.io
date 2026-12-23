@@ -699,3 +699,19 @@ html body.night-mode #studioApp#studioApp .manifesto-card.is-skeleton-open:not(.
   box-sizing:border-box!important;min-width:0!important;max-width:100%!important;
  }
 }
+
+/* Widget-entry controls: every card CTA uses the member's full Aura fill and a stitched edge. */
+html body #studioApp#studioApp .masonry :is(.arrow-btn,.card-cta),
+html body #studioApp#studioApp #map .studio-map-explore-action{
+ background:rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;
+ background-image:none!important;
+ color:var(--aura-button-ink,#201318)!important;
+ -webkit-text-fill-color:currentColor!important;
+ border:1px dashed rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 2px 7px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.16)!important;
+}
+html body #studioApp#studioApp .masonry :is(.arrow-btn,.card-cta):is(:hover,:focus-visible),
+html body #studioApp#studioApp #map .studio-map-explore-action:is(:hover,:focus-visible){
+ background:rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;
+ filter:brightness(1.06)!important;
+}
