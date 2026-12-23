@@ -11,6 +11,7 @@ assert(routes.length>=20,'Studio module route catalog is present');
 const dispatcher=pages.slice(pages.indexOf('function openModule(rawKey'),pages.indexOf('window.openBIGLWAModule=openModule;'));
 assert(dispatcher.includes('showModuleRenderFailure(key,error,generation)'),'Renderer exceptions have a shared visible recovery surface');
 assert(dispatcher.includes('Promise.resolve(renderTask).catch'),'Async route failures are caught rather than left loading forever');
+assert(dispatcher.includes('took too long to finish loading')&&dispatcher.includes('25000'),'A stalled async module receives a timed loading recovery');
 assert(dispatcher.includes('generation!==moduleRenderGeneration'),'Stale failures cannot overwrite a newer page');
 assert(pages.includes("function closeModule(push=true){moduleRenderGeneration++;"),'Closing a module invalidates pending renders');
 assert(pages.includes('function ensureShopStore()'),'Shop optional script can be loaded on demand');
