@@ -5487,11 +5487,11 @@ say('That connection is still loading. Try again in a moment.');return;}
       const fail=()=>{
         if(ready||!slot.isConnected)return;
         clearTimeout(timeout);slot.dataset.mapPreviewState='failed';mini.style.visibility='hidden';
-        failure.hidden=false;explore.hidden=true;retry.hidden=false;
+        failure.hidden=false;actions.hidden=false;explore.hidden=true;retry.hidden=false;
       };
       const load=()=>{
         ready=false;slot.dataset.mapPreviewState='loading';failure.hidden=true;
-        explore.hidden=true;retry.hidden=true;mini.classList.remove('biglwa-map-unavailable');mini.style.visibility='hidden';clearTimeout(timeout);
+        actions.hidden=true;explore.hidden=true;retry.hidden=true;mini.classList.remove('biglwa-map-unavailable');mini.style.visibility='hidden';clearTimeout(timeout);
         mini.src='/map-app.html?embed=1&preview=1&v=20261118-preview-guide&discovery=20261117-1&retry='+Date.now();
         timeout=setTimeout(fail,18000);
       };
@@ -5500,7 +5500,7 @@ say('That connection is still loading. Try again in a moment.');return;}
         if(event.origin!==location.origin||event.source!==mini.contentWindow||!['biglwa:map-ready','biglwa:map-failed'].includes(event.data?.type))return;
         if(event.data.type==='biglwa:map-failed'){ready=false;fail();return}
         ready=true;clearTimeout(timeout);slot.dataset.mapPreviewState='ready';mini.classList.remove('biglwa-map-unavailable');
-        mini.style.visibility='visible';failure.hidden=true;explore.hidden=true;retry.hidden=true;
+        mini.style.visibility='visible';failure.hidden=true;actions.hidden=true;explore.hidden=true;retry.hidden=true;
       };
       window.addEventListener('message',listener);mini.addEventListener('error',fail);
       explore.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();load()});
