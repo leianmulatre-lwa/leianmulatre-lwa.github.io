@@ -54,11 +54,12 @@ test('Studio thumbnail waits for trusted readiness; timeout and retry preserve t
  let timeout;w.setTimeout=fn=>{timeout=fn;return 1};w.clearTimeout=()=>{};
  const all=readFileSync('module-pages.js','utf8'),start=all.indexOf('  function syncMapCardPreview(){'),end=all.indexOf('\n  function enhanceStudioCards',start);
  w.eval("const $=(s,r=document)=>r.querySelector(s);const readMapPreviewPins=()=>[];"+all.slice(start,end)+';window.syncMini=syncMapCardPreview;');
- w.syncMini();const frame=w.document.querySelector('iframe'),image=w.document.querySelector('img');
- assert.equal(frame.style.visibility,'hidden');timeout();assert.equal(w.document.querySelector('button').hidden,false);assert(image.isConnected);
+ w.syncMini();const frame=w.document.querySelector('iframe'),image=w.document.querySelector('img'),actions=w.document.querySelector('.studio-map-preview-actions');
+ assert.equal(frame.style.visibility,'hidden');assert(actions);assert.equal(w.document.querySelector('.studio-map-preview-slot button'),null,'Map action is outside the image frame');
+ timeout();assert.equal(actions.querySelector('.studio-map-preview-retry').hidden,false);assert(image.isConnected);
  w.syncMini();assert.equal(w.document.querySelectorAll('iframe').length,1);
  w.dispatchEvent(new w.MessageEvent('message',{origin:'https://other.example',source:frame.contentWindow,data:{type:'biglwa:map-ready'}}));assert.equal(frame.style.visibility,'hidden');
  w.dispatchEvent(new w.MessageEvent('message',{origin:w.location.origin,source:frame.contentWindow,data:{type:'biglwa:map-ready'}}));assert.equal(frame.style.visibility,'visible');
- w.dispatchEvent(new w.MessageEvent('message',{origin:w.location.origin,source:frame.contentWindow,data:{type:'biglwa:map-failed'}}));assert.equal(frame.style.visibility,'hidden');assert.equal(w.document.querySelector('button').hidden,false);
- w.document.querySelector('button').click();assert.equal(w.document.querySelector('button').hidden,true);w.close();
+ w.dispatchEvent(new w.MessageEvent('message',{origin:w.location.origin,source:frame.contentWindow,data:{type:'biglwa:map-failed'}}));assert.equal(frame.style.visibility,'hidden');assert.equal(actions.querySelector('.studio-map-preview-retry').hidden,false);
+ actions.querySelector('.studio-map-preview-retry').click();assert.equal(actions.querySelector('.studio-map-preview-retry').hidden,true);w.close();
 });
