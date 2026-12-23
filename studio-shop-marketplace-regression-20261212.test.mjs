@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=name=>readFileSync(new URL('./'+name,import.meta.url),'utf8');
-const shop=read('studio-shop.js'),css=read('studio-shop.css'),aura=read('studio-shortcut-aura.js');
+const shop=read('studio-shop.js'),css=read('studio-shop.css'),aura=read('studio-shortcut-aura.js'),pages=read('module-pages.js');
 assert.match(shop,/const looks=\{[\s\S]*?aura-glow/,'Shop includes a free Aura finish');
 assert.match(shop,/Sunsum glow · free/,'Free Aura finish is labeled free');
 assert.match(shop,/style==='aura-glow'&&id!=='aura'/,'Aura glow can only be applied to the Aura widget');
@@ -16,4 +16,8 @@ assert.match(css,/\.shop-listing-recommended-message/,'Recommended message is st
 assert.match(css,/data-shop-section-slot/,'Heading tabs use the stitched heading controls');
 assert.match(aura,/radial-gradient\(ellipse at 50% 48%/,'Active Neck shortcut receives a radial Aura fill');
 assert.match(aura,/inset 0 0 16px/,'Active Neck shortcut receives an inner Aura glow');
-console.log('PASS Shop listing cards, buyer message, free Aura finish, heading tabs and active Neck Aura');
+assert.match(pages,/function ensureShopStore\(\)/,'Shop can load its optional UI script if it was missed');
+assert.match(pages,/function mountClosetShopUI\(host\)/,'Shop route has a safe mounting and retry path');
+assert.match(pages,/Retry Shop loading/,'A failed Shop mount offers a visible retry');
+assert.match(shop,/if\(window.BigLWAStore\?\.mount\)return/,'Shop script avoids duplicate runtime mounting');
+console.log('PASS Shop listings, buyer message, Aura finish, heading tabs and resilient Shop mounting');
