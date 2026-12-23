@@ -93,14 +93,15 @@ test('portrait Skeleton Key headings and inner copy wrap inside their paper widt
 
 
 
-test('desktop Neck is moved after the Head widget rail and spans the Head-to-Body row',()=>{
+test('desktop Neck stays a direct Head-to-Body grid item after the Head widget rail',()=>{
  const source=read('studio-shortcut-aura.js');
- assert.ok(source.includes('function placeNeckAfterHead()'),'desktop Head-to-Neck placement helper exists');
+ assert.ok(source.includes('function placeNeckAfterHead()'),'Head-to-Neck placement helper exists');
  assert.ok(source.includes("el.id==='heroWidgetRail'||el.classList?.contains('hero-widget-rail')"),'placement locates the live Head widget rail');
- assert.ok(source.includes('rail.after(neckAnchor)'),'Neck anchor is moved immediately after the Head rail');
+ assert.ok(source.includes('const target=neckAnchor?.isConnected?neckAnchor:bar;'),'desktop targets the original nav, mobile targets its measured anchor');
+ assert.ok(source.includes('rail.after(target)'),'Neck is moved immediately after the complete Head widget rail');
+ assert.ok(source.includes("const portraitDock=!!window.matchMedia?.('(max-width:700px) and (orientation:portrait)').matches"),'only portrait mobile creates the wrapper');
+ assert.ok(source.includes('neckAnchor.replaceWith(bar);neckAnchor=null;'),'desktop unwraps the Neck and restores the direct-child layout contract');
  assert.ok(source.includes('placeNeckAfterHead();'),'placement runs whenever the Neck dock is ensured');
- const anchorStart=source.lastIndexOf('.hero>.neck-dock-anchor{');
- const anchor=source.slice(anchorStart,source.indexOf('}',anchorStart));
- assert.ok(anchor.includes('grid-column:1/-1!important'));
- assert.ok(anchor.includes('grid-row:3!important'));
+ assert.match(source,/\.hero-action-bar\{[^}]*grid-column:1\/-1!important;grid-row:3!important/,'the direct Neck element owns the full-width third row');
+ assert.doesNotMatch(source,/\.hero>\.neck-dock-anchor\{[^}]*grid-row:3!important/,'desktop does not position a wrapper instead of the Neck');
 });
