@@ -13,6 +13,7 @@ const css=read('studio-shop.css');
 const mapcss=read('studio-default-images-20261029.css');
 const modules=read('module-pages.js');
 const shortcut=read('studio-shortcut-aura.js');
+const views=read('studio-views.js');
 const highlight=read('profile-highlight-editor.js');
 
 test('Veve duplicate detection is owner-scoped, fingerprint based and fail-closed',()=>{
@@ -101,4 +102,22 @@ test('all live Studio shells refresh the new CSS, JS, page, Feed, Orbit and Shor
  }
  assert.match(read('account-boot.js'),/vevecheck=20261221-1/);
 });
-console.log('PASS BIG LWA Veve duplicate guard, Shop locks, Aura consistency and release asset wiring');
+
+test('Portfolio audio control unmutes and resumes playback without opening its media tile',()=>{
+ const sound=views.slice(views.indexOf('function soundControl(video)'),views.indexOf('function coverMedia'));
+ assert.match(sound,/b\\.onclick=null/);
+ assert.match(sound,/addEventListener\\('click',toggleAudio,true\\)/);
+ assert.match(sound,/video\\.muted=false/);
+ assert.match(sound,/video\\.play\\(\\)/);
+ assert.match(sound,/video\\.volume===0/);
+ assert.match(sound,/stopImmediatePropagation/);
+});
+test('All widget-entry buttons use the member Aura fill and stitched outline',()=>{
+ const cta=css.slice(css.indexOf('Widget-entry controls: every card CTA'));
+ assert.match(cta,/\\.masonry :is\\(\\.arrow-btn,\\.card-cta\\)/);
+ assert.match(cta,/background:rgb\\(var\\(--studio-shortcut-aura-rgb/);
+ assert.match(cta,/border:1px dashed rgb\\(var\\(--studio-shortcut-aura-rgb/);
+ assert.match(cta,/studio-map-explore-action/);
+});
+
+console.log('PASS BIG LWA Veve duplicate guard, Portfolio audio, widget Aura CTAs and release asset wiring');
