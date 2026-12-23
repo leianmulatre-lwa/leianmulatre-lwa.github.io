@@ -122,7 +122,9 @@ async function copyShopMessage(message){
  }
 }
 function mount(body,catalog,progress){
- const list=body.querySelector('.module-grid');if(!list)return;
+ const list=body.querySelector('.module-grid');
+ if(!list)throw Error('Shop page has no Closet list to attach to.');
+ if(body.querySelector('.shop-panel'))return;
  const tabs=el('nav',null,'shop-switch'),shop=el('button','Shop'),closet=el('button','Closet');
  tabs.setAttribute('aria-label','Shop and Closet sections');
  tabs.append(shop,closet);
