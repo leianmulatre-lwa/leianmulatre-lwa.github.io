@@ -20,4 +20,8 @@ assert.match(pages,/function ensureShopStore\(\)/,'Shop can load its optional UI
 assert.match(pages,/function mountClosetShopUI\(host\)/,'Shop route has a safe mounting and retry path');
 assert.match(pages,/Retry Shop loading/,'A failed Shop mount offers a visible retry');
 assert.match(shop,/if\(window.BigLWAStore\?\.mount\)return/,'Shop script avoids duplicate runtime mounting');
+assert.match(pages,/if\(host\.dataset\.biglwaShopMounted==='true'&&host\.querySelector\('\.shop-panel'\)\)return/,'Shop only keeps its mounted latch while its panel exists');
+assert.match(pages,/delete host\.dataset\.biglwaShopMounted/,'Stale Shop mount flags are cleared when the page body was replaced');
+assert.match(pages,/did not create the Shop panel/,'A silent Shop mount failure is reported and retryable');
+assert.match(shop,/if\(!list\)throw Error\(/,'Shop mount fails visibly when its Closet host is missing');
 console.log('PASS Shop listings, buyer message, Aura finish, heading tabs and resilient Shop mounting');
