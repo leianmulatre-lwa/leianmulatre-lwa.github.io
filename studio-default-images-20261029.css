@@ -158,4 +158,5 @@ html body #studioApp #map .studio-map-preview-actions>button{
 }
 html body #studioApp #map .studio-map-preview-actions>button:hover{filter:brightness(1.06)!important}
 html body #studioApp #map .studio-map-preview-actions>button[hidden]{display:none!important}
+html body #studioApp #map .studio-map-preview-actions[hidden]{display:none!important}
 html body #studioApp #map .studio-map-preview-actions>button:focus-visible{outline:2px solid rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;outline-offset:3px!important}
