@@ -1071,11 +1071,15 @@ summary?.focus?.({preventScroll:true});
 return true;
 }
 function attach(){
-if(window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return false;
-style();ensureSkeletonToolbar();
+const previewView=window.__biglwaPublicStorageView===true||document.documentElement.classList.contains('biglwa-preview-mode');
+style();
+if(!previewView)ensureSkeletonToolbar();
 const next=$('#studioApp .manifesto-card');
 if(!next)return false;
 card=next;style();currentUid=uid();
+// Public preview keeps the existing read-only symbol guide, but never adds
+// owner window controls or a second Veve launcher inside the hidden sidebar.
+if(previewView){skeletonHub();return true}
 if(!card.querySelector('.skeleton-pin-marker')){
 const marker=document.createElement('span');marker.className='skeleton-pin-marker';
 marker.setAttribute('aria-hidden','true');

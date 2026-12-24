@@ -160,21 +160,25 @@
   }
   // Fill the row with a true 2:1 expanded/minimized width ratio.
   // Count only visible widgets so closing/minimizing never reserves a hole.
+  const railWidth=rail.getBoundingClientRect().width;
   const visible=Object.keys(upperWidgets).filter(id=>!upperRemoved(id,upperElement(id)));
   const weight=id=>visible.includes(id)?upperUnits(id,upperElement(id)):0;
   const total=visible.reduce((sum,id)=>sum+weight(id),0);
-  const pairWeight=weight('aura')+weight('avatar');
-  const pairGap=weight('aura')&&weight('avatar')?14:0;
   const gaps=14*Math.max(0,visible.length-1);
-  const tracks=[...rail.children].flatMap(el=>{
-  const units=el===pair?pairWeight:weight(upperId(el));
-  return units?['calc((100% - '+gaps+'px) * '+units+' / '+total+' + '+(el===pair?pairGap:0)+'px)']:[];
-  }).join(' ')||'minmax(0,1fr)';
-  const pairTracks=['aura','avatar'].map(weight).filter(Boolean).map(n=>'minmax(0,'+n+'fr)').join(' ')||'minmax(0,1fr)';
-  if(rail.style.getPropertyValue('--studio-upper-tracks')!==tracks)
-  rail.style.setProperty('--studio-upper-tracks',tracks);
-  if(pair&&pair.style.getPropertyValue('--studio-pair-tracks')!==pairTracks)
-  pair.style.setProperty('--studio-pair-tracks',pairTracks);
+  const unitWidth=total?Math.max(0,(railWidth-gaps)/total):0;
+  const cardWidth=id=>upperRemoved(id,upperElement(id))?0:weight(id)*unitWidth;
+  if(railWidth>0){
+   const tracks=[...rail.children].filter(el=>el===pair?visible.includes('aura')||visible.includes('avatar'):visible.includes(upperId(el))).map(el=>{
+    const size=el===pair?cardWidth('aura')+cardWidth('avatar')+(visible.includes('aura')&&visible.includes('avatar')?14:0):cardWidth(upperId(el));
+    return size+'px';
+   }).join(' ');
+   const nextTracks=tracks||'1fr';
+   if(rail.style.getPropertyValue('--studio-upper-tracks')!==nextTracks)
+   rail.style.setProperty('--studio-upper-tracks',nextTracks);
+   const pairTracks=['aura','avatar'].filter(id=>visible.includes(id)).map(id=>cardWidth(id)+'px').join(' ')||'1fr';
+   if(pair&&pair.style.getPropertyValue('--studio-pair-tracks')!==pairTracks)
+   pair.style.setProperty('--studio-pair-tracks',pairTracks);
+  }
   if(pair){
   const aura=upperElement('aura'),avatar=upperElement('avatar');
   const a=upperUnits('aura',aura),b=upperUnits('avatar',avatar);
@@ -226,7 +230,22 @@
   return true;
  }
  window.BigLWAUpperWidgets={
-  applyPublic(layout={}){if(!isVisitor())return;for(const id of Object.keys(upperWidgets)){const widget=upperElement(id),view=layout.upperVariants?.[id];if(widget&&['square','long','wide'].includes(view))applyUpperView(id,widget,view);}syncUpperRail();},
+  applyPublic(layout={}){
+   if(!isVisitor())return;
+   // Public preview keeps the established read-only visitor row: square Aura
+   // and Avatar, long Music and square Guest Check. Only the newer three-unit
+   // Music enlargement is honored from the saved layout.
+   for(const id of Object.keys(upperWidgets)){
+    const widget=upperElement(id);if(!widget)continue;
+    if(id==='music'&&layout.upperVariants?.music==='wide')applyUpperView(id,widget,'wide');
+    else if(widget.dataset.upperWidgetView){
+     delete widget.dataset.upperWidgetView;
+     widget.classList.remove('studio-upper-square');
+     if(id==='music'){widget.classList.remove('studio-music-square');widget.dataset.musicVariant='long';}
+    }
+   }
+   syncUpperRail();
+  },
   minimize:minimizeUpper,restore:restoreUpper,refresh:()=>{
   syncUpperRail();syncUpperPanel();
   },status:()=>{

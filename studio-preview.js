@@ -541,8 +541,11 @@ html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp #biglwaSk
 html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp .masonry > .manifesto-card[data-biglwa-public-visible="1"]{width:100%!important;min-height:230px!important;max-height:none!important;overflow:visible!important;position:relative!important}
 html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp .masonry > .manifesto-card[data-biglwa-public-visible="1"] > :not(.biglwa-skeleton-hub):not(.skeleton-pin-marker){display:none!important}
 html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp .manifesto-card[data-biglwa-public-visible="1"] .biglwa-skeleton-hub[hidden]{display:grid!important}
-html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp .manifesto-card[data-biglwa-public-visible="1"] .biglwa-skeleton-hub :is(.biglwa-tour-actions,.skeleton-settings,.skeleton-analytics-details,.skeleton-body-legend,.skeleton-body-setting,.skeleton-hint-setting){display:none!important}
+html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp #biglwaSkeletonHub.biglwa-skeleton-hub :is(.biglwa-tour-actions,.skeleton-quick-actions,.skeleton-settings,.skeleton-analytics-details,.skeleton-body-legend,.skeleton-body-setting,.skeleton-hint-setting,.lwa-ui-options,.skeleton-public-record){display:none!important}
+html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp#studioApp #biglwaSkeletonHub#biglwaSkeletonHub > .skeleton-quick-actions{display:none!important}
 html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp .manifesto-card[data-biglwa-public-visible="1"] .skeleton-symbol-details[hidden]{display:block!important}
+/* Keep the saved 206px upper-row height in preview despite the newer stereo cabinet clearance. */
+html.biglwa-preview-mode body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp .music-card.stereo-music-widget{--stereo-top-clearance:0px!important;margin-top:0!important;height:var(--studio-upper-card-height,206px)!important;min-height:var(--studio-upper-card-height,206px)!important;max-height:var(--studio-upper-card-height,206px)!important}
 /* veve.css forces its launcher on with two IDs; matching specificity here leaves
    the visitor shortcut as the only Veve control in a public preview. */
 html.biglwa-preview-mode #studioApp #mobileCreate.studio-veve-launcher{display:none!important}
@@ -1061,7 +1064,8 @@ publicVisible:card.dataset.biglwaPublicVisible,
 hidden:card.hidden,
 inert:card.inert,
 hubHidden:hub?hub.hidden:undefined,
-symbolsOpen:symbols?symbols.open:undefined
+symbolsOpen:symbols?symbols.open:undefined,
+ownerHidden:[]
 };
 }
 function revealSkeletonKey(){
@@ -1076,6 +1080,13 @@ const hub=$('#biglwaSkeletonHub',card);
 if(hub){
 if(preview.skeletonKey?.hubHidden===undefined)preview.skeletonKey.hubHidden=hub.hidden;
 hub.hidden=false;
+// Newer remote stylesheets force owner actions on with !important; an inline
+// important display is the only reliable way to keep preview read-only.
+for(const node of hub.querySelectorAll(':scope > :is(.skeleton-quick-actions,.lwa-ui-options,.skeleton-public-record,.skeleton-analytics-details)')){
+if(getComputedStyle(node).display==='none')continue;
+preview.skeletonKey.ownerHidden.push({node,display:node.style.getPropertyValue('display'),priority:node.style.getPropertyPriority('display')});
+node.style.setProperty('display','none','important');
+}
 const symbols=$('.skeleton-symbol-details',hub);
 if(symbols&&!symbols.open){
 symbols.open=true;
@@ -1100,6 +1111,10 @@ if(saved.hubHidden!==undefined)hub.hidden=saved.hubHidden;
 const symbols=$('.skeleton-symbol-details',hub);
 if(symbols&&saved.symbolsOpen!==undefined)symbols.open=saved.symbolsOpen;
 }
+}
+for(const item of saved.ownerHidden||[]){
+if(item.display)item.node.style.setProperty('display',item.display,item.priority);
+else item.node.style.removeProperty('display');
 }
 preview.skeletonKey=null;
 preview.skeletonRevealed=false;

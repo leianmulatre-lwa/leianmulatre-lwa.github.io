@@ -529,7 +529,14 @@
     if(!rail){rail=document.createElement('aside');rail.id='heroWidgetRail';rail.className='hero-widget-rail';rail.setAttribute('aria-label','Studio profile widgets');const profile=$('.profile-card',hero);profile?.insertAdjacentElement('afterend',rail)}
     const guest=ensureGuestCheck();
     const cards=[$('.aura-card',app),$('.music-card',app),guest].filter(Boolean);
-    cards.forEach(card=>{if(card.parentNode!==rail)rail.appendChild(card)});
+    const pair=$('#biglwaAuraAvatarPair',rail);
+    // The Aura and Avatar cards share one pair slot; do not pull Aura back out
+    // into the rail on reload when the pair was built by Avatar Studio.
+    cards.forEach(card=>{
+      if(card.classList.contains('aura-card')&&pair){
+        if(card.parentNode!==pair)pair.prepend(card);
+      }else if(card.parentNode!==rail)rail.appendChild(card);
+    });
     restoreOrder(rail);
     const applyHeroLayout=()=>{
       const visible=$$('.aura-card,.music-card,.guest-check-card',rail).filter(card=>getComputedStyle(card).display!=='none').length;
