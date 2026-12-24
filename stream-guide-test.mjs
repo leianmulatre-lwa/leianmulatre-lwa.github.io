@@ -254,7 +254,7 @@ await check('Live guide mixes embeddable YouTube sources and real Twitch channel
  assert.ok(catalog.every(x=>x.url==='https://www.twitch.tv/'+x.twitchChannel));
  const live=win.BigLWAStreamGuide.getDailyGuide('2026-10-13').find(x=>x.category==='live').slots;
  assert.equal(live.length,24);
- assert.ok(live.every(x=>x.kind!=='twitch'&&x.status.includes('RECORDING')),'No unverified live broadcasts are scheduled');
+ assert.ok(live.some(x=>x.kind==='twitch'&&x.status.includes('UNVERIFIED')),'Twitch channels stay visibly unverified in the live rotation');
  assert.ok(live.some(x=>x.kind==='feature'&&x.status.includes('YOUTUBE')));
  assert.ok(live.filter(x=>x.kind==='twitch').every(x=>catalog.some(y=>y.id===x.id)));
  assert.ok(stream.includes("id:'lofi-girl-live'"));

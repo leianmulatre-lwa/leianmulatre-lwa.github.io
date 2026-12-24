@@ -5339,8 +5339,7 @@ say('That connection is still loading. Try again in a moment.');return;}
         else if(key==='library')renderCollection('library',[{name:'title',placeholder:'Resource title'},{name:'detail',placeholder:'URL, author, or collection'}],[]);
         else if(key==='boards')body.innerHTML=heading('boards');
         else if(key==='projects')renderCollection('projects',[{name:'title',placeholder:'Project name'},{name:'detail',placeholder:'Status · collaborators · next step'}],[]);
-        else if(key==='stream'){
-          body.innerHTML=heading('stream')+'<div id="biglwaStreamGuide"></div>';
+        else if(key==='stream'){body.innerHTML=heading('stream')+'<div id="biglwaStreamGuide"></div>';
           if(window.BigLWAStreamGuide?.mount)renderTask=window.BigLWAStreamGuide.mount($('#biglwaStreamGuide',body));
           else body.innerHTML=heading('stream')+'<section class="module-card"><h2>Stream is loading</h2><p>Refresh to try again.</p></section>';
         }

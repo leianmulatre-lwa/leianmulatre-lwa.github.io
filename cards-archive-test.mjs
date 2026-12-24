@@ -60,7 +60,7 @@ check("Pinterest images can fall back to known thumbnails", pages.includes("data
 check("Archive refresh includes Pinterest", pages.includes("await pins.syncAllBoards?.()"));
 console.log("\n=== MANAGE POPUP FOR EVERY ORBIT CONNECTION ===");
 check("the toolbar opens a connections popup", pages.includes('id="archiveConnections"') && pages.includes("()=>openConnectionsPopup()"));
-check("the popup covers every Orbit source", pages.includes("[...ORBIT_APPS,...PLANETARY_APPS].map(([k,g,n,t])=>{") && pages.includes("root.className='biglwa-popup-backdrop'"));
+check("the popup covers every Orbit source", pages.includes("const ORBIT_DIRECTORY_APPS=[...ORBIT_APPS,...PLANETARY_APPS];") && pages.includes("[...ORBIT_DIRECTORY_APPS,...ORBIT_PLANNED].map(([k,g,n,t])=>{") && pages.includes("root.className='biglwa-popup-backdrop'"));
 check("OAuth rows connect, reconnect, and unlink in place", pages.includes("data-orbit-connect=") && pages.includes("data-orbit-unlink=") && pages.includes("window.__biglwaConnections?.forget?.(k)"));
 check("plain-link rows hand over to the Orbit page", pages.includes('data-orbit-manage=') && pages.includes("dismiss();openModule('orbit')"));
 
@@ -76,7 +76,7 @@ check("the chip is painted with it", pages.includes('class="orbit-platform-badge
 check("the letter is pinned white so the widget colour cannot swallow it", pages.includes("color:#fff!important;font-size:8px;font-weight:800;-webkit-text-fill-color:#fff"));
 check("the row colour rule can no longer outrank the chip", pages.includes(".module-workspace .module-orbit-row header span{"));
 check("both row shapes use the coloured chip", pages.includes('${orbitBadge(g,t)}</div>') && pages.includes("+'</header>'+orbitBadge(g,t)"));
-check("the row map unpacks the colour", pages.includes("[...ORBIT_APPS,...PLANETARY_APPS].map(([k,g,n,t])=>{"));
+check("the row map unpacks the colour", pages.includes("[...ORBIT_DIRECTORY_APPS,...ORBIT_PLANNED].map(([k,g,n,t])=>{"));
 check("the old one-black-pill markup is gone", !pages.includes("<span>${g}</span>"));
 
 check("Archive Instagram shadow uses orange tones", pages.includes("box-shadow:3px 3px 0 #f36b21,7px 7px 0 -2px #ffad52"));
