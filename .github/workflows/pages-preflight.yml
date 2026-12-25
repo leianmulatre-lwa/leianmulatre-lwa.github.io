@@ -308,8 +308,8 @@ jobs:
           node --check module-pages.js
           node --check studio-preview.js
           node --test preview-rideshare-twitch-performance-20261215.test.mjs
-          node public-profile-landing-test.mjs
-          node studio-board-search-visual-regression-test.mjs
+          NODE_PATH=/tmp/biglwa-preflight-test/node_modules node public-profile-landing-test.mjs
+          NODE_PATH=/tmp/biglwa-preflight-test/node_modules node studio-board-search-visual-regression-test.mjs
           node owner-preview-action-test.mjs
           node orbit-session-stability-test.mjs
           node veve-studio-pinterest-regression-test.mjs

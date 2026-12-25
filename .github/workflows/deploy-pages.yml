@@ -275,8 +275,7 @@ jobs:
           node --check account-chrome.js
           node --check studio-preview.js
           node --test preview-rideshare-twitch-performance-20261215.test.mjs
-          node public-profile-landing-test.mjs
-          node studio-board-search-visual-regression-test.mjs
+          NODE_PATH=/tmp/biglwa-deploy-test/node_modules node studio-board-search-visual-regression-test.mjs
           node tutorial-symbol-key-test.mjs
           node studio-first-paint-rgb-regression-test.mjs
           node studio-myfeed-archive-filmstrip-test.mjs
