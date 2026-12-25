@@ -5253,7 +5253,7 @@ say('That connection is still loading. Try again in a moment.');return;}
     if(shopStoreLoadPromise)return shopStoreLoadPromise;
     shopStoreLoadPromise=new Promise((resolve,reject)=>{
       const script=document.createElement('script');script.async=true;
-      script.src='/studio-shop.js?v=20261223-shop-recovery-2&remount=20261222-1';
+      script.src='/studio-shop.js?v=20261223-shop-recovery-2&remount=20261222-1&shopMount=20261225-1';
       let settled=false;const finish=error=>{if(settled)return;settled=true;clearTimeout(timer);script.onload=script.onerror=null;if(error)reject(error);else resolve(window.BigLWAStore)};
       const timer=setTimeout(()=>finish(Error('Shop controls did not finish loading.')),12000);
       script.onload=()=>window.BigLWAStore?.mount?finish():finish(Error('Shop controls loaded without their mount interface.'));
@@ -5273,7 +5273,8 @@ say('That connection is still loading. Try again in a moment.');return;}
     const retry=document.createElement('button');retry.type='button';retry.className='module-action';retry.textContent='Retry Shop loading';retry.hidden=true;
     status.append(message,retry);
     const mount=store=>{
-      if(!host.isConnected||host!==body||activeModuleKey!=='closet'||workspace.hidden)return;
+      if(activeModuleKey!=='closet'||!host.isConnected||host!==body){status.remove();return;}
+      if(workspace.hidden)throw Error('The Closet page was not ready. Please try again.');
       if(host.dataset.biglwaShopMounted==='true'&&host.querySelector('.shop-panel')){status.remove();return;}
       if(!store?.mount)throw Error('The Shop controls are unavailable.');
       store.mount(host,trophyWidgetCatalog,widgetProgress);

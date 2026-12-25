@@ -201,11 +201,11 @@ function mount(body,catalog,progress){
  const resale=el('section',null,'shop-closet-area');
  const resaleHead=el('div',null,'shop-closet-heading');
  resaleHead.append(el('h2','Your Closet'),el('p','Create listings, edit details and manage the pieces you have saved.'));
- resale.append(resaleHead,list);
 
  const slot=body.querySelector('[data-shop-section-slot]');
  if(slot)slot.append(tabs);else body.querySelector('.module-heading')?.append(tabs);
  list.before(marketplace,panel,resale);
+ resale.append(resaleHead,list);
 
  const fb=el('p');
  list.querySelector('#marketplaceUrl')?.closest('.module-card')?.querySelector('h2')?.after(fb);
