@@ -366,7 +366,7 @@ function parsePlaylistImport(fileName,content){
 function playlistButton(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>Promise.resolve().then(fn).catch(e=>playlistStatus(e.message));return b}
 function playlistStatus(message){const p=$('#biglwaPlaylistStatus');if(p)p.textContent=message;else status(message)}
 function playlistActive(){const rows=playlistRows();return rows.find(p=>p.id===selectedPlaylist)||rows[0]}
-function newPlaylist(name){const rows=playlistRows();if(rows.length>=30)throw Error('Maximum 30 playlists.');name=bounded(name,80);if(!name)throw Error('Enter a playlist name.');const p={id:crypto.randomUUID(),name,songs:[]};selectedPlaylist=p.id;playlistView='tracks';playlistMenuOpen=false;playlistLinkToolsOpen=false;storePlaylists([...rows,p]);return p};selectedPlaylist=p.id;storePlaylists([...rows,p]);return p}
+function newPlaylist(name){const rows=playlistRows();if(rows.length>=30)throw Error('Maximum 30 playlists.');name=bounded(name,80);if(!name)throw Error('Enter a playlist name.');const p={id:crypto.randomUUID(),name,songs:[]};selectedPlaylist=p.id;playlistView='tracks';playlistMenuOpen=false;playlistLinkToolsOpen=false;storePlaylists([...rows,p]);return p}
 function addPlaylistSong(raw,id=selectedPlaylist){
  const song=playlistSong(raw);if(!song)throw Error('No supported song information.');
  let p=playlistRows().find(x=>x.id===id)||playlistActive();if(!p)p=newPlaylist('My playlist');
