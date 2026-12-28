@@ -1,0 +1,37 @@
+name: Music Box playlist and vinyl checks
+on:
+  pull_request:
+    paths:
+      - 'profile-music.js'
+      - 'user-search-results.js'
+      - 'lwazi-music-discovery.css'
+      - 'lwazi-navigation-map-weather.css'
+      - 'lwazi/music-playlist-ui.test.mjs'
+      - 'lwazi/vinyl-covers.test.mjs'
+      - 'lwazi/expanded-discovery.test.mjs'
+      - '.github/workflows/music-playlist-ui.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'profile-music.js'
+      - 'user-search-results.js'
+      - 'lwazi-music-discovery.css'
+      - 'lwazi-navigation-map-weather.css'
+      - 'lwazi/music-playlist-ui.test.mjs'
+      - 'lwazi/vinyl-covers.test.mjs'
+      - 'lwazi/expanded-discovery.test.mjs'
+      - '.github/workflows/music-playlist-ui.yml'
+jobs:
+  music-playlist-ui:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check changed JavaScript
+        run: |
+          node --check profile-music.js
+          node --check user-search-results.js
+      - name: Run playlist, vinyl sleeve, and discovery regressions
+        run: node --test lwazi/music-playlist-ui.test.mjs lwazi/vinyl-covers.test.mjs lwazi/expanded-discovery.test.mjs
