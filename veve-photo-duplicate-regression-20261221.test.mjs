@@ -138,7 +138,7 @@ test('Every Studio widget page uses the same Calendar section-control treatment'
   '.politique-section-tabs','.booth-tabs','.diary-section-nav','.room-mode-tabs',
   '.room-heading-tabs','.stream-heading-versions','.stream-radio-modes','.stream-channels',
   '.bookiniz-tabs','.shop-switch','.trophy-heading-versions','.biglwa-radio-switch',
-  '.map-tabs','[role="tablist"]'
+  '.map-tabs','.map-action-tabs','.map-action-tab','[role="tablist"]'
  ])assert.ok(sections.includes(selector),'canonical stylesheet covers '+selector);
  assert.match(modules,/data-calendar-mode="gregorian"/);
  assert.match(modules,/data-calendar-mode="geez"/);
@@ -149,6 +149,7 @@ test('Every Studio widget page uses the same Calendar section-control treatment'
  assert.match(sections,/border:1px solid transparent!important/);
  assert.match(sections,/border-style:solid!important/);
  assert.match(sections,/color:var\(--biglwa-section-ink,#fffaf2\)!important/);
+ assert.ok(sections.includes('.map-action-tabs')&&sections.includes('.map-action-tab'),'embedded Map tabs are covered');
  assert.doesNotMatch(sections,/aura-button-ink/,'active section labels use the light Calendar reference ink');
 });
 test('The canonical section stylesheet is last in every live Studio shell',()=>{
@@ -156,7 +157,7 @@ test('The canonical section stylesheet is last in every live Studio shell',()=>{
   const html=read(path);
   const links=[...html.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi)];
   assert.ok(links.length>1,path+' loads its widget stylesheets');
-  assert.ok(links.at(-1)[0].includes('studio-page-sections-20261222.css?v=20261227-canonical-2'),path+' loads the canonical override last');
+  assert.ok(links.at(-1)[0].includes('studio-page-sections-20261222.css?v=20261227-canonical-3'),path+' loads the canonical override last');
   assert.equal(links.filter(x=>x[0].includes('studio-page-sections-20261222.css')).length,1,path+' loads exactly one canonical override');
  }
 });
