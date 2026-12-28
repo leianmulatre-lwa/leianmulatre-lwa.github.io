@@ -46,6 +46,9 @@ function makeStoryCard(row){
  card.append(el('div','politc-news-kicker',row._breaking?'BREAKING · SOURCE ROUNDUP':row._editorial?'EDITORIAL SOURCE ROUNDUP':'GROUND NEWS · COVERAGE CLUSTER'));
  card.append(el('h4','',text(row.title,230)));
  card.append(el('p','politc-news-summary',text(row.summary||row.coverageProfile||'Open the source links for current reporting.',1200)));
+ const imageUrl=safeUrl(row.imageUrl);
+ if(imageUrl){const image=el('img','politc-news-image');image.src=imageUrl;image.alt=text(row.title,180);image.loading='lazy';image.decoding='async';card.append(image);if(row.imageAttribution)card.append(el('small','politc-news-date',text(row.imageAttribution,160)))}
+ if(row.isBlindspot&&row.blindspotFor)card.append(el('small','politc-news-blindspot','Ground News Blindspot · '+text(row.blindspotFor,35)+' coverage'));
  const date=text(row.updatedAt||row.publishedAt||row.scrapedAt,80);
  if(date)card.append(el('small','politc-news-date',(row.updatedAt?'Updated ':'Published ')+dateLabel(date)));
  const split=coverage(row);
@@ -58,14 +61,27 @@ function makeStoryCard(row){
   let legend='Ground News coverage split · Left '+Math.round(split[0])+'% · Center '+Math.round(split[1])+'% · Right '+Math.round(split[2])+'%';
   if(counts.every(v=>v!==null))legend+=' · '+counts.join(' / ')+' rated sources';
   wrap.append(bar,el('small','',legend),el('small','politc-news-disclaimer','Coverage labels describe Ground News ratings, not factual accuracy or source quality.'));
+  if(row.coverageProfile)wrap.append(el('small','politc-news-disclaimer',text(row.coverageProfile,180)));
   card.append(wrap);
  }
+ const distribution=[];
+ for(const [label,values] of [['Factuality',row.factualityDistribution],['Ownership',row.ownershipDistribution]]){
+  if(values&&typeof values==='object'){
+   const parts=Object.entries(values).filter(([,v])=>Number(v)>0).map(([k,v])=>k.replace(/([A-Z])/g,' $1')+' '+Number(v)).slice(0,5);
+   if(parts.length)distribution.push(label+': '+parts.join(' · '));
+  }
+ }
+ if(distribution.length)card.append(el('small','politc-news-disclaimer',distribution.join('  |  ')));
+ const tags=[...(Array.isArray(row.interests)?row.interests:[]),...(Array.isArray(row.places)?row.places:[])].map(v=>text(v,60)).filter(Boolean).slice(0,7);
+ if(tags.length)card.append(el('small','politc-news-disclaimer',tags.join(' · ')));
  const actions=el('div','politc-news-actions'),primary=safeUrl(row.storyUrl||row.url);
  if(primary){const a=el('a','politc-news-link','Open coverage cluster ↗');a.href=primary;a.target='_blank';a.rel='noopener noreferrer';actions.append(a)}
  const sources=Array.isArray(row.sources)?row.sources.slice(0,8):[];
  for(const source of sources){
   const url=safeUrl(source.url||source.articleUrl||source.link);if(!url)continue;
-  const a=el('a','politc-news-source',text(source.outlet||source.source||source.name||'Source',50)+' ↗');
+  const outlet=text(source.outlet||source.source||source.name||'Source',50);
+  const label=[outlet,source.bias,source.factuality].filter(Boolean).join(' · ');
+  const a=el('a','politc-news-source',label+' ↗');
   a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.title=text(source.title||row.title,180);actions.append(a);
  }
  if(actions.childElementCount)card.append(actions);
