@@ -57,14 +57,14 @@ test('similar headlines form a transparent multi-outlet coverage group', () => {
       id: 'a', title: 'Cuba diplomatic rupture follows US strikes',
       summary: 'First publisher summary', storyUrl: 'https://bbc.example/story',
       publishedAt: '2026-12-28T12:00:00Z', topics: ['Americas'],
-      sources: [{ outlet: 'BBC News', url: 'https://bbc.example/story', region: 'United Kingdom' }],
+      sources: [{ outlet: 'BBC News', url: 'https://bbc.example/story', region: 'United Kingdom', language: 'English' }],
       feedName: 'BBC World'
     },
     {
       id: 'b', title: 'US strikes Cuba as diplomatic rupture deepens',
       summary: 'Second publisher summary', storyUrl: 'https://dw.example/story',
       publishedAt: '2026-12-28T11:00:00Z', topics: ['World'],
-      sources: [{ outlet: 'Deutsche Welle', url: 'https://dw.example/story', region: 'Germany' }],
+      sources: [{ outlet: 'Deutsche Welle', url: 'https://dw.example/story', region: 'Germany', language: 'English' }],
       feedName: 'DW World'
     },
     {
@@ -82,7 +82,9 @@ test('similar headlines form a transparent multi-outlet coverage group', () => {
   assert.equal(cuba.coverageBreadth.outletCount, 2);
   assert.deepEqual(new Set(cuba.coverageBreadth.regions), new Set(['United Kingdom', 'Germany']));
   assert.equal(cuba.sources.length, 2);
-  assert.ok(cuba.coverageBreadth.status.includes('multi-outlet'));
+  assert.deepEqual(cuba.coverageBreadth.languages, ['English']);
+  assert.equal(cuba.coverageBreadth.status, 'limited-in-monitored-feeds');
+  assert.deepEqual(cuba.coverageBreadth.regionCounts, { 'United Kingdom': 1, Germany: 1 });
   assert.equal('leftPercent' in cuba, false);
 });
 
