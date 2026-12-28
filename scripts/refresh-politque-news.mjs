@@ -101,6 +101,7 @@ function extractSource(block, feed, url) {
   return {
     outlet: name.slice(0, 90),
     title: plainText(field(block, 'title')).slice(0, 260),
+    summary: plainText(field(block, 'description') || field(block, 'summary') || field(block, 'encoded')).slice(0, 360),
     url,
     publisherUrl: sourceUrl,
     publishedAt: parseDate(field(block, 'pubDate') || field(block, 'published') || field(block, 'updated') || field(block, 'date')),
