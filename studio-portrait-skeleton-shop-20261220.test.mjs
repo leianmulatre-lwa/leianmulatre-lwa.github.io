@@ -20,13 +20,13 @@ test('Skeleton Key source shell uses login-card paper rather than Frutiger Aero'
  assert.match(shell,/background:linear-gradient\(145deg,#fffaf2 0%,#f8eee5 100%\)!important/);
  assert.match(shell,/border:1px dashed #b9a79e!important/);
  assert.match(shell,/box-shadow:inset 0 0 0 4px rgba\(255,255,255,\.56\)!important/);
- assert.match(shell,/max-height:none!important;overflow:visible!important/);
+ assert.match(shell,/max-height:min\(620px,76vh\)!important;overflow-x:hidden!important;overflow-y:auto!important;/);\n assert.doesNotMatch(shell,/\.manifesto-card\.is-skeleton-open::before/,'expanded card has no decorative left-dot pseudo-element');\n assert.doesNotMatch(shell,/radial-gradient\(circle at 6px 6px,#e35d67/,'three decorative dots are removed');
  assert.doesNotMatch(shell,/#275368f7|#143545fa/);
 });
 test('Skeleton Key runtime keeps the minimized title card and login paper material',()=>{
  const loginStyle=onboarding.lastIndexOf('Login-card treatment for Skeleton Key'),oldCap=onboarding.indexOf('max-height:min(620px,76vh)!important');
  assert.ok(loginStyle>oldCap,'expanded-window override follows the previous height cap');
- assert.match(onboarding.slice(loginStyle),/max-height:none!important;overflow:visible!important/);
+ assert.match(onboarding.slice(loginStyle),/max-height:min\(620px,76vh\)!important;overflow-y:auto!important;overflow-x:hidden!important;/);\n assert.doesNotMatch(onboarding.slice(loginStyle),/\.manifesto-card\.is-skeleton-open[^\\n]*::before/,'expanded card does not draw three dots');\n assert.ok(onboarding.includes('<details class="skeleton-public-record"><summary>Public record · big law</summary>'),'public record begins as a collapsed disclosure');
  assert.match(onboarding,/is-skeleton-collapsed/);
  assert.ok(onboarding.includes('.manifesto-card.is-skeleton-open.is-skeleton-collapsed'));
  assert.match(onboarding,/login-card material/);
