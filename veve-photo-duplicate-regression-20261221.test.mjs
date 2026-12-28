@@ -109,7 +109,7 @@ test('all live Studio shells refresh the new CSS, JS, page, Feed, Orbit and Shor
   assert.ok(html.includes('cropCloud=20261222-1'),path+' refreshes cloud-synced Portfolio crop code');
   assert.ok(html.includes('shopReopen=20261222-1'),path+' refreshes repeatable Shop mounting');
   assert.ok(html.includes('quoteFormat=20261222-1'),path+' refreshes Politique Daily Quote');
-  assert.ok(html.includes('studio-page-sections-20261222.css?v=20261222-reference-1'),path+' loads the canonical section stylesheet last');
+  assert.ok(html.includes('studio-page-sections-20261222.css?v=20261227-canonical-4'),path+' loads the current canonical section stylesheet');
  }
  assert.match(read('account-boot.js'),/vevecheck=20261221-1/);
 });
