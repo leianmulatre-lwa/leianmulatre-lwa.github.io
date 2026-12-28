@@ -230,3 +230,68 @@ body.night-mode #bl-studio-search-results .bl-lwazi-audio-preview{
  }
  #bl-studio-search-results .bl-preview-status{grid-column:1}
 }
+
+
+/* The cover art and title fade are one moving sleeve; the LP slips out behind it. */
+#bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song .bl-vinyl-sleeve{
+ position:absolute!important;inset:9% auto 0 3%!important;width:78%!important;height:91%!important;
+ display:block!important;isolation:isolate!important;overflow:hidden!important;
+ border-radius:3px!important;background:#201a20!important;z-index:2!important;
+ box-shadow:4px 5px 13px rgba(0,0,0,.32)!important;
+ transform:translateX(0) rotate(0)!important;transform-origin:50% 78%!important;
+ transition:transform .34s cubic-bezier(.18,.74,.24,1)!important;
+}
+#bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song .bl-vinyl-sleeve .bl-search-card-media{
+ display:block!important;position:absolute!important;inset:0!important;
+ width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;
+ min-width:0!important;min-height:0!important;aspect-ratio:auto!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+ background:#251c24!important;object-fit:cover!important;object-position:center!important;
+ transform:none!important;box-shadow:none!important;z-index:1!important;
+}
+#bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song .bl-vinyl-sleeve .bl-search-card-body{
+ display:flex!important;position:absolute!important;inset:auto 0 0!important;
+ width:100%!important;max-width:none!important;min-width:0!important;
+ min-height:27%!important;max-height:43%!important;height:auto!important;
+ box-sizing:border-box!important;margin:0!important;padding:36px 11px 10px!important;
+ flex-direction:column!important;justify-content:flex-end!important;gap:4px!important;
+ overflow:hidden!important;pointer-events:none!important;z-index:3!important;
+ border:0!important;border-radius:0!important;
+ background:linear-gradient(180deg,transparent 0%,rgba(15,10,16,.28) 20%,rgba(13,8,14,.86) 70%,rgba(11,7,12,.96) 100%)!important;
+ color:#fff8f3!important;opacity:1!important;transform:none!important;
+}
+#bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song .bl-vinyl-sleeve .bl-search-card-body h3{
+ display:block!important;max-width:100%!important;min-width:0!important;margin:0!important;
+ overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+ color:#fffaf5!important;font:750 clamp(13px,1.2vw,17px)/1.18 system-ui,sans-serif!important;
+ letter-spacing:-.02em!important;text-shadow:0 1px 2px rgba(0,0,0,.45)!important;
+}
+#bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song .bl-vinyl-sleeve .bl-search-card-body p{
+ display:block!important;max-width:100%!important;min-width:0!important;margin:0!important;
+ overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+ color:#f2e0e1!important;font:500 10px/1.25 system-ui,sans-serif!important;opacity:.96!important;
+ text-shadow:0 1px 2px rgba(0,0,0,.45)!important;
+}
+#bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song .bl-vinyl-record{
+ top:5%!important;left:32%!important;width:107%!important;height:auto!important;aspect-ratio:1/1!important;
+ transform:rotate(-13deg)!important;transform-origin:50% 50%!important;
+ transition:transform .38s cubic-bezier(.18,.74,.24,1)!important;
+}
+#bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song:hover .bl-vinyl-sleeve,
+#bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song:focus-within .bl-vinyl-sleeve{
+ transform:translateX(-2%) rotate(-.4deg)!important;
+}
+#bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song:hover .bl-vinyl-record,
+#bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song:focus-within .bl-vinyl-record{
+ transform:translateX(8%) rotate(15deg)!important;
+}
+@media(max-width:680px){
+ #bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song .bl-vinyl-sleeve{inset:10% auto 0 3%!important;width:79%!important;height:90%!important}
+ #bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song .bl-vinyl-sleeve .bl-search-card-body{min-height:31%!important;max-height:46%!important;padding:30px 8px 8px!important}
+ #bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song .bl-vinyl-sleeve .bl-search-card-body h3{font-size:13px!important}
+ #bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song .bl-vinyl-sleeve .bl-search-card-body p{font-size:9px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song .bl-vinyl-sleeve,
+ #bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song .bl-vinyl-record{transition:none!important}
+}
