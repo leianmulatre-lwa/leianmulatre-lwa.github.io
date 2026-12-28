@@ -1,0 +1,54 @@
+{
+  "generatedAt": "2026-12-28T19:25:00.000Z",
+  "provider": "BIG LWA first-party RSS and official public-record feeds",
+  "status": "fallback",
+  "editorial": [
+    {
+      "id": "cuba-us-strikes-2026-12-28",
+      "title": "U.S. strikes Cuban naval shipyard; diplomatic rupture follows",
+      "summary": "The United States carried out strikes on a Cuban naval shipyard in Havana. The Trump administration says it targeted a drone and missile program, but has not publicly substantiated the claimed threat. Cuba denies the allegations, says the attack violated its sovereignty, and has announced a diplomatic break. This remains a developing story; distinguish each government's statements from independently verified reporting.",
+      "publishedAt": "2026-12-28T07:32:00Z",
+      "updatedAt": "2026-12-28T16:46:00.000Z",
+      "topics": [
+        "Cuba",
+        "United States",
+        "foreign policy",
+        "Americas",
+        "breaking news"
+      ],
+      "storyUrl": "https://apnews.com/article/b5540521c7609e205c7ba5189b07be83",
+      "sources": [
+        {
+          "outlet": "Associated Press",
+          "title": "U.S. strikes Cuba in a major escalation leading to a diplomatic rupture",
+          "url": "https://apnews.com/article/b5540521c7609e205c7ba5189b07be83",
+          "publishedAt": "2026-12-28T07:32:00Z"
+        },
+        {
+          "outlet": "Reuters",
+          "title": "Trump calls Cuba a direct threat after U.S. strikes",
+          "url": "https://www.reuters.com/world/americas/trump-says-us-military-launched-precision-strike-against-cuba-2026-12-28/",
+          "publishedAt": "2026-12-28"
+        },
+        {
+          "outlet": "CBS News",
+          "title": "Cuba warns U.S. it will respond forcefully to further attacks",
+          "url": "https://www.cbsnews.com/news/cuba-us-strike-respond-forcefully-further-strikes/",
+          "publishedAt": "2026-12-28T16:46:00.000Z"
+        },
+        {
+          "outlet": "ABC News",
+          "title": "U.S. launches strikes on Cuba in a major escalation",
+          "url": "https://abcnews.com/International/us-launches-precision-strike-cuba-trump/story?id=139204908",
+          "publishedAt": "2026-12-28T14:49:00.000Z"
+        }
+      ],
+      "note": "Editorial source roundup with direct publisher links. Government claims are attributed, not independently verified by BIG LWA. No automated political-bias classification."
+    }
+  ],
+  "stories": [],
+  "schemaVersion": 1,
+  "methodology": "Coverage groups compare similar headlines across BIG LWA's monitored publisher RSS and public-record feeds. Outlet counts and regions describe this monitored sample only; they are not political-bias, factuality, or ownership ratings.",
+  "feedCount": 0,
+  "feedHealth": []
+}
