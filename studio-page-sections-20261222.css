@@ -237,3 +237,38 @@ body.night-mode #studioApp #moduleWorkspace[data-module-key="politc"] .politique
   justify-self:stretch!important;
  }
 }
+
+
+/* Map is an embedded Studio page with its own named tab row rather than a
+   [role=tablist] inside #moduleWorkspace. Keep it on the same section contract. */
+html body.embedded.map-workspace-split .map-action-tabs{
+ box-sizing:border-box!important;
+ padding:4px!important;
+ gap:5px!important;
+ border:1px dashed rgba(var(--aura-rgb,216,95,109),.76)!important;
+ border-radius:9px!important;
+ background:rgba(var(--aura-rgb,216,95,109),.10)!important;
+ box-shadow:none!important;
+}
+html body.embedded.map-workspace-split .map-action-tabs>.map-action-tab{
+ appearance:none!important;
+ box-sizing:border-box!important;
+ border:1px solid transparent!important;
+ border-style:solid!important;
+ border-color:transparent!important;
+ border-radius:6px!important;
+ background:transparent!important;
+ color:var(--map-ticket-ink,var(--widget-ink,currentColor))!important;
+ -webkit-text-fill-color:currentColor!important;
+ box-shadow:none!important;
+}
+html body.embedded.map-workspace-split .map-action-tabs>.map-action-tab[aria-selected="true"]{
+ border:1px solid transparent!important;
+ border-style:solid!important;
+ border-color:transparent!important;
+ border-radius:6px!important;
+ background:rgb(var(--aura-rgb,216,95,109))!important;
+ color:var(--biglwa-section-ink,#fffaf2)!important;
+ -webkit-text-fill-color:var(--biglwa-section-ink,#fffaf2)!important;
+ box-shadow:none!important;
+}
