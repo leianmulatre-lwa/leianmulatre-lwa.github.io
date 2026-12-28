@@ -270,6 +270,7 @@ jobs:
           python3 -m unittest discover -s scripts -p test_refresh_discovery_topics.py
           node --check scripts/refresh-politque-news.mjs
           node --test scripts/refresh-politque-news.test.mjs
+          REQUIRE_POLITQUE_FEEDS=1 node scripts/refresh-politque-news.mjs
           node --check map-focused.js
           NODE_PATH=/tmp/biglwa-preflight-test/node_modules node --test map-places-auto-fare-20261118.test.mjs
           node --test map-first-paint-stable-20261118.test.mjs
