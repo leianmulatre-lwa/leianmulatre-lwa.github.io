@@ -303,6 +303,7 @@ async function main() {
     };
     await writeFile(target, JSON.stringify(stale, null, 2) + '\n');
     console.warn('No usable public feeds; preserved the last snapshot.');
+    if (process.env.REQUIRE_POLITQUE_FEEDS === '1') throw new Error('No public publisher RSS feeds returned usable stories.');
     return;
   }
   const snapshot = {
