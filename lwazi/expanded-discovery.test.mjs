@@ -96,7 +96,7 @@ test('all Studio routes load results, music player and extras in correct order',
   const order=['lwazi-discovery-extras.js?v=','user-search-results.js?v='];
   assert(s.indexOf(order[0])>0&&s.indexOf(order[0])<s.indexOf(order[1]),path+' loads extras before results');
   assert.match(s,/lwazi-music-discovery\.js\?v=20261113-in-site-previews-v3/);
-  assert.match(s,/lwazi-music-discovery\.css\?v=20261113-lp-preview-v3/);
+  assert.match(s,/lwazi-music-discovery\.css\?v=20261228-vinyl-sleeve-1/);
   assert.match(s,/lwazi-results-expansion\.css\?v=20261113-width-thread-v1/);
   assert.equal((s.match(/lwazi-discovery-extras\.js\?v=/g)||[]).length,1,path+' loads extras exactly once');
  });
