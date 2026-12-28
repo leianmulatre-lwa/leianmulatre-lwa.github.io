@@ -298,13 +298,13 @@ const playlistCoverFile=async file=>{
  if(!file||!/^image\/(?:jpeg|png|webp)$/i.test(file.type)||file.size>5*1024*1024)throw Error('Choose a JPG, PNG or WebP image under 5 MB.');
  const bitmap=await createImageBitmap(file);
  try{
-  const side=512,scale=Math.min(1,side/Math.max(bitmap.width,bitmap.height));
+  const side=320,scale=Math.min(1,side/Math.max(bitmap.width,bitmap.height));
   const width=Math.max(1,Math.round(bitmap.width*scale)),height=Math.max(1,Math.round(bitmap.height*scale));
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
   const context=canvas.getContext('2d');if(!context)throw Error('Image editor unavailable.');
   context.drawImage(bitmap,0,0,width,height);
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.84));
-  if(!blob||blob.size>450*1024)throw Error('The resized cover is too large. Try a simpler image.');
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.72));
+  if(!blob||blob.size>120*1024)throw Error('The resized cover is too large. Try a simpler image.');
   return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(Error('Could not read that cover image.'));reader.readAsDataURL(blob)});
  }finally{bitmap.close?.()}
 };
@@ -315,7 +315,7 @@ function getTrackArtwork(id){const value=trackArtworkMap()[String(id||'')];retur
 function saveTrackArtwork(id,image){
  if(!id||!/^data:image\/(?:jpeg|png|webp);base64,/i.test(image||''))return;
  const rows=trackArtworkMap();rows[String(id)]=image;
- const keys=Object.keys(rows);while(keys.length>60)delete rows[keys.shift()];
+ const keys=Object.keys(rows);while(keys.length>15)delete rows[keys.shift()];
  try{localStorage.setItem('biglwaMusicArtworkV1:'+state.uid,JSON.stringify(rows))}catch{status('Album art was read, but this browser is out of storage space.')}
 }
 async function readEmbeddedMp3Artwork(file){
@@ -343,12 +343,26 @@ async function readEmbeddedMp3Artwork(file){
     if(!png&&!jpeg&&!webp||image.length>1500*1024)return '';
     const type=png?'image/png':jpeg?'image/jpeg':'image/webp';
     let binary='';for(let i=0;i<image.length;i+=0x8000)binary+=String.fromCharCode(...image.subarray(i,Math.min(i+0x8000,image.length)));
-    return 'data:'+type+';base64,'+btoa(binary);
+    return await compactArtwork('data:'+type+';base64,'+btoa(binary));
    }
    offset+=10+n;
   }
  }catch{}
  return '';
+}
+async function compactArtwork(dataUrl){
+ try{
+  const response=await fetch(dataUrl);if(!response.ok)return '';
+  const bitmap=await createImageBitmap(await response.blob());
+  try{
+   const side=320,scale=Math.min(1,side/Math.max(bitmap.width,bitmap.height));
+   const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+   const ctx=canvas.getContext('2d');if(!ctx)return '';
+   ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.72));if(!blob||blob.size>120*1024)return '';
+   return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(Error('Artwork encoding failed'));reader.readAsDataURL(blob)});
+  }finally{bitmap.close?.()}
+ }catch{return ''}
 }
 function songThumbnail(song){
  const url=String(song?.url||song?.alternate||'');
@@ -358,6 +372,14 @@ function songThumbnail(song){
 function hydrateSongArtwork(image,song){
  const immediate=songThumbnail(song);
  if(immediate){image.src=immediate;return}
+ const linked=String(song?.url||song?.alternate||'');
+ if(/^https:\/\/(?:www\.)?soundcloud\.com\//i.test(linked)){
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),4500);
+  fetch('https://soundcloud.com/oembed?format=json&url='+encodeURIComponent(linked),{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'}).then(response=>response.ok?response.json():null).then(data=>{
+   const url=String(data?.thumbnail_url||'');let parsed;try{parsed=new URL(url)}catch{return}
+   if(image.isConnected&&parsed.protocol==='https:'&&/(^|\.)sndcdn\.com$/i.test(parsed.hostname))image.src=parsed.href;
+  }).catch(()=>{}).finally(()=>clearTimeout(timeout));
+ }
  if(window.BigLWATrackArtwork&&song?.title&&song?.artist){
   window.BigLWATrackArtwork(song.artist,song.title).then(url=>{if(url&&image.isConnected)image.src=url}).catch(()=>{});
  }
@@ -381,7 +403,7 @@ function playlistSong(raw){
  if(!parsed&&!id&&!bounded(raw?.title))return null;
  const title=bounded(raw.title||parsed?.title||'Untitled song'),artist=bounded(raw.artist||raw.creator,120);
  const alternate=parseMusicLink(raw.alternate);
- return {key:id?'profile:'+id:parsed?'link:'+parsed.url:'meta:'+title.toLowerCase()+'|'+artist.toLowerCase(),trackId:id||'',url:parsed?.url||'',title,artist,provider:parsed?.provider||(id?'Account audio':'Unmatched'),alternate:alternate?.url||'',artwork:/^data:image\/(?:jpeg|png|webp);base64,/i.test(raw?.artwork||'')?raw.artwork:(id?getTrackArtwork(id):'')};
+ return {key:id?'profile:'+id:parsed?'link:'+parsed.url:'meta:'+title.toLowerCase()+'|'+artist.toLowerCase(),trackId:id||'',url:parsed?.url||'',title,artist,provider:parsed?.provider||(id?'Account audio':'Unmatched'),alternate:alternate?.url||'',artwork:/^https:\/\/(?:[^/]+\.)?(?:mzstatic\.com|sndcdn\.com|ytimg\.com)\//i.test(raw?.artwork||'')?raw.artwork:''};
 }
 function parsePlaylistImport(fileName,content){
  const raw=String(content||'');
@@ -458,7 +480,7 @@ function addPlaylistSong(raw,id=selectedPlaylist){
  if(p.songs.length>=150)throw Error('Playlist is full (150 songs).');
  selectedPlaylist=p.id;storePlaylists(rows.map(x=>x.id===p.id?{...x,songs:[...x.songs,song]}:x));playlistStatus('Added to '+p.name+' · saved in your account sync queue.');
 }
-function trackEntry(t){return {trackId:t.id,title:t.title,artist:t.artist,url:t.kind==='link'?(t.sourceUrl||t.url):'',artwork:getTrackArtwork(t.id)}}
+function trackEntry(t){return {trackId:t.id,title:t.title,artist:t.artist,url:t.kind==='link'?(t.sourceUrl||t.url):''}}
 function editPlaylist(id,fn){storePlaylists(playlistRows().map(p=>p.id===id?fn(p):p))}
 function stopPlaylist(){playlistGeneration++;queue=null;if('mediaSession' in navigator){for(const key of ['play','pause','nexttrack','previoustrack'])try{navigator.mediaSession.setActionHandler(key,null)}catch{}}}
 function mediaControls(song){
