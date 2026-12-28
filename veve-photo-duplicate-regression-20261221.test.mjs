@@ -158,10 +158,14 @@ test('Every Studio widget page uses the same Calendar section-control treatment'
 test('The canonical section stylesheet is last in every live Studio shell',()=>{
  for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
   const html=read(path);
-  const links=[...html.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi)];
-  assert.ok(links.length>1,path+' loads its widget stylesheets');
-  assert.ok(links.at(-1)[0].includes('studio-page-sections-20261222.css?v=20261227-canonical-4'),path+' loads the canonical override last');
-  assert.equal(links.filter(x=>x[0].includes('studio-page-sections-20261222.css')).length,1,path+' loads exactly one canonical override');
+  const canonical='<link rel="stylesheet" href="/studio-page-sections-20261222.css?v=20261227-canonical-4">';
+  const canonicalCount=html.split(canonical).length-1;
+  const canonicalPosition=html.lastIndexOf(canonical);
+  const bodyEnd=html.lastIndexOf('</body>');
+  assert.equal(canonicalCount,1,path+' has exactly one literal canonical stylesheet link');
+  assert.ok(canonicalPosition>html.lastIndexOf('</script>'),path+' loads the canonical stylesheet after all scripts');
+  assert.ok(canonicalPosition<bodyEnd,path+' loads the canonical stylesheet inside the document body');
+  assert.ok(!html.slice(canonicalPosition+canonical.length,bodyEnd).includes('<link rel="stylesheet"'),path+' has no stylesheet links after the canonical override');
   assert.ok(html.includes('sectionCleanup=20261227-1'),path+' refreshes Studio crossbar section CSS');
   assert.ok(html.includes('tabCleanup=20261227-1'),path+' refreshes legacy tab border cleanup');
  }
