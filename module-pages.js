@@ -5993,18 +5993,27 @@ function updateStudioThumbnail(data){
  const card=document.querySelector('#studioApp .masonry #politc, #studioApp .masonry [data-widget-id="politc"], #studioApp .masonry [data-widget-id="politique"], #studioApp .masonry [data-widget-label="Politque"], #studioApp .masonry [data-widget-label="Politique"]');
  if(!card)return;
  const rows=listOfStories(data),row=rows.find(item=>item._breaking)||rows[0];if(!row)return;
+ const fresh=Boolean(row._breaking),key=text(row.id||row.title,200);
+ const title=text(row.title,110),stamp=dateLabel(row.updatedAt||row.publishedAt||row.scrapedAt);
+ const label=fresh?'BREAKING · NEWS DESK':'NEWS DESK · LATEST';
+ const previous=card.querySelector('.politc-breaking-thumbnail');
+ // Studio's shared DOM observer can refresh this module frequently. Do not
+ // mutate the widget unless the source story or its displayed state changed.
+ if(previous&&previous.dataset.storyKey===key&&previous.dataset.breaking===String(fresh)&&
+    previous.querySelector('strong')?.textContent===title&&
+    previous.querySelector('.politc-breaking-thumbnail-label')?.textContent===label&&
+    previous.querySelector('small')?.textContent==='Source-linked · '+stamp)return;
  const link=el('a','politc-breaking-thumbnail');
- link.href='#politc';link.setAttribute('aria-label','Open Politque: '+text(row.title,180));
- const fresh=Boolean(row._breaking);
- link.append(el('span','politc-breaking-thumbnail-label',fresh?'BREAKING · NEWS DESK':'NEWS DESK · LATEST'));
- link.append(el('strong','',text(row.title,110)));
- link.append(el('small','','Source-linked · '+dateLabel(row.updatedAt||row.publishedAt||row.scrapedAt)));
+ link.href='#politc';link.dataset.storyKey=key;link.dataset.breaking=String(fresh);
+ link.setAttribute('aria-label','Open Politque: '+title);
+ link.append(el('span','politc-breaking-thumbnail-label',label));
+ link.append(el('strong','',title));
+ link.append(el('small','','Source-linked · '+stamp));
  link.addEventListener('click',event=>{
   event.preventDefault();
   const route=document.querySelector('#studioApp [data-open="politc"],#studioApp [data-widget-route="politc"],#studioApp [data-sidebar-route="politc"],#studioApp [data-open="politique"]');
   if(route)route.click();else{location.hash='politc';window.__biglwaOpenSearchRoute?.('politc')}
  });
- const previous=card.querySelector('.politc-breaking-thumbnail');
  if(previous)previous.replaceWith(link);
  else{
   const anchor=card.querySelector('.sub')||card.querySelector('.card-body')||card;
