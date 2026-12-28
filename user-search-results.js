@@ -5,28 +5,36 @@
     function plainSnippet(s){var el=document.createElement('textarea');el.innerHTML=String(s||'').replace(/<[^>]*>/g,' ');return el.value.replace(/\s+/g,' ').trim()}
     function localUsers(q){var out=[];try{var v=JSON.parse(localStorage.getItem('biglwaUserDirectory')||'[]');if(Array.isArray(v))out=out.concat(v)}catch(e){}if(Array.isArray(window.__biglwaUsers))out=out.concat(window.__biglwaUsers);var seen={};return out.filter(function(u){var key=String(u&&u.username||'').toLowerCase();if(seen[key]||!key||/private/i.test(String(u.accountVisibility||u.visibility||u.privacy||'')))return false;if(String(u.username||u.name||'').toLowerCase().indexOf(q)==-1)return false;seen[key]=1;return true}).slice(0,8)}
     async function searchUsers(q){var hits=[];try{if(window.BigLWAUserDirectory&&window.BigLWAUserDirectory.searchUsers)hits=await window.BigLWAUserDirectory.searchUsers(q)}catch(e){}if(!hits.length)hits=localUsers(q);return hits.slice(0,8)}
-    var pendingSourceJSON=new Map();
+    var pendingSourceJSON=new Map(),sourceJSONCache=new Map();
     function fetchJSON(url){
-      var key=String(url||'');
+      var key=String(url||''),cached=sourceJSONCache.get(key);
+      if(cached&&cached.expires>Date.now()){sourceJSONCache.delete(key);sourceJSONCache.set(key,cached);return Promise.resolve(cached.value)}
+      if(cached)sourceJSONCache.delete(key);
       if(pendingSourceJSON.has(key))return pendingSourceJSON.get(key);
       var work=(async function(){
-        var controller=new AbortController(),stop=setTimeout(function(){controller.abort()},7000);
+        var controller=new AbortController(),stop=setTimeout(function(){controller.abort()},5200);
         try{
-          var response=await fetch(url,{signal:controller.signal,headers:{Accept:'application/json'}});
+          var response=await fetch(url,{signal:controller.signal,headers:{Accept:'application/json'},credentials:'omit',referrerPolicy:'no-referrer'});
           if(!response.ok)throw Error('Search source unavailable');
           return await response.json();
         }finally{clearTimeout(stop)}
       })();
-      if(pendingSourceJSON.size<64)pendingSourceJSON.set(key,work);
-      return work.then(function(value){if(pendingSourceJSON.get(key)===work)pendingSourceJSON.delete(key);return value},
-       function(error){if(pendingSourceJSON.get(key)===work)pendingSourceJSON.delete(key);throw error});
+      if(pendingSourceJSON.size<40)pendingSourceJSON.set(key,work);
+      return work.then(function(value){
+        if(pendingSourceJSON.get(key)===work)pendingSourceJSON.delete(key);
+        if(!/action=parse|\/page\/html\//i.test(key)){
+          sourceJSONCache.set(key,{value,expires:Date.now()+90000});
+          while(sourceJSONCache.size>36)sourceJSONCache.delete(sourceJSONCache.keys().next().value);
+        }
+        return value;
+      },function(error){if(pendingSourceJSON.get(key)===work)pendingSourceJSON.delete(key);throw error});
     }
     var sourceLibraryPromise=fetchJSON('/lwazi-source-library-v02.json?v=20261114-risk-context-v3').catch(function(){return null});
     function sourceLibraryMatches(library,q){if(!library||!Array.isArray(library.public_sources))return [];var needle=String(q||'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();var stop={what:1,when:1,where:1,which:1,whose:1,can:1,could:1,would:1,should:1,help:1,explore:1,search:1,lwazi:1,please:1,about:1,with:1,from:1,that:1,there:1,these:1,those:1,does:1,have:1,more:1,just:1,thing:1,things:1,find:1,show:1,into:1,look:1};var words=needle.split(' ').filter(function(w){return w.length>2&&!stop[w]});if(!words.length)return [];return library.public_sources.map(function(source){var hay=[source.title,source.creator,source.topic,source.role,source.usage,source.notes].join(' ').toLowerCase();var score=words.reduce(function(total,word){return total+(hay.indexOf(word)!==-1?1:0)},0)+(hay.indexOf(needle)!==-1?4:0);return {source:source,score:score}}).filter(function(item){return item.score>0}).sort(function(a,b){return b.score-a.score||String(a.source.id).localeCompare(String(b.source.id))}).slice(0,6).map(function(item){return item.source})}
     function sourceLibraryCard(source){var access=String(source.access||'Public source').replace(/_/g,' ').replace(/\b\w/g,function(c){return c.toUpperCase()});return '<article class="bl-search-card bl-source-card"><div class="bl-search-card-body"><span class="bl-search-kicker">'+esc(/official|government|clinical|medical|legal|regulator/i.test(String(source.role||'')+' '+String(source.topic||''))?'Official or clinical reference':'Community and academic research')+'</span><h3>'+esc(source.title||'Research source')+'</h3><p class="bl-search-muted">'+esc(source.creator||'Community or academic source')+' \u00b7 '+esc(access)+'</p><p>'+esc(source.usage||source.topic||'')+'</p><a class="bl-search-go" href="'+esc(source.url)+'" target="_blank" rel="noopener noreferrer">Open source &#8594;</a></div></article>'}
-    async function searchWikipedia(q){var data=await fetchJSON('https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(q)+'&srlimit=28&format=json&origin=*');return (data.query&&data.query.search||[]).slice(0,28)}
-    async function searchBooks(q){var data=await fetchJSON('https://openlibrary.org/search.json?q='+encodeURIComponent(q)+'&limit=32&fields=key,title,author_name,first_publish_year,cover_i,isbn,ratings_average,ratings_count,id_goodreads');return (data.docs||[]).map((item,index)=>({item,index})).sort((a,b)=>(b.item.cover_i?2:b.item.isbn?.[0]?1:0)-(a.item.cover_i?2:a.item.isbn?.[0]?1:0)||a.index-b.index).slice(0,32).map(x=>x.item)}
-    async function searchSongs(q){var data=await fetchJSON('https://itunes.apple.com/search?term='+encodeURIComponent(q)+'&entity=song&limit=32');return (data.results||[]).filter(function(s){return s.trackName&&s.artistName}).slice(0,32)}
+    async function searchWikipedia(q){var data=await fetchJSON('https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(q)+'&srlimit=18&format=json&origin=*');return (data.query&&data.query.search||[]).slice(0,18)}
+    async function searchBooks(q){var data=await fetchJSON('https://openlibrary.org/search.json?q='+encodeURIComponent(q)+'&limit=18&fields=key,title,author_name,first_publish_year,cover_i,isbn,ratings_average,ratings_count,id_goodreads');return (data.docs||[]).map((item,index)=>({item,index})).sort((a,b)=>(b.item.cover_i?2:b.item.isbn?.[0]?1:0)-(a.item.cover_i?2:a.item.isbn?.[0]?1:0)||a.index-b.index).slice(0,18).map(x=>x.item)}
+    async function searchSongs(q){var data=await fetchJSON('https://itunes.apple.com/search?term='+encodeURIComponent(q)+'&entity=song&limit=18');return (data.results||[]).filter(function(s){return s.trackName&&s.artistName}).slice(0,18)}
     async function wikipediaImages(items){
       if(!items.length)return {};
       var out={},ids=items.map(x=>Number(x.pageid)).filter(x=>Number.isSafeInteger(x)&&x>0),titles=items.map(x=>x.title);
@@ -34,7 +42,7 @@
         var data=await fetchJSON('https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&piprop=thumbnail&pithumbsize=700&pilicense=free&redirects=1&format=json&origin=*'+(ids.length===items.length?'&pageids='+ids.join('|'):'&titles='+encodeURIComponent(titles.join('|'))));
         Object.values(data.query?.pages||{}).forEach(page=>{var image=page.thumbnail?.source;if(!/^https:\/\/upload\.wikimedia\.org\//i.test(image||''))return;var item=items.find(x=>Number(x.pageid)===Number(page.pageid)||x.title===page.title);if(item)out[item.title]=image;out[page.title]=image});
       }catch{}
-      await Promise.all(items.filter(x=>!out[x.title]&&!/\bmay refer to\b/i.test(plainSnippet(x.snippet))).slice(0,5).map(async item=>{try{
+      await Promise.all(items.filter(x=>!out[x.title]&&!/\bmay refer to\b/i.test(plainSnippet(x.snippet))).slice(0,8).map(async item=>{try{
         var d=await fetchJSON('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(item.title.replace(/ /g,'_')));
         var src=d.thumbnail?.source;if(d.type!=='disambiguation'&&/^https:\/\/upload\.wikimedia\.org\//i.test(src||''))out[item.title]=src;
       }catch{}}));
@@ -192,6 +200,7 @@
       var rating='<p class="bl-book-rating">'+(Number.isFinite(score)&&score>0&&score<=5&&Number.isFinite(count)&&count>0?'<span title="'+esc(count+' Open Library ratings')+'"><span class="bl-book-rating-star" aria-hidden="true">★</span> '+esc(score.toFixed(1))+'/5 · Open Library</span>':'')+'<a href="'+esc(goodreadsUrl)+'" target="_blank" rel="noopener noreferrer">Goodreads ↗</a></p>';
       var path=String(b.key||'');
       var libraryUrl=/^\/(?:works|books)\/[a-zA-Z0-9_-]+$/.test(path)?'https://openlibrary.org'+path:'';
+      var libraryQuery=encodeURIComponent([b.title,(b.author_name||[])[0]].filter(Boolean).join(' '));
       return '<article class="bl-search-card bl-media-card bl-search-book'+(cover?'':' bl-book-no-cover')+'"'+
         ' data-bl-book-key="'+esc(path)+'" data-bl-book-title="'+esc(b.title||'Untitled')+
         '" data-bl-book-author="'+esc((b.author_name||[]).slice(0,3).join(', '))+
@@ -201,7 +210,7 @@
         '<div class="bl-book-jacket" tabindex="0" aria-label="Preview book cover"><span class="bl-book-spine" aria-hidden="true"></span>'+'<span class="bl-book-cover-placeholder" aria-hidden="true">'+esc(b.title||'Untitled')+'</span>'+(cover?'<img class="bl-search-card-media" src="'+esc(cover)+'" data-bl-image-fallback="'+esc(fallback)+'" alt="Cover of '+esc(b.title||'this book')+'" loading="lazy" decoding="async">':'')+'</div>'+
         '<div class="bl-search-card-body"><span class="bl-search-kicker veve-eyebrow">Book</span><h3>'+esc(b.title||'Untitled')+'</h3>'+
         '<p class="bl-search-muted">'+esc(meta)+'</p>'+rating+(window.StudioLinks?.find(b.title,'book',b.author_name?.[0])||'')+
-        '<button type="button" class="bl-search-go bl-search-route bl-search-primary-action" data-lwazi-route="library" data-lwazi-book-open="1">Open in Library &#8599;</button>'+
+        '<button type="button" class="bl-search-go bl-search-route bl-search-primary-action" data-lwazi-route="library" data-lwazi-book-open="1">Open in Library &#8599;</button>'+ '<div class="bl-book-library-links"><a class="bl-search-go" target="_blank" rel="noopener noreferrer" href="https://search.worldcat.org/search?q='+libraryQuery+'">Find at a library ↗</a><a class="bl-search-go" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/public+library+near+me/">Nearby libraries ↗</a></div>'+
         '</div></article>';
     }
     function songCard(s){
@@ -228,7 +237,7 @@
     }
     function publicSqwibCard(p,u){var username=String(u.username||'').replace(/^@/,'');return '<article class="bl-search-card bl-sqwib-card"><div class="bl-search-card-body"><span class="bl-search-kicker">Public Sqwidz · @'+esc(username)+'</span><p>'+esc(String(p.text||'').slice(0,420))+'</p><a class="bl-search-go" href="'+esc(u.url||('/'+encodeURIComponent(username)))+'">View public profile &#8594;</a></div></article>'}
     async function publicUserPosts(users){if(!users.length||!window.BigLWASqwibs||typeof window.BigLWASqwibs.publicSqwibs!=='function')return [];var visible=users.filter(function(u){return !/private/i.test(String(u.accountVisibility||u.visibility||u.privacy||''))});if(!visible.length)return [];var posts=await window.BigLWASqwibs.publicSqwibs(90);var cards=[];posts.forEach(function(p){if(p.visibility!=='public'||!p.text)return;var u=visible.find(function(u){return (u.uid&&p.uid&&String(u.uid)===String(p.uid))||(p.username&&String(p.username).toLowerCase()===String(u.username||'').toLowerCase())});if(u&&cards.length<8)cards.push(publicSqwibCard(p,u))});return cards}
-    function wikiCard(w,image,type){return '<article class="bl-search-card bl-media-card'+(type==='person'||type==='politics'||type==='research'?' bl-public-poster bl-archive-portrait':'')+'">'+(image?'<img class="bl-search-card-media" src="'+esc(image)+'" alt="'+esc(w.title)+'" loading="lazy">':'<div class="bl-search-card-media bl-media-placeholder">'+esc(type==='movie'?'Cinema':'Research')+'</div>')+'<div class="bl-search-card-body"><span class="bl-search-kicker">'+esc(type==='movie'?'Film, history & culture':type==='politics'?'Politics & public life':type==='person'?'Public figure · biography':'Research & culture')+'</span><h3>'+esc(w.title)+'</h3><p>'+esc(plainSnippet(w.snippet))+'</p>'+'<a class="bl-search-go" href="https://en.wikipedia.org/wiki/'+encodeURIComponent(String(w.title||'').replace(/\s+/g,'_'))+'" target="_blank" rel="noopener noreferrer">Open free article &#8594;</a>'+internalButton(type==='movie'?'Open in Archive':'Explore in Lwazi','archive')+'</div></article>'}
+    function wikiCard(w,image,type){var title=String(w.title||'');var original='https://en.wikipedia.org/wiki/'+encodeURIComponent(title.replace(/\s+/g,'_'));return '<article class="bl-search-card bl-media-card bl-search-wikipedia'+(type==='person'||type==='politics'||type==='research'?' bl-public-poster bl-archive-portrait':'')+'">'+(image?'<img class="bl-search-card-media" src="'+esc(image)+'" alt="'+esc(title)+'" loading="lazy" decoding="async">':'<div class="bl-search-card-media bl-media-placeholder">'+esc(type==='movie'?'Cinema':'Research')+'</div>')+'<div class="bl-search-card-body"><span class="bl-search-kicker">'+esc(type==='movie'?'Film, history & culture':type==='politics'?'Politics & public life':type==='person'?'Public figure · biography':'Research & culture')+'</span><h3>'+esc(title)+'</h3><p>'+esc(plainSnippet(w.snippet))+'</p><button type="button" class="bl-search-go bl-search-primary-action" data-lwa-wiki="'+esc(title)+'">Read in Lwapedia &#8599;</button><a class="bl-search-go" href="'+esc(original)+'" target="_blank" rel="noopener noreferrer">Original Wikipedia page ↗</a></div></article>'}
     function simpleCard(type,title,meta,body,image,route){return '<article class="bl-search-card bl-media-card">'+(image?'<img class="bl-search-card-media" src="'+esc(image)+'" alt="'+esc(title)+'" loading="lazy">':'<div class="bl-search-card-media bl-media-placeholder">'+esc(type)+'</div>')+'<div class="bl-search-card-body"><span class="bl-search-kicker">'+esc(type)+'</span><h3>'+esc(title)+'</h3>'+ (meta?'<p class="bl-search-muted">'+esc(meta)+'</p>':'')+(body?'<p>'+esc(body.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim())+'</p>':'')+internalButton('Open in '+route.replace(/^./,function(c){return c.toUpperCase()}),route)+'</div></article>'}
     function lwaziSiteCard(title,description,url){
       return '<article class="bl-search-card bl-source-card bl-lwazi-site-card"><div class="bl-search-card-body"><span class="bl-search-kicker">BIG LWA · LWA & Order</span><h3>'+esc(title)+'</h3><p>'+esc(description)+'</p><a class="bl-search-go bl-search-primary-action" href="'+esc(url)+'">Read more &#8599;</a></div></article>';
@@ -267,6 +276,90 @@
     function outside(url,label){
       return '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>';
     }
+
+    function openLwapedia(title){
+      const pageTitle=String(title||'').trim().slice(0,180);
+      if(!pageTitle)return;
+      document.querySelector('dialog.bl-resource[open]')?.close();
+      const dlg=document.createElement('dialog');dlg.className='bl-resource bl-lwapedia';
+      dlg.setAttribute('aria-label','Lwapedia · '+pageTitle);
+      dlg.innerHTML='<header><span class="bl-lwapedia-mark" aria-hidden="true">L</span><strong>Lwapedia · '+esc(pageTitle)+'</strong><button type="button" aria-label="Close Lwapedia">×</button></header><main><p role="status">Opening article…</p></main>';
+      const abort=new AbortController(),main=dlg.querySelector('main');
+      dlg.addEventListener('close',()=>{abort.abort();dlg.remove()},{once:true});
+      dlg.querySelector('header button').onclick=()=>dlg.close();
+      dlg.addEventListener('keydown',e=>e.stopPropagation());
+      dlg.addEventListener('click',event=>{
+        const internal=event.target.closest('a[data-lwa-wiki]');
+        if(internal){event.preventDefault();openLwapedia(internal.dataset.lwaWiki);}
+      });
+      document.body.append(dlg);dlg.showModal();
+      const source='https://en.wikipedia.org/wiki/'+encodeURIComponent(pageTitle.replace(/\s+/g,'_'));
+      const history='https://en.wikipedia.org/w/index.php?title='+encodeURIComponent(pageTitle.replace(/\s+/g,'_'))+'&action=history';
+      const safeTags=new Set(['div','p','h2','h3','h4','h5','ul','ol','li','blockquote','table','thead','tbody','tfoot','tr','th','td','dl','dt','dd','pre','code','strong','b','em','i','br','hr','small','figure','figcaption','span']);
+      const skipTags=new Set(['script','style','noscript','svg','math','form','input','button','iframe','video','audio','sup']);
+      function safeAppend(node,parent){
+        if(abort.signal.aborted)return;
+        if(node.nodeType===Node.TEXT_NODE){parent.append(document.createTextNode(node.nodeValue||''));return}
+        if(node.nodeType!==Node.ELEMENT_NODE)return;
+        const tag=node.tagName.toLowerCase();
+        if(skipTags.has(tag)||/mw-editsection|reference|navbox|metadata|ambox|hatnote|toc|reflist|shortdescription/i.test(String(node.className||'')))return;
+        if(tag==='a'){
+          const href=node.getAttribute('href')||'';
+          let url;try{url=new URL(href,'https://en.wikipedia.org')}catch{return}
+          if(url.hostname==='en.wikipedia.org'&&url.pathname.startsWith('/wiki/')){
+            const linked=decodeURIComponent(url.pathname.slice(6)).replace(/_/g,' ');
+            if(linked&&!/^(?:Special|Help|File|Category|Template|Wikipedia|Portal):/i.test(linked)){
+              const a=document.createElement('a');a.href='#lwapedia';a.dataset.lwaWiki=linked;a.title='Read '+linked+' in Lwapedia';
+              node.childNodes.forEach(child=>safeAppend(child,a));parent.append(a);return;
+            }
+          }
+          if(url.protocol==='https:'){
+            const a=document.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';
+            node.childNodes.forEach(child=>safeAppend(child,a));parent.append(a);return;
+          }
+          return;
+        }
+        if(tag==='img'){
+          const raw=node.getAttribute('src')||node.getAttribute('data-src')||'';
+          try{const url=new URL(raw,'https://en.wikipedia.org');if(url.protocol==='https:'&&/(^|\.)wikimedia\.org$/.test(url.hostname)){const img=document.createElement('img');img.src=url.href;img.alt=String(node.getAttribute('alt')||'');img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';parent.append(img)}}catch{}
+          return;
+        }
+        if(!safeTags.has(tag)){node.childNodes.forEach(child=>safeAppend(child,parent));return}
+        const el=document.createElement(tag);
+        if(tag==='th'||tag==='td'){const span=Number(node.getAttribute('colspan'));if(span>1&&span<=8)el.colSpan=span}
+        node.childNodes.forEach(child=>safeAppend(child,el));parent.append(el);
+      }
+      (async()=>{
+        try{
+          const url='https://en.wikipedia.org/w/api.php?action=parse&page='+encodeURIComponent(pageTitle)+'&prop=text&disableeditsection=1&disablelimitreport=1&formatversion=2&format=json&origin=*';
+          const response=await fetch(url,{signal:abort.signal,credentials:'omit',referrerPolicy:'no-referrer',headers:{Accept:'application/json'}});
+          if(!response.ok)throw Error('Wikipedia did not return this article.');
+          const data=await response.json(),article=data.parse;
+          if(!article?.text)throw Error('No readable article text was returned.');
+          if(abort.signal.aborted)return;
+          const doc=new DOMParser().parseFromString(article.text,'text/html');
+          const content=doc.querySelector('.mw-parser-output')||doc.body;
+          content.querySelectorAll('script,style,noscript,nav,form,table.navbox,.mw-editsection,sup.reference,.reflist,.metadata,.ambox,.hatnote,.toc,.shortdescription').forEach(el=>el.remove());
+          const attribution=document.createElement('section');attribution.className='bl-lwapedia-attribution';
+          const credit=document.createElement('p');credit.textContent='Reading view · article text from Wikipedia contributors';attribution.append(credit);
+          const license=document.createElement('small');license.textContent='Available under Creative Commons Attribution–ShareAlike 4.0 (CC BY-SA 4.0). BIG LWA adds this reading interface and internal links. Check the original article and its citations for context.';attribution.append(license);
+          const references=document.createElement('p');
+          references.innerHTML='<a href="'+esc(source)+'" target="_blank" rel="noopener noreferrer">Original article ↗</a> · <a href="'+esc(history)+'" target="_blank" rel="noopener noreferrer">Article history & contributors ↗</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0 ↗</a>';
+          attribution.append(references);
+          const articleNode=document.createElement('article');articleNode.className='bl-lwapedia-article';
+          content.childNodes.forEach(node=>safeAppend(node,articleNode));
+          main.replaceChildren(attribution,articleNode);
+          dlg.querySelector('header strong').textContent='Lwapedia · '+article.title;
+        }catch(error){
+          if(abort.signal.aborted)return;
+          const message=document.createElement('p');message.setAttribute('role','alert');message.textContent=error.message||'Lwapedia could not open this article.';
+          const link=document.createElement('a');link.href=source;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Read original article on Wikipedia ↗';
+          main.replaceChildren(message,link);
+        }
+      })();
+    }
+    window.__biglwaOpenLwapedia=openLwapedia;
+
     async function helpfulness(box,name,signal){
       const endpoint='https://biglwa-community-ratings.leianmulatre-284.workers.dev/r/'+name.toLowerCase();
       box.innerHTML='<strong>How helpful is r/'+esc(name)+'?</strong><p role="status">Loading ratings…</p><div class="bl-votes"></div><small>1 · Not helpful &nbsp; · &nbsp; 5 · Very helpful</small>';
@@ -771,6 +864,8 @@
       const direct=directoryLink(q.replace(/^(reddit|github):\s*/i,''));
       if(direct)return direct.kind==='reddit'?readReddit(direct):readGithub(direct);
       if(/^\/?r\/[\w]{1,21}(?:\s|$)/i.test(q))q='reddit: '+q;
+      else if(/^\/r(?:\s|$)/i.test(q))q='reddit: '+q.replace(/^\/r\s*/i,'').trim();
+      if(/^reddit:\s*$/i.test(q))q='reddit: all';
       options=options||{};
       var history=historyService(),saved=options.historyId&&history?.read().find(function(item){return item.id===options.historyId});
       if(saved&&saved.q!==q)saved=null;
@@ -778,7 +873,7 @@
         lwaziMode=['npc','deep'].includes(saved.mode)?saved.mode:'off';syncLwaziMode();
       }
       const scoped=q.match(/^(reddit|github):\s*(.*)$/i);
-      if(scoped&&!scoped[2]){document.getElementById('globalSearch')?.focus();return}
+      if(scoped&&!scoped[2]&&scoped[1].toLowerCase()!=='reddit'){document.getElementById('globalSearch')?.focus();return}
       if(scoped&&window.BigLWALinkTools?.parse(scoped[2]))return openPanel(scoped[2]);
       if(scoped)options={...options,preferredCategory:scoped[1].toLowerCase()};
       var isFileLink=Boolean(window.BigLWALinkTools?.parse(q));
@@ -1016,6 +1111,7 @@
           '</div></article>';
       }
 
+      panel.addEventListener('click',function(event){const button=event.target.closest('[data-lwa-wiki]');if(button&&panel.contains(button))openLwapedia(button.dataset.lwaWiki)});
       function renderDiscovery(parts){
         if(panel!==current||!current.isConnected)return;
          var wikiCards=parts[2],figures=wikiCards.filter(x=>x.type==='politics'||x.type==='person').sort((a,b)=>Number(b.image)-Number(a.image)).map(x=>x.html),general=wikiCards.filter(x=>x.type==='research').sort((a,b)=>Number(b.image)-Number(a.image)).map(x=>x.html),women=wikiCards.filter(x=>x.woman&&(x.type==='person'||x.type==='politics')).sort((a,b)=>Number(b.image)-Number(a.image)).map(x=>x.html);
@@ -1044,9 +1140,8 @@
         }
         const resourceCards=window.BigLWADiscoveryExtras?.resourceCards?.(clean)||[];if(resourceCards.length)html=section('L’wazi · free resources',resourceCards,'all research books tools widgets')+html;
         html+=section('Community-centered research sources',parts[3].map(sourceLibraryCard),'research politics');
-        if(!isSocialGreeting||activeCategory==='reddit'||activeCategory==='github'){
-          html+=section('Reddit',redditDirectory(clean),'reddit')+section('GitHub',githubDirectory(clean,repos),'github');
-        }
+        if(activeCategory==='reddit')html+=section('Reddit',redditDirectory(clean),'reddit');
+        if(activeCategory==='github')html+=section('GitHub',githubDirectory(clean,repos),'github');
         var resultArea=current.querySelector('.bl-search-discovery');
         if(!resultArea){
           var loading=current.querySelector('.bl-search-loading');
