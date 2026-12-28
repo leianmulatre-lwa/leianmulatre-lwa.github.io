@@ -52,8 +52,14 @@ function field(block, name) {
 function attribute(block, tag, name) {
   const expression = new RegExp('<(?:(?:[\\w.-]+):)?' + tag + '\\b([^>]*)>', 'i');
   const value = expression.exec(block)?.[1] || '';
-  const attrExpression = new RegExp('\\b' + name + '\\s*=\\s*["\\']([^"\\']*)["\\']', 'i');
-  return attrExpression.exec(value)?.[1] || '';
+  const marker = new RegExp("\\b" + name + "\\s*=\\s*");
+  const match = marker.exec(value);
+  if (!match) return "";
+  const tail = value.slice(match.index + match[0].length).trimStart();
+  const quote = tail[0];
+  if (quote !== String.fromCharCode(34) && quote !== String.fromCharCode(39)) return "";
+  const end = tail.indexOf(quote, 1);
+  return end > 0 ? tail.slice(1, end) : "";
 }
 
 function httpsUrl(value) {
