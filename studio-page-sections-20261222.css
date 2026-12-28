@@ -1,8 +1,8 @@
-
-/* BIG LWA · canonical widget section controls
-   Visual reference: Calendar Month / Week / Day. Load this file last so
-   older widget-specific declarations cannot turn the same controls into pills. */
-html body #studioApp#studioApp#studioApp #moduleWorkspace :is(
+/* BIG LWA · one section-control contract for every Studio widget page.
+   This file is loaded after the complete stylesheet bundle in each shell.
+   Reference: Calendar's Month / Week / Day selector. */
+:root{--biglwa-section-ink:var(--aura-text-ink,#fffaf2)}
+html body #studioApp#studioApp#studioApp#studioApp #moduleWorkspace :is(
  .calendar-modes,
  .calendar-view-tabs,
  .module-heading-versions,
@@ -18,22 +18,19 @@ html body #studioApp#studioApp#studioApp #moduleWorkspace :is(
  .bookiniz-tabs,
  .shop-switch,
  .trophy-heading-versions,
- .profile-editor-tabs,
+ .biglwa-radio-switch,
+ .map-tabs,
  [role="tablist"]
 ):has(>button){
- --lwa-canonical-section-rgb:var(--section-rgb,var(--aura-rgb,216,95,109));
- box-sizing:border-box!important;
- max-width:100%!important;
- gap:5px!important;
- padding:4px!important;
+ --lwa-canonical-section-rgb:var(--studio-shortcut-aura-rgb,var(--section-rgb,var(--aura-rgb,216,95,109)));
  border:1px dashed rgba(var(--lwa-canonical-section-rgb),.76)!important;
  border-radius:9px!important;
- outline:1px solid rgba(var(--lwa-canonical-section-rgb),.16)!important;
- outline-offset:2px!important;
+ outline:0!important;
+ outline-offset:0!important;
  background:rgba(var(--lwa-canonical-section-rgb),.10)!important;
- box-shadow:0 3px 0 rgba(var(--lwa-canonical-section-rgb),.13)!important;
+ box-shadow:none!important;
 }
-html body #studioApp#studioApp#studioApp #moduleWorkspace :is(
+html body #studioApp#studioApp#studioApp#studioApp #moduleWorkspace :is(
  .calendar-modes,
  .calendar-view-tabs,
  .module-heading-versions,
@@ -49,23 +46,23 @@ html body #studioApp#studioApp#studioApp #moduleWorkspace :is(
  .bookiniz-tabs,
  .shop-switch,
  .trophy-heading-versions,
- .profile-editor-tabs,
+ .biglwa-radio-switch,
+ .map-tabs,
  [role="tablist"]
 ):has(>button)>button{
- box-sizing:border-box!important;
- min-height:38px!important;
- min-width:0!important;
- padding:8px 14px!important;
+ appearance:none!important;
  border:1px solid transparent!important;
- border-radius:7px!important;
+ border-style:solid!important;
+ border-color:transparent!important;
+ border-radius:6px!important;
  background:transparent!important;
  color:var(--widget-ink,currentColor)!important;
  -webkit-text-fill-color:currentColor!important;
  box-shadow:none!important;
- font-weight:700!important;
- white-space:nowrap!important;
+ text-shadow:none!important;
+ outline:none!important;
 }
-html body #studioApp#studioApp#studioApp #moduleWorkspace :is(
+html body #studioApp#studioApp#studioApp#studioApp #moduleWorkspace :is(
  .calendar-modes,
  .calendar-view-tabs,
  .module-heading-versions,
@@ -81,7 +78,8 @@ html body #studioApp#studioApp#studioApp #moduleWorkspace :is(
  .bookiniz-tabs,
  .shop-switch,
  .trophy-heading-versions,
- .profile-editor-tabs,
+ .biglwa-radio-switch,
+ .map-tabs,
  [role="tablist"]
 ):has(>button)>button:is(
  [aria-selected="true"],
@@ -90,14 +88,17 @@ html body #studioApp#studioApp#studioApp #moduleWorkspace :is(
  .active,
  .is-current
 ){
- border-color:rgba(var(--lwa-canonical-section-rgb),.84)!important;
- border-radius:7px!important;
- background:rgb(var(--lwa-canonical-section-rgb))!important;
- color:var(--aura-button-ink,#24181b)!important;
- -webkit-text-fill-color:currentColor!important;
- box-shadow:inset 0 0 0 1px rgba(255,255,255,.13),0 1px 3px rgba(0,0,0,.12)!important;
+ border:1px solid transparent!important;
+ border-style:solid!important;
+ border-color:transparent!important;
+ border-radius:6px!important;
+ background:rgb(var(--lwa-canonical-section-rgb,var(--aura-rgb,216,95,109)))!important;
+ color:var(--biglwa-section-ink,#fffaf2)!important;
+ -webkit-text-fill-color:var(--biglwa-section-ink,#fffaf2)!important;
+ box-shadow:none!important;
+ text-shadow:none!important;
 }
-html body #studioApp#studioApp#studioApp #moduleWorkspace :is(
+html body #studioApp#studioApp#studioApp#studioApp #moduleWorkspace :is(
  .calendar-modes,
  .calendar-view-tabs,
  .module-heading-versions,
@@ -113,13 +114,14 @@ html body #studioApp#studioApp#studioApp #moduleWorkspace :is(
  .bookiniz-tabs,
  .shop-switch,
  .trophy-heading-versions,
- .profile-editor-tabs,
+ .biglwa-radio-switch,
+ .map-tabs,
  [role="tablist"]
 ):has(>button)>button:focus-visible{
- outline:2px solid rgb(var(--lwa-canonical-section-rgb))!important;
+ outline:2px solid rgb(var(--lwa-canonical-section-rgb,var(--aura-rgb,216,95,109)))!important;
  outline-offset:2px!important;
 }
-html body #studioApp#studioApp#studioApp #moduleWorkspace :is(
+html body #studioApp#studioApp#studioApp#studioApp #moduleWorkspace :is(
  .calendar-modes,
  .calendar-view-tabs,
  .module-heading-versions,
@@ -135,11 +137,51 @@ html body #studioApp#studioApp#studioApp #moduleWorkspace :is(
  .bookiniz-tabs,
  .shop-switch,
  .trophy-heading-versions,
- .profile-editor-tabs,
+ .biglwa-radio-switch,
+ .map-tabs,
  [role="tablist"]
 ):has(>button)>button:disabled{
  opacity:.46!important;
  cursor:not-allowed!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp #moduleWorkspace .module-heading .module-heading-right>.module-heading-versions{
+ margin:0!important;
+ background:rgba(var(--lwa-canonical-section-rgb,var(--aura-rgb,216,95,109)),.10)!important;
+ border:1px dashed rgba(var(--lwa-canonical-section-rgb,var(--aura-rgb,216,95,109)),.76)!important;
+ border-radius:9px!important;
+ box-shadow:none!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp #moduleWorkspace .module-heading .module-heading-right>.module-heading-versions>button{
+ min-width:0!important;
+ border:1px solid transparent!important;
+ border-style:solid!important;
+ border-color:transparent!important;
+ border-radius:6px!important;
+ background:transparent!important;
+ color:var(--widget-ink,currentColor)!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp #moduleWorkspace .module-heading .module-heading-right>.module-heading-versions>button:is([aria-selected="true"],[aria-pressed="true"],.is-active,.active,.is-current){
+ background:rgb(var(--lwa-canonical-section-rgb,var(--aura-rgb,216,95,109)))!important;
+ color:var(--biglwa-section-ink,#fffaf2)!important;
+ -webkit-text-fill-color:var(--biglwa-section-ink,#fffaf2)!important;
+ border-color:transparent!important;
+}
+
+/* The section bar itself stays one outline. Inner tabs never get their own dashed
+   border, capsule radius, inset tab edge, or theme-specific active border. */
+html body #studioApp#studioApp#studioApp#studioApp #moduleWorkspace :is(
+ .calendar-modes,.calendar-view-tabs,.module-heading-versions,.visualz-tabs,
+ .politique-section-tabs,.booth-tabs,.diary-section-nav,.room-mode-tabs,
+ .room-heading-tabs,.stream-heading-versions,.stream-radio-modes,.stream-channels,
+ .bookiniz-tabs,.shop-switch,.trophy-heading-versions,.biglwa-radio-switch,.map-tabs,[role="tablist"]
+):has(>button)>button::before,
+html body #studioApp#studioApp#studioApp#studioApp #moduleWorkspace :is(
+ .calendar-modes,.calendar-view-tabs,.module-heading-versions,.visualz-tabs,
+ .politique-section-tabs,.booth-tabs,.diary-section-nav,.room-mode-tabs,
+ .room-heading-tabs,.stream-heading-versions,.stream-radio-modes,.stream-channels,
+ .bookiniz-tabs,.shop-switch,.trophy-heading-versions,.biglwa-radio-switch,.map-tabs,[role="tablist"]
+):has(>button)>button::after{
+ content:none!important;
 }
 
 /* Politique Daily Quote: readable, sourced and visually separate from the masthead. */
