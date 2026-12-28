@@ -175,7 +175,6 @@ jobs:
           node --test media-renditions.test.mjs
           NODE_PATH=/tmp/biglwa-deploy-test/node_modules node media-viewport-test.mjs
           node --check user-search-results.js
-          node --check politc-live-news-20261228.js
           node --check scripts/refresh-ground-news.mjs
           node --check lwazi-search-ui.js
           node --check lwazi-music-discovery.js
