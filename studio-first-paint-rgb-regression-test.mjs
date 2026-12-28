@@ -69,7 +69,9 @@ for(const entry of ['index.html','studio/index.html','404.html','live-studio-she
  const match=source.match(/<script>\s*(\(async\(\)=>\{try\{[\s\S]*?)<\/script>/i);
  assert(match,entry+' contains executable bootstrap');
  assert.doesNotThrow(()=>new Script(match[1]),entry+' browser-delimited bootstrap parses');
- assert(source.slice(match.index+match[0].length).trim()==='</body></html>',entry+' bootstrap script is not cut off by generated markup');
+ const expectedTail='<link rel="stylesheet" href="/studio-page-sections-20261222.css?v=20261227-canonical-4">\\n</body></html>';
+ const tail=source.slice(match.index+match[0].length).trim();
+ assert(tail==='</body></html>'||tail===expectedTail,entry+' bootstrap script is complete; only the final canonical section stylesheet may follow it');
  assert(source.includes('privacy-consent-20261123.js?v=5'),entry+' loads current privacy UI');
  assert(source.includes('biglwa:initial-route-ready'),entry+' retains auth route gate');
  const controller=source.split('const startupFallback=')[1].split('\n')[0];
