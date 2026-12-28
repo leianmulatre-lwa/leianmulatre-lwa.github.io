@@ -295,6 +295,7 @@ jobs:
           node .github/scripts/studio-rank-layout-smoke.cjs
           node .github/scripts/studio-stereo-layout-smoke.cjs
           node .github/scripts/veve-viewer-layout-smoke.cjs
+          node .github/scripts/myfeed-viewer-layout-smoke.cjs
           node .github/scripts/studio-super8-loading-smoke.cjs
           node arcade-2048-move-test.mjs
           node .github/scripts/arcade-2048-animation-smoke.cjs
