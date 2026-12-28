@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-28T22:25:00.000Z",
+  "generatedAt": "2026-12-28T19:25:00.000Z",
   "provider": "BIG LWA editorial fallback with source links; Ground News Actor awaits APIFY_API_TOKEN",
   "actor": "automation-lab/ground-news-bias-coverage-scraper",
   "status": "fallback",
@@ -10,7 +10,7 @@
       "title": "U.S. strikes Cuban naval shipyard; diplomatic rupture follows",
       "summary": "The United States carried out strikes on a Cuban naval shipyard in Havana. The Trump administration says it targeted a drone and missile program, but has not publicly substantiated the claimed threat. Cuba denies the allegations, says the attack violated its sovereignty, and has announced a diplomatic break. This remains a developing story; distinguish each government's statements from independently verified reporting.",
       "publishedAt": "2026-12-28T07:32:00Z",
-      "updatedAt": "2026-12-28T17:46:00Z",
+      "updatedAt": "2026-12-28T16:46:00.000Z",
       "topics": [
         "Cuba",
         "United States",
@@ -30,19 +30,19 @@
           "outlet": "Reuters",
           "title": "Trump calls Cuba a direct threat after U.S. strikes",
           "url": "https://www.reuters.com/world/americas/trump-says-us-military-launched-precision-strike-against-cuba-2026-12-28/",
-          "publishedAt": "2026-12-28T00:00:00Z"
+          "publishedAt": "2026-12-28"
         },
         {
           "outlet": "CBS News",
           "title": "Cuba warns U.S. it will respond forcefully to further attacks",
           "url": "https://www.cbsnews.com/news/cuba-us-strike-respond-forcefully-further-strikes/",
-          "publishedAt": "2026-12-28T19:46:00Z"
+          "publishedAt": "2026-12-28T16:46:00.000Z"
         },
         {
           "outlet": "ABC News",
           "title": "U.S. launches strikes on Cuba in a major escalation",
           "url": "https://abcnews.com/International/us-launches-precision-strike-cuba-trump/story?id=139204908",
-          "publishedAt": "2026-12-28T17:49:00Z"
+          "publishedAt": "2026-12-28T14:49:00.000Z"
         }
       ],
       "note": "Live coverage. Government claims and Ground News classifications are not independent verification."
