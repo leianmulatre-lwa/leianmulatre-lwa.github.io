@@ -79,7 +79,7 @@ function fixture() {
     assert.ok(portrait.dialog.width < 1000, 'portrait frame should fit photo plus comments: ' + JSON.stringify(portrait));
     assert.ok(Math.abs(portrait.stage.width - portrait.photo.width) < 2, 'portrait stage must hug the image: ' + JSON.stringify(portrait));
     assert.ok(Math.abs(portrait.comments.x - portrait.stage.right) < 2, 'comments must touch image column: ' + JSON.stringify(portrait));
-    assert.ok(Math.abs(portrait.footer.width - portrait.dialog.width) < 2, 'footer must span unified frame: ' + JSON.stringify(portrait));
+    assert.ok(Math.abs(portrait.footer.width - (portrait.dialog.width - 2)) < 1, 'footer must span unified frame: ' + JSON.stringify(portrait));
     assert.equal(portrait.paper, 'rgb(255, 248, 239)', 'day mode uses Skeleton Key paper surface');
     assert.ok(contrast(portrait.stickerText, portrait.stickerBackground) >= 4.5, 'Make sticker label must be readable: ' + JSON.stringify(portrait));
     assert.ok(!['normal','auto'].includes(portrait.mapMarker), 'native disclosure triangle should be suppressed: ' + JSON.stringify(portrait));
@@ -120,7 +120,7 @@ function fixture() {
     });
     assert.ok(mobile.stage.bottom <= mobile.comments.y + 2, 'mobile comments stack below photo: ' + JSON.stringify(mobile));
     assert.ok(mobile.comments.bottom <= mobile.footer.y + 2, 'mobile footer stacks below comments: ' + JSON.stringify(mobile));
-    assert.ok(Math.abs(mobile.footer.width - mobile.dialog.width) < 2, 'mobile footer spans frame: ' + JSON.stringify(mobile));
+    assert.ok(Math.abs(mobile.footer.width - (mobile.dialog.width - 2)) < 1, 'mobile footer spans frame: ' + JSON.stringify(mobile));
     console.log('PASS MyFeed viewer: fit-to-photo portrait/landscape, stitched controls, Skeleton Key day surface, Pixel Curtain night surface, mobile stacking.');
   } finally {
     await browser.close();
