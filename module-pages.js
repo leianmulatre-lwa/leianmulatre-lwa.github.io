@@ -5882,7 +5882,7 @@ function listOfStories(data){
  for(const row of [...editorial,...live]){
   const key=text(row.id||row.title,200).toLowerCase();if(!key||seen.has(key))continue;seen.add(key);
   const editorialSource=editorial.includes(row),stamp=new Date(row.updatedAt||row.publishedAt||row.scrapedAt||0).getTime();
-  const breaking=editorialSource&&Number.isFinite(stamp)&&Date.now()-stamp>=0&&Date.now()-stamp<72*60*60*1000;
+  const breaking=(editorialSource&&Number.isFinite(stamp)&&Date.now()-stamp>=0&&Date.now()-stamp<72*60*60*1000)||/\b(breaking|developing|live updates?)\b/i.test(String(row.title||''));
   rows.push({...row,_editorial:editorialSource,_breaking:breaking});
  }
  rows.sort((a,b)=>Number(b._breaking)-Number(a._breaking)||new Date(b.updatedAt||b.publishedAt||b.scrapedAt||0)-new Date(a.updatedAt||a.publishedAt||a.scrapedAt||0));
@@ -5907,6 +5907,7 @@ function makeStoryCard(row){
   const panel=el('div','politc-coverage-breadth');
   panel.append(el('strong','',Number(breadth.outletCount)+' distinct publisher'+(Number(breadth.outletCount)===1?'':'s')+' · '+(Array.isArray(breadth.regions)?breadth.regions.length:0)+' regions'));
   if(Array.isArray(breadth.outlets)&&breadth.outlets.length)panel.append(el('small','', 'Outlets: '+breadth.outlets.slice(0,7).map(name=>text(name,45)).join(' · ')));
+  if(Number.isFinite(Number(row.articleCount))&&Number(row.articleCount)>1)panel.append(el('small','',Number(row.articleCount)+' similar headlines grouped by BIG LWA'));
   if(Array.isArray(breadth.regions)&&breadth.regions.length)panel.append(el('small','', 'Publisher regions: '+breadth.regions.slice(0,5).map(name=>text(name,40)).join(' · ')));
   if(Number(breadth.outletCount)<=1||breadth.status==='limited-in-monitored-feeds')panel.append(el('small','politc-news-gap','Limited coverage in BIG LWA’s monitored feeds. This is a feed-sample gap, not proof that other outlets ignored the story.'));
   panel.append(el('small','politc-news-disclaimer','Coverage breadth counts distinct publishers in our selected feeds. It is not a political-bias, ownership, or factuality rating.'));
@@ -5914,7 +5915,7 @@ function makeStoryCard(row){
  }
  const date=text(row.updatedAt||row.publishedAt||row.scrapedAt,80);
  if(date)card.append(el('small','politc-news-date',(row.updatedAt?'Updated ':'Published ')+dateLabel(date)));
- const tags=[...(Array.isArray(row.interests)?row.interests:[]),...(Array.isArray(row.places)?row.places:[])].map(v=>text(v,60)).filter(Boolean).slice(0,7);
+ const tags=[...(Array.isArray(row.topics)?row.topics:[]),...(Array.isArray(row.interests)?row.interests:[]),...(Array.isArray(row.places)?row.places:[])].map(v=>text(v,60)).filter(Boolean).slice(0,7);
  if(tags.length)card.append(el('small','politc-news-disclaimer',tags.join(' · ')));
  const actions=el('div','politc-news-actions'),primary=safeUrl(row.storyUrl||row.url);
  if(primary){const a=el('a','politc-news-link','Open article ↗');a.href=primary;a.target='_blank';a.rel='noopener noreferrer';actions.append(a)}
