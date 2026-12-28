@@ -5253,7 +5253,7 @@ say('That connection is still loading. Try again in a moment.');return;}
     if(shopStoreLoadPromise)return shopStoreLoadPromise;
     shopStoreLoadPromise=new Promise((resolve,reject)=>{
       const script=document.createElement('script');script.async=true;
-      script.src='/studio-shop.js?v=20261223-shop-recovery-2&remount=20261222-1&shopMount=20261225-1';
+      script.src='/studio-shop.js?v=20261223-shop-recovery-2&remount=20261222-1&shopMount=20261225-1&shopBody=20261228-1';
       let settled=false;const finish=error=>{if(settled)return;settled=true;clearTimeout(timer);script.onload=script.onerror=null;if(error)reject(error);else resolve(window.BigLWAStore)};
       const timer=setTimeout(()=>finish(Error('Shop controls did not finish loading.')),12000);
       script.onload=()=>window.BigLWAStore?.mount?finish():finish(Error('Shop controls loaded without their mount interface.'));
