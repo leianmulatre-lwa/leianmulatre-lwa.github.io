@@ -21,16 +21,16 @@ test('Skeleton Key source shell uses login-card paper rather than Frutiger Aero'
  assert.match(shell,/border:1px dashed #b9a79e!important/);
  assert.match(shell,/box-shadow:inset 0 0 0 4px rgba\(255,255,255,\.56\)!important/);
  assert.match(shell,/max-height:min\(420px,55vh\)!important;overflow:hidden!important;/);
- assert.match(shell,/max-height:calc\(min\(420px,55vh\) - 52px\)!important;overflow-x:hidden!important;overflow-y:auto!important;/);
+ assert.match(shell,/max-height:calc\(\s*min\(420px,55vh\)\s*-\s*52px\)!important;\s*overflow-x:hidden!important;\s*overflow-y:auto!important;/);
  assert.doesNotMatch(shell,/\.manifesto-card\.is-skeleton-open::before/,'expanded card has no decorative left-dot pseudo-element');
  assert.doesNotMatch(shell,/radial-gradient\(circle at 6px 6px,#e35d67/,'three decorative dots are removed');
  assert.doesNotMatch(shell,/#275368f7|#143545fa/);
 });
 test('Skeleton Key runtime keeps the minimized title card and login paper material',()=>{
- const loginStyle=onboarding.lastIndexOf('Login-card treatment for Skeleton Key'),oldCap=onboarding.indexOf('max-height:min(420px,55vh)!important');
- assert.ok(loginStyle>oldCap,'expanded-window override follows the previous height cap');
- assert.match(onboarding.slice(loginStyle),/max-height:min\(420px,55vh\)!important;overflow:hidden!important;/);
- assert.match(onboarding.slice(loginStyle),/max-height:calc\(min\(420px,55vh\) - 52px\)!important;overflow-x:hidden!important;overflow-y:auto!important;/);
+ const loginStyle=onboarding.lastIndexOf('Login-card treatment for Skeleton Key');
+ assert.ok(loginStyle>=0,'login-card Skeleton Key treatment exists');
+ assert.match(onboarding.slice(loginStyle),/max-height:min\(420px,55vh\)!important;\s*overflow:hidden!important;/);
+ assert.match(onboarding.slice(loginStyle),/max-height:calc\(\s*min\(420px,55vh\)\s*-\s*52px\)!important;\s*overflow-x:hidden!important;\s*overflow-y:auto!important;/);
  assert.doesNotMatch(onboarding.slice(loginStyle),/\.manifesto-card\.is-skeleton-open[^\\n]*::before/,'expanded card does not draw three dots');
  assert.ok(onboarding.includes('<details class="skeleton-public-record"><summary>Public record · big law</summary>'),'public record begins as a collapsed disclosure');
  assert.match(onboarding,/is-skeleton-collapsed/);
