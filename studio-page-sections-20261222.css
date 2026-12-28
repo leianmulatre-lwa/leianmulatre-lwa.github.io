@@ -279,3 +279,29 @@ html body.embedded.map-workspace-split .map-action-tabs>.map-action-tab[aria-sel
  -webkit-text-fill-color:var(--biglwa-section-ink,#fffaf2)!important;
  box-shadow:none!important;
 }
+
+
+/* Boards and Reading Notes: the page starts at the workspace, not a tall masthead. */
+#studioApp #moduleWorkspace[data-module-key="boards"] .module-heading,
+#studioApp #moduleWorkspace[data-module-key="notes"] .module-heading{
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:2px!important;
+ margin:0!important;padding:0!important;min-height:0!important
+}
+#studioApp #moduleWorkspace[data-module-key="boards"] .module-heading .module-heading-bottom,
+#studioApp #moduleWorkspace[data-module-key="notes"] .module-heading .module-heading-bottom{
+ display:none!important
+}
+#studioApp #moduleWorkspace[data-module-key="boards"] .module-heading h1,
+#studioApp #moduleWorkspace[data-module-key="notes"] .module-heading h1{
+ margin:0!important;line-height:1.05!important
+}
+#studioApp #moduleWorkspace[data-module-key="boards"] .module-grid,
+#studioApp #moduleWorkspace[data-module-key="notes"] .module-grid{
+ margin-top:7px!important
+}
+#studioApp #moduleWorkspace[data-module-key="notes"] .diary-section-nav{
+ margin:5px 0 8px!important;min-height:0!important;padding:4px!important
+}
+#studioApp #moduleWorkspace[data-module-key="notes"] .sqwib-private-kicker{
+ margin:0 0 5px!important;padding:3px 0!important;font-size:9px!important;line-height:1.25!important
+}
