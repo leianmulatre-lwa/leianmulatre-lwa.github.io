@@ -197,7 +197,7 @@ function titleSimilarity(left, right) {
   return Math.max(overlap * 0.75, jaccard);
 }
 
-function clusterArticles(rows) {
+export function clusterArticles(rows) {
   const clusters = [];
   const ordered = [...rows].sort((a, b) => Date.parse(b.publishedAt || 0) - Date.parse(a.publishedAt || 0));
   for (const article of ordered) {
@@ -239,7 +239,6 @@ function clusterArticles(rows) {
       storyUrl: first.storyUrl,
       imageUrl: members.find(member => member.imageUrl)?.imageUrl || '',
       publishedAt: first.publishedAt,
-      updatedAt: new Date().toISOString(),
       topics,
       regions,
       feedNames,
