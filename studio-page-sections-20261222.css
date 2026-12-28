@@ -450,3 +450,33 @@ body.night-mode #studioApp #moduleWorkspace[data-module-key="politc"] .politc-ne
  color:#a15b46;opacity:1;font-weight:750
 }
 body.night-mode #studioApp #moduleWorkspace[data-module-key="politc"] .politc-coverage-breadth .politc-news-gap{color:#e5ab8e}
+
+
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-news-compare{
+ margin-top:3px;border:1px dashed rgba(var(--aura-rgb,216,95,109),.55);border-radius:6px;
+ background:rgba(var(--aura-rgb,216,95,109),.045);overflow:hidden
+}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-news-compare>summary{
+ display:flex;align-items:center;gap:8px;min-height:34px;padding:8px 10px;cursor:pointer;
+ list-style:none;color:inherit;font:750 10px/1.3 system-ui,sans-serif
+}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-news-compare>summary::-webkit-details-marker{display:none}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-news-compare>summary:after{
+ content:"+";margin-left:auto;font:600 16px/1 Georgia,serif;opacity:.7
+}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-news-compare[open]>summary:after{content:"−"}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-news-report-list{
+ display:grid;gap:0;list-style:none;margin:0;padding:0 10px 8px
+}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-news-report-item{
+ display:grid;gap:3px;padding:9px 0;border-top:1px solid rgba(128,101,88,.22)
+}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-news-report-item>a{
+ color:inherit;font:650 11px/1.35 Georgia,serif;text-decoration:underline;text-underline-offset:2px
+}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-news-report-item>small{
+ font:9px/1.4 system-ui,sans-serif;opacity:.68
+}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-news-report-item>p{
+ margin:0;font:10px/1.45 system-ui,sans-serif;opacity:.8
+}
