@@ -277,7 +277,7 @@ function mount(body,catalog,progress){
   const bodyTargets=[...all.keys()].filter(id=>!head.includes(id)&&id!=='neck');
   const bodyDesigns=bodyTargets.flatMap(id=>[
    ...looks.widget.filter(style=>style==='chrome'||style==='stitch').map(style=>id+'/'+style),
-   ...(id==='orbit'?['orbit/aether-portal','orbit/nether-portal']:[]),
+   ...(id==='orbit'?['orbit/orbit-light','orbit/orbit-dark','orbit/aether-portal','orbit/nether-portal']:[]),
    ...(id==='diary'?['diary/burn-book']:[])
   ]);
   const available=closetView?owned:section.value==='widget'?bodyDesigns:looks[section.value].filter(style=>style!=='aura-glow'||part==='aura').map(style=>part+'/'+style);
