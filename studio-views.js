@@ -530,7 +530,8 @@ function browse(group){
  }
  if(!visitor()||group.cloudPublic)for(const m of groupMedia(group).filter(m=>!portfolio||onPage(m,active))){
   const item=mediaPreview(list,d,uid,m,null,portfolio?group:null);
-  if(portfolio&&!visitor()){item.classList.add('sv-portfolio-media-cell');item.dataset.mediaId=m.id;bindPortfolioMove(list,item,m,(from,to)=>{if(persistPageMedia(group,active,from,to))browse(group)});if(/^(image|video)\//.test(m.type))item.append(button(m.type.startsWith('video/')?'Crop video':'Crop image',()=>adjustPortfolioImage(group,m),'sv-adjust-image'));}
+  if(portfolio&&!visitor()){item.classList.add('sv-portfolio-media-cell');item.dataset.mediaId=m.id;bindPortfolioMove(list,item,m,(from,to)=>{if(persistPageMedia(group,active,from,to))browse(group)});}
+  if(!visitor()&&/^(image|video)\//.test(m.type))item.append(button(m.type.startsWith('video/')?'Crop video':'Crop image',()=>adjustPortfolioImage(group,m),'sv-adjust-image'));
  }
  if(!list.children.length)list.append(el('p','','No visible widgets or media in this folder.'));
  d.append(close,heading);if(group.cloudPublic){d.append(pageTabs(group,i=>{group.activePage=i;browse(group)},true));}if(portfolio&&!visitor()){
