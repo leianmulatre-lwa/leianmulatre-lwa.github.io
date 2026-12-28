@@ -429,3 +429,89 @@ dialog.bl-resource small{display:block;margin:8px 0}
 @media(prefers-reduced-motion:reduce){
  #studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-biglwa-users .bl-profile-wallpaper-layer video{display:none!important}
 }
+
+
+
+/* Lwazi search refinements: clear primary action, lighter secondary actions,
+   and an internal Lwapedia reader with visible attribution. */
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-search-card .bl-search-go{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ gap:6px!important;min-width:0!important;min-height:33px!important;max-width:100%!important;
+ box-sizing:border-box!important;margin:4px 6px 0 0!important;padding:7px 11px!important;
+ border:1px dashed rgba(111,66,70,.75)!important;border-radius:6px!important;
+ background:rgba(255,249,242,.94)!important;color:#4a2e37!important;
+ -webkit-text-fill-color:#4a2e37!important;text-decoration:none!important;
+ font:700 11px/1.2 system-ui,sans-serif!important;white-space:normal!important;
+ box-shadow:1px 2px 0 rgba(83,48,53,.13)!important;cursor:pointer!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-search-card .bl-search-go.bl-search-primary-action{
+ border-color:#4c2836!important;background:#4c2836!important;color:#fff8f0!important;
+ -webkit-text-fill-color:#fff8f0!important;box-shadow:1px 2px 0 rgba(83,48,53,.28)!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-search-card .bl-search-go:hover,
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-search-card .bl-search-go:focus-visible{
+ outline:2px solid rgba(var(--aura-rgb,216,95,109),.72)!important;outline-offset:2px!important;
+ filter:brightness(1.04)!important;transform:translateY(-1px)!important;
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-book-library-links{
+ display:flex!important;align-items:center!important;gap:6px!important;flex-wrap:wrap!important;margin-top:3px!important
+}
+#studioApp #bl-studio-search-results#bl-studio-search-results .bl-book-library-links .bl-search-go{
+ margin:0!important;min-height:29px!important;padding:6px 8px!important;font-size:10px!important
+}
+dialog.bl-resource.bl-lwapedia{
+ width:min(980px,94vw)!important;max-width:94vw!important;max-height:91dvh!important;
+ padding:0!important;border:1px dashed #b58b81!important;border-radius:9px!important;
+ background:#fff8ef!important;color:#35262b!important;box-shadow:0 22px 80px #13070a77!important;
+}
+dialog.bl-resource.bl-lwapedia>header{
+ position:sticky!important;top:0!important;display:flex!important;align-items:center!important;gap:10px!important;
+ padding:13px 16px!important;background:#482631!important;color:#fff7ef!important;
+ border-bottom:1px dashed #c99e8f!important;font:700 14px/1.25 system-ui,sans-serif!important;
+}
+dialog.bl-resource.bl-lwapedia .bl-lwapedia-mark{
+ display:grid;place-items:center;width:29px;height:29px;flex:0 0 29px;
+ border:1px dashed #f4ddc7;border-radius:5px;color:#fff5e8;font:700 18px Georgia,serif
+}
+dialog.bl-resource.bl-lwapedia>header button{
+ margin-left:auto!important;width:32px!important;min-width:32px!important;height:32px!important;
+ border:1px solid #d8b9a9!important;border-radius:5px!important;background:transparent!important;color:#fff7ef!important
+}
+dialog.bl-resource.bl-lwapedia>main{max-height:calc(91dvh - 58px)!important;overflow:auto!important;padding:clamp(14px,3vw,28px)!important}
+dialog.bl-resource.bl-lwapedia .bl-lwapedia-attribution{
+ display:grid;gap:6px;margin:0 0 20px;padding:12px 14px;border:1px dashed #cfb6a8;border-radius:7px;
+ background:#f6eae1;color:#624951;font:11px/1.5 system-ui,sans-serif
+}
+dialog.bl-resource.bl-lwapedia .bl-lwapedia-attribution p,
+dialog.bl-resource.bl-lwapedia .bl-lwapedia-attribution small{margin:0;color:inherit}
+dialog.bl-resource.bl-lwapedia .bl-lwapedia-attribution a{color:#76374c;font-weight:700}
+dialog.bl-resource.bl-lwapedia .bl-lwapedia-article{
+ max-width:78ch;margin:0 auto;color:inherit;font:16px/1.72 Georgia,"Times New Roman",serif;
+ overflow-wrap:anywhere
+}
+dialog.bl-resource.bl-lwapedia .bl-lwapedia-article h2{
+ margin:1.4em 0 .45em;padding-bottom:6px;border-bottom:1px solid #d7c4b8;
+ color:#4d2936;font:600 23px/1.25 Georgia,serif
+}
+dialog.bl-resource.bl-lwapedia .bl-lwapedia-article h3{margin:1.2em 0 .35em;color:#4d2936;font:600 19px/1.25 Georgia,serif}
+dialog.bl-resource.bl-lwapedia .bl-lwapedia-article p{margin:.65em 0;color:inherit}
+dialog.bl-resource.bl-lwapedia .bl-lwapedia-article a{color:#854157;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+dialog.bl-resource.bl-lwapedia .bl-lwapedia-article img{
+ display:block;max-width:min(100%,520px);height:auto;max-height:420px;object-fit:contain;
+ margin:12px auto;border-radius:5px
+}
+dialog.bl-resource.bl-lwapedia .bl-lwapedia-article table{display:block;max-width:100%;overflow:auto;border-collapse:collapse;font:12px/1.45 system-ui,sans-serif}
+dialog.bl-resource.bl-lwapedia .bl-lwapedia-article th,
+dialog.bl-resource.bl-lwapedia .bl-lwapedia-article td{padding:7px 9px;border:1px solid #d8c8be}
+dialog.bl-resource.bl-lwapedia .bl-lwapedia-article blockquote{margin:12px 0;padding:8px 14px;border-left:3px solid #ad7480;background:#f8eee7}
+body.night-mode dialog.bl-resource.bl-lwapedia{background:#25232b!important;color:#f4ede7!important;border-color:#74626a!important}
+body.night-mode dialog.bl-resource.bl-lwapedia .bl-lwapedia-attribution{background:#302a32;color:#f1e3df;border-color:#75616a}
+body.night-mode dialog.bl-resource.bl-lwapedia .bl-lwapedia-article h2,
+body.night-mode dialog.bl-resource.bl-lwapedia .bl-lwapedia-article h3{color:#f5d9d8}
+body.night-mode dialog.bl-resource.bl-lwapedia .bl-lwapedia-article a{color:#f0b5c2}
+@media(max-width:620px){
+ dialog.bl-resource.bl-lwapedia{width:96vw!important;max-width:96vw!important;max-height:94dvh!important}
+ dialog.bl-resource.bl-lwapedia>main{max-height:calc(94dvh - 58px)!important;padding:12px!important}
+ dialog.bl-resource.bl-lwapedia .bl-lwapedia-article{font-size:15px;line-height:1.65}
+ dialog.bl-resource.bl-lwapedia .bl-lwapedia-article h2{font-size:20px}
+}
