@@ -182,3 +182,43 @@ html body #studioApp #map .studio-map-preview-actions>button:focus-visible{outli
 #studioApp #closet .shop-studio-thumbnail-name{display:block!important;min-width:0!important;overflow:hidden!important;color:#fff3e7!important;font:700 9px/1.2 Georgia,serif!important;text-overflow:ellipsis!important;white-space:nowrap!important}
 #studioApp #closet .shop-studio-thumbnail-free{display:block!important;color:#f4bf8b!important;font:800 8px/1.1 system-ui,sans-serif!important;letter-spacing:.08em!important}
 @media(max-width:520px){#studioApp #closet .shop-studio-thumbnail-tile{grid-template-rows:50px auto auto!important}#studioApp #closet .shop-studio-thumbnail-media{height:50px!important}}
+
+
+
+/* Compact three-way Studio Shop thumbnail: Head, Neck and every Body finish. */
+#studioApp #closet .shop-studio-thumbnail-grid{
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important
+}
+#studioApp #closet .shop-studio-thumbnail-tile{
+ grid-template-rows:44px auto auto!important;align-content:start!important;padding:4px!important
+}
+#studioApp #closet .shop-studio-thumbnail-media-group{
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ align-items:center!important;gap:3px!important;width:100%!important;height:44px!important;overflow:hidden!important
+}
+#studioApp #closet .shop-studio-thumbnail-mini{
+ display:grid!important;place-items:center!important;position:relative!important;min-width:0!important;
+ width:100%!important;height:37px!important;overflow:hidden!important;border-radius:3px!important;
+ background:linear-gradient(145deg,#6b3948,#271821)!important;border:1px solid rgba(255,239,228,.2)!important;
+ color:#fff1e7!important;font:700 8px Georgia,serif!important
+}
+#studioApp #closet .shop-studio-thumbnail-mini img{
+ display:block!important;width:100%!important;height:100%!important;object-fit:cover!important
+}
+#studioApp #closet .shop-studio-mini-pearl{background:radial-gradient(circle at 30% 25%,#fff,#dbc8d5 48%,#896d89)!important}
+#studioApp #closet .shop-studio-mini-velvet{background:linear-gradient(145deg,#a63c53,#491126)!important;box-shadow:inset 0 0 0 2px rgba(255,210,214,.23)!important}
+#studioApp #closet .shop-studio-mini-stitch{border:2px dashed #eea9b0!important;background:linear-gradient(145deg,#f3d2c5,#8d4056)!important}
+#studioApp #closet .shop-studio-mini-pencil{background:linear-gradient(90deg,#d8bd81,#896d3e)!important}
+#studioApp #closet .shop-studio-mini-pen{background:linear-gradient(90deg,#0f1422,#5c485f)!important}
+#studioApp #closet .shop-studio-mini-chrome{background:linear-gradient(145deg,#f2f4f2,#707b80 45%,#e7e6df)!important}
+#studioApp #closet .shop-studio-thumbnail-detail{
+ display:block!important;min-width:0!important;white-space:normal!important;overflow:visible!important;
+ color:#e9c9b8!important;font:8px/1.25 system-ui,sans-serif!important
+}
+#studioApp #closet .shop-studio-thumbnail-name{font-size:10px!important}
+@media(max-width:520px){
+ #studioApp #closet .shop-studio-thumbnail-tile{grid-template-rows:39px auto auto!important}
+ #studioApp #closet .shop-studio-thumbnail-media-group{height:39px!important}
+ #studioApp #closet .shop-studio-thumbnail-mini{height:33px!important}
+ #studioApp #closet .shop-studio-thumbnail-detail{font-size:7px!important}
+}
