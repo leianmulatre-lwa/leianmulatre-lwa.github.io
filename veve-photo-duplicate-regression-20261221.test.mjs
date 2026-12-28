@@ -158,9 +158,11 @@ test('Every Studio widget page uses the same Calendar section-control treatment'
 test('The canonical section stylesheet is last in every live Studio shell',()=>{
  for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
   const html=read(path);
-  const canonical='<link rel="stylesheet" href="/studio-page-sections-20261222.css?v=20261227-canonical-4">';
-  const canonicalCount=html.split(canonical).length-1;
-  const canonicalPosition=html.lastIndexOf(canonical);
+  const canonicalPattern=/<link rel="stylesheet" href="\/studio-page-sections-20261222\.css\?v=20261227-canonical-4(?:&[^"]*)?">/g;
+  const canonicalMatches=[...html.matchAll(canonicalPattern)];
+  const canonical=canonicalMatches[0]?.[0]||'';
+  const canonicalCount=canonicalMatches.length;
+  const canonicalPosition=canonicalMatches[0]?.index??-1;
   const bodyEnd=html.lastIndexOf('</body>');
   assert.equal(canonicalCount,1,path+' has exactly one literal canonical stylesheet link');
   assert.ok(canonicalPosition>html.lastIndexOf('</script>'),path+' loads the canonical stylesheet after all scripts');
