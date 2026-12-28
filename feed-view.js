@@ -1673,7 +1673,7 @@ frame.src=embedded;
 box.addEventListener('click',event=>{if(event.target===box||event.target.closest('[data-lightbox-close]'))closeLightbox()});
 document.body.append(box);lightbox={box,urls:[],index:0};
 document.documentElement.style.overflow='hidden';box.querySelector('button')?.focus({preventScroll:true});
-import('/viewer-comments-20261201.js?v=20261227-integrated-viewer-1').then(m=>{if(lightbox?.box===box)m.mountViewerComments(box,post,{source:post.uid===identity()?.uid})}).catch(()=>{});
+import('/viewer-comments-20261201.js?v=20261227-fit-curtain-1').then(m=>{if(lightbox?.box===box)m.mountViewerComments(box,post,{source:post.uid===identity()?.uid})}).catch(()=>{});
 return;
 }
 if(playable&&(!Array.isArray(post.mediaItems)||post.mediaItems.length<=1)){
@@ -1691,7 +1691,7 @@ vid.addEventListener('loadedmetadata',()=>{vid.dataset.orientation=vid.videoHeig
 box.addEventListener('click',event=>{if(event.target===box||event.target.closest('[data-lightbox-close]'))closeLightbox()});
 document.body.append(box);lightbox={box,urls:[playable],index:0};
 document.documentElement.style.overflow='hidden';box.querySelector('button')?.focus({preventScroll:true});
-import('/viewer-comments-20261201.js?v=20261227-integrated-viewer-1').then(m=>{if(lightbox?.box===box)m.mountViewerComments(box,post,{source:post.uid===identity()?.uid})}).catch(()=>{});
+import('/viewer-comments-20261201.js?v=20261227-fit-curtain-1').then(m=>{if(lightbox?.box===box)m.mountViewerComments(box,post,{source:post.uid===identity()?.uid})}).catch(()=>{});
 return;
 }
 const urls = slideUrls(post);
@@ -1730,7 +1730,7 @@ if(identity()?.uid&&!window.__biglwaPublicStorageView&&!document.documentElement
  open.onclick=()=>{if(!saved||saved.uid!==identity()?.uid||saved.uid!==window.BigLWAAccountStorage?.uid)return;const route=window.openBIGLWAModule||window.BigLWAOpenModule;if(typeof route!=='function'){status.textContent='Map is not ready. Your pin is saved; open Map from Studio.';return}window.__biglwaPhotoMapFocus={uid:saved.uid,id:saved.pin.id};closeLightbox();route('map')};
 }
 
-import('/viewer-comments-20261201.js?v=20261227-integrated-viewer-1').then(m=>{if(lightbox?.box===box)m.mountViewerComments(box,post,{source:post.uid===identity()?.uid})}).catch(()=>{});
+import('/viewer-comments-20261201.js?v=20261227-fit-curtain-1').then(m=>{if(lightbox?.box===box)m.mountViewerComments(box,post,{source:post.uid===identity()?.uid})}).catch(()=>{});
 const img = box.querySelector("img");
 const go = (next) => {
 if (!lightbox) return;
