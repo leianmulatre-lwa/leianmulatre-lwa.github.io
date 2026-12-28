@@ -27,9 +27,11 @@ function listOfStories(data){
  const seen=new Set(),rows=[];
  for(const row of [...editorial,...live]){
   const key=text(row.id||row.title,200).toLowerCase();if(!key||seen.has(key))continue;seen.add(key);
-  rows.push({...row,_editorial:editorial.includes(row)});
+  const editorialSource=editorial.includes(row),stamp=new Date(row.updatedAt||row.publishedAt||row.scrapedAt||0).getTime();
+  const breaking=editorialSource&&Number.isFinite(stamp)&&Date.now()-stamp>=0&&Date.now()-stamp<72*60*60*1000;
+  rows.push({...row,_editorial:editorialSource,_breaking:breaking});
  }
- rows.sort((a,b)=>Number(b._editorial)-Number(a._editorial)||new Date(b.publishedAt||b.scrapedAt||0)-new Date(a.publishedAt||a.scrapedAt||0));
+ rows.sort((a,b)=>Number(b._breaking)-Number(a._breaking)||new Date(b.updatedAt||b.publishedAt||b.scrapedAt||0)-new Date(a.updatedAt||a.publishedAt||a.scrapedAt||0));
  return rows.slice(0,12);
 }
 function coverage(row){
@@ -40,8 +42,8 @@ function coverage(row){
 }
 function makeStoryCard(row){
  const card=el('article','politc-news-story');
- if(row._editorial)card.classList.add('is-breaking');
- card.append(el('div','politc-news-kicker',row._editorial?'DEVELOPING STORY · SOURCE ROUNDUP':'GROUND NEWS · COVERAGE CLUSTER'));
+ if(row._breaking)card.classList.add('is-breaking');
+ card.append(el('div','politc-news-kicker',row._breaking?'BREAKING · SOURCE ROUNDUP':row._editorial?'EDITORIAL SOURCE ROUNDUP':'GROUND NEWS · COVERAGE CLUSTER'));
  card.append(el('h4','',text(row.title,230)));
  card.append(el('p','politc-news-summary',text(row.summary||row.coverageProfile||'Open the source links for current reporting.',1200)));
  const date=text(row.updatedAt||row.publishedAt||row.scrapedAt,80);
@@ -109,6 +111,7 @@ function renderDesk(board){
    if(!rows.length)cards.append(el('p','politc-news-status','No story clusters are available yet. Check the linked reporting desks below.'));
    const time=data.generatedAt?dateLabel(data.generatedAt):'';
    status.textContent=(data.status==='live'?'Ground News snapshot':'Editorial fallback · Apify connection pending')+(time?' · refreshed '+time:'');
+   updateStudioThumbnail(data);
   }catch{
    cards.replaceChildren(el('p','politc-news-status','The news snapshot could not be refreshed. Use the public reporting links and try again.'));
    status.textContent='News snapshot unavailable · source links remain available below.';
@@ -117,19 +120,26 @@ function renderDesk(board){
  refresh.addEventListener('click',()=>draw(true));void draw();
 }
 function updateStudioThumbnail(data){
- const card=document.querySelector('#studioApp .masonry > #politc, #studioApp .masonry > [data-widget-id="politc"], #studioApp .masonry > [data-widget-id="politique"]');
- if(!card||card.querySelector('.politc-breaking-thumbnail'))return;
- const rows=listOfStories(data),row=rows.find(item=>item._editorial)||rows[0];if(!row)return;
+ const card=document.querySelector('#studioApp .masonry #politc, #studioApp .masonry [data-widget-id="politc"], #studioApp .masonry [data-widget-id="politique"], #studioApp .masonry [data-widget-label="Politque"], #studioApp .masonry [data-widget-label="Politique"]');
+ if(!card)return;
+ const rows=listOfStories(data),row=rows.find(item=>item._breaking)||rows[0];if(!row)return;
  const link=el('a','politc-breaking-thumbnail');
  link.href='#politc';link.setAttribute('aria-label','Open Politque: '+text(row.title,180));
- link.append(el('span','politc-breaking-thumbnail-label','BREAKING · NEWS DESK'),el('strong','',text(row.title,110)),el('small','','Source-linked · '+dateLabel(row.updatedAt||row.publishedAt||row.scrapedAt)));
+ const fresh=Boolean(row._breaking);
+ link.append(el('span','politc-breaking-thumbnail-label',fresh?'BREAKING · NEWS DESK':'NEWS DESK · LATEST'));
+ link.append(el('strong','',text(row.title,110)));
+ link.append(el('small','','Source-linked · '+dateLabel(row.updatedAt||row.publishedAt||row.scrapedAt)));
  link.addEventListener('click',event=>{
   event.preventDefault();
-  const route=document.querySelector('#studioApp [data-open="politc"],#studioApp [data-widget-route="politc"],#studioApp [data-sidebar-route="politc"]');
+  const route=document.querySelector('#studioApp [data-open="politc"],#studioApp [data-widget-route="politc"],#studioApp [data-sidebar-route="politc"],#studioApp [data-open="politique"]');
   if(route)route.click();else{location.hash='politc';window.__biglwaOpenSearchRoute?.('politc')}
  });
- const anchor=card.querySelector('.sub')||card.querySelector('.card-body')||card;
- anchor.insertAdjacentElement('afterend',link);
+ const previous=card.querySelector('.politc-breaking-thumbnail');
+ if(previous)previous.replaceWith(link);
+ else{
+  const anchor=card.querySelector('.sub')||card.querySelector('.card-body')||card;
+  anchor.insertAdjacentElement('afterend',link);
+ }
 }
 function refresh(){
  const workspace=document.querySelector('#studioApp #moduleWorkspace[data-module-key="politc"]');
