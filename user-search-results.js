@@ -825,7 +825,7 @@
         try{
           var libraryForHook=window.__biglwaLwaziDeepThinking?await Promise.race([sourceLibraryPromise,new Promise(function(resolve){setTimeout(function(){resolve(null)},120)})]):null;
           var hookController=new AbortController();
-          var hookStop,hookTimeout=new Promise(function(_,reject){hookStop=setTimeout(function(){hookController.abort();reject(Error('Lwazi provider timed out'))},window.__biglwaLwaziDeepThinking?100000:70000)});
+          var hookStop,hookTimeout=new Promise(function(_,reject){hookStop=setTimeout(function(){hookController.abort();reject(Error('Lwazi provider timed out'))},window.__biglwaLwaziDeepThinking?27000:13000)});
           var external;
           try{external=await Promise.race([Promise.resolve().then(function(){return hooks[0](q,sources,libraryForHook&&libraryForHook.critical_reasoning,onPartial,{mode:window.__biglwaLwaziDeepThinking?'deep':'auto',signal:hookController.signal})}),hookTimeout])}
           finally{clearTimeout(hookStop)}
