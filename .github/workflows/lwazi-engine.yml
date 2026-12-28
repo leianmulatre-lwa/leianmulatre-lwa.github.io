@@ -109,7 +109,7 @@ jobs:
           node --check profile-music.js
           node --check tools-craft.js
       - name: Engine unit and mocked integration tests
-        run: lwazi/worker.test.mjs lwazi/relay.test.mjs lwazi/model-router.test.mjs lwazi/search-experience.test.mjs lwazi/music-jobs-integration.test.mjs lwazi/conversation-search.test.mjs lwazi/fast-answer-latency.test.mjs lwazi/staging-bridge.test.mjs lwazi/modes-history.test.mjs lwazi/math-vision.test.mjs lwazi/vinyl-covers.test.mjs lwazi/expanded-discovery.test.mjs lwazi/navigation-map-weather.test.mjs
+        run: node --test lwazi/worker.test.mjs lwazi/relay.test.mjs lwazi/model-router.test.mjs lwazi/search-experience.test.mjs lwazi/music-jobs-integration.test.mjs lwazi/conversation-search.test.mjs lwazi/fast-answer-latency.test.mjs lwazi/staging-bridge.test.mjs lwazi/modes-history.test.mjs lwazi/math-vision.test.mjs lwazi/vinyl-covers.test.mjs lwazi/expanded-discovery.test.mjs lwazi/navigation-map-weather.test.mjs
       - name: Evidence-aware high-risk topic and Politic source regressions
         run: node --test lwazi-critical-research-regression-20261114.test.mjs
       - name: Preserve existing Studio search contracts
