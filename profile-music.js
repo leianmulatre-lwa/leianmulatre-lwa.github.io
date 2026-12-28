@@ -298,24 +298,28 @@ const playlistCoverFile=async file=>{
  if(!file||!/^image\/(?:jpeg|png|webp)$/i.test(file.type)||file.size>5*1024*1024)throw Error('Choose a JPG, PNG or WebP image under 5 MB.');
  const bitmap=await createImageBitmap(file);
  try{
-  const side=320,scale=Math.min(1,side/Math.max(bitmap.width,bitmap.height));
+  const side=256,scale=Math.min(1,side/Math.max(bitmap.width,bitmap.height));
   const width=Math.max(1,Math.round(bitmap.width*scale)),height=Math.max(1,Math.round(bitmap.height*scale));
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
   const context=canvas.getContext('2d');if(!context)throw Error('Image editor unavailable.');
   context.drawImage(bitmap,0,0,width,height);
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.72));
-  if(!blob||blob.size>120*1024)throw Error('The resized cover is too large. Try a simpler image.');
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.68));
+  if(!blob||blob.size>75*1024)throw Error('The resized cover is too large. Try a simpler image.');
   return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(Error('Could not read that cover image.'));reader.readAsDataURL(blob)});
  }finally{bitmap.close?.()}
 };
+let trackArtworkCache={uid:'',rows:{}};
 function trackArtworkMap(){
- try{const rows=JSON.parse(localStorage.getItem('biglwaMusicArtworkV1:'+state.uid)||'{}');return rows&&typeof rows==='object'?rows:{}}catch{return {}}
+ if(trackArtworkCache.uid===state.uid)return trackArtworkCache.rows;
+ let rows={};try{const saved=JSON.parse(localStorage.getItem('biglwaMusicArtworkV1:'+state.uid)||'{}');if(saved&&typeof saved==='object')rows=saved}catch{}
+ trackArtworkCache={uid:state.uid,rows};return rows;
 }
 function getTrackArtwork(id){const value=trackArtworkMap()[String(id||'')];return /^data:image\/(?:jpeg|png|webp);base64,/i.test(value||'')?value:''}
 function saveTrackArtwork(id,image){
  if(!id||!/^data:image\/(?:jpeg|png|webp);base64,/i.test(image||''))return;
  const rows=trackArtworkMap();rows[String(id)]=image;
- const keys=Object.keys(rows);while(keys.length>15)delete rows[keys.shift()];
+ const keys=Object.keys(rows);while(keys.length>12)delete rows[keys.shift()];
+ trackArtworkCache={uid:state.uid,rows};
  try{localStorage.setItem('biglwaMusicArtworkV1:'+state.uid,JSON.stringify(rows))}catch{status('Album art was read, but this browser is out of storage space.')}
 }
 async function readEmbeddedMp3Artwork(file){
@@ -355,11 +359,11 @@ async function compactArtwork(dataUrl){
   const response=await fetch(dataUrl);if(!response.ok)return '';
   const bitmap=await createImageBitmap(await response.blob());
   try{
-   const side=320,scale=Math.min(1,side/Math.max(bitmap.width,bitmap.height));
+   const side=256,scale=Math.min(1,side/Math.max(bitmap.width,bitmap.height));
    const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
    const ctx=canvas.getContext('2d');if(!ctx)return '';
    ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
-   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.72));if(!blob||blob.size>120*1024)return '';
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.68));if(!blob||blob.size>75*1024)return '';
    return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(Error('Artwork encoding failed'));reader.readAsDataURL(blob)});
   }finally{bitmap.close?.()}
  }catch{return ''}
