@@ -330,7 +330,7 @@ html body #studioApp#studioApp#studioApp[data-profile-banner-stitch="on"] .hero>
  html body #studioApp#studioApp#studioApp .manifesto-card.is-skeleton-open{
   position:relative!important;isolation:isolate!important;box-sizing:border-box!important;
   display:flex!important;flex-direction:column!important;min-width:0!important;min-height:0!important;
-  width:100%!important;height:auto!important;max-height:min(620px,76vh)!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;scrollbar-width:thin!important;
+  width:100%!important;height:auto!important;max-height:min(420px,55vh)!important;overflow:hidden!important;
   padding:31px 12px 14px!important;
   color:#514047!important;color-scheme:light!important;
   background:linear-gradient(145deg,#fffaf2 0%,#f8eee5 100%)!important;
@@ -342,9 +342,9 @@ html body #studioApp#studioApp#studioApp[data-profile-banner-stitch="on"] .hero>
  html body #studioApp#studioApp#studioApp .manifesto-card.is-skeleton-open>#biglwaSkeletonHub{
   --sk-ink:#514047;--sk-line:rgba(105,63,76,.16);--sk-control:#fffaf4;
   display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:9px!important;
-  flex:0 0 auto!important;min-width:0!important;min-height:0!important;
-  width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;
-  overflow:visible!important;overflow-x:visible!important;overflow-y:visible!important;
+  flex:0 1 auto!important;min-width:0!important;min-height:0!important;
+  width:100%!important;max-width:100%!important;height:auto!important;max-height:calc(min(420px,55vh) - 52px)!important;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;scrollbar-width:thin!important;
   box-sizing:border-box!important;padding:19px 14px 16px!important;margin:0!important;
   color:var(--sk-ink)!important;color-scheme:light!important;
   background:linear-gradient(145deg,#fffdf8,#f7eee7)!important;
