@@ -132,12 +132,33 @@ test('Portfolio crop metadata is synced to an existing cloud portfolio',()=>{
  assert.match(crop,/syncPortfolio\(group,group\.cloudShared===true,status,false\)/);
  assert.match(crop,/Crop saved on this device\. Use Sync \/ publish/);
 });
-test('All widget section controls use the Calendar Month / Week / Day stitched reference',()=>{
- for(const selector of ['.calendar-modes','.calendar-view-tabs','.visualz-tabs','.politique-section-tabs','.booth-tabs','.diary-section-nav','.room-mode-tabs','.stream-radio-modes','.bookiniz-tabs','.shop-switch','[role="tablist"]'])
-  assert.ok(sections.includes(selector),'shared section style includes '+selector);
- assert.match(sections,/border:1px dashed rgba\(var\(--lwa-canonical-section-rgb\),\.76\)/);
- assert.match(sections,/border-radius:7px!important/);
- assert.match(sections,/background:rgb\(var\(--lwa-canonical-section-rgb\)\)!important/);
+test('Every Studio widget page uses the same Calendar section-control treatment',()=>{
+ for(const selector of [
+  '.calendar-modes','.calendar-view-tabs','.module-heading-versions','.visualz-tabs',
+  '.politique-section-tabs','.booth-tabs','.diary-section-nav','.room-mode-tabs',
+  '.room-heading-tabs','.stream-heading-versions','.stream-radio-modes','.stream-channels',
+  '.bookiniz-tabs','.shop-switch','.trophy-heading-versions','.biglwa-radio-switch',
+  '.map-tabs','[role="tablist"]'
+ ])assert.ok(sections.includes(selector),'canonical stylesheet covers '+selector);
+ assert.match(modules,/data-calendar-mode="gregorian"/);
+ assert.match(modules,/data-calendar-mode="geez"/);
+ assert.match(modules,/data-calendar-view="month"/);
+ assert.match(modules,/data-calendar-view="week"/);
+ assert.match(modules,/data-calendar-view="day"/);
+ assert.match(sections,/border:1px dashed/);
+ assert.match(sections,/border:1px solid transparent!important/);
+ assert.match(sections,/border-style:solid!important/);
+ assert.match(sections,/color:var\(--biglwa-section-ink,#fffaf2\)!important/);
+ assert.doesNotMatch(sections,/aura-button-ink/,'active section labels use the light Calendar reference ink');
+});
+test('The canonical section stylesheet is last in every live Studio shell',()=>{
+ for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
+  const html=read(path);
+  const links=[...html.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi)];
+  assert.ok(links.length>1,path+' loads its widget stylesheets');
+  assert.ok(links.at(-1)[0].includes('studio-page-sections-20261222.css?v=20261227-canonical-2'),path+' loads the canonical override last');
+  assert.equal(links.filter(x=>x[0].includes('studio-page-sections-20261222.css')).length,1,path+' loads exactly one canonical override');
+ }
 });
 test('Politique Daily Quote separates the quote from its original source attribution',()=>{
  assert.ok(politique.includes('politique-quote-text'));
