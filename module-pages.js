@@ -5908,10 +5908,28 @@ function makeStoryCard(row){
   panel.append(el('strong','',Number(breadth.outletCount)+' distinct publisher'+(Number(breadth.outletCount)===1?'':'s')+' · '+(Array.isArray(breadth.regions)?breadth.regions.length:0)+' regions'));
   if(Array.isArray(breadth.outlets)&&breadth.outlets.length)panel.append(el('small','', 'Outlets: '+breadth.outlets.slice(0,7).map(name=>text(name,45)).join(' · ')));
   if(Number.isFinite(Number(row.articleCount))&&Number(row.articleCount)>1)panel.append(el('small','',Number(row.articleCount)+' similar headlines grouped by BIG LWA'));
-  if(Array.isArray(breadth.regions)&&breadth.regions.length)panel.append(el('small','', 'Publisher regions: '+breadth.regions.slice(0,5).map(name=>text(name,40)).join(' · ')));
+  if(Array.isArray(breadth.regions)&&breadth.regions.length)panel.append(el('small','', 'Publisher origins: '+breadth.regions.slice(0,5).map(name=>text(name,40)).join(' · ')));
+  if(Array.isArray(breadth.languages)&&breadth.languages.length)panel.append(el('small','', 'Languages: '+breadth.languages.slice(0,5).join(' · ')));
+  if(Number.isFinite(Number(breadth.feedCount))&&Number(breadth.feedCount)>1)panel.append(el('small','', 'Across '+breadth.feedCount+' monitored feeds'));
   if(Number(breadth.outletCount)<=1||breadth.status==='limited-in-monitored-feeds')panel.append(el('small','politc-news-gap','Limited coverage in BIG LWA’s monitored feeds. This is a feed-sample gap, not proof that other outlets ignored the story.'));
   panel.append(el('small','politc-news-disclaimer','Coverage breadth counts distinct publishers in our selected feeds. It is not a political-bias, ownership, or factuality rating.'));
   card.append(panel);
+ }
+ const reportSources=Array.isArray(row.sources)?row.sources.slice(0,12):[];
+ if(reportSources.length>1){
+  const compare=el('details','politc-news-compare');
+  const toggle=el('summary','', 'Compare '+reportSources.length+' publisher reports');
+  const list=el('ul','politc-news-report-list');
+  for(const source of reportSources){
+   const url=safeUrl(source.url||source.articleUrl||source.link);if(!url)continue;
+   const item=el('li','politc-news-report-item');
+   const link=el('a','',text(source.title||row.title,190));link.href=url;link.target='_blank';link.rel='noopener noreferrer';item.append(link);
+   const meta=[source.outlet||source.source||'Publisher',source.region,source.language,dateLabel(source.publishedAt)].filter(Boolean);
+   item.append(el('small','',meta.join(' · ')));
+   if(source.summary)item.append(el('p','',text(source.summary,320)));
+   list.append(item);
+  }
+  compare.append(toggle,list);card.append(compare);
  }
  const date=text(row.updatedAt||row.publishedAt||row.scrapedAt,80);
  if(date)card.append(el('small','politc-news-date',(row.updatedAt?'Updated ':'Published ')+dateLabel(date)));
@@ -5919,14 +5937,6 @@ function makeStoryCard(row){
  if(tags.length)card.append(el('small','politc-news-disclaimer',tags.join(' · ')));
  const actions=el('div','politc-news-actions'),primary=safeUrl(row.storyUrl||row.url);
  if(primary){const a=el('a','politc-news-link','Open article ↗');a.href=primary;a.target='_blank';a.rel='noopener noreferrer';actions.append(a)}
- const sources=Array.isArray(row.sources)?row.sources.slice(0,8):[];
- for(const source of sources){
-  const url=safeUrl(source.url||source.articleUrl||source.link);if(!url)continue;
-  const outlet=text(source.outlet||source.source||source.name||'Source',50);
-  const label=[outlet,source.region].filter(Boolean).join(' · ');
-  const a=el('a','politc-news-source',label+' ↗');
-  a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.title=text(source.title||row.title,180);actions.append(a);
- }
  if(actions.childElementCount)card.append(actions);
  if(row._editorial)card.append(el('small','politc-news-disclaimer','BIG LWA editorial source roundup. Statements from governments remain attributed; this page does not independently verify claims.'));
  return card;
