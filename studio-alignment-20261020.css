@@ -359,7 +359,13 @@ body.night-mode #studioApp #notes .card-icon img{filter:brightness(0) invert(1)!
   max-width:100%!important;min-width:0!important;box-sizing:border-box;flex-wrap:wrap!important;
   padding:3px!important;gap:4px!important;border-radius:7px!important;margin:0!important
  }
- #studioApp #moduleWorkspace :is(.module-heading-versions,.diary-section-nav,.politique-section-tabs,.visualz-tabs,.calendar-modes,.booth-tabs,.room-mode-tabs,.bookiniz-tabs,.stream-channels,.shop-switch,.biglwa-feed-heading-tools)>button{
+ #studioApp #moduleWorkspace :is(.module-heading-versions,.diary-section-nav,.politique-section-tabs,.visualz-tabs,.calendar-modes,.calendar-view-tabs,.booth-tabs,.room-mode-tabs,.room-heading-tabs,.bookiniz-tabs,.stream-heading-versions,.stream-radio-modes,.stream-channels,.shop-switch)>button{
+  /* The Aura outline belongs to the tab row, never to each individual tab. */
+  border:1px solid transparent!important;border-style:solid!important;border-color:transparent!important;
+  border-radius:6px!important;min-height:36px!important;
+  padding:6px 10px!important;box-sizing:border-box;white-space:normal!important
+ }
+ #studioApp #moduleWorkspace .biglwa-feed-heading-tools>button{
   border:1px dashed currentColor!important;border-radius:6px!important;min-height:36px!important;
   padding:6px 10px!important;box-sizing:border-box;white-space:normal!important
  }
