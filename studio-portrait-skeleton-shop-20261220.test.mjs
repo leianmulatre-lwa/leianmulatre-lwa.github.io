@@ -49,7 +49,7 @@ test('Shop preview and catalogue feature the free banner stitch, Aether, Nether,
  for(const item of ['Aether Portal','Nether Portal','Burn Book','aether-portal','nether-portal','burn-book'])assert(shop.includes(item),item);
  assert.match(shop,/part==='widget'\?'Body · all widget designs'/);
  assert.match(shop,/const bodyTargets=\[\.\.\.all\.keys\(\)\]/);
- assert.match(shop,/id==='orbit'\?\['orbit\/aether-portal','orbit\/nether-portal'\]/);
+ assert.match(shop,/id==='orbit'\?\['orbit\/orbit-light','orbit\/orbit-dark','orbit\/aether-portal','orbit\/nether-portal'\]/);
  assert.match(shop,/id==='diary'\?\['diary\/burn-book'\]/);
  assert.match(shop,/Head · profile/);
  assert.match(shop,/Neck · shortcuts/);
