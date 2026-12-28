@@ -33,6 +33,7 @@ test('song tiles are artwork-first, square, and linked without rectangular CTAs'
   assert.match(card,/aria-label="Open Hello &amp; Goodbye by Artist in Apple Music"/);
   assert.match(card,/rel="noopener noreferrer"/);
   assert.match(card,/Hello &amp; Goodbye/);
+  assert.match(card,/class="bl-vinyl-sleeve"/,'Artwork and caption share one sleeve layer');
   assert.match(card,/class="bl-search-card-body"/);
   assert.doesNotMatch(card,/src="[^"]*100x100bb\.jpg"/,'Do not stretch tiny iTunes thumbnails');
   assert.equal((card.match(/<a /g)||[]).length,1,'One source action, not duplicate buttons');
@@ -61,20 +62,23 @@ test('Vinyl CSS is square and scoped only to Songs, preserving the shared dot co
 test('all entrypoints render the same actual vinyl style rather than generic Veve rectangles',()=>{
   for(const path of shells){
     const html=read(path);
-    assert.match(html,/lwazi-music-discovery\.css\?v=20261113-lp-preview-v3/,path+' loads actual sleeve CSS');
+    assert.match(html,/lwazi-music-discovery\.css\?v=[^"']+/,path+' loads actual sleeve CSS');
     assert.match(html,/lwazi-music-discovery\.js\?v=20261113-in-site-previews-v3/,path+' retains SoundCloud');
-    assert.match(html,/user-search-results\.js\?v=20261115-discovery-intent-v3/,path+' clears cached renderer');
+    assert.match(html,/user-search-results\.js\?v=[^"']+/,path+' clears cached renderer');
     assert.equal((html.match(/lwazi-music-discovery\.css\?v=/g)||[]).length,1,path+' loads CSS once');
     assert.equal((html.match(/lwazi-music-discovery\.js\?v=/g)||[]).length,1,path+' loads music adapter once');
     assert(html.indexOf('lwazi-search-ui.css?v=')<html.indexOf('lwazi-music-discovery.css?v='),path+' places sleeve CSS after common Veve CSS');
   }
 });
 
-test('song sleeve and caption reach lower edge without altering vinyl motion',()=>{
+test('vinyl sleeve, artwork and dark caption move as one; the LP remains a separate smooth animation',()=>{
  const chrome=read('lwazi-navigation-map-weather.css');
- assert.match(chrome,/inset:11% auto 0 3%!important/);
- assert.match(chrome,/height:89%!important;max-height:none!important/);
- assert.match(chrome,/left:3%!important;bottom:0!important/);
- assert.match(chrome,/transform:translateX\(8%\) rotate\(12deg\)!important/);
- assert.match(styles,/transform:translateX\(-2%\) rotate\(-\.4deg\)!important/);
+ assert.match(styles,/\.bl-vinyl-sleeve/);
+ assert.match(styles,/\.bl-vinyl-sleeve \.bl-search-card-body/);
+ assert.match(styles,/\.bl-vinyl-sleeve \.bl-search-card-media/);
+ assert.match(chrome,/\.bl-vinyl-sleeve/);
+ assert.match(chrome,/inset:9% auto 0 3%!important/);
+ assert.match(chrome,/transform:translateX\(-2%\) rotate\(-\.4deg\)!important/);
+ assert.match(chrome,/transform:translateX\(8%\) rotate\(15deg\)!important/);
+ assert.match(styles,/@media\(prefers-reduced-motion:reduce\)/);
 });

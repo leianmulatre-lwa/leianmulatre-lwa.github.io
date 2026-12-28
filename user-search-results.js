@@ -216,9 +216,10 @@
         (previewUrl?' data-bl-song-preview="'+esc(previewUrl)+'"':'');
       return '<article class="bl-search-card bl-media-card bl-search-song"'+attrs+'>'+
         '<span class="bl-vinyl-record" aria-hidden="true"><span class="bl-vinyl-label"'+(art?' style="background-image:url(&quot;'+esc(art)+'&quot;)"':'')+'></span></span>'+
+        '<div class="bl-vinyl-sleeve">'+
         (art?'<img class="bl-search-card-media" src="'+esc(art)+'" data-bl-image-fallback="'+esc(originalArt)+'" alt="" loading="lazy" decoding="async">':'<div class="bl-search-card-media bl-media-placeholder" aria-hidden="true">♫</div>')+
         '<div class="bl-search-card-body"><span class="bl-search-kicker veve-eyebrow">Song</span><h3>'+esc(title)+'</h3>'+
-        '<p class="bl-search-muted">'+esc(artist)+(s.collectionName?' · '+esc(s.collectionName):'')+'</p></div>'+
+        '<p class="bl-search-muted">'+esc(artist)+(s.collectionName?' · '+esc(s.collectionName):'')+'</p></div></div>'+
         (songUrl?'<a class="bl-search-go bl-search-primary-action bl-vinyl-cover-link" href="'+esc(songUrl)+'" target="_blank" rel="noopener noreferrer" aria-label="'+
           (previewUrl?'Play preview of ':'Open ')+esc(title)+' by '+esc(artist)+(previewUrl?' in BIG LWA':' in Apple Music')+'">'+
           (previewUrl?'Play preview ▶':'Open song ↗')+'</a>':
