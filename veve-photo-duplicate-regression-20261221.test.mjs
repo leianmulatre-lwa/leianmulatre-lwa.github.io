@@ -160,8 +160,10 @@ test('The canonical section stylesheet is last in every live Studio shell',()=>{
   const html=read(path);
   const links=[...html.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi)];
   assert.ok(links.length>1,path+' loads its widget stylesheets');
-  assert.ok(links.at(-1)[0].includes('studio-page-sections-20261222.css?v=20261227-canonical-3'),path+' loads the canonical override last');
+  assert.ok(links.at(-1)[0].includes('studio-page-sections-20261222.css?v=20261227-canonical-4'),path+' loads the canonical override last');
   assert.equal(links.filter(x=>x[0].includes('studio-page-sections-20261222.css')).length,1,path+' loads exactly one canonical override');
+  assert.ok(html.includes('sectionCleanup=20261227-1'),path+' refreshes Studio crossbar section CSS');
+  assert.ok(html.includes('tabCleanup=20261227-1'),path+' refreshes legacy tab border cleanup');
  }
 });
 test('Politique Daily Quote separates the quote from its original source attribution',()=>{
