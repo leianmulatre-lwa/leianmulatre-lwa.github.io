@@ -114,3 +114,14 @@ body.night-mode #studioApp #moduleWorkspace[data-module-key="politc"] .politc-ne
  #studioApp #moduleWorkspace[data-module-key="politc"] .politc-news-head{grid-template-columns:minmax(0,1fr)}
  #studioApp #moduleWorkspace[data-module-key="politc"] .politc-news-refresh{grid-column:1;grid-row:auto;justify-self:start}
 }
+
+
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-news-image{
+ display:block;width:100%;max-height:190px;object-fit:cover;object-position:center;
+ border-radius:5px;border:1px solid rgba(128,101,88,.28)
+}
+#studioApp #moduleWorkspace[data-module-key="politc"] .politc-news-blindspot{
+ display:inline-flex;justify-self:start;padding:4px 7px;border:1px dashed #a7774c;
+ border-radius:4px;color:var(--widget-ink,currentColor);font:750 9px system-ui;
+ background:rgba(167,119,76,.10)
+}
