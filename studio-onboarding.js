@@ -616,19 +616,15 @@ left:auto!important;right:57px!important;transform:none!important;
 }
 
 
-/* Login-card treatment for Skeleton Key. The expanded window grows with its contents. */
+/* Login-card treatment for Skeleton Key. Keep the window compact and scroll inside it. */
 #studioApp .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed){
   position:relative!important;display:flex!important;flex-direction:column!important;
-  min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important;
+  min-height:0!important;height:auto!important;max-height:min(620px,76vh)!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;scrollbar-width:thin!important;
   padding:31px 12px 14px!important;isolation:isolate!important;
   background:linear-gradient(145deg,#fffaf2 0%,#f8eee5 100%)!important;
   background-image:linear-gradient(145deg,#fffaf2 0%,#f8eee5 100%)!important;
   border:1px solid #b98f81!important;border-radius:15px!important;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),0 8px 22px rgba(31,10,17,.14)!important;
-}
-#studioApp .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed)::before{
-  content:"";position:absolute;left:13px;top:10px;width:43px;height:12px;pointer-events:none;z-index:2;
-  background:radial-gradient(circle at 6px 6px,#e35d67 0 5px,transparent 5.8px),radial-gradient(circle at 21px 6px,#e8bf4c 0 5px,transparent 5.8px),radial-gradient(circle at 36px 6px,#57a46e 0 5px,transparent 5.8px);
 }
 #studioApp .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed)>#biglwaSkeletonHub{
   position:relative!important;display:grid!important;flex:0 0 auto!important;min-width:0!important;
@@ -685,10 +681,6 @@ html body.night-mode #studioApp .manifesto-card.is-skeleton-open:not(.is-skeleto
   border:1px solid #b98f81!important;border-radius:13px!important;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.85),0 5px 14px rgba(31,10,17,.12)!important;
   color:#514047!important;
-}
-#studioApp .manifesto-card.is-skeleton-open.is-skeleton-collapsed::before{
-  content:"";position:absolute;left:13px;top:8px;width:43px;height:12px;pointer-events:none;z-index:2;
-  background:radial-gradient(circle at 6px 6px,#e35d67 0 5px,transparent 5.8px),radial-gradient(circle at 21px 6px,#e8bf4c 0 5px,transparent 5.8px),radial-gradient(circle at 36px 6px,#57a46e 0 5px,transparent 5.8px);
 }
 #studioApp .manifesto-card.is-skeleton-open.is-skeleton-collapsed>#biglwaSkeletonHub{
   max-height:none!important;overflow:visible!important;padding:0!important;margin:0!important;
@@ -854,7 +846,7 @@ return hub;
 }
 function publicRecordMarkup(){
 const rows=PR_FIELDS.map(([key,label])=>'<div class="pr-row"><label for="pr-'+key+'">'+label+'</label><select id="pr-'+key+'" data-pr-field="'+key+'">'+PR_VOCAB.map(([value,text])=>'<option value="'+value+'">'+text+'</option>').join('')+'</select></div>').join('');
-return '<details class="skeleton-public-record" open><summary>Public record · big law</summary>'+
+return '<details class="skeleton-public-record"><summary>Public record · big law</summary>'+
 '<p>Choose what BIG LWA may show when someone looks up your name. Nothing is public until you push.</p>'+
 '<div class="pr-head"><span class="pr-avatar" aria-hidden="true">?</span><span class="pr-identity"><b class="pr-name">Your name</b><small class="pr-handle">@— · 0 chosen images</small></span></div>'+
 '<label class="pr-row" for="pr-name-source">Publish as <select id="pr-name-source"><option value="profile">Public profile name</option><option value="chosen">Chosen name</option></select></label><p class="pr-note">A Push is public and can be indexed by search engines. To use your chosen name, first set its audience to Everyone in Edit profile and mark Name Public below.</p><div class="pr-rows">'+rows+'</div>'+
