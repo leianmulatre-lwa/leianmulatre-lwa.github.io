@@ -214,3 +214,44 @@ body.night-mode #bl-studio-search-results .bl-lwazi-map-promo{
 /* Center the existing song mark on the same top rail as window controls. */
 #studioApp #bl-studio-search-results#bl-studio-search-results .bl-search-card.bl-search-song.bl-search-veve-card::after{left:50%!important;right:auto!important;top:8px!important;transform:translateX(-50%)!important;text-align:center!important;white-space:nowrap!important}
 #studioApp #bl-studio-search-results#bl-studio-search-results .bl-search-song .bl-vinyl-record{top:-6%!important;left:30%!important}
+
+
+/* The sleeve is the shared positioning context for both cover and caption. */
+#studioApp#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song .bl-vinyl-sleeve{
+ position:absolute!important;inset:9% auto 0 3%!important;width:78%!important;height:91%!important;
+ display:block!important;overflow:hidden!important;isolation:isolate!important;border-radius:3px!important;
+ transform:translateX(0) rotate(0)!important;transform-origin:50% 78%!important;
+ transition:transform .34s cubic-bezier(.18,.74,.24,1)!important;z-index:2!important;
+}
+#studioApp#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song .bl-vinyl-sleeve .bl-search-card-media{
+ position:absolute!important;inset:0!important;width:100%!important;max-width:none!important;
+ height:100%!important;max-height:none!important;aspect-ratio:auto!important;object-fit:cover!important;
+ transform:none!important;border-radius:0!important;box-shadow:none!important;
+}
+#studioApp#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song .bl-vinyl-sleeve .bl-search-card-body{
+ position:absolute!important;inset:auto 0 0!important;left:0!important;bottom:0!important;
+ width:100%!important;max-width:none!important;min-height:27%!important;max-height:43%!important;
+ padding:36px 11px 10px!important;box-sizing:border-box!important;
+ background:linear-gradient(180deg,transparent 0%,rgba(15,10,16,.28) 20%,rgba(13,8,14,.86) 70%,rgba(11,7,12,.96) 100%)!important;
+ transform:none!important;opacity:1!important;z-index:3!important;overflow:hidden!important;
+}
+#studioApp#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song .bl-vinyl-sleeve .bl-search-card-body h3,
+#studioApp#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song .bl-vinyl-sleeve .bl-search-card-body p{
+ max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+}
+#studioApp#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song .bl-vinyl-record{
+ top:5%!important;left:32%!important;width:107%!important;transform:rotate(-13deg)!important;
+ transition:transform .38s cubic-bezier(.18,.74,.24,1)!important;
+}
+#studioApp#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song:hover .bl-vinyl-sleeve,
+#studioApp#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song:focus-within .bl-vinyl-sleeve{transform:translateX(-2%) rotate(-.4deg)!important}
+#studioApp#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song:hover .bl-vinyl-record,
+#studioApp#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song:focus-within .bl-vinyl-record{transform:translateX(8%) rotate(15deg)!important}
+@media(max-width:680px){
+ #studioApp#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song .bl-vinyl-sleeve{inset:10% auto 0 3%!important;width:79%!important;height:90%!important}
+ #studioApp#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song .bl-vinyl-sleeve .bl-search-card-body{min-height:31%!important;max-height:46%!important;padding:30px 8px 8px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #studioApp#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song .bl-vinyl-sleeve,
+ #studioApp#studioApp #bl-studio-search-results#bl-studio-search-results #bl-section-songs .bl-search-song .bl-vinyl-record{transition:none!important}
+}
