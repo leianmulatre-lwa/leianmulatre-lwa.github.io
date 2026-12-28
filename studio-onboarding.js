@@ -619,7 +619,7 @@ left:auto!important;right:57px!important;transform:none!important;
 /* Login-card treatment for Skeleton Key. Keep the window compact and scroll inside it. */
 #studioApp .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed){
   position:relative!important;display:flex!important;flex-direction:column!important;
-  min-height:0!important;height:auto!important;max-height:min(620px,76vh)!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;scrollbar-width:thin!important;
+  min-height:0!important;height:auto!important;max-height:min(420px,55vh)!important;overflow:hidden!important;
   padding:31px 12px 14px!important;isolation:isolate!important;
   background:linear-gradient(145deg,#fffaf2 0%,#f8eee5 100%)!important;
   background-image:linear-gradient(145deg,#fffaf2 0%,#f8eee5 100%)!important;
@@ -628,8 +628,8 @@ left:auto!important;right:57px!important;transform:none!important;
 }
 #studioApp .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed)>#biglwaSkeletonHub{
   position:relative!important;display:grid!important;flex:0 0 auto!important;min-width:0!important;
-  width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
-  overflow:visible!important;overflow-y:visible!important;overflow-x:visible!important;
+  width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;max-height:calc(min(420px,55vh) - 52px)!important;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;scrollbar-width:thin!important;
   padding:19px 14px 16px!important;margin:0!important;box-sizing:border-box!important;
   color:#514047!important;background:linear-gradient(145deg,#fffdf8,#f7eee7)!important;
   border:1px dashed #b9a79e!important;border-radius:10px!important;
@@ -663,7 +663,7 @@ left:auto!important;right:57px!important;transform:none!important;
   background:#fffaf4!important;border:1px dashed #d6beb5!important;border-radius:7px!important;color:#5e4650!important;padding:10px 12px!important;
 }
 #studioApp .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed) .biglwa-skeleton-hub,
-#studioApp .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed) #biglwaSkeletonHub{min-height:0!important;max-height:none!important;overflow:visible!important}
+#studioApp .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed) #biglwaSkeletonHub{min-height:0!important;max-height:calc(min(420px,55vh) - 52px)!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;scrollbar-width:thin!important}
 html body.night-mode #studioApp .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed){
   background:linear-gradient(145deg,#fffaf2 0%,#f8eee5 100%)!important;background-image:linear-gradient(145deg,#fffaf2 0%,#f8eee5 100%)!important;
   color:#514047!important;border-color:#b98f81!important;
@@ -697,6 +697,9 @@ html body.night-mode #studioApp .manifesto-card.is-skeleton-open:not(.is-skeleto
   text-shadow:none!important;
 }
 
+/* Short Skeleton Key window: only its content area scrolls. */
+#studioApp .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed){max-height:min(420px,55vh)!important;overflow:hidden!important}
+#studioApp .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed)>#biglwaSkeletonHub{flex:0 1 auto!important;min-height:0!important;max-height:calc(min(420px,55vh) - 52px)!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;scrollbar-width:thin!important}
 `;
 document.head.append(css);
 }
