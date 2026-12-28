@@ -175,6 +175,7 @@ jobs:
           node --test media-renditions.test.mjs
           NODE_PATH=/tmp/biglwa-deploy-test/node_modules node media-viewport-test.mjs
           node --check user-search-results.js
+          node --check scripts/refresh-ground-news.mjs
           node --check lwazi-search-ui.js
           node --check lwazi-music-discovery.js
           node --check visual-life-jobs.js
@@ -303,6 +304,10 @@ jobs:
           node .github/scripts/studio-map-single-preview-smoke.cjs
       - name: Refresh original-source discovery feeds
         run: python3 scripts/refresh-discovery.py
+      - name: Refresh Ground News coverage snapshot via Apify
+        env:
+          APIFY_API_TOKEN: ${{ secrets.APIFY_API_TOKEN }}
+        run: node scripts/refresh-ground-news.mjs
       - name: Refresh civic law metadata and published official profiles
         run: python3 scripts/refresh-civic-law.py
         continue-on-error: true

@@ -226,7 +226,7 @@ function style(){
  '#musicLinkSection h3{font:650 18px Georgia,serif;margin:0 0 8px}',
  '#musicLinkForm{display:grid;gap:7px}#musicLinkForm label{font:600 11px system-ui;display:grid;gap:4px}#musicLinkForm input{box-sizing:border-box;width:100%;min-width:0;padding:9px;border:1px solid #ad8e86;border-radius:5px;background:#fffaf5;color:#302625;font:13px system-ui}#musicLinkForm label.music-link-check{display:flex;align-items:center;gap:6px}#musicLinkForm input[type=checkbox]{width:auto}',
  '#musicLinkForm button{background:#462831;color:#fff}#musicLinkStatus{font:12px/1.45 system-ui;margin:8px 0}#musicLinkPreview iframe,#musicLinkPreview audio{display:block;width:100%;border:0;border-radius:6px}#musicLinkPreview a{font:12px system-ui;color:#783e58}#musicLinkSaved{display:grid;gap:5px;max-height:180px;overflow:auto}#musicLinkSaved .music-link-row{display:flex;gap:5px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid #dfcbc1}#musicLinkSaved .music-link-row span{flex:1;min-width:110px;overflow-wrap:anywhere;font:12px system-ui}#musicLinkSection[hidden],#musicLinkPreview[hidden]{display:none!important}',
-  "#profileMusicDialog{width:min(650px,calc(100vw - 24px));max-height:min(88vh,820px);padding:18px;overflow:auto}\n#profileMusicDialog #biglwaPlaylistArea{display:grid;gap:12px;margin:12px 0 14px;padding:13px;border:1px solid #ddc6bb;border-radius:13px;background:linear-gradient(145deg,#fff8f0,#f8ede6);color:#31252a}\n#profileMusicDialog .playlist-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 9px;border-bottom:1px solid #e3cfc5}\n#profileMusicDialog .playlist-heading-copy{display:grid;gap:3px;min-width:0}\n#profileMusicDialog .playlist-heading-copy h3{margin:0;font:600 20px/1.1 Georgia,serif;color:#35242b}\n#profileMusicDialog .playlist-heading-copy small{font:500 10px/1.35 system-ui;color:#806b69}\n#profileMusicDialog .playlist-add-toggle{position:relative;display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;min-height:42px;padding:0;border:1px dashed #754b5d;border-radius:7px;background:#4a2835;color:#fff8f2;font:400 27px/1 Georgia,serif;box-shadow:inset 0 0 0 3px rgba(255,244,232,.09),0 2px 0 #d8c1b7}\n#profileMusicDialog .playlist-add-toggle:before{content:\"\";position:absolute;inset:4px;border:1px dashed rgba(255,245,235,.54);border-radius:3px;pointer-events:none}\n#profileMusicDialog .playlist-menu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}\n#profileMusicDialog .playlist-menu-option{position:relative;display:grid;grid-template-rows:32px auto;align-content:start;justify-items:start;gap:7px;min-width:0;min-height:91px;padding:10px;text-align:left;border:1px dashed #b99a91;border-radius:7px;background:#fff9f3;color:#3c2c30;box-shadow:inset 0 0 0 3px rgba(255,255,255,.76)}\n#profileMusicDialog .playlist-menu-option:after{content:\"\";position:absolute;inset:4px;border:1px dashed rgba(157,111,111,.32);border-radius:4px;pointer-events:none}\n#profileMusicDialog .playlist-menu-icon{display:grid;place-items:center;width:29px;height:29px;border:1px solid #d3b3aa;border-radius:5px;background:#f2e4dc;color:#6e3b4a;font:600 18px/1 Georgia,serif}\n#profileMusicDialog .playlist-menu-option strong{font:750 11px/1.2 system-ui;color:#39272e}\n#profileMusicDialog .playlist-menu-option small{font:500 9px/1.3 system-ui;color:#806d6c}\n#profileMusicDialog .playlist-cover-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:8px}\n#profileMusicDialog .playlist-cover-tile{display:grid;grid-template-columns:54px minmax(0,1fr);align-items:center;gap:10px;min-width:0;min-height:74px;padding:9px;border:1px solid #e1cbc1;border-radius:8px;background:#fffaf5;color:#34282c;text-align:left;box-shadow:0 2px 0 rgba(105,70,70,.08)}\n#profileMusicDialog .playlist-cover-tile[aria-current=true]{border-color:#87485e;background:#f8eae5;box-shadow:inset 0 0 0 1px #87485e}\n#profileMusicDialog .playlist-cover-art{position:relative;display:block;width:52px;height:52px;overflow:hidden;border:1px solid #19151a;border-radius:3px;background:linear-gradient(135deg,#5d3549,#1a171e);box-shadow:2px 3px 5px rgba(0,0,0,.22)}\n#profileMusicDialog .playlist-cover-art:before{content:\"\";position:absolute;inset:3px;border:1px dashed rgba(255,235,220,.4);z-index:2;pointer-events:none}\n#profileMusicDialog .playlist-cover-art:after{content:\"\";position:absolute;inset:7px;border-radius:50%;background:repeating-radial-gradient(circle,#101015 0 1px,#38333a 2px 3px,#111015 4px 5px);box-shadow:inset 0 0 0 1px #71606a;transform:translateX(7%) rotate(-11deg);transition:transform .32s cubic-bezier(.2,.7,.2,1)}\n#profileMusicDialog .playlist-cover-tile:hover .playlist-cover-art:after{transform:translateX(17%) rotate(8deg)}\n#profileMusicDialog .playlist-cover-copy{display:grid;gap:5px;min-width:0}\n#profileMusicDialog .playlist-cover-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:750 12px/1.2 system-ui}\n#profileMusicDialog .playlist-cover-copy small{font:500 10px/1.3 system-ui;color:#816b69}\n#profileMusicDialog .playlist-empty{margin:0;padding:12px;border:1px dashed #d7bcb2;border-radius:7px;color:#806d69;font:500 11px/1.45 system-ui}\n#profileMusicDialog .playlist-create-form,#profileMusicDialog .playlist-search-form,#profileMusicDialog .playlist-url-form{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:0}\n#profileMusicDialog .playlist-create-form input,#profileMusicDialog .playlist-search-form input,#profileMusicDialog .playlist-url-form input{flex:1 1 170px;min-width:0;box-sizing:border-box;padding:9px 10px;border:1px solid #c5a9a0;border-radius:6px;background:#fffdf9;color:#34272b;font:12px system-ui}\n#profileMusicDialog .playlist-create-form button[type=submit],#profileMusicDialog .playlist-search-form button[type=submit],#profileMusicDialog .playlist-url-form button[type=submit]{background:#4b2936;color:#fffaf4;border-color:#4b2936}\n#profileMusicDialog .playlist-view-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}\n#profileMusicDialog .playlist-view-head>div{display:grid;gap:3px;min-width:0}\n#profileMusicDialog .playlist-view-head h4{margin:0;font:600 17px/1.15 Georgia,serif;color:#39272e;overflow-wrap:anywhere}\n#profileMusicDialog .playlist-view-head small{font:500 10px/1.3 system-ui;color:#806b69}\n#profileMusicDialog .playlist-back{padding:5px 8px!important;background:transparent!important;border-style:dashed!important}\n#profileMusicDialog .playlist-detail-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}\n#profileMusicDialog .playlist-detail-actions button:first-child{background:#4b2936;color:#fffaf4;border-color:#4b2936}\n#profileMusicDialog .playlist-more{position:relative}\n#profileMusicDialog .playlist-more summary{padding:7px 9px;border:1px solid #c5aaa0;border-radius:6px;background:#fffaf5;color:#4a333a;cursor:pointer;font:700 11px system-ui;list-style:none}\n#profileMusicDialog .playlist-more summary::-webkit-details-marker{display:none}\n#profileMusicDialog .playlist-more>div{position:absolute;right:0;top:calc(100% + 4px);z-index:12;display:grid;gap:4px;min-width:150px;padding:7px;border:1px solid #d7beb4;border-radius:7px;background:#fff9f1;box-shadow:0 6px 20px #321d2530}\n#profileMusicDialog .playlist-more>div button{text-align:left}\n#profileMusicDialog .playlist-tracklist{display:grid;gap:0;max-height:330px;overflow:auto;overscroll-behavior:contain;padding:0;margin:0;list-style:none;border-top:1px solid #e2cec4}\n#profileMusicDialog .playlist-track{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px solid #e6d5cc}\n#profileMusicDialog .playlist-track-meta{display:grid;gap:3px;min-width:0}\n#profileMusicDialog .playlist-track-meta strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 11px/1.25 system-ui;color:#3d2c31}\n#profileMusicDialog .playlist-track-meta small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 9px/1.25 system-ui;color:#806d6b}\n#profileMusicDialog .playlist-track-actions{display:flex;gap:4px;align-items:center}\n#profileMusicDialog .playlist-track-actions button{min-width:29px;min-height:28px;padding:5px!important}\n#profileMusicDialog .playlist-original-link{font:500 9px system-ui;color:#87465c}\n#profileMusicDialog .playlist-search-results{display:grid;gap:4px;max-height:190px;overflow:auto;padding:0;margin:0;list-style:none}\n#profileMusicDialog .playlist-search-results li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 2px;border-bottom:1px solid #e7d6cc;font:600 10px/1.3 system-ui}\n#profileMusicDialog .playlist-search-results li span{min-width:0;overflow-wrap:anywhere}\n#profileMusicDialog .playlist-add-pending{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px;border:1px solid #d9bdb3;border-radius:7px;background:#fff7ef}\n#profileMusicDialog .playlist-add-pending strong{font:700 11px/1.3 system-ui;overflow-wrap:anywhere}\n#profileMusicDialog .playlist-status{min-height:14px;margin:0;color:#806a6a;font:500 10px/1.4 system-ui}\n#profileMusicDialog #musicLinkSection{margin:8px 0;border-radius:8px}\n#profileMusicDialog #profileMusicSavedArea,#profileMusicDialog .music-more-tools{margin:8px 0;border:1px solid #e1cec5;border-radius:8px;background:#fff9f3}\n#profileMusicDialog #profileMusicSavedArea>summary,#profileMusicDialog .music-more-tools>summary{padding:10px 12px;cursor:pointer;color:#49323a;font:700 11px system-ui;list-style:none}\n#profileMusicDialog #profileMusicSavedArea>summary::-webkit-details-marker,#profileMusicDialog .music-more-tools>summary::-webkit-details-marker{display:none}\n#profileMusicDialog .music-saved-count{float:right;color:#856c6d;font:600 10px system-ui}\n#profileMusicDialog #profileMusicSavedArea .music-song-list{padding:0 10px;margin:4px 0 10px}\n#profileMusicDialog .music-more-tools .music-footer{padding:0 10px 10px}\n#profileMusicDialog .playlist-menu-option:focus-visible,#profileMusicDialog .playlist-cover-tile:focus-visible,#profileMusicDialog .playlist-add-toggle:focus-visible{outline:3px solid #b46e89;outline-offset:2px}\n@media(max-width:520px){\n #profileMusicDialog .playlist-menu-grid{gap:5px}\n #profileMusicDialog .playlist-menu-option{min-height:82px;padding:8px}\n #profileMusicDialog .playlist-menu-option strong{font-size:10px}\n #profileMusicDialog .playlist-menu-option small{font-size:8px}\n #profileMusicDialog .playlist-cover-grid{grid-template-columns:1fr}\n #profileMusicDialog .playlist-add-pending{grid-template-columns:1fr}\n}\n@media(prefers-reduced-motion:reduce){#profileMusicDialog .playlist-cover-art:after{transition:none!important}}",
+  "#profileMusicDialog{width:min(650px,calc(100vw - 24px));max-height:min(88vh,820px);padding:18px;overflow:auto}\n#profileMusicDialog #biglwaPlaylistArea{display:grid;gap:12px;margin:12px 0 14px;padding:13px;border:1px solid #ddc6bb;border-radius:13px;background:linear-gradient(145deg,#fff8f0,#f8ede6);color:#31252a}\n#profileMusicDialog .playlist-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 9px;border-bottom:1px solid #e3cfc5}\n#profileMusicDialog .playlist-heading-copy{display:grid;gap:3px;min-width:0}\n#profileMusicDialog .playlist-heading-copy h3{margin:0;font:600 20px/1.1 Georgia,serif;color:#35242b}\n#profileMusicDialog .playlist-heading-copy small{font:500 10px/1.35 system-ui;color:#806b69}\n#profileMusicDialog .playlist-add-toggle{position:relative;display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;min-height:42px;padding:0;border:1px dashed #754b5d;border-radius:7px;background:#4a2835;color:#fff8f2;font:400 27px/1 Georgia,serif;box-shadow:inset 0 0 0 3px rgba(255,244,232,.09),0 2px 0 #d8c1b7}\n#profileMusicDialog .playlist-add-toggle:before{content:\"\";position:absolute;inset:4px;border:1px dashed rgba(255,245,235,.54);border-radius:3px;pointer-events:none}\n#profileMusicDialog .playlist-menu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}\n#profileMusicDialog .playlist-menu-option{position:relative;display:grid;grid-template-rows:32px auto;align-content:start;justify-items:start;gap:7px;min-width:0;min-height:91px;padding:10px;text-align:left;border:1px dashed #b99a91;border-radius:7px;background:#fff9f3;color:#3c2c30;box-shadow:inset 0 0 0 3px rgba(255,255,255,.76)}\n#profileMusicDialog .playlist-menu-option:after{content:\"\";position:absolute;inset:4px;border:1px dashed rgba(157,111,111,.32);border-radius:4px;pointer-events:none}\n#profileMusicDialog .playlist-menu-icon{display:grid;place-items:center;width:29px;height:29px;border:1px solid #d3b3aa;border-radius:5px;background:#f2e4dc;color:#6e3b4a;font:600 18px/1 Georgia,serif}\n#profileMusicDialog .playlist-menu-option strong{font:750 11px/1.2 system-ui;color:#39272e}\n#profileMusicDialog .playlist-menu-option small{font:500 9px/1.3 system-ui;color:#806d6c}\n#profileMusicDialog .playlist-cover-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:8px}\n#profileMusicDialog .playlist-cover-tile{display:grid;grid-template-columns:54px minmax(0,1fr);align-items:center;gap:10px;min-width:0;min-height:74px;padding:9px;border:1px solid #e1cbc1;border-radius:8px;background:#fffaf5;color:#34282c;text-align:left;box-shadow:0 2px 0 rgba(105,70,70,.08)}\n#profileMusicDialog .playlist-cover-tile[aria-current=true]{border-color:#87485e;background:#f8eae5;box-shadow:inset 0 0 0 1px #87485e}\n#profileMusicDialog .playlist-cover-art{position:relative;display:block;width:52px;height:52px;overflow:hidden;border:1px solid #19151a;border-radius:3px;background:linear-gradient(135deg,#5d3549,#1a171e);box-shadow:2px 3px 5px rgba(0,0,0,.22)}\n#profileMusicDialog .playlist-cover-art:before{content:\"\";position:absolute;inset:3px;border:1px dashed rgba(255,235,220,.4);z-index:2;pointer-events:none}\n#profileMusicDialog .playlist-cover-art:after{content:\"\";position:absolute;inset:7px;border-radius:50%;background:repeating-radial-gradient(circle,#101015 0 1px,#38333a 2px 3px,#111015 4px 5px);box-shadow:inset 0 0 0 1px #71606a;transform:translateX(7%) rotate(-11deg);transition:transform .32s cubic-bezier(.2,.7,.2,1)}\n#profileMusicDialog .playlist-cover-tile:hover .playlist-cover-art:after{transform:translateX(17%) rotate(8deg)}\n#profileMusicDialog .playlist-cover-copy{display:grid;gap:5px;min-width:0}\n#profileMusicDialog .playlist-cover-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:750 12px/1.2 system-ui}\n#profileMusicDialog .playlist-cover-copy small{font:500 10px/1.3 system-ui;color:#816b69}\n#profileMusicDialog .playlist-empty{margin:0;padding:12px;border:1px dashed #d7bcb2;border-radius:7px;color:#806d69;font:500 11px/1.45 system-ui}\n#profileMusicDialog .playlist-create-form,#profileMusicDialog .playlist-search-form,#profileMusicDialog .playlist-url-form{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:0}\n#profileMusicDialog .playlist-create-form input,#profileMusicDialog .playlist-search-form input,#profileMusicDialog .playlist-url-form input{flex:1 1 170px;min-width:0;box-sizing:border-box;padding:9px 10px;border:1px solid #c5a9a0;border-radius:6px;background:#fffdf9;color:#34272b;font:12px system-ui}\n#profileMusicDialog .playlist-create-form button[type=submit],#profileMusicDialog .playlist-search-form button[type=submit],#profileMusicDialog .playlist-url-form button[type=submit]{background:#4b2936;color:#fffaf4;border-color:#4b2936}\n#profileMusicDialog .playlist-view-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}\n#profileMusicDialog .playlist-view-head>div{display:grid;gap:3px;min-width:0}\n#profileMusicDialog .playlist-view-head h4{margin:0;font:600 17px/1.15 Georgia,serif;color:#39272e;overflow-wrap:anywhere}\n#profileMusicDialog .playlist-view-head small{font:500 10px/1.3 system-ui;color:#806b69}\n#profileMusicDialog .playlist-back{padding:5px 8px!important;background:transparent!important;border-style:dashed!important}\n#profileMusicDialog .playlist-detail-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}\n#profileMusicDialog .playlist-detail-actions button:first-child{background:#4b2936;color:#fffaf4;border-color:#4b2936}\n#profileMusicDialog .playlist-more{position:relative}\n#profileMusicDialog .playlist-more summary{padding:7px 9px;border:1px solid #c5aaa0;border-radius:6px;background:#fffaf5;color:#4a333a;cursor:pointer;font:700 11px system-ui;list-style:none}\n#profileMusicDialog .playlist-more summary::-webkit-details-marker{display:none}\n#profileMusicDialog .playlist-more>div{position:absolute;right:0;top:calc(100% + 4px);z-index:12;display:grid;gap:4px;min-width:150px;padding:7px;border:1px solid #d7beb4;border-radius:7px;background:#fff9f1;box-shadow:0 6px 20px #321d2530}\n#profileMusicDialog .playlist-more>div button{text-align:left}\n#profileMusicDialog .playlist-tracklist{display:grid;gap:0;max-height:330px;overflow:auto;overscroll-behavior:contain;padding:0;margin:0;list-style:none;border-top:1px solid #e2cec4}\n#profileMusicDialog .playlist-track{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px solid #e6d5cc}\n#profileMusicDialog .playlist-track-meta{display:grid;gap:3px;min-width:0}\n#profileMusicDialog .playlist-track-meta strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 11px/1.25 system-ui;color:#3d2c31}\n#profileMusicDialog .playlist-track-meta small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 9px/1.25 system-ui;color:#806d6b}\n#profileMusicDialog .playlist-track-actions{display:flex;gap:4px;align-items:center}\n#profileMusicDialog .playlist-track-actions button{min-width:29px;min-height:28px;padding:5px!important}\n#profileMusicDialog .playlist-original-link{font:500 9px system-ui;color:#87465c}\n#profileMusicDialog .playlist-search-results{display:grid;gap:4px;max-height:190px;overflow:auto;padding:0;margin:0;list-style:none}\n#profileMusicDialog .playlist-search-results li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 2px;border-bottom:1px solid #e7d6cc;font:600 10px/1.3 system-ui}\n#profileMusicDialog .playlist-search-results li span{min-width:0;overflow-wrap:anywhere}\n#profileMusicDialog .playlist-add-pending{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px;border:1px solid #d9bdb3;border-radius:7px;background:#fff7ef}\n#profileMusicDialog .playlist-add-pending strong{font:700 11px/1.3 system-ui;overflow-wrap:anywhere}\n#profileMusicDialog .playlist-status{min-height:14px;margin:0;color:#806a6a;font:500 10px/1.4 system-ui}\n#profileMusicDialog #musicLinkSection{margin:8px 0;border-radius:8px}\n#profileMusicDialog #profileMusicSavedArea,#profileMusicDialog .music-more-tools{margin:8px 0;border:1px solid #e1cec5;border-radius:8px;background:#fff9f3}\n#profileMusicDialog #profileMusicSavedArea>summary,#profileMusicDialog .music-more-tools>summary{padding:10px 12px;cursor:pointer;color:#49323a;font:700 11px system-ui;list-style:none}\n#profileMusicDialog #profileMusicSavedArea>summary::-webkit-details-marker,#profileMusicDialog .music-more-tools>summary::-webkit-details-marker{display:none}\n#profileMusicDialog .music-saved-count{float:right;color:#856c6d;font:600 10px system-ui}\n#profileMusicDialog #profileMusicSavedArea .music-song-list{padding:0 10px;margin:4px 0 10px}\n#profileMusicDialog .music-more-tools .music-footer{padding:0 10px 10px}\n#profileMusicDialog .playlist-menu-option:focus-visible,#profileMusicDialog .playlist-cover-tile:focus-visible,#profileMusicDialog .playlist-add-toggle:focus-visible{outline:3px solid #b46e89;outline-offset:2px}\n@media(max-width:520px){\n #profileMusicDialog .playlist-menu-grid{gap:5px}\n #profileMusicDialog .playlist-menu-option{min-height:82px;padding:8px}\n #profileMusicDialog .playlist-menu-option strong{font-size:10px}\n #profileMusicDialog .playlist-menu-option small{font-size:8px}\n #profileMusicDialog .playlist-cover-grid{grid-template-columns:1fr}\n #profileMusicDialog .playlist-add-pending{grid-template-columns:1fr}\n}\n#profileMusicDialog .playlist-cover-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}\n#profileMusicDialog .playlist-track{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:9px}\n#profileMusicDialog .playlist-track-art,#profileMusicDialog .music-song-art{display:block;width:42px;height:42px;object-fit:cover;border-radius:5px;background:#e4d4c7}\n#profileMusicDialog .music-song{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:9px}\n#profileMusicDialog .playlist-view-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap}\n#profileMusicDialog .playlist-view-head>div{flex:1 1 120px;min-width:0}\n@media(max-width:520px){#profileMusicDialog .playlist-track{grid-template-columns:38px minmax(0,1fr)}#profileMusicDialog .playlist-track-art,#profileMusicDialog .music-song-art{width:36px;height:36px}#profileMusicDialog .playlist-track-actions{grid-column:2}}\n@media(prefers-reduced-motion:reduce){#profileMusicDialog .playlist-cover-art:after{transition:none!important}}",
  ].join('\n');
  document.head.append(sheet);
 }
@@ -270,6 +270,7 @@ function render(){
  }
  for(const track of state.tracks){
   const li=document.createElement('li');li.className='music-song';
+  const cover=document.createElement('img');cover.className='music-song-art';cover.alt='';cover.loading='lazy';hydrateSongArtwork(cover,{trackId:track.id,title:track.title,artist:track.artist});li.append(cover);
   const label=document.createElement('div');label.className='music-song-label';
   const name=document.createElement('strong');name.textContent=track.title||'Untitled song';
   const sub=document.createElement('small');sub.textContent=(track.artist||'Unknown artist')+' · '+(track.kind==='link'?'SoundCloud · ':'')+(track.public?'Public':'Private');
@@ -292,12 +293,121 @@ const ownPlaylist=()=>state.owner&&state.uid&&window.BigLWAAccountStorage?.uid==
 const bounded=(v,n=180)=>String(v||'').trim().slice(0,n);
 function playlistRows(){if(!ownPlaylist())return [];try{const rows=JSON.parse(localStorage.getItem(PLAYLIST_KEY)||'[]');return Array.isArray(rows)?rows.filter(p=>p?.id&&Array.isArray(p.songs)).slice(0,30):[]}catch{return []}}
 function storePlaylists(rows){if(!ownPlaylist())throw Error('Open your verified Studio to edit playlists.');localStorage.setItem(PLAYLIST_KEY,JSON.stringify(rows.slice(0,30)));drawPlaylists();}
+
+const playlistCoverFile=async file=>{
+ if(!file||!/^image\/(?:jpeg|png|webp)$/i.test(file.type)||file.size>5*1024*1024)throw Error('Choose a JPG, PNG or WebP image under 5 MB.');
+ const bitmap=await createImageBitmap(file);
+ try{
+  const side=256,scale=Math.min(1,side/Math.max(bitmap.width,bitmap.height));
+  const width=Math.max(1,Math.round(bitmap.width*scale)),height=Math.max(1,Math.round(bitmap.height*scale));
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+  const context=canvas.getContext('2d');if(!context)throw Error('Image editor unavailable.');
+  context.drawImage(bitmap,0,0,width,height);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.68));
+  if(!blob||blob.size>75*1024)throw Error('The resized cover is too large. Try a simpler image.');
+  return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(Error('Could not read that cover image.'));reader.readAsDataURL(blob)});
+ }finally{bitmap.close?.()}
+};
+let trackArtworkCache={uid:'',rows:{}};
+function trackArtworkMap(){
+ if(trackArtworkCache.uid===state.uid)return trackArtworkCache.rows;
+ let rows={};try{const saved=JSON.parse(localStorage.getItem('biglwaMusicArtworkV1:'+state.uid)||'{}');if(saved&&typeof saved==='object')rows=saved}catch{}
+ trackArtworkCache={uid:state.uid,rows};return rows;
+}
+function getTrackArtwork(id){const value=trackArtworkMap()[String(id||'')];return /^data:image\/(?:jpeg|png|webp);base64,/i.test(value||'')?value:''}
+function saveTrackArtwork(id,image){
+ if(!id||!/^data:image\/(?:jpeg|png|webp);base64,/i.test(image||''))return;
+ const rows=trackArtworkMap();rows[String(id)]=image;
+ const keys=Object.keys(rows);while(keys.length>12)delete rows[keys.shift()];
+ trackArtworkCache={uid:state.uid,rows};
+ try{localStorage.setItem('biglwaMusicArtworkV1:'+state.uid,JSON.stringify(rows))}catch{status('Album art was read, but this browser is out of storage space.')}
+}
+async function readEmbeddedMp3Artwork(file){
+ if(!file||!/^audio\/mpeg$/i.test(file.type||'')&&!/\.mp3$/i.test(file.name||''))return '';
+ try{
+  const bytes=new Uint8Array(await file.slice(0,Math.min(file.size,7*1024*1024)).arrayBuffer());
+  if(bytes[0]!==73||bytes[1]!==68||bytes[2]!==51)return '';
+  const version=bytes[3],tagSize=((bytes[6]&127)<<21)|((bytes[7]&127)<<14)|((bytes[8]&127)<<7)|(bytes[9]&127);
+  let offset=10,limit=Math.min(bytes.length,10+tagSize);
+  while(offset+10<=limit){
+   const id=String.fromCharCode(...bytes.slice(offset,offset+4));if(!/^[A-Z0-9]{4}$/.test(id))break;
+   const n=version===4?((bytes[offset+4]&127)<<21)|((bytes[offset+5]&127)<<14)|((bytes[offset+6]&127)<<7)|(bytes[offset+7]&127):((bytes[offset+4]<<24)|(bytes[offset+5]<<16)|(bytes[offset+6]<<8)|bytes[offset+7]);
+   if(n<1||offset+10+n>limit)break;
+   if(id==='APIC'){
+    const frame=bytes.subarray(offset+10,offset+10+n);let pos=1;
+    while(pos<frame.length&&frame[pos]!==0)pos++;
+    if(pos+2>=frame.length)return '';
+    pos+=2;const encoding=frame[0];
+    if(encoding===1||encoding===2){while(pos+1<frame.length&&(frame[pos]!==0||frame[pos+1]!==0))pos+=2;pos+=2}
+    else{while(pos<frame.length&&frame[pos]!==0)pos++;pos++}
+    const image=frame.subarray(pos);
+    const png=image[0]===137&&image[1]===80&&image[2]===78&&image[3]===71;
+    const jpeg=image[0]===255&&image[1]===216&&image[2]===255;
+    const webp=image[0]===82&&image[1]===73&&image[2]===70&&image[3]===70;
+    if(!png&&!jpeg&&!webp||image.length>1500*1024)return '';
+    const type=png?'image/png':jpeg?'image/jpeg':'image/webp';
+    let binary='';for(let i=0;i<image.length;i+=0x8000)binary+=String.fromCharCode(...image.subarray(i,Math.min(i+0x8000,image.length)));
+    return await compactArtwork('data:'+type+';base64,'+btoa(binary));
+   }
+   offset+=10+n;
+  }
+ }catch{}
+ return '';
+}
+async function compactArtwork(dataUrl){
+ try{
+  const response=await fetch(dataUrl);if(!response.ok)return '';
+  const bitmap=await createImageBitmap(await response.blob());
+  try{
+   const side=256,scale=Math.min(1,side/Math.max(bitmap.width,bitmap.height));
+   const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+   const ctx=canvas.getContext('2d');if(!ctx)return '';
+   ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.68));if(!blob||blob.size>75*1024)return '';
+   return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(Error('Artwork encoding failed'));reader.readAsDataURL(blob)});
+  }finally{bitmap.close?.()}
+ }catch{return ''}
+}
+function songThumbnail(song){
+ const url=String(song?.url||song?.alternate||'');
+ const youtube=url.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?.*v=|embed\/|shorts\/|live\/))([A-Za-z0-9_-]{11})/i);
+ return youtube?'https://i.ytimg.com/vi/'+youtube[1]+'/hqdefault.jpg':getTrackArtwork(song?.trackId)||String(song?.artwork||'');
+}
+function hydrateSongArtwork(image,song){
+ const immediate=songThumbnail(song);
+ if(immediate){image.src=immediate;return}
+ const linked=String(song?.url||song?.alternate||'');
+ if(/^https:\/\/(?:www\.)?soundcloud\.com\//i.test(linked)){
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),4500);
+  fetch('https://soundcloud.com/oembed?format=json&url='+encodeURIComponent(linked),{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'}).then(response=>response.ok?response.json():null).then(data=>{
+   const url=String(data?.thumbnail_url||'');let parsed;try{parsed=new URL(url)}catch{return}
+   if(image.isConnected&&parsed.protocol==='https:'&&/(^|\.)sndcdn\.com$/i.test(parsed.hostname))image.src=parsed.href;
+  }).catch(()=>{}).finally(()=>clearTimeout(timeout));
+ }
+ if(window.BigLWATrackArtwork&&song?.title&&song?.artist){
+  window.BigLWATrackArtwork(song.artist,song.title).then(url=>{if(url&&image.isConnected)image.src=url}).catch(()=>{});
+ }
+}
+function choosePlaylistCover(id){
+ const host=$('#biglwaPlaylistArea');if(!host||!ownPlaylist())return;
+ const input=document.createElement('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';input.hidden=true;
+ input.addEventListener('change',async()=>{
+  const file=input.files?.[0];input.remove();if(!file)return;
+  try{
+   const cover=await playlistCoverFile(file);
+   storePlaylists(playlistRows().map(item=>item.id===id?{...item,coverImage:cover}:item));
+   playlistStatus('Playlist cover saved on this device.');
+  }catch(error){playlistStatus(error.message||'Could not save playlist cover.')}
+ });
+ host.append(input);input.click();
+}
+
 function playlistSong(raw){
  const parsed=parseMusicLink(raw?.url),id=bounded(raw?.trackId,100);
  if(!parsed&&!id&&!bounded(raw?.title))return null;
  const title=bounded(raw.title||parsed?.title||'Untitled song'),artist=bounded(raw.artist||raw.creator,120);
  const alternate=parseMusicLink(raw.alternate);
- return {key:id?'profile:'+id:parsed?'link:'+parsed.url:'meta:'+title.toLowerCase()+'|'+artist.toLowerCase(),trackId:id||'',url:parsed?.url||'',title,artist,provider:parsed?.provider||(id?'Account audio':'Unmatched'),alternate:alternate?.url||''};
+ return {key:id?'profile:'+id:parsed?'link:'+parsed.url:'meta:'+title.toLowerCase()+'|'+artist.toLowerCase(),trackId:id||'',url:parsed?.url||'',title,artist,provider:parsed?.provider||(id?'Account audio':'Unmatched'),alternate:alternate?.url||'',artwork:/^https:\/\/(?:[^/]+\.)?(?:mzstatic\.com|sndcdn\.com|ytimg\.com)\//i.test(raw?.artwork||'')?raw.artwork:''};
 }
 function parsePlaylistImport(fileName,content){
  const raw=String(content||'');
@@ -471,7 +581,7 @@ function drawPlaylists(){
   const grid=make('div','playlist-cover-grid');
   rows.forEach(item=>{
    const tile=make('button','playlist-cover-tile');tile.type='button';tile.setAttribute('aria-current',String(item.id===selectedPlaylist));tile.setAttribute('aria-label',item.name+', '+item.songs.length+' songs');
-   const art=make('span','playlist-cover-art');art.setAttribute('aria-hidden','true');
+   const art=make('span','playlist-cover-art');art.setAttribute('aria-hidden','true');if(/^data:image\/(?:jpeg|png|webp);base64,/i.test(item.coverImage||'')){const image=make('img');image.src=item.coverImage;image.alt='';image.loading='lazy';art.append(image)}
    const copy=make('span','playlist-cover-copy');copy.append(make('strong','',item.name),make('small','',item.songs.length+' song'+(item.songs.length===1?'':'s')));
    tile.append(art,copy);tile.onclick=()=>{selectedPlaylist=item.id;playlistView='tracks';playlistMenuOpen=false;playlistLinkToolsOpen=false;drawPlaylists();};grid.append(tile);
   });
@@ -526,7 +636,7 @@ function drawPlaylists(){
   const viewHead=make('div','playlist-view-head'),copy=make('div','');
   copy.append(make('h4','',p.name),make('small','',p.songs.length+' song'+(p.songs.length===1?'':'s')));
   const back=playlistButton('← Playlists',()=>{playlistView='overview';playlistMenuOpen=false;drawPlaylists();});back.className='playlist-back';
-  viewHead.append(copy,back);host.append(viewHead);
+  viewHead.append(copy,playlistButton(p.coverImage?'Change cover':'Add cover image',()=>choosePlaylistCover(p.id)),back);host.append(viewHead);
   const actions=make('div','playlist-detail-actions');
   actions.append(
    playlistButton('▶ Play',()=>startPlaylist(p)),
@@ -550,6 +660,7 @@ function drawPlaylists(){
    const list=make('ol','playlist-tracklist');
    p.songs.forEach((song,index)=>{
     const item=make('li','playlist-track'),meta=make('div','playlist-track-meta');
+    const artwork=make('img','playlist-track-art');artwork.alt='';artwork.loading='lazy';hydrateSongArtwork(artwork,song);item.append(artwork);
     meta.append(make('strong','',song.title),make('small','',[song.artist,song.provider,song.alternate?'Video match available':''].filter(Boolean).join(' · ')));
     const buttons=make('div','playlist-track-actions');
     buttons.append(
@@ -570,14 +681,14 @@ function drawPlaylists(){
  if(playlistView==='add'){
   const target=playlistActive();
   const viewHead=make('div','playlist-view-head'),copy=make('div','');
-  copy.append(make('h4','', 'Add songs'),make('small','',target?'Adding to '+target.name:'Choose a playlist first'));
+  copy.append(make('h4','', 'Add songs for LWA Radio'),make('small','',target?'Adding to '+target.name:'Choose a playlist first'),make('small','', 'Search or paste a link to add it to your mix. Linked songs play from the provider’s official player in the Music Box and can be sent to LWA Radio.'));
   const back=playlistButton('← Playlists',()=>{playlistView='overview';playlistLinkToolsOpen=false;drawPlaylists();});back.className='playlist-back';
   viewHead.append(copy,back);host.append(viewHead);
   const tools=make('div','playlist-detail-actions');
   tools.append(playlistButton('Sync library',syncPlaylist),playlistButton(playlistLinkToolsOpen?'Hide Tune links':'Tune link controls',()=>{playlistLinkToolsOpen=!playlistLinkToolsOpen;drawPlaylists();}));
   host.append(tools);
   const search=make('form','playlist-search-form'),query=make('input',''),find=make('button','');
-  query.placeholder='Search by song or artist';query.required=true;query.setAttribute('aria-label','Search music by title or artist');
+  query.placeholder='Find a song for LWA Radio';query.required=true;query.setAttribute('aria-label','Search music for LWA Radio by title or artist');
   find.type='submit';find.textContent='Search music';search.append(query,find);host.append(search);
   const results=make('ul','playlist-search-results');results.id='playlistSearchResults';host.append(results);
   search.onsubmit=async event=>{
@@ -599,7 +710,7 @@ function drawPlaylists(){
   };
   const form=make('form','playlist-url-form'),url=make('input',''),add=make('button','');
   url.type='url';url.required=true;url.placeholder='Paste a Spotify, SoundCloud or YouTube song URL';url.setAttribute('aria-label','Song URL to add');
-  add.type='submit';add.textContent='Add to playlist';form.append(url,add);host.append(form);
+  add.type='submit';add.textContent='Add linked song';form.append(url,add);host.append(form);
   form.onsubmit=event=>{
    event.preventDefault();const link=parseMusicLink(url.value);if(!link){playlistStatus('Use a supported track or audio URL.');return;}
    addPlaylistSong(link,target?.id);url.value='';
@@ -649,11 +760,13 @@ async function refresh(){
 async function upload(file,title,artist){
  if(!state.owner)throw Error('Only the profile owner can upload.');
  if(!file||file.size>75*1024*1024)throw Error('Audio files must be under 75 MB.');
+ const artwork=await readEmbeddedMp3Artwork(file);
  status('Uploading private song to your Big LWA account…');
  const params=new URLSearchParams({title:String(title||file.name).slice(0,100),artist:String(artist||'Unknown artist').slice(0,100)});
- await data('?'+params.toString(),{method:'POST',headers:{'Content-Type':file.type||'audio/mpeg'},body:file},true);
+ const result=await data('?'+params.toString(),{method:'POST',headers:{'Content-Type':file.type||'audio/mpeg'},body:file},true);
  await refresh();
- status('Saved to your account privately. Publishing is a separate, explicit choice.');
+ if(artwork){const trackId=result?.track?.id||state.tracks.find(track=>track.title===String(title||file.name).slice(0,100)&&track.artist===String(artist||'Unknown artist').slice(0,100))?.id;if(trackId)saveTrackArtwork(trackId,artwork)}
+ status('Saved to your account privately. '+(artwork?'Embedded MP3 artwork added to this browser. ':'')+'Publishing is a separate, explicit choice.');
 }
 async function play(track,valid=()=>true){
  if(!valid())return;

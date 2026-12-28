@@ -896,3 +896,43 @@ html body #studioApp#studioApp #orbit[data-shop-look="nether-portal"]>.orbit-por
 html body #studioApp#studioApp #diary[data-shop-look="burn-book"] .diary-page{
  background:#d12a77 url("/assets/journal-burn-book-night-20261118.avif?v=20261118-burn-cover-1") center/cover no-repeat!important;
 }
+
+
+
+/* Storefront: Shop contents left, the member's Closet right, in one shared frame. */
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-front-layout{
+ display:grid!important;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)!important;
+ align-items:start!important;gap:12px!important;width:100%!important;min-width:0!important;margin:12px 0 0!important
+}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-front-shop-column{
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;align-content:start!important;
+ gap:10px!important;min-width:0!important
+}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-front-layout :is(.shop-marketplace,.shop-panel,.shop-closet-area){
+ width:100%!important;max-width:none!important;min-width:0!important;min-height:0!important;
+ box-sizing:border-box!important;margin:0!important
+}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-closet-area{
+ display:grid!important;align-content:start!important;gap:9px!important;padding:13px!important;
+ border:1px dashed rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.65)!important;
+ border-radius:9px!important;background:var(--widget-bg,rgba(255,255,255,.35))!important
+}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-closet-area>.module-grid{
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:9px!important;
+ width:100%!important;min-width:0!important;margin:0!important
+}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-closet-area>.module-grid>.module-card{
+ padding:11px!important;border-radius:7px!important;min-width:0!important
+}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-closet-area>.module-grid>.module-card h2{
+ font-size:15px!important
+}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-front-layout :is(.shop-listings-grid,.shop-grid){
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))!important;gap:8px!important
+}
+#studioApp #moduleWorkspace[data-module-key="closet"] .shop-front-layout .shop-look-card>.shop-preview{
+ height:92px!important;min-height:92px!important
+}
+@media(max-width:820px){
+ #studioApp #moduleWorkspace[data-module-key="closet"] .shop-front-layout{grid-template-columns:minmax(0,1fr)!important}
+}

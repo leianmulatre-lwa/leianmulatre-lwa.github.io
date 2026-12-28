@@ -130,7 +130,7 @@ function mount(body,catalog,progress){
  tabs.append(shop,closet);
  const panel=el('section',null,'shop-panel'),filters=el('div',null,'shop-filters'),section=el('select'),widget=el('select');
  section.setAttribute('aria-label','Studio area');widget.setAttribute('aria-label','Choose widget');
- for(const [id,name] of [['head','Head · profile widgets'],['neck','Neck · shortcut bar'],['widget','Individual widgets']])section.add(new Option(name,id));
+ for(const [id,name] of [['head','Head · profile'],['neck','Neck · shortcuts'],['widget','Body · all widgets']])section.add(new Option(name,id));
  const all=new Map(catalog.filter(([id])=>head.includes(id)||document.getElementById(id)?.closest('#studioApp .masonry')));
  for(const w of document.querySelectorAll('#studioApp .masonry > [data-widget-id]')){
   const id=w.dataset.widgetId;if(!w.matches('.manifesto-card,.biglwa-aura-avatar-pair')&&!all.has(id))all.set(id,w.dataset.widgetLabel||id);
@@ -141,7 +141,7 @@ function mount(body,catalog,progress){
  const title=el('h2'),grid=el('div',null,'shop-grid'),status=el('p'),stickers=el('section');
  stickers.id='shopStickers';status.setAttribute('role','status');
  const selected=widgetMark(widget.value||'head');
- filters.append(section,selected,widget);
+ widget.hidden=true;selected.hidden=true;filters.append(section,selected,widget);
  const showroom=el('section',null,'shop-style-showroom');
  const rotationCard=el('article',null,'shop-style-rotation');
  const rotationStage=el('div',null,'shop-preview shop-preview-rotating');
@@ -188,7 +188,7 @@ function mount(body,catalog,progress){
    rotatingIndex=(rotatingIndex+1)%rotatingFinishes.length;const finish=rotatingFinishes[rotatingIndex];
    rotationStage.dataset.sample=finish.sample;rotationStage.dataset.finishKind=finish.kind;setStageArtwork(rotationStage,finish.sample);
    rotationName.textContent=finish.name;rotationDetail.textContent=finish.detail;
-  },2800);
+  },5400);
  }
 
  const marketplace=el('section',null,'shop-marketplace');
@@ -199,12 +199,13 @@ function mount(body,catalog,progress){
  marketplace.append(marketHead,listingGrid,marketStatus);
 
  const resale=el('section',null,'shop-closet-area');
+ const front=el('div',null,'shop-front-layout'),shopColumn=el('div',null,'shop-front-shop-column');
  const resaleHead=el('div',null,'shop-closet-heading');
  resaleHead.append(el('h2','Your Closet'),el('p','Create listings, edit details and manage the pieces you have saved.'));
 
  const slot=body.querySelector('[data-shop-section-slot]');
  if(slot)slot.append(tabs);else body.querySelector('.module-heading')?.append(tabs);
- list.before(marketplace,panel,resale);
+ shopColumn.append(marketplace,panel);front.append(shopColumn,resale);list.before(front);
  resale.append(resaleHead,list);
 
  const fb=el('p');
@@ -265,16 +266,21 @@ function mount(body,catalog,progress){
  function render(){
   const state=read(),active=state.active||{},owned=state.owned||[];
   shop.setAttribute('aria-pressed',String(!closetView));closet.setAttribute('aria-pressed',String(closetView));
-  marketplace.hidden=closetView;resale.hidden=!closetView;
+  marketplace.hidden=false;resale.hidden=false;
   filters.hidden=closetView;stickers.hidden=!closetView;showroom.hidden=closetView;
   grid.hidden=false;status.hidden=false;
-  widget.hidden=section.value!=='widget';selected.hidden=widget.hidden;
-  if(!widget.hidden){selected.dataset.shopSymbol=widget.value;paintMark(selected,widget.value)}
+  widget.hidden=true;selected.hidden=true;
   grid.replaceChildren();
-  const part=widget.hidden?section.value:widget.value;
+  const part=section.value;
   const label=id=>({head:'Head',neck:'Neck'}[id]||all.get(id)||id);
-  title.textContent=closetView?'Your unlocked looks':label(part)+' designs';
-  const available=closetView?owned:[...looks[section.value].filter(style=>style!=='aura-glow'||part==='aura').map(style=>part+'/'+style),...(section.value==='widget'&&part==='orbit'?['orbit/orbit-light','orbit/orbit-dark','orbit/aether-portal','orbit/nether-portal']:[]),...(section.value==='widget'&&part==='diary'?['diary/burn-book']:[])];
+  title.textContent=closetView?'Your unlocked looks':part==='widget'?'Body · all widget designs':label(part)+' designs';
+  const bodyTargets=[...all.keys()].filter(id=>!head.includes(id)&&id!=='neck');
+  const bodyDesigns=bodyTargets.flatMap(id=>[
+   ...looks.widget.filter(style=>style==='chrome'||style==='stitch').map(style=>id+'/'+style),
+   ...(id==='orbit'?['orbit/aether-portal','orbit/nether-portal']:[]),
+   ...(id==='diary'?['diary/burn-book']:[])
+  ]);
+  const available=closetView?owned:section.value==='widget'?bodyDesigns:looks[section.value].filter(style=>style!=='aura-glow'||part==='aura').map(style=>part+'/'+style);
   for(const code of available){
    const [id,style]=code.split('/');if(!names[style]||(style==='aura-glow'&&id!=='aura'))continue;
    const card=el('article',null,'shop-look-card'),preview=el('div',null,'shop-preview'),worn=active[id]===style;
@@ -311,7 +317,7 @@ function mount(body,catalog,progress){
   status.textContent=!owner()?'Sign in to save your looks.':!closetView&&section.value==='head'?'Includes Profile, Real Rankings, Music Box, Aura, Avatar and Guest Check. Individual designs take priority.':'';
   if(!closetView)renderListings();
  }
- shop.onclick=()=>{closetView=false;render()};closet.onclick=()=>{closetView=true;render()};
+ shop.onclick=()=>{closetView=false;render();shopColumn.scrollIntoView({behavior:'smooth',block:'nearest'})};closet.onclick=()=>{closetView=true;render();resale.scrollIntoView({behavior:'smooth',block:'nearest'})};
  section.onchange=widget.onchange=render;
  window.addEventListener('biglwa:shop-listings-updated',renderListings);
  render();

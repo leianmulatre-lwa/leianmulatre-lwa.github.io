@@ -504,6 +504,16 @@ function adjustPortfolioImage(group,m){
   }else{
    status.textContent='Crop saved on this device. Use Sync / publish in the portfolio to share this crop across devices.';
    saveCrop.textContent='Crop saved locally';
+   // Return to the media folder after a local save, just as we do after cloud sync.
+   // This lets the owner immediately review the saved crop or reopen the editor.
+   if(d.open&&owner()===account){
+    d.close();
+    browse(group);
+    const reader=dialog;
+    const notice=el('small','sv-media-note','Crop saved on this device. Sync / publish to share it across devices.');
+    notice.setAttribute('role','status');
+    reader?.querySelector('.sv-list')?.before(notice);
+   }
   }
  },'sv-primary');saveCrop.disabled=true;
  d.append(actions,status,saveCrop);let url='';d.onclose=()=>{if(video)media.pause();if(url)URL.revokeObjectURL(url);d.remove();if(dialog===d)dialog=null};document.body.append(d);d.showModal();
@@ -530,7 +540,8 @@ function browse(group){
  }
  if(!visitor()||group.cloudPublic)for(const m of groupMedia(group).filter(m=>!portfolio||onPage(m,active))){
   const item=mediaPreview(list,d,uid,m,null,portfolio?group:null);
-  if(portfolio&&!visitor()){item.classList.add('sv-portfolio-media-cell');item.dataset.mediaId=m.id;bindPortfolioMove(list,item,m,(from,to)=>{if(persistPageMedia(group,active,from,to))browse(group)});if(/^(image|video)\//.test(m.type))item.append(button(m.type.startsWith('video/')?'Crop video':'Crop image',()=>adjustPortfolioImage(group,m),'sv-adjust-image'));}
+  if(portfolio&&!visitor()){item.classList.add('sv-portfolio-media-cell');item.dataset.mediaId=m.id;bindPortfolioMove(list,item,m,(from,to)=>{if(persistPageMedia(group,active,from,to))browse(group)});}
+  if(!visitor()&&/^(image|video)\//.test(m.type))item.append(button(m.type.startsWith('video/')?'Crop video':'Crop image',()=>adjustPortfolioImage(group,m),'sv-adjust-image'));
  }
  if(!list.children.length)list.append(el('p','','No visible widgets or media in this folder.'));
  d.append(close,heading);if(group.cloudPublic){d.append(pageTabs(group,i=>{group.activePage=i;browse(group)},true));}if(portfolio&&!visitor()){

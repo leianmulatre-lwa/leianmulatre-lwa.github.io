@@ -57,25 +57,33 @@
   if(!card||card.querySelector('.shop-studio-thumbnail'))return;
   const anchor=card.querySelector('.sub');if(!anchor)return;
   const strip=document.createElement('section');strip.className='shop-studio-thumbnail';
-  strip.setAttribute('aria-label','Free Shop customizations preview');
+  strip.setAttribute('aria-label','Shop preview grouped by Head, Neck and Body');
   const heading=document.createElement('div');heading.className='shop-studio-thumbnail-heading';
-  heading.textContent='FREE COSMETICS · FEATURED ROTATION';
+  heading.textContent='SHOP PREVIEW · HEAD / NECK / BODY';
   const grid=document.createElement('div');grid.className='shop-studio-thumbnail-grid';
-  const items=[
-   {name:'Banner Stitch',kind:'stitch'},
-   {name:'Aether Portal',src:'/assets/orbit/better-aether-portal.gif?v=20261127-12'},
-   {name:'Nether Portal',src:'/assets/orbit/841666uly00b1%282%29.gif?v=20261222-1'},
-   {name:'Burn Book',src:'/assets/journal-burn-book-night-20261118.avif?v=20261118-burn-cover-1'}
+  const groups=[
+   {name:'Head',detail:'Pearl · Velvet · banner stitch',items:[{name:'Pearl',kind:'pearl'},{name:'Velvet',kind:'velvet'},{name:'Banner',kind:'stitch'}]},
+   {name:'Neck',detail:'Pencil · Midnight pen',items:[{name:'Pencil',kind:'pencil'},{name:'Pen',kind:'pen'}]},
+   {name:'Body',detail:'Chrome · Stitch · Orbit · Diary',items:[
+    {name:'Chrome',kind:'chrome'},
+    {name:'Aether',src:'/assets/orbit/better-aether-portal.gif?v=20261127-12'},
+    {name:'Nether',src:'/assets/orbit/841666uly00b1%282%29.gif?v=20261222-1'},
+    {name:'Burn Book',src:'/assets/journal-burn-book-night-20261118.avif?v=20261118-burn-cover-1'}
+   ]}
   ];
-  for(const item of items){
+  for(const group of groups){
    const tile=document.createElement('div');tile.className='shop-studio-thumbnail-tile';
-   tile.setAttribute('aria-label',item.name+' · free customization');
-   const media=document.createElement('div');media.className='shop-studio-thumbnail-media';
-   if(item.src){const img=document.createElement('img');img.src=item.src;img.alt=item.name;img.loading='lazy';img.decoding='async';img.draggable=false;media.append(img)}
-   else{const swatch=document.createElement('span');swatch.className='shop-studio-banner-swatch';swatch.setAttribute('aria-hidden','true');media.append(swatch)}
-   const label=document.createElement('span');label.className='shop-studio-thumbnail-name';label.textContent=item.name;
-   const free=document.createElement('span');free.className='shop-studio-thumbnail-free';free.textContent='FREE';
-   tile.append(media,label,free);grid.append(tile);
+   tile.setAttribute('aria-label',group.name+' cosmetics preview');
+   const media=document.createElement('div');media.className='shop-studio-thumbnail-media-group';
+   for(const item of group.items){
+    const mini=document.createElement('span');mini.className='shop-studio-thumbnail-mini shop-studio-mini-'+(item.kind||'image');
+    mini.title=item.name;mini.setAttribute('aria-label',item.name);
+    if(item.src){const img=document.createElement('img');img.src=item.src;img.alt='';img.loading='lazy';img.decoding='async';img.draggable=false;mini.append(img)}
+    media.append(mini);
+   }
+   const label=document.createElement('span');label.className='shop-studio-thumbnail-name';label.textContent=group.name;
+   const detail=document.createElement('span');detail.className='shop-studio-thumbnail-detail';detail.textContent=group.detail;
+   tile.append(media,label,detail);grid.append(tile);
   }
   strip.append(heading,grid);anchor.insertAdjacentElement('afterend',strip);
  }

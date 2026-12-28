@@ -47,8 +47,12 @@ test('Profile banner stitch is managed in Shop, not Skeleton Key UI preferences'
 
 test('Shop preview and catalogue feature the free banner stitch, Aether, Nether, and Burn Book',()=>{
  for(const item of ['Aether Portal','Nether Portal','Burn Book','aether-portal','nether-portal','burn-book'])assert(shop.includes(item),item);
- assert.match(shop,/section\.value==='widget'&&part==='orbit'/);
- assert.match(shop,/section\.value==='widget'&&part==='diary'/);
+ assert.match(shop,/part==='widget'\?'Body · all widget designs'/);
+ assert.match(shop,/const bodyTargets=\[\.\.\.all\.keys\(\)\]/);
+ assert.match(shop,/id==='orbit'\?\['orbit\/aether-portal','orbit\/nether-portal'\]/);
+ assert.match(shop,/id==='diary'\?\['diary\/burn-book'\]/);
+ assert.match(shop,/Head · profile/);
+ assert.match(shop,/Neck · shortcuts/);
  assert.match(shop,/shopArtwork\[style\]/);
  assert.match(defaults,/function shopPreview\(\)/);
  assert.match(defaults,/shopPreview\(\)/);

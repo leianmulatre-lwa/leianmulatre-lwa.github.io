@@ -57,11 +57,11 @@ test('research source library now includes two actual reviewed studies',()=>{
 test('Politic has five sourced tracker records with data-preserving carousel',()=>{
  assert.doesNotThrow(()=>new vm.Script(trackers));
  assert.match(trackers,/const trackerPool=\[\.\.\.trackers,archiveCard,moneyCard\]/);
- assert.match(trackers,/showTrackers\(\)/);
- assert.match(trackers,/const cache=tag\('div','politc-live-card-cache'\)/);
- assert.match(trackers,/lanes\.forEach\(lane=>\{/);
- assert.match(trackers,/cache\.append\(visible\)/);
- assert.match(trackers,/lane\.prepend\(trackerPool\[\(first\+i\)%trackerPool\.length\]\)/);
+ assert.match(trackers,/const deck=tag\('section','politc-independent-deck'\)/);
+ assert.match(trackers,/const rail=tag\('div','politc-live-rail'\)/);
+ assert.match(trackers,/for\(const card of \[\.\.\.trackerPool,funding,\.\.\.topRow\.children\]\)/);
+ assert.match(trackers,/topRow\.replaceWith\(deck\)/);
+ assert.match(trackers,/deck\.append\(rail\)/);
  assert.match(trackers,/openInRoom\('archivegenocide'\)/);
  assert.match(trackers,/openInRoom\('whofundedgenocide'\)/);
  assert.match(trackers,/original FEC records|Original FEC records/);
