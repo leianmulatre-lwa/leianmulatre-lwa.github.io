@@ -199,12 +199,13 @@ function mount(body,catalog,progress){
  marketplace.append(marketHead,listingGrid,marketStatus);
 
  const resale=el('section',null,'shop-closet-area');
+ const front=el('div',null,'shop-front-layout'),shopColumn=el('div',null,'shop-front-shop-column');
  const resaleHead=el('div',null,'shop-closet-heading');
  resaleHead.append(el('h2','Your Closet'),el('p','Create listings, edit details and manage the pieces you have saved.'));
 
  const slot=body.querySelector('[data-shop-section-slot]');
  if(slot)slot.append(tabs);else body.querySelector('.module-heading')?.append(tabs);
- list.before(marketplace,panel,resale);
+ shopColumn.append(marketplace,panel);front.append(shopColumn,resale);list.before(front);
  resale.append(resaleHead,list);
 
  const fb=el('p');
@@ -265,7 +266,7 @@ function mount(body,catalog,progress){
  function render(){
   const state=read(),active=state.active||{},owned=state.owned||[];
   shop.setAttribute('aria-pressed',String(!closetView));closet.setAttribute('aria-pressed',String(closetView));
-  marketplace.hidden=closetView;resale.hidden=!closetView;
+  marketplace.hidden=false;resale.hidden=false;
   filters.hidden=closetView;stickers.hidden=!closetView;showroom.hidden=closetView;
   grid.hidden=false;status.hidden=false;
   widget.hidden=true;selected.hidden=true;
@@ -316,7 +317,7 @@ function mount(body,catalog,progress){
   status.textContent=!owner()?'Sign in to save your looks.':!closetView&&section.value==='head'?'Includes Profile, Real Rankings, Music Box, Aura, Avatar and Guest Check. Individual designs take priority.':'';
   if(!closetView)renderListings();
  }
- shop.onclick=()=>{closetView=false;render()};closet.onclick=()=>{closetView=true;render()};
+ shop.onclick=()=>{closetView=false;render();shopColumn.scrollIntoView({behavior:'smooth',block:'nearest'})};closet.onclick=()=>{closetView=true;render();resale.scrollIntoView({behavior:'smooth',block:'nearest'})};
  section.onchange=widget.onchange=render;
  window.addEventListener('biglwa:shop-listings-updated',renderListings);
  render();
