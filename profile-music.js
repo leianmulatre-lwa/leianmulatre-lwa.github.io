@@ -347,7 +347,7 @@ function parsePlaylistImport(fileName,content){
    const rows=hasHeader?lines.slice(1):lines;
    const columns=hasHeader?{
     title:header.findIndex(x=>/^(track name|title|name)$/.test(x)),
-    artist:header.findIndex(x=>/^(artist name|artist names|artist|artists)$/.test(x)),
+    artist:header.findIndex(x=>/^(artist name|artist name s|artist names|artist|artists)$/.test(x)),
     url:header.findIndex(x=>/^(track uri|track url|url|uri|link|external url)$/.test(x))
    }:{title:0,artist:1,url:2};
    for(const line of rows){const cells=csvLine(line);add({title:cells[columns.title]||'',artist:cells[columns.artist]||'',url:cells[columns.url]||''});}
@@ -488,7 +488,7 @@ function drawPlaylists(){
    menuOption('+','New playlist','Start a fresh mix',()=>{playlistMenuOpen=false;playlistView='new';drawPlaylists();}),
    menuOption('⇧','Import playlist','CSV, M3U or JSON',()=>{
     const input=make('input','');input.type='file';input.accept='.csv,.m3u,.m3u8,.json,.txt,text/csv,application/json,audio/x-mpegurl';input.hidden=true;
-    input.addEventListener('change',()=>importPlaylistFile(input.files?.[0]));host.append(input);input.click();
+    input.addEventListener('change',()=>{const file=input.files?.[0];input.remove();importPlaylistFile(file)});host.append(input);input.click();
    }),
    menuOption('♫','Add songs','Search or paste a link',()=>{
     if(!playlistActive())newPlaylist('My playlist');
