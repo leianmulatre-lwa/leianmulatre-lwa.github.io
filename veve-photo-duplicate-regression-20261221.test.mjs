@@ -15,6 +15,7 @@ const modules=read('module-pages.js');
 const shortcut=read('studio-shortcut-aura.js');
 const views=read('studio-views.js');
 const sections=read('studio-page-sections-20261222.css');
+const viewCss=read('studio-views.css');
 const politique=read('politc-research-desk-20261113.js');
 const highlight=read('profile-highlight-editor.js');
 
@@ -138,7 +139,7 @@ test('Every Studio widget page uses the same Calendar section-control treatment'
   '.politique-section-tabs','.booth-tabs','.diary-section-nav','.room-mode-tabs',
   '.room-heading-tabs','.stream-heading-versions','.stream-radio-modes','.stream-channels',
   '.bookiniz-tabs','.shop-switch','.trophy-heading-versions','.biglwa-radio-switch',
-  '.map-tabs','.map-action-tabs','.sv-module-sections','.sv-section-choice','.map-action-tab','[role="tablist"]'
+  '.map-tabs','.map-action-tabs','.sv-module-sections','.map-action-tab','[role="tablist"]'
  ])assert.ok(sections.includes(selector),'canonical stylesheet covers '+selector);
  assert.match(modules,/data-calendar-mode="gregorian"/);
  assert.match(modules,/data-calendar-mode="geez"/);
@@ -151,6 +152,8 @@ test('Every Studio widget page uses the same Calendar section-control treatment'
  assert.match(sections,/color:var\(--biglwa-section-ink,#fffaf2\)!important/);
  assert.ok(sections.includes('.map-action-tabs')&&sections.includes('.map-action-tab'),'embedded Map tabs are covered');
  assert.doesNotMatch(sections,/aura-button-ink/,'active section labels use the light Calendar reference ink');
+ assert.ok(viewCss.includes('.sv-section-choice'),'the Studio crossbar section navigator uses the shared button class');
+ assert.doesNotMatch(viewCss,/\.sv-module-sections \.sv-section-choice\{[^}]*border:1px dashed/,'crossbar tabs no longer have individual dashed borders');
 });
 test('The canonical section stylesheet is last in every live Studio shell',()=>{
  for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
