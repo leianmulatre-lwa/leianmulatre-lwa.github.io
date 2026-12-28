@@ -3,11 +3,17 @@ import { createHash } from 'node:crypto';
 
 export const FEEDS = [
   { name: 'BBC World', region: 'United Kingdom', kind: 'publisher', url: 'https://feeds.bbci.co.uk/news/world/rss.xml' },
+  { name: 'BBC Africa', region: 'United Kingdom', language: 'English', kind: 'publisher', url: 'https://feeds.bbci.co.uk/news/world/africa/rss.xml' },
+  { name: 'BBC Asia', region: 'United Kingdom', language: 'English', kind: 'publisher', url: 'https://feeds.bbci.co.uk/news/world/asia/rss.xml' },
+  { name: 'BBC Mundo', region: 'United Kingdom', language: 'Spanish', kind: 'publisher', url: 'https://feeds.bbci.co.uk/mundo/rss.xml' },
   { name: 'BBC Top Stories', region: 'United Kingdom', kind: 'publisher', url: 'https://feeds.bbci.co.uk/news/rss.xml' },
   { name: 'NPR', region: 'United States', kind: 'publisher', url: 'https://feeds.npr.org/1001/rss.xml' },
   { name: 'Al Jazeera English', region: 'Qatar', kind: 'publisher', url: 'https://www.aljazeera.com/xml/rss/all.xml' },
   { name: 'Deutsche Welle', region: 'Germany', kind: 'publisher', url: 'https://rss.dw.com/rdf/rss-en-world' },
   { name: 'France 24', region: 'France', kind: 'publisher', url: 'https://www.france24.com/en/rss' },
+  { name: 'Euronews', region: 'Europe', kind: 'publisher', url: 'https://www.euronews.com/rss' },
+  { name: 'Channel News Asia', region: 'Singapore', kind: 'publisher', url: 'https://www.channelnewsasia.com/rssfeeds/8395986' },
+  { name: 'Dawn World', region: 'Pakistan', kind: 'publisher', url: 'https://www.dawn.com/feeds/world/' },
   { name: 'The Guardian World', region: 'United Kingdom', kind: 'publisher', url: 'https://www.theguardian.com/world/rss' },
   { name: 'Sky News World', region: 'United Kingdom', kind: 'publisher', url: 'https://feeds.skynews.com/feeds/rss/world.xml' },
   { name: 'CBC Top Stories', region: 'Canada', kind: 'publisher', url: 'https://www.cbc.ca/webfeed/rss/rss-topstories' },
@@ -99,7 +105,8 @@ function extractSource(block, feed, url) {
     publisherUrl: sourceUrl,
     publishedAt: parseDate(field(block, 'pubDate') || field(block, 'published') || field(block, 'updated') || field(block, 'date')),
     region: feed.region,
-    feedName: feed.name
+    feedName: feed.name,
+    language: feed.language || 'English'
   };
 }
 
@@ -197,10 +204,9 @@ function titleSimilarity(left, right) {
   if (a.size < 3 || b.size < 3) return 0;
   let intersection = 0;
   for (const word of a) if (b.has(word)) intersection++;
-  const overlap = intersection / Math.min(a.size, b.size);
+  if (intersection < 4) return 0;
   const union = a.size + b.size - intersection;
-  const jaccard = intersection / union;
-  return Math.max(overlap * 0.75, jaccard);
+  return intersection / union;
 }
 
 export function clusterArticles(rows) {
@@ -229,11 +235,15 @@ export function clusterArticles(rows) {
     const summary = members.find(member => member.summary && member.summary.length > 80)?.summary || first.summary;
     const topics = [...new Set(members.flatMap(member => member.topics || []))].slice(0, 8);
     const regions = [...new Set(uniqueSources.map(source => source.region).filter(Boolean))];
+    const languages = [...new Set(uniqueSources.map(source => source.language).filter(Boolean))];
+    const regionCounts = uniqueSources.reduce((counts, source) => { const key = source.region || 'Unknown'; counts[key] = (counts[key] || 0) + 1; return counts; }, {});
     const feedNames = [...new Set(members.map(member => member.feedName))];
     const coverageBreadth = {
       outletCount: uniqueSources.length,
       feedCount: feedNames.length,
       regions,
+      regionCounts,
+      languages,
       outlets: uniqueSources.map(source => source.outlet).slice(0, 12),
       status: uniqueSources.length < 2 ? 'single-outlet-in-monitored-feeds' : uniqueSources.length < 4 ? 'limited-in-monitored-feeds' : 'multi-outlet-in-monitored-feeds'
     };
@@ -255,10 +265,25 @@ export function clusterArticles(rows) {
   }).sort((a, b) => Date.parse(b.publishedAt || 0) - Date.parse(a.publishedAt || 0)).slice(0, 100);
 }
 
+
+async function settleFeeds(feeds, limit = 6) {
+  const results = new Array(feeds.length);
+  let cursor = 0;
+  const workers = Array.from({ length: Math.min(limit, feeds.length) }, async () => {
+    while (cursor < feeds.length) {
+      const index = cursor++;
+      try { results[index] = { status: 'fulfilled', value: await fetchFeed(feeds[index]) }; }
+      catch (reason) { results[index] = { status: 'rejected', reason }; }
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
+
 async function main() {
   const target = new URL('../assets/discovery/politque-rss-latest.json', import.meta.url);
   const previous = JSON.parse(await readFile(target, 'utf8').catch(() => '{}'));
-  const results = await Promise.allSettled(FEEDS.map(fetchFeed));
+  const results = await settleFeeds(FEEDS, 6);
   const good = results.filter(result => result.status === 'fulfilled').map(result => result.value);
   const articles = good.flatMap(result => result.rows);
   const uniqueArticles = [...new Map(articles.map(article => [article.id, article])).values()];
