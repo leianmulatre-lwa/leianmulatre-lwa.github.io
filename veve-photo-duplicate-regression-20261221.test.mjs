@@ -138,7 +138,7 @@ test('Every Studio widget page uses the same Calendar section-control treatment'
   '.politique-section-tabs','.booth-tabs','.diary-section-nav','.room-mode-tabs',
   '.room-heading-tabs','.stream-heading-versions','.stream-radio-modes','.stream-channels',
   '.bookiniz-tabs','.shop-switch','.trophy-heading-versions','.biglwa-radio-switch',
-  '.map-tabs','.map-action-tabs','.map-action-tab','[role="tablist"]'
+  '.map-tabs','.map-action-tabs','.sv-module-sections','.sv-section-choice','.map-action-tab','[role="tablist"]'
  ])assert.ok(sections.includes(selector),'canonical stylesheet covers '+selector);
  assert.match(modules,/data-calendar-mode="gregorian"/);
  assert.match(modules,/data-calendar-mode="geez"/);
