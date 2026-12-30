@@ -25,3 +25,13 @@ assert.match(pages,/delete host\.dataset\.biglwaShopMounted/,'Stale Shop mount f
 assert.match(pages,/did not create the Shop panel/,'A silent Shop mount failure is reported and retryable');
 assert.match(shop,/if\(!list\)throw Error\(/,'Shop mount fails visibly when its Closet host is missing');
 console.log('PASS Shop listings, buyer message, Aura finish, heading tabs and resilient Shop mounting');
+
+assert.match(shop,/function widgetMock\(id,style\)/,'Shop finish cards use a Studio widget mock, not a floating swatch');
+assert.match(shop,/shop-widget-mock-card/,'Widget previews include a miniature Studio card shell');
+assert.match(shop,/panel\.hidden=closetView;resale\.hidden=!closetView/,'Shop and Closet are mutually exclusive views');
+assert.match(shop,/shop-sell-panel/,'Closet selling tools live in their own drawer');
+assert.match(shop,/sellPanel\.hidden=true/,'Selling tools are hidden until the member opens + Sell');
+assert.match(shop,/sellToggle\.setAttribute\('aria-expanded'/,'The + Sell control exposes its open state accessibly');
+assert.match(css,/\.shop-widget-mock-card/,'Widget mockups have their own Studio-matched visual treatment');
+assert.match(css,/\.shop-sell-panel\[hidden\]/,'Collapsed selling options remain visually hidden');
+console.log('PASS distinct Shop and Closet views, hidden sell drawer, and Studio widget-mock previews');
