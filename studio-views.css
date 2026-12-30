@@ -461,3 +461,17 @@ html.biglwa-preview-mode #studioApp .biglwa-visitor-shortcuts .sv-shortcut .sv-f
  background:var(--widget-bg,#fff8ef)!important;color:var(--widget-ink,currentColor)!important;
  font:650 11px/1.2 system-ui,sans-serif!important;cursor:pointer!important
 }
+
+
+/* Portfolio cover carousel: three independent media windows, softly crossfading. */
+html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed .sv-portfolio-media-cell{
+ opacity:1!important;transition:opacity 1.25s ease-in-out!important;
+}
+html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed .sv-portfolio-media-cell.sv-portfolio-fading-out{
+ opacity:0!important;
+}
+@media(prefers-reduced-motion:reduce){
+ html body #studioApp#studioApp#studioApp#studioApp .sv-portfolio .sv-portfolio-embed .sv-portfolio-media-cell{
+  transition:none!important;
+ }
+}
