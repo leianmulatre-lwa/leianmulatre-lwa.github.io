@@ -455,7 +455,7 @@ function coverMedia(host,g,account,onMove=null){
     schedule(initialDelay);
    }).catch(()=>{if(active())status.textContent='Media unavailable on this device'});
   });
- }
+ });
 }
 
 function mediaPreview(host,d,account,m,file,group){
