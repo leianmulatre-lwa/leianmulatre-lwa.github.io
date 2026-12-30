@@ -6,95 +6,12 @@
   font-display: swap;
 }
 
-#loginPage .login-laptop-copy h1,
-#loginPage .login-card-head h2,
-#loginPage #loginTitle,
-#loginPage .login-submit {
-  font-family: "CS Bergamot Stitched", Georgia, "Times New Roman", serif !important;
-  font-weight: 400 !important;
-  letter-spacing: .02em !important;
-  line-height: 1 !important;
-}
-
 #loginPage #loginTitle {
   font-size: 42px !important;
 }
 
 #loginPage .login-submit {
   font-size: 24px !important;
-}
-
-#loginPage .login-laptop-copy h1 {
-  line-height: .94 !important;
-}
-
-#loginPage .login-screen-video {
-  right: 12.2% !important;
-  width: auto !important;
-  z-index: 3 !important;
-}
-
-#loginPage .login-screen-video video {
-  object-position: 66% 44% !important;
-}
-
-#loginPage .login-laptop-copy {
-  z-index: 4 !important;
-}
-
-#loginPage .login-archive-credit {
-  z-index: 5 !important;
-}
-
-#loginPage .login-volume-toggle {
-  position: absolute;
-  right: 14.2%;
-  bottom: 17.1%;
-  z-index: 6;
-  display: grid;
-  width: clamp(24px, 2.45vw, 34px);
-  height: clamp(24px, 2.45vw, 34px);
-  place-items: center;
-  padding: 0;
-  border: 1px solid rgba(255, 246, 236, .34);
-  border-radius: 999px;
-  background: rgba(17, 2, 7, .58);
-  color: #fff6ec;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, .26);
-  -webkit-backdrop-filter: blur(7px);
-  backdrop-filter: blur(7px);
-  cursor: pointer;
-  transition: background .18s ease, border-color .18s ease, transform .18s ease;
-}
-
-#loginPage .login-volume-toggle:hover {
-  background: rgba(103, 25, 40, .82);
-  border-color: rgba(255, 246, 236, .68);
-  transform: translateY(-1px);
-}
-
-#loginPage .login-volume-toggle:focus-visible {
-  outline: 2px solid #f4879a;
-  outline-offset: 3px;
-}
-
-#loginPage .login-volume-toggle svg {
-  width: 52%;
-  height: 52%;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.8;
-}
-
-#loginPage .login-volume-toggle .sound-on,
-#loginPage .login-volume-toggle[aria-pressed="true"] .sound-off {
-  display: none;
-}
-
-#loginPage .login-volume-toggle[aria-pressed="true"] .sound-on {
-  display: block;
 }
 
 #loginPage .login-about-link {
@@ -365,10 +282,6 @@
 }
 
 @media (max-width: 560px) {
-  #loginPage .login-volume-toggle {
-    right: 13.7%;
-    bottom: 16.7%;
-  }
 }
 
 body.about-site {
@@ -1216,34 +1129,6 @@ body.about-site {
   #loginPage .login-public-footer nav,
   .policy-page .policy-public-footer nav{gap:10px 18px!important}
 }
-
-#loginPage .login-screen-video{isolation:isolate}
-#loginPage .login-screen-video .login-studio-desktop{
- position:absolute;inset:0;z-index:0;box-sizing:border-box;overflow:hidden;
- display:flex;flex-direction:column;
- background:#dbc5ae;color:#2f2827;opacity:1;pointer-events:none;
- font:600 clamp(6px,.64vw,10px)/1.25 system-ui,sans-serif;
-}
-#loginPage .login-screen-video video{z-index:1!important;transition:opacity .22s ease,visibility .22s ease!important}
-#loginPage .login-laptop.is-studio-preview .login-screen-video video{
- opacity:0!important;visibility:hidden!important;pointer-events:none!important
-}
-#loginPage .login-laptop.is-studio-preview .login-screen-video::after{
- opacity:0!important;visibility:hidden!important;
-}
-#loginPage .login-laptop.is-studio-preview .login-laptop-copy,
-#loginPage .login-laptop.is-studio-preview .login-archive-credit,
-#loginPage .login-laptop.is-studio-preview .login-volume-toggle{
- opacity:0!important;visibility:hidden!important;pointer-events:none!important;
-}
-#loginPage .login-laptop.is-studio-preview .login-screen-video .login-studio-desktop{
- pointer-events:auto!important
-}
-#loginPage .login-screen-video .login-mini-top{
- display:flex;justify-content:space-between;align-items:center;
- flex:0 0 auto;padding:1.5% 2.4%;gap:3%;
- background:rgba(255,250,242,.85);border-bottom:1px solid rgba(114,78,74,.2);
-}
 #loginPage .login-mini-top>b{
  font:400 clamp(10px,1.32vw,19px)/1 "CS Bergamot Stitched",Georgia,serif;
  color:#581b2a;
@@ -1334,71 +1219,6 @@ body.about-site {
  font-size:clamp(5px,.57vw,9px);
 }
 
-#loginPage .login-laptop .login-laptop-lights{
- left:auto!important;right:15.6%!important;top:11.4%!important;
- z-index:9!important;gap:clamp(2px,.3vw,5px)!important;
- pointer-events:auto!important;
-}
-#loginPage .login-laptop .login-laptop-lights>button{
- appearance:none;-webkit-appearance:none;
- display:grid;place-items:center;flex:none;
- width:clamp(18px,1.9vw,25px);height:clamp(18px,1.9vw,25px);
- margin:0;padding:0;border:0;border-radius:50%;
- background:transparent!important;box-shadow:none!important;
- cursor:pointer;touch-action:manipulation;pointer-events:auto!important;
-}
-#loginPage .login-laptop-lights>button::before{
- content:"";display:block;width:clamp(9px,.92vw,13px);height:clamp(9px,.92vw,13px);
- border:1px solid rgba(255,255,255,.43);border-radius:50%;
- box-shadow:0 2px 5px rgba(0,0,0,.5);
-}
-#loginPage .login-laptop-lights>button.red::before{background:#e75b63}
-#loginPage .login-laptop-lights>button.yellow::before{background:#ecc349}
-#loginPage .login-laptop-lights>button.green::before{background:#59a56e}
-#loginPage .login-laptop-lights>button:hover::before{filter:brightness(1.13)}
-#loginPage .login-laptop-lights>button:focus-visible{
- outline:2px solid #fff2d9!important;outline-offset:0;
-}
-#loginPage .login-laptop.is-preparing .login-laptop-lights{
- pointer-events:none!important;
-}
-
-#loginPage .login-explore-links{display:none!important}
-#loginPage .login-screen-video .login-studio-desktop .login-explore-links.is-open{
- position:absolute;inset:13% 4% 6% 17%;z-index:10;
- display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));
- grid-auto-rows:minmax(0,auto);align-content:center;
- gap:clamp(4px,.65vw,9px);width:auto!important;max-width:none!important;
- margin:0!important;padding:clamp(8px,1.45vw,22px)!important;
- box-sizing:border-box;overflow:auto;overscroll-behavior:contain;
- border:1px solid rgba(255,234,220,.76);border-radius:9px;
- background:linear-gradient(100deg,rgba(54,3,14,.87),rgba(87,7,23,.79)),
-  url("/assets/login-curtain-film-grain-v2.webp") center/cover no-repeat;
- box-shadow:0 7px 21px rgba(13,0,4,.45),inset 0 0 0 2px rgba(255,245,225,.09);
- pointer-events:auto!important;
-}
-#loginPage .login-studio-desktop .login-explore-links .login-explore-intro{
- grid-column:1/-1;flex:none;display:block;margin:0 0 2px!important;
- color:#fff3e7!important;text-align:center;text-shadow:0 1px 4px #21020a;
- font:400 clamp(9px,1.25vw,19px)/1.08 "CS Bergamot Stitched",Georgia,serif!important;
- letter-spacing:.01em!important;
-}
-#loginPage .login-studio-desktop .login-explore-links a,
-#loginPage .login-studio-desktop .login-explore-links a:first-of-type{
- display:grid!important;place-items:center;min-width:0;
- min-height:clamp(22px,2.8vw,37px);
- padding:clamp(3px,.6vw,8px)!important;box-sizing:border-box;
- border:1px solid rgba(155,67,77,.42)!important;border-radius:6px!important;
- background:#f6eee4!important;box-shadow:2px 2px 0 rgba(22,0,8,.3);
- color:#64182b!important;font:700 clamp(7px,.95vw,13px)/1.12 Georgia,serif!important;
- letter-spacing:0!important;text-align:center;text-decoration:none!important;text-shadow:none!important;
-}
-#loginPage .login-studio-desktop .login-explore-links a:hover,
-#loginPage .login-studio-desktop .login-explore-links a:focus-visible{
- background:#ffe0d8!important;color:#4d0619!important;
- outline:2px solid #fff2d9!important;outline-offset:0;
-}
-
 #loginPage .login-mini-top>button.login-mini-explore-toggle{
  flex:1;max-width:58%;min-width:0;box-sizing:border-box;
  background:#f1e6db;border:1px solid rgba(129,33,51,.28);
@@ -1414,39 +1234,10 @@ body.about-site {
 #loginPage .login-mini-top>button.login-mini-explore-toggle:focus-visible{
  outline:2px solid #b12d48;outline-offset:1px;
 }
-#loginPage .login-screen-video .login-studio-desktop{background:#e8d6c4;color:#362126}
 #loginPage .login-mini-key{background:rgba(146,36,53,.19);color:#59182b}
 #loginPage .login-mini-dock{background:#f7e9dc;color:#5e2735}
 @media(max-width:560px){
- #loginPage .login-laptop .login-laptop-lights{
-  left:auto!important;right:15.1%!important;top:10.6%!important;gap:1px!important;
- }
- #loginPage .login-laptop .login-laptop-lights>button{
-  width:17px;height:17px;min-width:17px;min-height:17px;
- }
- #loginPage .login-laptop-lights>button::before{width:8px;height:8px}
  #loginPage .login-mini-key{gap:6%}
  #loginPage .login-mini-widgets{gap:2%}
  #loginPage .login-mini-card{border-radius:3px}
- #loginPage .login-screen-video .login-studio-desktop .login-explore-links.is-open{
-  inset:12% 2% 4% 15%;padding:5px!important;gap:3px;
-  border-radius:4px;
- }
- #loginPage .login-studio-desktop .login-explore-links .login-explore-intro{
-  font-size:clamp(7px,2vw,10px)!important;
- }
- #loginPage .login-studio-desktop .login-explore-links a{
-  font-size:clamp(6px,1.55vw,8px)!important;min-height:19px;padding:2px!important;
- }
-}
-
-#loginPage .login-explore-links .login-explore-intro{
- flex:0 0 100%;display:block;margin:4px auto 6px;
- color:#ffebdf;text-align:center;
- font:700 clamp(11px,.95vw,14px)/1.35 system-ui,sans-serif;
- letter-spacing:.025em;text-shadow:0 2px 9px rgba(20,0,8,.85);
-}
-#loginPage .login-explore-links a:first-of-type{
- background:rgba(255,230,216,.13);border:1px solid rgba(255,237,228,.5);
- border-radius:6px;padding:6px 10px;
 }

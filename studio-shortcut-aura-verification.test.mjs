@@ -41,6 +41,20 @@ test('portrait content has side gutters and a full-height scrollable Skeleton Ke
  assert.ok(source.includes('overflow-y:auto!important'));
 });
 
+test('hidden or signed-out Studio never portals the mobile Neck into the public login page',()=>{
+ const source=read('studio-shortcut-aura.js');
+ assert.match(source,/function studioIsVisible\(\)/);
+ assert.match(source,/!app\.classList\.contains\('is-active'\)/);
+ assert.match(source,/document\.body\.classList\.contains\('biglwa-session-pending'\)/);
+ assert.match(source,/if\(!studioIsVisible\(\)\)\{removeNeckDock\(\);return\}/);
+ assert(source.indexOf('if(!studioIsVisible()){removeNeckDock();return}')<source.indexOf('const passed=neckAnchor.getBoundingClientRect().bottom<=0'));
+});
+test('hidden Skeleton Key releases the full Home and widget-page canvas; Veve has a normalized icon box',()=>{
+ const source=read('studio-shortcut-aura.js');
+ assert.match(source,/body\.biglwa-sidebar-hidden #studioApp \.main\{[\s\S]*?width:100%!important/);
+ assert.match(source,/body\.biglwa-sidebar-hidden #studioApp \.main\.module-view>\.module-workspace>\.module-shell[\s\S]*?max-width:none!important/);
+ assert.match(source,/studio-veve-mark[\s\S]*?width:24px!important;height:24px!important/);
+});
 test('portrait search keeps the Lwazi stitch ring centered at the actual control size',()=>{
  const source=read('studio-shortcut-aura.js');
  assert.match(source,/border-radius:999px!important;transform:none!important;translate:none!important;z-index:12!important;overflow:visible!important/);

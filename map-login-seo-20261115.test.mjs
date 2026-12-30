@@ -68,25 +68,24 @@ test('Map assets load once, below the existing real transport planner',()=>{
  assert(!/\bfetch\s*\(/.test(js));
  assert.match(css,/\.map-purpose-connections/);
 });
-test('Login shows public Studio mock after video controls; no personal account content',()=>{
- const source=read('login-archive-player.js');
- for(const token of ['login-studio-desktop','login-mini-aura','login-mini-feed','login-mini-stream','login-mini-map','login-mini-orbit','login-mini-tunes'])
-  assert(source.includes(token),token);
- assert.match(source,/setCartoonWindow\('minimized'\)/);
- assert.match(source,/setCartoonWindow\('closed'\)/);
- assert.match(source,/setCartoonWindow\(laptop\.dataset\.cartoonWindow==='open'\?'minimized':'open'\)/);
- assert.match(source,/video\.pause\(\)/);
- assert.doesNotMatch(source,/localStorage\.setItem\(|access_token|refresh_token/);
+test('Signed-out homepage uses the curtain entry and never loads the retired laptop player',()=>{
+ const home=read('index.html'),entry=read('login-entry-menu-20261205.js');
+ assert(home.includes('login-entry-menu-20261205.js'));
+ assert(!home.includes('login-archive-player.js?'));
+ assert(!home.includes('loginArchiveVideo')&&!home.includes('loginLaptop')&&!home.includes('login-laptop'));
+ assert(entry.includes('biglwaEntryMenu'));
+ assert(entry.includes('lwa-entry-studio'));
+ assert(entry.includes("className='lwa-entry-explore'"));
 });
 test('Public homepage has descriptive SEO metadata, canonical and indexable discovery pages',()=>{
- const home=read('index.html'),sitemap=read('sitemap.xml');
- assert.match(home,/<meta name="twitter:title"/);
- assert.match(home,/<meta name="twitter:description"/);
- assert.match(home,/login-explore-intro/);
- assert.match(home,/Discover the platform/);
+ const home=read('index.html'),entry=read('login-entry-menu-20261205.js'),sitemap=read('sitemap.xml');
+ assert(home.includes('<meta name="twitter:title"'));
+ assert(home.includes('<meta name="twitter:description"'));
+ assert(home.includes('login-entry-menu-20261205.js'));
+ assert(entry.includes("aria-label','Explore BIG LWA'"));
  for(const p of ['discover','online-games','fare-checker','live-shows','free-knowledge','free-tools']){
-  assert(home.includes('href="/'+p+'/'),p+' visible link');
+  assert(entry.includes('href="/'+p+'/'),p+' visible link');
   assert(sitemap.includes('https://biglwa.com/'+p+'/'),p+' in sitemap');
  }
- assert.match(home,/<link rel="canonical" href="https:\/\/biglwa.com\/">/);
+ assert(home.includes('<link rel="canonical" href="https://biglwa.com/">'));
 });

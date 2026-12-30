@@ -36,7 +36,9 @@ const checks=[
  ['Direct drag saves canonical account layout',directDrag.includes('window.BigLWAStudioLayout.save()')],
  ['Direct drag ignores retired V2 restore',directDrag.includes('if(window.BigLWAStudioLayout)return')],
  ['Aura/Avatar honors scoped order',avatar.includes('window.BigLWAStudioLayout?.snapshot?.()?.order?.[rail.id]')&&!avatar.includes("localStorage.getItem('biglwaWidgetOrderV2')")],
- ['Direct drag latest cache',home.includes('studio-experience.js?v=20261104-fast-drag-dock-1')]
+ ['Direct drag latest cache',home.includes('studio-experience.js?v=20261104-fast-drag-dock-1')],
+ ['Hidden Skeleton Key expands widget canvas',read('studio-shortcut-aura.js').includes('body.biglwa-sidebar-hidden #studioApp .main.module-view>.module-workspace>.module-shell')&&read('studio-shortcut-aura.js').includes('max-width:none!important')],
+ ['Mobile Neck docking waits for visible authenticated Studio',read('studio-shortcut-aura.js').includes('function studioIsVisible()')&&read('studio-shortcut-aura.js').includes("!app.classList.contains('is-active')")]
 ];
 for(const [label,ok] of checks){console.log((ok?'PASS':'FAIL')+' · '+label)}
 assert.ok(checks.every(([,ok])=>ok),'Studio layout/cache accessibility regression');

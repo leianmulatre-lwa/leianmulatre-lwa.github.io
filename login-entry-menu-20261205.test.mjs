@@ -43,6 +43,17 @@ test('all deployed shells load one shared entry implementation and live backgrou
  assert.match(s,/biglwa-startup-protected/);assert.match(s,/window\.top!==window\.self/);
 });
 
+test('all entry paths use the shared curtain shell and /login resolves to the root entry',()=>{
+ for(const file of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
+  const source=read(file);
+  assert(!source.includes('const loginLaptop='),file+' has no legacy laptop template');
+  assert(!source.includes('loginArchiveVideo')&&!source.includes('/assets/login-laptop.png'),file+' has no retired hardware markup');
+  assert(source.includes('/login-entry-menu-20261205.js?v=3'),file+' loads the shared curtain entry');
+ }
+ const login=read('login/index.html');
+ assert.match(login,/location\.replace\('\/'\+location\.search\+location\.hash\)/);
+ assert.match(login,/https:\/\/biglwa\.com\//);
+});
 test('entry crop uses the rendered topbar bottom without removing normal preview controls',()=>{
  const s=read('login-entry-menu-20261205.js');assert.match(s,/bar\?\.getBoundingClientRect\(\)\.bottom/);assert.match(s,/--entry-header-crop/);assert.match(s,/height:calc\(100% \+ var\(--entry-header-crop,0px\)\)/);
 });

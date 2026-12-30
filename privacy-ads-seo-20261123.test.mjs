@@ -9,14 +9,14 @@ test('first-party privacy UI and sponsor guard parse without loading Google ads'
  assert.doesNotThrow(()=>new vm.Script(consent));
  assert.doesNotThrow(()=>new vm.Script(ads));
  assert.match(consent,/analytics:false,personalization:false/);
- assert.match(consent,/Use essentials only/);
- assert.match(consent,/Save my choices/);
- assert.match(consent,/Allow both/);
- assert.match(consent,/These choices do not give permission for advertising/);
- assert.match(consent,/Our free tools are available either way/);
+ assert.match(consent,/Essentials only/);
+ assert.match(consent,/Save choices/);
+ assert.doesNotMatch(consent,/Allow both/);
+ assert.match(consent,/These choices do not opt you into ads/);
+ assert.match(consent,/The essentials keep BIG LWA running/);
  assert.match(consent,/biglwa:privacy-changed/);
- assert.match(consent,/This information stays on your device and is never uploaded\./i);
- assert.match(consent,/<strong>We never sell your personal data or creative work\.<\/strong>/);
+ assert.match(consent,/Count visits and errors on this device only/);
+ assert.match(consent,/Your data and creative work are never sold/);
  assert.match(ads,/enabled:false,certifiedCmpPublished:false,publisherApproved:false/);
  assert.match(ads,/Sponsored · Advertisement/);
  assert.match(ads,/profile-photos/);
@@ -71,9 +71,10 @@ test('privacy controls live with footer links rather than a floating sidebar pil
 test('privacy copy is approachable without changing opt-in rules or hiding choices',()=>{
  const consent=read('privacy-consent-20261123.js'),css=read('privacy-consent-20261123.css');
  assert.match(consent,/The tea on your data/);
- assert.match(consent,/if\(action==='reject'\)save\(false,false\)/);
- assert.match(consent,/else if\(action==='accept'\)save\(true,true\)/);
+ assert.equal((consent.match(/<button type="button" data-privacy-action=/g)||[]).length,2,'privacy card exposes exactly two choices');
+ assert.match(consent,/if\(action==='essentials'\)save\(false,false\)/);
+ assert.match(consent,/else save\(dialog\.querySelector/);
  assert.match(consent,/biglwaAllowAnalytics.*checked,dialog\.querySelector\('#biglwaAllowPersonalization'\)\.checked/);
- assert.match(css,/#biglwaPrivacyChoices \.biglwa-privacy-actions button\{[^}]*min-height:44px[^}]*background:#fffaf3/);
+ assert.match(css,/#biglwaPrivacyChoices \.biglwa-privacy-actions\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(read('privacy/index.html'),/The tea on your data: optional analytics/);
 });
