@@ -25,3 +25,16 @@ assert.match(p,/node\.dataset\.svPublicPortfolio===username/);assert.match(read(
 test('Clipboard public hydration accepts only explicit public manifests and reports load failures',()=>{const v=read('studio-views.js');const code=v.slice(v.indexOf('function fromCloud('),v.indexOf('function paintPortfolioPreviewStatus('));const groups=new Function(code+';return publishedPortfolioGroups')();const a={id:'11111111-1111-1111-1111-111111111111',name:'Clipboard',pages:[{title:'Casting'}],media:[]};assert.equal(groups([{...a,public:false},a], 'leian').length,0);const result=groups([{...a,public:true}], 'leian');assert.equal(result.length,1);assert.equal(result[0].cloudUsername,'leian');assert.equal(result[0].cloudPublic,true);assert.match(v,/biglwa:public-profile-ready',schedule/);assert.match(v,/cloudPublicStatus='error';cloudPublicGroups=\[\]/);assert.match(v,/No published clipboards yet/);});
 
 test('portfolio rectangle crop is normalized and supports both video and image',()=>{const s=read('studio-views.js'),api=read('portfolio-media.js');const crop=new Function(s.slice(s.indexOf('function cropRectangle('),s.indexOf('function croppedMedia('))+';return cropRectangle')();assert.deepEqual(crop({rect:{x:.2,y:.3,w:.5,h:.4,ratio:1.2}}),{x:.2,y:.3,w:.5,h:.4,ratio:1.2});assert.equal(crop({rect:{x:.9,y:0,w:.9,h:1,ratio:1}}).w.toFixed(2),'0.10');assert.equal(crop({x:50,y:50}),null);assert.match(s,/Crop video/);assert.match(s,/setPointerCapture/);assert.match(api,/result\.rect=/);});
+
+
+test('portfolio cover keeps three live squares and staggers their opacity slideshow when page media exceeds three',()=>{
+ const s=read('studio-views.js'),css=read('studio-views.css');
+ const cover=s.slice(s.indexOf('function coverMedia('),s.indexOf('\\nfunction mediaPreview('));
+ assert.match(cover,/const allItems=groupMedia\\(g\\)\\.filter\\(item=>onPage\\(item,pageIndex\\(g\\)\\)\\)/);
+ assert.match(cover,/const items=allItems\\.slice\\(0,3\\)/);
+ assert.match(cover,/const cadences=\\[14200,18100,22400\\]/);
+ assert.match(cover,/offsets=\\[5100,9700,14600\\]/);
+ assert.match(cover,/sv-portfolio-fading-out/);
+ assert.match(css,/\\.sv-portfolio-media-cell\\.sv-portfolio-fading-out/);
+ assert.match(css,/transition:opacity 1\\.25s ease-in-out/);
+});
