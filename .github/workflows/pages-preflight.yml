@@ -160,6 +160,7 @@ on:
       - 'studio-preview.js'
       - 'cloudflare-worker-instagram.js'
       - 'login-path-and-guide-test.mjs'
+      - 'mobile-shell-coherence-20261230.test.mjs'
       - 'tutorial-symbol-key-test.mjs'
       - 'orbit-session-stability-test.mjs'
       - 'instagram-orbit.js'
@@ -289,6 +290,7 @@ jobs:
           node orbit-inline-links-regression-test.mjs
           node pinterest-owned-feed-regression-test.mjs
           node login-path-and-guide-test.mjs
+          node --test mobile-shell-coherence-20261230.test.mjs
           node auth-history-tooltip-regression-test.mjs
           node tutorial-symbol-key-test.mjs
           node --check account-boot.js
