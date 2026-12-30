@@ -138,101 +138,66 @@ function mount(body,catalog,progress){
  if(!all.has('orbit'))all.set('orbit','Orbit');
  if(document.getElementById('diary')&&!all.has('diary'))all.set('diary','Diary');
  for(const [id,label] of all)if(!['market','reading','room','create','reviews'].includes(id))widget.add(new Option(label,id));
- const mockName=id=>id==='head'?'Profile':id==='neck'?'Shortcut bar':String(all.get(id)||id).replace(/[-_]/g,' ');
- function widgetMock(id,style){
-  const root=el('div',null,'shop-widget-mock');
-  root.dataset.sample=style;root.dataset.mockWidget=id;
-  const frame=el('article',null,'shop-widget-mock-card');
-  const header=el('div',null,'shop-widget-mock-head');
-  const identity=el('div',null,'shop-widget-mock-identity');
-  identity.append(widgetMark(id==='head'?'profile':id),el('span','BIG LWA'));
-  header.append(identity,el('strong',mockName(id)),el('span','•••','shop-widget-mock-more'));
-  const content=el('div',null,'shop-widget-mock-content');
-  const footer=el('div',null,'shop-widget-mock-footer');
-  const sectionName=id==='head'?'HEAD':id==='neck'?'NECK':'BODY';
-  footer.append(el('span','STUDIO PREVIEW'),el('span',sectionName));
-  const image=(src,alt,cls='shop-widget-mock-art')=>{
-   const img=el('img');img.src=src;img.alt=alt;img.loading='lazy';img.decoding='async';img.draggable=false;img.className=cls;return img;
-  };
-  const stats=(items)=>{
-   const row=el('div',null,'shop-mock-stats');
-   for(const [value,label] of items){const item=el('div',null,'shop-mock-stat');item.append(el('strong',value),el('small',label));row.append(item)}
-   content.append(row);
-  };
-  if(id==='neck'){
-   const rail=el('div',null,'shop-mock-shortcuts');
-   for(const [name,mark,current] of [['Studio','⌂',false],['MyFeed','▦',false],['Veve','✺',false],['Shop','♢',true]]){
-    const item=el('div',null,'shop-mock-shortcut'+(current?' is-current':''));
-    item.append(el('span',mark),el('small',name));rail.append(item);
-   }
-   content.append(rail,el('p','Your shortcut bar · quick ways into Studio','shop-mock-caption'));
-  }else if(id==='head'){
-   const profile=el('div',null,'shop-mock-profile');
-   profile.append(image('/sesa-wo-suban-medium.png','Profile avatar','shop-mock-avatar'));
-   const copy=el('div',null,'shop-mock-profile-copy');
-   copy.append(el('strong','A bigger you.'),el('span','Brighter worlds.'),el('small','@yourstudio'));
-   profile.append(copy);content.append(profile);
-   const tags=el('div',null,'shop-mock-tags');for(const tag of ['PEOPLE','IDEAS','SOUNDS','SELF'])tags.append(el('span',tag));content.append(tags);
-  }else if(id==='scoreboard'){
-   stats([['94','AURA'],['2.4K','XP'],['08','LEVEL']]);
-  }else if(id==='music'){
-   const music=el('div',null,'shop-mock-music');
-   music.append(el('div',null,'shop-mock-record'),el('div','Now playing · your rotation','shop-mock-music-copy'));
-   const bars=el('div',null,'shop-mock-wave');for(let i=0;i<13;i++)bars.append(el('i'));music.append(bars);content.append(music);
-  }else if(id==='aura'){
-   const aura=el('div',null,'shop-mock-aura');
-   aura.append(el('span','SUNSUM'),el('small','YOUR AURA'));content.append(aura);
-  }else if(id==='avatar'){
-   const avatar=el('div',null,'shop-mock-avatar-row');
-   avatar.append(image('/sesa-wo-suban-medium.png','Studio avatar'),el('div','Your avatar · ready for the room','shop-mock-avatar-copy'));content.append(avatar);
-  }else if(id==='guest-check'){
-   const checks=el('div',null,'shop-mock-checks');
-   for(const label of ['Profile ready','Music connected','Aura visible']){const line=el('div',null,'shop-mock-check');line.append(el('span','✓'),el('small',label));checks.append(line)}
-   content.append(checks);
-  }else if(id==='orbit'){
-   const artwork=shopArtwork[style];
-   if(artwork)content.append(image(artwork,names[style]||'Orbit appearance','shop-mock-feature-art'));
-   else{
-    const planet=el('div',null,'shop-mock-planet');planet.append(el('span','ORBIT'));content.append(planet);
-   }
-  }else if(id==='diary'){
-   const book=el('div',null,'shop-mock-book');
-   if(shopArtwork[style])book.append(image(shopArtwork[style],names[style]||'Diary cover','shop-mock-book-cover'));
-   else book.append(el('span','STILL BECOMING','shop-mock-book-title'),el('span','Notes · thoughts · dreams','shop-mock-book-copy'));
-   content.append(book);
-  }else if(id==='map'){
-   const map=el('div',null,'shop-mock-map');
-   for(let i=0;i<3;i++){const road=el('span',null,'shop-mock-map-road road-'+i);map.append(road)}
-   map.append(el('span','⌖','shop-mock-map-pin'));content.append(map);
-  }else if(id==='calendar'){
-   const cal=el('div',null,'shop-mock-calendar');
-   for(let i=1;i<=14;i++){const day=el('span',String(i));if(i===8)day.className='is-current';cal.append(day)}
-   content.append(cal);
-  }else if(id==='projects'){
-   const board=el('div',null,'shop-mock-projects');
-   for(const label of ['IDEAS','IN PROGRESS','DONE']){const column=el('div',null,'shop-mock-project-column');column.append(el('strong',label),el('span'),el('span'));board.append(column)}
-   content.append(board);
+ const actualSource=(id,kind)=>{
+  if(kind==='head')return document.querySelector('#studioApp .profile-card');
+  if(kind==='neck')return document.querySelector('#studioApp .hero-action-bar');
+  const safe=String(id||'').replace(/[^a-z0-9_-]/gi,'');
+  return document.querySelector('#studioApp .masonry > [data-widget-id="'+safe+'"]')||
+   document.querySelector('#studioApp .masonry > #'+CSS.escape(safe))||
+   document.querySelector('#studioApp [data-widget-id="'+safe+'"]')||
+   document.querySelector('#studioApp #'+CSS.escape(safe));
+ };
+ const trafficLights=source=>{
+  const existing=source?.querySelector(':scope > .widget-window-controls')||source?.querySelector('.widget-window-controls')||
+   document.querySelector('#studioApp .widget-window-controls');
+  if(existing)return existing.cloneNode(true);
+  const controls=el('div',null,'widget-window-controls shop-live-preview-controls');
+  controls.setAttribute('aria-hidden','true');
+  for(const color of ['red','yellow','green']){const dot=el('span',null,'window-light '+color);dot.setAttribute('aria-hidden','true');controls.append(dot)}
+  return controls;
+ };
+ const makePreviewClone=(source,style,kind)=>{
+  const root=el('div',null,'shop-live-preview shop-live-preview-'+kind);
+  if(!source){root.append(el('p','Studio preview unavailable','shop-live-preview-empty'));return root}
+  const shell=el('div',null,'shop-live-preview-shell');
+  const clone=source.cloneNode(true);
+  clone.dataset.shopLook=style;clone.dataset.shopPreviewClone='true';
+  clone.removeAttribute('hidden');clone.inert=true;
+  clone.classList.remove('widget-is-minimized','widget-is-docked','studio-header-only','is-minimized','is-collapsed');
+  clone.querySelectorAll('[hidden]').forEach(node=>node.removeAttribute('hidden'));
+  clone.querySelectorAll('video,audio').forEach(media=>{try{media.pause()}catch{}media.removeAttribute('autoplay');media.controls=false});
+  clone.querySelectorAll('button,input,select,textarea').forEach(control=>{control.disabled=true;control.tabIndex=-1});
+  clone.querySelectorAll('a').forEach(link=>{link.removeAttribute('href');link.tabIndex=-1});
+  if(kind==='neck'){
+   shell.append(trafficLights(source),clone);
   }else{
-   const generic=el('div',null,'shop-mock-generic');
-   generic.append(el('span'),el('span'),el('span'));content.append(generic);
-   const tags=el('div',null,'shop-mock-tags');for(const tag of ['OPEN','CREATE','SAVE'])tags.append(el('span',tag));content.append(tags);
+   if(!clone.querySelector(':scope > .widget-window-controls'))clone.prepend(trafficLights(source));
+   if(kind==='body'){
+    const masonry=el('div',null,'shop-live-preview-masonry masonry');
+    masonry.append(clone);shell.append(masonry);
+   }else shell.append(clone);
   }
-  frame.append(header,content,footer);root.append(frame);return root;
+  root.append(shell);return root;
+ };
+ function liveWidgetPreview(id,style,kind){
+  return makePreviewClone(actualSource(id,kind),style,kind);
  }
  const title=el('h2'),grid=el('div',null,'shop-grid'),status=el('p'),stickers=el('section');
  stickers.id='shopStickers';status.setAttribute('role','status');
+ const areaTabs=el('nav',null,'shop-area-switch');
+ areaTabs.setAttribute('aria-label','Shop widget areas');
+ for(const [value,label] of [['head','Head'],['neck','Neck'],['widget','Body']]){
+  const control=el('button',label,'shop-area-tab');control.type='button';control.dataset.shopArea=value;
+  control.setAttribute('aria-pressed',String(section.value===value));
+  control.onclick=()=>{section.value=value;render()};
+  areaTabs.append(control);
+ }
  const selected=widgetMark(widget.value||'head');
- widget.hidden=true;selected.hidden=true;filters.append(section,selected,widget);
+ section.hidden=true;widget.hidden=true;selected.hidden=true;filters.append(areaTabs,section,selected,widget);
  const showroom=el('section',null,'shop-style-showroom');
- const rotationCard=el('article',null,'shop-style-rotation');
- const rotationStage=widgetMock('neck','pencil');
- rotationStage.classList.add('shop-widget-mock-rotating');
- const rotationName=el('strong','No. 2 pencil');
- const rotationDetail=el('small','Neck · shortcut-bar finish');
- rotationCard.append(rotationStage,rotationName,rotationDetail);
  const bannerCard=el('section',null,'shop-profile-stitch');
- bannerCard.append(el('strong','Profile banner stitch'),el('p','Choose whether the stitched outline appears around your profile card.'));
- const bannerSwatch=el('div',null,'shop-banner-stitch-preview');bannerSwatch.append(el('span','FREE · PROFILE BANNER STITCH'));bannerCard.append(bannerSwatch);
+ bannerCard.append(el('strong','Profile banner stitch'),el('p','Preview the actual profile widget with its stitched finish.'));
+ bannerCard.append(liveWidgetPreview('head','stitch','head'));
  const bannerLabel=el('label','Profile banner finish');bannerLabel.htmlFor='lwaProfileBannerStitch';
  const bannerSelect=el('select');bannerSelect.id='lwaProfileBannerStitch';bannerSelect.setAttribute('aria-label','Profile banner stitch');
  for(const [value,label] of [['auto','Automatic · use the Shop design'],['on','Stitch on'],['off','Stitch off']]){const option=el('option',label);option.value=value;bannerSelect.append(option)}
@@ -240,32 +205,7 @@ function mount(body,catalog,progress){
  const bannerStatus=el('small',owner()?'Saved to your BIG LWA account.':'Sign in to save this setting.');bannerStatus.setAttribute('role','status');
  bannerLabel.append(bannerSelect);bannerCard.append(bannerLabel,bannerStatus);
  bannerSelect.onchange=async()=>{bannerSelect.disabled=true;try{await saveBannerPreference(bannerSelect.value,bannerStatus)}finally{bannerSelect.disabled=!owner();bannerSelect.value=bannerPreference()}};
- showroom.append(rotationCard,bannerCard);panel.append(filters,showroom,title,grid,status,stickers);
- const rotatingFinishes=[
-  {sample:'pencil',widget:'neck',kind:'neck',name:'No. 2 pencil',detail:'Neck · shortcut-bar finish'},
-  {sample:'pen',widget:'neck',kind:'neck',name:'Midnight pen',detail:'Neck · shortcut-bar finish'},
-  {sample:'pearl',widget:'head',kind:'head',name:'Pearl glass',detail:'Head · profile finish'},
-  {sample:'velvet',widget:'head',kind:'head',name:'Red velvet',detail:'Head · profile finish'},
-  {sample:'stitch',widget:'head',kind:'profile',name:'Profile banner stitch',detail:'Profile · dashed outline finish'},
-  {sample:'chrome',widget:'orbit',kind:'widget',name:'Liquid chrome',detail:'Widget · chrome finish'},
-  {sample:'stitch',widget:'calendar',kind:'widget',name:'Aura stitch',detail:'Widget · stitched finish'},
-  {sample:'aether-portal',widget:'orbit',kind:'widget',name:'Aether Portal',detail:'Orbit · animated portal finish'},
-  {sample:'nether-portal',widget:'orbit',kind:'widget',name:'Nether Portal',detail:'Orbit · animated portal finish'},
-  {sample:'burn-book',widget:'diary',kind:'widget',name:'Burn Book',detail:'Diary · cover finish'}
- ];
- let rotatingIndex=0;
- if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
-  const rotationTimer=window.setInterval(()=>{
-   const workspace=body.closest('#moduleWorkspace');
-   if(!rotationStage.isConnected){window.clearInterval(rotationTimer);return}
-   if((workspace&&workspace.hidden)||closetView)return;
-   rotatingIndex=(rotatingIndex+1)%rotatingFinishes.length;const finish=rotatingFinishes[rotatingIndex];
-   rotationStage.dataset.sample=finish.sample;rotationStage.dataset.mockWidget=finish.widget;
-   const nextMock=widgetMock(finish.widget,finish.sample);rotationStage.replaceChildren(...[...nextMock.childNodes]);
-   rotationName.textContent=finish.name;rotationDetail.textContent=finish.detail;
-  },5400);
- }
-
+ showroom.append(bannerCard);panel.append(filters,showroom,title,grid,status,stickers);
  const resale=el('section',null,'shop-closet-area');
  const front=el('div',null,'shop-front-layout');
  const resaleHead=el('div',null,'shop-closet-heading');
@@ -352,11 +292,12 @@ function mount(body,catalog,progress){
   const state=read(),active=state.active||{},owned=state.owned||[];
   shop.setAttribute('aria-pressed',String(!closetView));closet.setAttribute('aria-pressed',String(closetView));
   panel.hidden=closetView;resale.hidden=!closetView;
-  filters.hidden=false;stickers.hidden=true;showroom.hidden=false;
+  filters.hidden=false;stickers.hidden=true;showroom.hidden=closetView||section.value!=='head';
   grid.hidden=false;status.hidden=false;widget.hidden=true;selected.hidden=true;
   grid.replaceChildren();
   const part=section.value;
   const label=id=>({head:'Head',neck:'Neck'}[id]||all.get(id)||id);
+  for(const tab of areaTabs.querySelectorAll('[data-shop-area]'))tab.setAttribute('aria-pressed',String(tab.dataset.shopArea===part));
   title.textContent=part==='widget'?'Body · all widget designs':label(part)+' designs';
   const bodyTargets=[...all.keys()].filter(id=>!head.includes(id)&&id!=='neck');
   const bodyDesigns=bodyTargets.flatMap(id=>[
@@ -367,7 +308,7 @@ function mount(body,catalog,progress){
   const available=section.value==='widget'?bodyDesigns:looks[section.value].filter(style=>style!=='aura-glow'||part==='aura').map(style=>part+'/'+style);
   for(const code of available){
    const [id,style]=code.split('/');if(!names[style]||(style==='aura-glow'&&id!=='aura'))continue;
-   const card=el('article',null,'shop-look-card'),preview=widgetMock(id,style),worn=active[id]===style;
+   const card=el('article',null,'shop-look-card'),preview=liveWidgetPreview(id,style,part==='head'?'head':part==='neck'?'neck':'body'),worn=active[id]===style;
    const premium=style==='orbit-light'||style==='orbit-dark';
    const action=el('button',premium?'🔒 Locked · $5.00':worn?'Remove':owned.includes(code)?'Apply':'Get free & apply','module-action');
    action.disabled=premium||!owner();
@@ -388,7 +329,7 @@ function mount(body,catalog,progress){
   status.textContent=!owner()?'Sign in to save your looks.':section.value==='head'?'Includes Profile, Real Rankings, Music Box, Aura, Avatar and Guest Check. Individual designs take priority.':'';
   if(closetView)renderListings();
  } sellToggle.onclick=()=>setSellOpen(!sellOpen);sellClose.onclick=()=>setSellOpen(false);
- shop.onclick=()=>{setSellOpen(false);closetView=false;render();panel.scrollIntoView({behavior:'smooth',block:'nearest'})};
+ shop.onclick=()=>{setSellOpen(false);closetView=false;section.value='head';render();panel.scrollIntoView({behavior:'smooth',block:'nearest'})};
  closet.onclick=()=>{closetView=true;render();resale.scrollIntoView({behavior:'smooth',block:'nearest'})};
  section.onchange=widget.onchange=render;
  window.addEventListener('biglwa:shop-listings-updated',()=>{if(closetView)renderListings()});
