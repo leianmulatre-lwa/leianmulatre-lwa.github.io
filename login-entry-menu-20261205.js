@@ -39,6 +39,12 @@ html body #loginPage #loginCard #loginSubmit:focus-visible{outline:2px solid #78
 #biglwaEntryScene .lwa-entry-pending{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);display:none;color:#fff4df;background:#230811d9;border:1px solid #c6a372;padding:7px 12px;font:600 12px system-ui,sans-serif}
 #loginPage.lwa-entry[data-entry-scene=studio] .lwa-entry-studio[data-ready="0"]~.lwa-entry-pending{display:block}
 #biglwaEntryMenu .lwa-entry-choices{display:grid;gap:15px;width:min(100%,340px)}
+#biglwaEntryMenu .lwa-entry-explore{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px 13px;width:min(100%,440px);margin-top:calc(-1 * clamp(32px,8vh,90px) + 12px);padding:0 8px;color:#f8e9de;font:500 10px/1.35 system-ui,sans-serif;text-align:center}
+#biglwaEntryMenu .lwa-entry-explore>span{flex:0 0 100%;color:#dfc9bc;font:600 9px/1.2 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+#biglwaEntryMenu .lwa-entry-explore a{min-height:30px;display:inline-flex;align-items:center;padding:4px 2px;color:inherit;text-decoration:none;border-bottom:1px solid rgba(255,244,233,.32)}
+#biglwaEntryMenu .lwa-entry-explore a:hover,#biglwaEntryMenu .lwa-entry-explore a:focus-visible{color:#ffe2a0;border-color:#ffe2a0;outline:none}
+#loginPage.lwa-entry.lwa-entry-auth #biglwaEntryMenu .lwa-entry-explore{display:none!important}
+
 #biglwaEntryMenu .lwa-entry-choice{box-sizing:border-box;display:grid;place-items:center;min-height:48px;width:100%;padding:10px 18px;border:1px dashed #a32436;border-radius:7px;outline:1px solid #a32436;outline-offset:2px;background:#ded6c9;color:#26191c;box-shadow:0 2px 0 #17050a;font:400 22px/1.2 "CS Bergamot Stitched",Georgia,serif!important;text-align:center;text-decoration:none;cursor:pointer;transition:background 200ms ease,color 200ms ease,box-shadow 200ms ease}
 #biglwaEntryMenu .lwa-entry-beta{font-family:"Times New Roman",Times,serif!important;font-weight:400;font-style:normal;font-size:inherit;white-space:nowrap}
 #biglwaEntryMenu .lwa-entry-choice[data-entry=femsculin]{border-color:#d65a93;outline-color:#d65a93}
@@ -175,6 +181,10 @@ const scene=document.createElement('div');scene.id='biglwaEntryScene';scene.setA
 scene.innerHTML='<div class="lwa-entry-studio" data-ready="0"></div><div class="lwa-entry-mag"><strong>femsculin</strong><span>magazine coming soon</span></div><span class="lwa-entry-pending">Connecting to public Studio…</span>';
 const menu=document.createElement('section');menu.id='biglwaEntryMenu';menu.setAttribute('aria-label','BIG LWA main menu');
 menu.innerHTML='<h1 class="lwa-entry-brand" aria-label="BIG LWA"><img src="/assets/brand/entry-logo-20261205.webp" alt="BIG LWA" width="256" height="84" fetchpriority="high" decoding="async"></h1><nav class="lwa-entry-choices" aria-label="Main menu"><button type="button" class="lwa-entry-choice" data-entry="studio"><span>Studio <span class="lwa-entry-beta">(beta)</span></span></button><button type="button" class="lwa-entry-choice" data-entry="femsculin" aria-pressed="false">femsculin</button><a class="lwa-entry-choice" data-entry="about" href="/about/">About</a></nav>';
+const explore=document.createElement('nav');explore.className='lwa-entry-explore';explore.setAttribute('aria-label','Explore BIG LWA');
+explore.innerHTML='<span>Explore</span><a href="/discover/">Discover</a><a href="/online-games/">Games</a><a href="/fare-checker/">Routes</a><a href="/live-shows/">Live shows</a><a href="/free-knowledge/">Knowledge</a><a href="/free-tools/">Free tools</a>';
+menu.append(explore);
+
 const studio=menu.querySelector('[data-entry=studio]'),mag=menu.querySelector('[data-entry=femsculin]');
 const logo=menu.querySelector('.lwa-entry-brand img');logo.addEventListener('error',()=>{logo.hidden=true},{once:true});
 const bg=scene.querySelector('.lwa-entry-studio');
