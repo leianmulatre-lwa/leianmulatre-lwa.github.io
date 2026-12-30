@@ -71,7 +71,7 @@ test('privacy controls live with footer links rather than a floating sidebar pil
 test('privacy copy is approachable without changing opt-in rules or hiding choices',()=>{
  const consent=read('privacy-consent-20261123.js'),css=read('privacy-consent-20261123.css');
  assert.match(consent,/The tea on your data/);
- assert.equal((consent.match(/data-privacy-action=/g)||[]).length,2,'privacy card exposes exactly two choices');
+ assert.equal((consent.match(/<button type="button" data-privacy-action=/g)||[]).length,2,'privacy card exposes exactly two choices');
  assert.match(consent,/if\(action==='essentials'\)save\(false,false\)/);
  assert.match(consent,/else save\(dialog\.querySelector/);
  assert.match(consent,/biglwaAllowAnalytics.*checked,dialog\.querySelector\('#biglwaAllowPersonalization'\)\.checked/);
