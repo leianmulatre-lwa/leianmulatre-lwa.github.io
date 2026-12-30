@@ -202,6 +202,7 @@ html body #studioApp#studioApp#studioApp#studioApp #profileMenuBtn .welcome[data
     if (!menu || menu.hidden) return;
     menu.hidden = true;
     trigger.setAttribute('aria-expanded', 'false');
+    window.BigLWAAudioMixer?.close?.();
   }
 
   function build(trigger) {
@@ -270,6 +271,29 @@ html body #studioApp#studioApp#studioApp#studioApp #profileMenuBtn .welcome[data
       const action=document.createElement('button');action.type='button';action.className='biglwa-mobile-account-action';action.setAttribute('role','menuitem');action.textContent=name;
       action.addEventListener('click',()=>{close(menu,trigger);document.querySelector('#biglwaAccountActionDots '+selector)?.click()});menu.append(action);
     }
+    const voiceAction=document.createElement('button');
+    voiceAction.id='biglwaVoiceMenuAction';
+    voiceAction.type='button';
+    voiceAction.className='biglwa-mobile-account-action';
+    voiceAction.setAttribute('role','menuitem');
+    voiceAction.textContent='Voice capture';
+    voiceAction.hidden=true;
+    voiceAction.addEventListener('click',()=>{close(menu,trigger);window.BigLWAVoiceCapture?.open?.()});
+    menu.append(voiceAction);
+
+    const mixerAction=document.createElement('button');
+    mixerAction.type='button';
+    mixerAction.className='biglwa-mobile-account-action';
+    mixerAction.dataset.biglwaMixerAction='1';
+    mixerAction.setAttribute('role','menuitem');
+    mixerAction.setAttribute('aria-expanded','false');
+    mixerAction.textContent='Audio mixer';
+    mixerAction.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();window.BigLWAAudioMixer?.toggle?.()});
+    menu.append(mixerAction);
+    const attachMixer=()=>window.BigLWAAudioMixer?.mount?.(menu,mixerAction);
+    attachMixer();
+    window.addEventListener('biglwa:audio-mixer-ready',attachMixer,{once:true});
+
     trigger.parentNode.insertBefore(menu, trigger.nextSibling);
     installActionDots(trigger);
     /* An absolutely positioned box is placed against the containing block's padding edge,
@@ -304,6 +328,8 @@ html body #studioApp#studioApp#studioApp#studioApp #profileMenuBtn .welcome[data
       }
       menu.hidden = !open;
       trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if(open)window.BigLWAAudioMixer?.mount?.(menu,menu.querySelector('[data-biglwa-mixer-action]'));
+      else window.BigLWAAudioMixer?.close?.();
     };
 
     trigger.addEventListener('click', (event) => {
