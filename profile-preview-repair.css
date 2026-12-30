@@ -335,3 +335,11 @@ html.biglwa-preview-mode body #studioApp#studioApp#studioApp .masonry>:is(#games
 html.biglwa-preview-mode body #studioApp#studioApp#studioApp .masonry>:is(#projects,#trophies).public-widget-face>.public-widget-safe-face>.public-widget-stock-art{
  width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;object-fit:contain!important;margin:0!important;padding:0!important;
 }
+
+
+/* Account dropdown mixer: no extra header slot and no floating portrait control. */
+#biglwaAccountMenu .biglwa-account-mixer{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:0!important;position:relative!important}
+#biglwaAccountMenu #studioAudioMixer .studio-audio-panel{position:static!important;inset:auto!important;display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;max-height:min(45vh,360px)!important;margin:6px 0 2px!important;overflow:auto!important;box-sizing:border-box!important;border:1px dashed rgba(139,93,100,.5)!important;border-radius:7px!important;box-shadow:none!important}
+#biglwaAccountMenu #studioAudioMixer .studio-audio-rows{max-width:100%!important;overflow-x:auto!important}
+#biglwaAccountMenu [data-biglwa-mixer-action]{display:flex!important;align-items:center!important;width:100%!important;box-sizing:border-box!important;text-align:left!important}
+body.night-mode #biglwaAccountMenu #studioAudioMixer .studio-audio-panel{background:#242229!important;color:#f8f4ef!important}
