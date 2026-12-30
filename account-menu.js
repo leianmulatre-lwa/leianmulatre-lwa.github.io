@@ -39,6 +39,18 @@ html body #studioApp#studioApp#studioApp #${TRIGGER_ID} .welcome .biglwa-header-
 html body #studioApp#studioApp#studioApp #${TRIGGER_ID} .welcome strong{grid-column:1!important}
 html body #studioApp#studioApp#studioApp #${TRIGGER_ID} .welcome[data-recap="true"] strong{grid-row:1/3!important;align-self:center!important}
 html body #studioApp#studioApp#studioApp #${TRIGGER_ID} .biglwa-header-source{grid-column:2!important;grid-row:1/3!important}
+#${MENU_ID} .biglwa-mobile-account-action{
+ display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:40px;margin:2px 0;padding:9px 11px;
+ border:1px dashed rgba(117,92,79,.32);border-radius:6px;background:transparent;color:#28211f;
+ font:600 13px/1.2 Inter,ui-sans-serif,system-ui,sans-serif;text-align:left;cursor:pointer;
+}
+#${MENU_ID} .biglwa-mobile-account-action:hover,
+#${MENU_ID} .biglwa-mobile-account-action:focus-visible{
+ background:rgba(var(--aura-rgb,216,95,109),.12);outline:1px solid rgba(var(--aura-rgb,216,95,109),.4);outline-offset:-2px;
+}
+#${MENU_ID} .biglwa-mobile-account-action[hidden]{display:none!important}
+body.night-mode #${MENU_ID} .biglwa-mobile-account-action{color:#f3eee8;border-color:rgba(243,238,232,.2)}
+body.night-mode #${MENU_ID} .biglwa-mobile-account-action:hover{background:rgba(var(--aura-rgb,216,95,109),.2)}
 #${MENU_ID} .biglwa-recap-detail{padding:10px;border-bottom:1px solid #a08c7960;margin-bottom:5px;max-width:300px;white-space:normal;overflow-wrap:anywhere;color:inherit}
 #${MENU_ID} .biglwa-recap-detail[hidden]{display:none!important}
 #${MENU_ID} .biglwa-recap-detail strong,#${MENU_ID} .biglwa-recap-detail p{display:block;font-size:12px;line-height:1.4;margin:4px 0}
