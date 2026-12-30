@@ -570,6 +570,7 @@ for(const delay of [500,1500,4000,9000])setTimeout(()=>{run();restoreMedia()},de
  }
  function positionPanel(){
   if(!panel||panel.hidden)return;
+  if(panel.closest('#biglwaAccountMenu')){panel.style.maxHeight='min(45vh,360px)';return}
   const edge=button.getBoundingClientRect().right;
   const anchor=button.parentElement.getBoundingClientRect().right;
   const right=Math.max(panel.offsetWidth+10,Math.min(innerWidth-10,edge));
@@ -578,13 +579,13 @@ for(const delay of [500,1500,4000,9000])setTimeout(()=>{run();restoreMedia()},de
   const rect=button.getBoundingClientRect();
   panel.style.maxHeight=Math.max(80,(panel.classList.contains('opens-above')?rect.top:innerHeight-rect.bottom)-24)+'px';
  }
- function mount(top){
-  if(!top||top.querySelector('#studioAudioMixer'))return;
-  const bug=top.querySelector('#studioBugButton');if(!bug)return;
+ function mount(menu,toggleButton){
+  if(!menu||menu.id!=='biglwaAccountMenu'||menu.querySelector('#studioAudioMixer'))return;
+  const action=toggleButton||menu.querySelector('[data-biglwa-mixer-action]');
+  if(!action)return;
   if(panel)close();
-  const shell=document.createElement('div');shell.id='studioAudioMixer';
-  shell.innerHTML=`<button type="button" class="studio-audio-toggle" aria-label="Open audio mixer and performance" title="Audio mixer & performance" aria-controls="studioAudioPanel" aria-expanded="false"><span class="studio-fader-icon" aria-hidden="true"></span></button>
-  <section class="studio-audio-panel" id="studioAudioPanel" aria-label="Player volume mixer and site performance" hidden>
+  const shell=document.createElement('div');shell.id='studioAudioMixer';shell.className='biglwa-account-mixer';
+  shell.innerHTML=`<section class="studio-audio-panel" id="studioAudioPanel" aria-label="Player volume mixer and site performance" hidden>
    <strong>Audio mixer</strong><p class="studio-audio-status" role="status"></p>
    <div class="studio-audio-rows"></div>
    <small class="studio-audio-note">Each player has its own level. Embedded providers and some mobile browsers may require their own controls.</small>
@@ -594,22 +595,34 @@ for(const delay of [500,1500,4000,9000])setTimeout(()=>{run();restoreMedia()},de
     <details><summary>Where memory goes</summary><div data-usage></div><small>Estimates use 4 bytes per pixel. Shared images count once, under the first area. Video and frame counts exclude buffer sizes. These estimates are separate from JS memory.</small><button type="button" data-usage-refresh>Refresh snapshot</button></details>
    </div>
   </section>`;
-  bug.after(shell);button=shell.querySelector('button');panel=shell.querySelector('section');
+  button=action;panel=shell.querySelector('section');
+  button.setAttribute('aria-controls','studioAudioPanel');
+  button.setAttribute('aria-expanded','false');
+  menu.insertBefore(shell,button.nextSibling);
   const details=panel.querySelector('.studio-meter details');
   details.ontoggle=()=>inspectMemory(details);
   panel.querySelector('[data-usage-refresh]').onclick=()=>inspectMemory(details);
-  button.onclick=()=>{
-   if(!panel.hidden){close();return}
-   panel.hidden=false;inspectMemory(details);button.setAttribute('aria-expanded','true');
-   button.setAttribute('aria-label','Close audio mixer and performance');
-   paint();positionPanel();meter();
-   refreshTimer=setInterval(()=>{if(!panel.isConnected)close();else updateStatus()},500);
-  };
+ }
+ function toggle(){
+  if(!panel||!button||!panel.isConnected)return;
+  if(!panel.hidden){close();return}
+  panel.hidden=false;inspectMemory(panel.querySelector('.studio-meter details'));
+  button.setAttribute('aria-expanded','true');
+  button.setAttribute('aria-label','Close audio mixer and performance');
+  paint();meter();
+  refreshTimer=setInterval(()=>{if(!panel?.isConnected||panel.hidden)close();else updateStatus()},500);
  }
  window.addEventListener('resize',positionPanel,{passive:true});
  document.addEventListener('visibilitychange',meter);
  window.addEventListener('pagehide',close);
  document.addEventListener('click',e=>{if(panel&&!panel.hidden&&!e.target.closest('#studioAudioMixer'))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel&&!panel.hidden){close();button.focus()}});
  for(const event of ['play','loadedmetadata'])document.addEventListener(event,e=>{const m=e.target;if(!m.matches?.('audio,video,youtube-video,tiktok-video,spotify-audio')||group(m)==='stream')return;const key=keyFor(m);try{m.volume=read(key,m.volume)}catch{}},true);
- window.BigLWAAudioMixer={mount};mount(document.querySelector('#studioApp .topbar'));
+ window.BigLWAAudioMixer={mount,toggle,close};
+ function attachAccountMixer(){
+  const menu=document.getElementById('biglwaAccountMenu');
+  if(menu)mount(menu,menu.querySelector('[data-biglwa-mixer-action]'));
+ }
+ if(document.body)new MutationObserver(attachAccountMixer).observe(document.body,{childList:true,subtree:true});
+ window.dispatchEvent(new Event('biglwa:audio-mixer-ready'));
+ attachAccountMixer();
 })();
