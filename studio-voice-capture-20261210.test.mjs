@@ -39,3 +39,14 @@ test('audio recording ends and offers a real MP3 conversion and original fallbac
  const src=read('studio-voice-capture-20261210.js');assert.match(src,/convertLinkedMedia\(file,'audio','mp3'\)/);assert.match(src,/Save original audio/);
  }finally{dom.window.close()}
 });
+
+test('voice capture is a profile-menu action, not a hanging top-bar microphone',()=>{
+ const source=read('studio-voice-capture-20261210.js');
+ assert.match(source,/q\('#biglwaVoiceMenuAction'\)/);
+ assert.match(source,/q\('#biglwaHangingMic'\)\?\.remove\(\)/);
+ assert.doesNotMatch(source,/id='biglwaHangingMic'/);
+ const menu=read('account-menu.js');
+ assert.match(menu,/biglwaVoiceMenuAction/);
+ assert.match(menu,/textContent='Voice capture'/);
+ assert.match(menu,/window\.BigLWAVoiceCapture\?\.open/);
+});
