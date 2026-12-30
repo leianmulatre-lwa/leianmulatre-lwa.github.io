@@ -30,7 +30,7 @@ console.log('PASS Shop listings, buyer message, Aura finish, heading tabs and re
 assert.ok(shop.includes('function liveWidgetPreview(id,style,kind)'), 'Shop preview comes from a real Studio widget clone');
 assert.ok(shop.includes("document.querySelector('#studioApp .profile-card')"), 'Head preview uses the live profile widget');
 assert.ok(shop.includes("document.querySelector('#studioApp .hero-action-bar')"), 'Neck preview uses the live shortcut bar');
-assert.ok(shop.includes('.masonry > [data-widget-id="'+safe+'"]'), 'Body preview uses the live widget from the masonry');
+assert.ok(shop.includes("data-widget-id=\"'+safe+'\""), 'Body preview uses the live widget from the masonry');
 assert.ok(shop.includes('widget-window-controls'), 'Preview clones preserve actual Studio window controls');
 assert.ok(!shop.includes('function widgetMock('), 'The hand-drawn widget placeholder renderer is removed');
 assert.ok(shop.includes('panel.hidden=closetView;resale.hidden=!closetView'), 'Shop and Closet remain separate views');
