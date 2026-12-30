@@ -89,15 +89,3 @@ test('Public homepage has descriptive SEO metadata, canonical and indexable disc
  }
  assert(home.includes('<link rel="canonical" href="https://biglwa.com/">'));
 });
-
- const home=read('index.html'),sitemap=read('sitemap.xml');
- assert.match(home,/<meta name="twitter:title"/);
- assert.match(home,/<meta name="twitter:description"/);
- assert.match(home,/login-explore-intro/);
- assert.match(home,/Discover the platform/);
- for(const p of ['discover','online-games','fare-checker','live-shows','free-knowledge','free-tools']){
-  assert(home.includes('href="/'+p+'/'),p+' visible link');
-  assert(sitemap.includes('https://biglwa.com/'+p+'/'),p+' in sitemap');
- }
- assert.match(home,/<link rel="canonical" href="https:\/\/biglwa.com\/">/);
-});
