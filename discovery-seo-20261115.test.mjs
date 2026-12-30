@@ -84,26 +84,20 @@ test('Pages explicitly state native multiplayer, live-fare and live-show limitat
  assert.match(orbit,/permissions and supported endpoints/);
 });
 
-test('The login laptop uses approved on-your-terms copy, with no one-rule tagline',()=>{
+test('Public homepage uses one curtain entry with crawlable Explore links',()=>{
+ const entry=read('login-entry-menu-20261205.js');
  for(const file of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
-  const s=read(file);
-  assert.match(s,/a bigger you,<br><em>on your terms\.<\/em>/,file);
-  assert.match(s,/connect your platforms\. see parts of your social body\. choose what grows with you\./,file);
-  assert.doesNotMatch(s,/<p class="login-manifesto-line">/,file);
-  assert.doesNotMatch(s,/one rule: the law starts with you/i,file);
-  assert.match(s,/login-explore-links/,file);
-  assert.match(s,/login-laptop-copy>p:not\(\.login-overline\):not\(\.login-manifesto-line\)/,file);
-  assert.match(s,/login-explore-links a:focus-visible/,file);
-  assert.match(s,/lwazi-discovery-extras\.js\?v=20261115-public-discovery-v6/,file);
-  assert.match(s,/user-search-results\.js\?v=20261115-discovery-intent-v3/,file);
-  assert.match(s,/<meta name="theme-color" content="#250c17">/,file);
+  const shell=read(file);
+  assert(shell.includes('login-entry-menu-20261205.js'),file+' loads the shared entry');
+  assert(!shell.includes('loginLaptop')&&!shell.includes('loginArchiveVideo')&&!shell.includes('login-laptop-copy')&&!shell.includes('login-explore-links')&&!shell.includes('login-archive-player.js?'),file+' has no retired laptop path');
+  assert(shell.includes('<meta name="theme-color" content="#250c17">'),file);
  }
- const fallback=read('live-studio-payload.html');
- assert.match(fallback,/A bigger you\.<br><em>On your terms\.<\/em>/);
- assert.match(fallback,/Connect your platforms\. See parts of your social body\. Choose what grows with you\./);
- assert.doesNotMatch(fallback,/one rule: the law starts with you/i);
+ assert(entry.includes("className='lwa-entry-explore'"));
+ for(const slug of ['discover','online-games','fare-checker','live-shows','free-knowledge','free-tools']){
+  assert(entry.includes('href="/'+slug+'/'),slug+' remains reachable from the homepage');
+ }
+ assert(entry.includes("#loginPage.lwa-entry.lwa-entry-auth #biglwaEntryMenu .lwa-entry-explore{display:none!important}"));
 });
-
 test('Lwazi directs only relevant search intents to genuine public guides and Studio',()=>{
  const scope={window:{},document:{addEventListener(){}},console,URL,Array,Map,Set,Date,Math,String};
  vm.runInNewContext(read('lwazi-discovery-extras.js'),scope,{timeout:1800});
