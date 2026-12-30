@@ -45,7 +45,7 @@ test('voice and audio actions live in the profile dropdown, not the top bar',()=
 
 test('privacy card stays compact and has only the two requested actions',()=>{
  const js=read('privacy-consent-20261123.js'),css=read('privacy-consent-20261123.css');
- assert.equal((js.match(/data-privacy-action=/g)||[]).length,2);
+ assert.equal((js.match(/<button type="button" data-privacy-action=/g)||[]).length,2);
  assert(js.includes('The essentials keep BIG LWA running'));
  assert(js.includes('Make it more you'));
  assert(css.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
