@@ -143,7 +143,7 @@ async function cloudRequest(account,path,method='GET',body=null,publicRead=false
 }
 const cloudPath=g=>'/owner/'+encodeURIComponent(g.standalone);
 function cloudFingerprint(g){return JSON.stringify([g.name,g.color,portfolioPages(g),groupMedia(g)]);}
-async async function publishedOwnerPortfolioBlob(g,account,m){
+async function publishedOwnerPortfolioBlob(g,account,m){
  const name=ownerUsername();
  // The public API independently verifies the current public manifest, portfolio ID,
  // username and file ID. This is safe even when an older local record lacks cloudRevision.
