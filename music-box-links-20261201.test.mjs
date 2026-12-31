@@ -30,3 +30,8 @@ assert.match(source,/Playback animation · not live frequency data/);
 assert.match(source,/biglwa-linked-meter/);
 assert.match(studio,/profileSongLinkEditor/);
 assert.match(source,/playFromProfile/);
+
+assert.match(source,/sound\.waveform_url/,'SoundCloud waveform metadata is read from the current sound');
+assert.match(source,/relativePosition/,'SoundCloud Widget playback position is exposed with the source waveform');
+assert.match(source,/waveformUrl:linkedSound\.waveformUrl/,'Linked stereo exposes the currently loaded track waveform');
+assert.match(studio,/stereo-linked-waveform/,'Music Box has a provider-waveform presentation path');
