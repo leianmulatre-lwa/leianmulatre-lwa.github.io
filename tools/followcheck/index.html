@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#210b15">
+  <title>FollowCheck | BIG LWA Tools</title>
+  <meta name="description" content="Compare your Instagram followers and following privately with FollowCheck by BIG LWA.">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="canonical" href="https://biglwa.com/tools/followcheck/">
+  <link rel="stylesheet" href="./followcheck.css?v=1">
+  <script defer src="./followcheck.js?v=1"></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/"><span>BIG LWA</span><small>TOOLS / FOLLOWCHECK</small></a>
+      <nav><a href="/tools/">TOOLS INDEX</a><a href="/">BIG LWA HOME</a></nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="eyebrow">01 / SOCIAL UTILITIES · BETA</div>
+        <h1>Know your circle.<br><em>Keep it yours.</em></h1>
+        <p class="intro">A private Instagram following check. Find the accounts you follow that don't follow you back, spot changes between exports, and work through your list at your own pace.</p>
+      </section>
+
+      <section class="import-panel" id="importPanel">
+        <div class="section-kicker">FIRST · BRING YOUR DATA</div>
+        <div class="import-grid">
+          <div>
+            <h2>Import your Instagram export</h2>
+            <p>Download your Instagram information from Meta, then upload the ZIP file here. You can also upload the followers and following JSON files separately.</p>
+            <ol class="steps">
+              <li>Open Instagram's <a href="https://accountscenter.instagram.com/info_and_permissions/dyi/" target="_blank" rel="noopener">Export your information</a> page.</li>
+              <li>Choose your Instagram profile and select <strong>Some of your information</strong>.</li>
+              <li>Choose <strong>Followers and following</strong>, then export as <strong>JSON</strong>.</li>
+              <li>Upload the ZIP file you receive. You do not need to upload photos, messages, or other account data.</li>
+            </ol>
+          </div>
+          <div class="upload-box" id="dropzone">
+            <div class="upload-symbol" aria-hidden="true">＋</div>
+            <strong>Drop your export here</strong>
+            <span>ZIP archive or followers / following JSON files</span>
+            <label class="action-button" for="fileInput">Choose files</label>
+            <input id="fileInput" type="file" accept=".zip,.json,application/json,application/zip" multiple>
+            <small id="fileHint">Your files are processed in this browser.</small>
+          </div>
+        </div>
+        <div class="import-options">
+          <label class="field-label" for="accountHandle">Instagram username</label>
+          <div class="handle-wrap"><span>@</span><input id="accountHandle" type="text" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="yourusername"></div>
+          <label class="privacy-toggle"><input id="localHistory" type="checkbox" checked><span><strong>Keep history on this device</strong><small>Stores two snapshots and your review / keep lists locally, so the next export can show who disappeared. Nothing is sent to Big LWA.</small></span></label>
+        </div>
+        <div class="import-status" id="importStatus" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="dashboard hidden" id="dashboard" aria-live="polite">
+        <div class="dashboard-heading">
+          <div><div class="section-kicker">YOUR ACCOUNT · <span id="accountLabel">@account</span></div><h2>Your following, decoded.</h2></div>
+          <button class="quiet-button" id="replaceExport" type="button">Import a new export</button>
+        </div>
+        <div class="stats-grid">
+          <article class="stat-card"><span>FOLLOWERS</span><strong id="followerCount">—</strong><small>In this export</small></article>
+          <article class="stat-card"><span>FOLLOWING</span><strong id="followingCount">—</strong><small>Accounts you follow</small></article>
+          <article class="stat-card"><span>MUTUALS</span><strong id="mutualCount">—</strong><small>Follow each other</small></article>
+          <article class="stat-card stat-accent"><span>NOT FOLLOWING BACK</span><strong id="notBackCount">—</strong><small>Review this list</small></article>
+          <article class="stat-card"><span>RECENT CHANGES</span><strong id="recentCount">—</strong><small id="recentCaption">Needs a previous export</small></article>
+        </div>
+
+        <div class="list-panel">
+          <div class="list-title-row">
+            <div><div class="section-kicker">SECOND · REVIEW</div><h2>Account list</h2></div>
+            <button id="downloadCsv" class="quiet-button" type="button">Export CSV ↓</button>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Following categories">
+            <button class="tab active" data-tab="notBack" role="tab" aria-selected="true" type="button">Not following back <span id="tabNotBack">0</span></button>
+            <button class="tab" data-tab="mutual" role="tab" aria-selected="false" type="button">Mutuals <span id="tabMutual">0</span></button>
+            <button class="tab" data-tab="recent" role="tab" aria-selected="false" type="button">Recent unfollows <span id="tabRecent">0</span></button>
+          </div>
+          <div class="list-controls">
+            <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="Search usernames..." autocomplete="off"></label>
+            <select id="sortSelect" aria-label="Sort accounts"><option value="alpha">Username A–Z</option><option value="reverse">Username Z–A</option><option value="newest">Recently followed</option><option value="oldest">Oldest followed</option></select>
+            <label class="show-kept"><input id="showKept" type="checkbox"> Show saved accounts</label>
+          </div>
+          <div class="queue-bar">
+            <div><strong id="visibleCount">0 accounts</strong><span id="listHelp">Choose an account to review it on Instagram.</span></div>
+            <button id="openNext" class="action-button small" type="button">Open next profile ↗</button>
+          </div>
+          <div class="account-list" id="accountList"></div>
+          <div class="empty-state hidden" id="emptyState"><strong id="emptyTitle">Nothing here yet.</strong><span id="emptyMessage">Import your data to see your list.</span></div>
+          <div class="list-footnote" id="listFootnote">FollowCheck compares the data in your export. It cannot verify a live Instagram relationship.</div>
+        </div>
+
+        <div class="manage-panel">
+          <div><div class="section-kicker">THIRD · TAKE ACTION</div><h2>Review on your terms.</h2><p>Open a profile, unfollow manually in Instagram, then come back and mark it done. Big LWA does not receive your Instagram password and does not automate account actions.</p></div>
+          <div class="manage-actions"><button id="clearDone" class="quiet-button" type="button">Reset review marks</button><button id="clearLocalData" class="danger-button" type="button">Clear local data</button></div>
+        </div>
+        <div class="data-note" id="snapshotNote"></div>
+      </section>
+
+      <footer class="footer"><a href="/tools/">← All tools</a><span>BIG LWA · Your data stays yours.</span></footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
