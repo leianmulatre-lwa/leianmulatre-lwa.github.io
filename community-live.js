@@ -177,9 +177,38 @@ function lounge(root){
   finally{busy=false;send.disabled=input.disabled=false;input.focus()}
  };
  box.addEventListener('biglwa:open-public-lounge',()=>select('lounge','#Lounge'));
- if(box.dataset.initialDraft==='true'){modeUI(true);title.textContent=privateTitle;input.placeholder=privatePlaceholder;}else select('lounge','#Lounge');scan();
+ if(box.dataset.initialDraft==='true'){modeUI(true);title.textContent=privateTitle;input.placeholder=privatePlaceholder;}else select('lounge','#Lounge');
+ const pending=window.__biglwaPendingLoungeTopic;
+ let requested=null;
+ if(pending&&pending.uid===uid&&/^topic-[a-z0-9-]{1,70}$/.test(pending.channel||'')){
+  requested={channel:pending.channel,name:String(pending.name||'Topic chat').slice(0,100)};
+  window.__biglwaPendingLoungeTopic=null;
+ }else{
+  const params=new URLSearchParams(location.search),slug=params.get('topic')||'';
+  if(/^[a-z0-9-]{1,70}$/.test(slug)){
+   requested={channel:'topic-'+slug,name:slug==='h3-podcast'?'H3 Podcast · Join the Tea':slug.replace(/-/g,' ')};
+   params.delete('topic');const query=params.toString();
+   try{history.replaceState(history.state,'',location.pathname+(query?'?'+query:'')+location.hash)}catch{}
+  }
+ }
+ if(requested)select(requested.channel,requested.name);
+ scan();
  const timer=setInterval(()=>{if(!active()){clearInterval(timer);clearInterval(check);observer.disconnect();box.remove();return}refresh()},10000),check=setInterval(scan,60000);
 }
+window.BigLWAOpenTopicRoom=function(slug,name){
+ slug=String(slug||'').toLowerCase();
+ if(!/^[a-z0-9-]{1,70}$/.test(slug))return false;
+ const uid=owner();
+ if(uid){
+  try{
+   localStorage.setItem('biglwaRoomTabV1:'+uid,'lounge');
+   localStorage.setItem('biglwaActiveRoomV2:'+uid,'lounge');
+  }catch{}
+  window.__biglwaPendingLoungeTopic={uid,channel:'topic-'+slug,name:String(name||'Topic chat').slice(0,100)};
+ }
+ window.openBIGLWAModule?.('rooms');
+ return Boolean(uid);
+};
 function mount(){
  if(!owner())return;
  const room=$('.room-lounge-mode');if(room&&!$('[data-lounge-unified]',room))lounge(room);
