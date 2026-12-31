@@ -111,6 +111,8 @@
  function politiqueTabs(container,desk){
   const heading=container.querySelector('.module-heading');
   if(!heading)return;
+  let rail=container.querySelector('.politique-section-rail');
+  if(!rail){rail=make('div','politique-section-rail');heading.after(rail);}
   const tabTargets={politique:'politc-board',werk:'politcWerk',reading:'politcResearchDesk',boycotts:'politiqueBoycotts',stocks:'politiqueStocks'};
   let nav=container.querySelector('.politique-section-tabs');
   if(!nav){
@@ -122,6 +124,7 @@
    }
    heading.after(nav);
   }
+  rail.append(nav);
   const sectionKey='biglwaPolitiqueSectionV1:'+encodeURIComponent(String(window.__biglwaIdentity?.uid||'guest'));
   const select=key=>{
    const allowed=['politique','werk','reading','boycotts','stocks'];
@@ -167,7 +170,8 @@
   let initial=container.dataset.politiqueSection||'';
   if(!initial)try{initial=localStorage.getItem(sectionKey)||'politique'}catch{initial='politique'}
   select(initial);
-  if(!heading.querySelector('.politique-daily-quote')){
+  let quoteCard=container.querySelector('.politique-daily-quote');
+  if(!quoteCard){
    const q=make('aside','politique-daily-quote');q.setAttribute('aria-label','Daily quote');
    const d=new Date(),day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000),item=quotes[day%quotes.length];
    const label=make('span','politique-quote-kicker','Daily quote');
@@ -175,8 +179,9 @@
    const cite=make('a','politique-quote-citation','— '+item.author+' · '+item.work+' ↗');
    cite.href=item.url;cite.target='_blank';cite.rel='noopener noreferrer';
    cite.setAttribute('aria-label','Read source: '+item.author+', '+item.work);
-   q.append(label,quote,cite);heading.append(q);
+   q.append(label,quote,cite);quoteCard=q;
   }
+  rail.insertBefore(quoteCard,nav);
  }
 
  function mount(){

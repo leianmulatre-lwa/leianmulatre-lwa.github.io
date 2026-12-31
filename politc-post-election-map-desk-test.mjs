@@ -268,3 +268,21 @@ test('California governor result cards use certified official totals and results
  assert.ok(pages.includes('/general-election-november-3-2026/statement-vote'));
  assert.ok(pages.includes('19-sov-certificate.pdf'));
 });
+
+
+test('Politique masthead places the daily quote on the left and section navigation on the right',()=>{
+ const research=read('politc-research-desk-20261113.js');
+ const styles=read('politc-werk-20261114.css');
+ assert.doesNotThrow(()=>new vm.Script(research));
+ assert.match(research,/politique-section-rail/);
+ assert.match(research,/rail\.append\(nav\)/);
+ assert.match(research,/rail\.insertBefore\(quoteCard,nav\)/);
+ assert.ok(styles.includes('grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)'));
+ assert.ok(styles.includes('justify-self:end!important'));
+ assert.ok(styles.includes('@media(max-width:760px)'));
+ for(const path of shells){
+  const shell=read(path);
+  assert.ok(shell.includes('politc-research-desk-20261113.js?v=')&&shell.includes('headerlayout=20261230-1'));
+  assert.ok(shell.includes('politc-werk-20261114.css?v=')&&shell.includes('headerlayout=20261230-1'));
+ }
+});
