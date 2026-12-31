@@ -20,3 +20,52 @@ test('Portfolio cover cycles a three-image window through every picture on the s
 test('Portfolio cover timers are cleared when their card is removed',()=>{
  assert.match(read('studio-views.js'),/for\(const \[box,state\] of coverRotations\)if\(!box\.isConnected\)/);
 });
+
+test('signed-in owners can load already-published Portfolio media without a local cloud revision',async()=>{
+ const source=read('studio-views.js');
+ const start=source.indexOf('async function publishedOwnerPortfolioBlob('),end=source.indexOf('function fromCloud(',start);
+ assert.ok(start>=0&&end>start);
+ const block=source.slice(start,end);
+ const requests=[],writes=[];
+ const mediaStore=async(account,id,operation='get',blob)=>{
+  if(operation==='put'){writes.push({account,id,blob});return}
+  return null;
+ };
+ const cloudRequest=async(account,path,method='GET',body=null,publicRead=false)=>{
+  requests.push({account,path,method,publicRead});
+  if(path.startsWith('/public/leian/'))return new Blob(['published image']);
+  throw Error('Unexpected route: '+path);
+ };
+ const portfolioBlob=new Function('owner','ownerUsername','visitor','profileUsername','mediaStore','cloudRequest','cloudPath','Blob',block+';return portfolioBlob')(
+  ()=> 'owner-1',()=> 'leian',()=>false,()=>'',mediaStore,cloudRequest,g=>'/owner/'+g.standalone,Blob
+ );
+ const blob=await portfolioBlob({standalone:'portfolio-1',cloudRevision:''},'owner-1',{id:'media-1',type:'image/jpeg'});
+ assert.equal(await blob.text(),'published image');
+ assert.deepEqual(requests,[{account:'',path:'/public/leian/portfolio-1/media-1',method:'GET',publicRead:true}]);
+ assert.equal(writes.length,0);
+});
+test('Portfolio public fallback cannot return an unpublished file',async()=>{
+ const source=read('studio-views.js');
+ const start=source.indexOf('async function publishedOwnerPortfolioBlob('),end=source.indexOf('function fromCloud(',start);
+ const requests=[];
+ const mediaStore=async()=>null;
+ const cloudRequest=async(account,path,method,body,publicRead)=>{requests.push({path,publicRead});throw Error('Media not found.')};
+ const portfolioBlob=new Function('owner','ownerUsername','visitor','profileUsername','mediaStore','cloudRequest','cloudPath','Blob',source.slice(start,end)+';return portfolioBlob')(
+  ()=> 'owner-1',()=> 'leian',()=>false,()=>'',mediaStore,cloudRequest,g=>'/owner/'+g.standalone,Blob
+ );
+ assert.equal(await portfolioBlob({standalone:'private-portfolio',cloudRevision:''},'owner-1',{id:'private-media'}),null);
+ assert.deepEqual(requests,[{path:'/public/leian/private-portfolio/private-media',publicRead:true}]);
+ assert.match(read('portfolio-media.js'),/m\.public===true&&m\.username===username/);
+});
+test('Portfolio contents expose direct downloads with MIME-appropriate filenames',()=>{
+ const source=read('studio-views.js');
+ const start=source.indexOf('function portfolioDownloadName('),end=source.indexOf('function mediaPreview(',start);
+ assert.ok(start>=0&&end>start);
+ const name=new Function(source.slice(start,end)+';return portfolioDownloadName')();
+ assert.equal(name({name:'castings-1',type:'image/jpeg'}),'castings-1.jpg');
+ assert.equal(name({name:'portrait.png',type:'image/jpeg'}),'portrait.png');
+ assert.equal(name({name:'My / Castings',type:'video/quicktime'}),'My - Castings.mov');
+ assert.match(source,/download\.href=url;download\.download=portfolioDownloadName\(m\)/);
+ assert.match(source,/typeof publishedOwnerPortfolioBlob==='function'/,'Cover cards use the same safe owner fallback when their local media cache misses');
+ assert.match(read('studio-views.css'),/\.sv-media-download/);
+});

@@ -259,6 +259,8 @@ jobs:
           node mii-webport-test.mjs
           node feed-auth-tools-regression-test.mjs
           node --check module-pages.js
+          node --check studio-views.js
+          node --test studio-portfolio-preview-transitions-20261230.test.mjs
           NODE_PATH=/tmp/biglwa-preflight-test/node_modules node --test studio-module-page-resilience-20261223.test.mjs studio-shop-marketplace-regression-20261212.test.mjs map-focused-test.mjs
           /tmp/biglwa-preflight-test/node_modules/.bin/playwright install --with-deps chromium
           NODE_PATH=/tmp/biglwa-preflight-test/node_modules node .github/scripts/portfolio-crop-handle-smoke.cjs
