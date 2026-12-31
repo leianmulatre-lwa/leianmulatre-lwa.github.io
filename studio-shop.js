@@ -318,6 +318,7 @@ function mount(body,catalog,progress){
    empty.append(el('strong','Your Closet is clear'),el('p','Pieces you save or add for sale will appear here as cards. Use + Sell to start a listing, or send a photo from MyFeed.'));
    listingGrid.append(empty);
    marketStatus.textContent=owner()?'Your drafts stay private until you choose to publish.':'Sign in to view your private Closet.';
+   window.dispatchEvent(new CustomEvent('biglwa:shop-listings-updated'));
    return;
   }
   marketStatus.textContent=owner()?rows.length+' saved pieces · listing visibility stays in your control.':'';
@@ -355,6 +356,7 @@ function mount(body,catalog,progress){
    details.addEventListener('mouseleave',()=>{if(!details.contains(document.activeElement))details.open=false});
    listingGrid.append(card);
   }
+  window.dispatchEvent(new CustomEvent('biglwa:shop-listings-updated'));
  }
  function render(){
   const state=read(),active=state.active||{},owned=state.owned||[];
