@@ -456,3 +456,7 @@ html body #studioApp #moduleWorkspace[data-module-key="politc"] .politique-secti
 }
 
 /* 2026-12-30: Politique tabs are exclusive, keyboard navigable sections. */
+
+/* Certified vote figures are results, not a second candidate title. */
+#moduleWorkspace[data-module-key="politc"] .politc-election-zone .politc-person .politc-result-votes{display:block;margin:7px 0 1px!important;font:750 15px/1.2 system-ui,sans-serif!important;color:var(--politc-maroon,#702b3c)!important}
+#moduleWorkspace[data-module-key="politc"] .politc-election-zone .politc-person .politc-result-share{display:block;font:750 10px/1.3 system-ui,sans-serif!important;letter-spacing:.04em;text-transform:uppercase}
