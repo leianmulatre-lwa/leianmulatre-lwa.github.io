@@ -253,8 +253,9 @@ function renderDashboard(){
 }
 function openProfile(username){
   const handle=safeUsername(username);if(!handle)return;
-  const win=window.open('https://www.instagram.com/'+encodeURIComponent(handle)+'/', '_blank','noopener');
-  if(!win)toast('Your browser blocked the new tab. Allow pop-ups for Big LWA, or click the username link.');
+  const win=window.open('https://www.instagram.com/'+encodeURIComponent(handle)+'/', '_blank');
+  if(win)win.opener=null;
+  toast('Review @'+handle+' on Instagram, then return here to mark your action.');
 }
 function setDone(username){
   if(!state.model||!state.model.following.has(username))return;
