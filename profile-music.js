@@ -96,7 +96,10 @@ function mountSoundCloud(track,autoplay=true){
   const bind=(event,fn)=>{if(event)player.bind(event,data=>{if(valid())fn(data)})};
   const duration=()=>player.getDuration(ms=>{if(valid()&&Number.isFinite(ms)){current.duration=ms/1000;emitLinked()}});
   const waveformUrl=value=>{
-   try{const url=new URL(String(value||''));return url.protocol==='https:'&&/(^|\\.)sndcdn\\.com$/i.test(url.hostname)&&/\\.png$/i.test(url.pathname)?url.href:''}catch{return ''}
+   try{
+    const url=new URL(String(value||'')),host=url.hostname.toLowerCase();
+    return url.protocol==='https:'&&(host==='sndcdn.com'||host.endsWith('.sndcdn.com'))&&url.pathname.toLowerCase().endsWith('.png')?url.href:'';
+   }catch{return ''}
   };
   const metadata=()=>player.getCurrentSound(sound=>{if(!valid()||!sound)return;
     Object.assign(track,{title:track.customTitle||sound.title||track.title,artist:sound.user?.username||'SoundCloud',artwork:sound.artwork_url||''});setLinkedMeta(track);
