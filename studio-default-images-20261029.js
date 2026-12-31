@@ -53,39 +53,88 @@
   preview.prepend(img); // Keep saved trophy counts and entries visible beneath the default.
  }
  function shopPreview(){
-  const card=$('#studioApp #closet');
-  if(!card||card.querySelector('.shop-studio-thumbnail'))return;
+  const card=$('#studioApp #closet');if(!card)return;
   const anchor=card.querySelector('.sub');if(!anchor)return;
-  const strip=document.createElement('section');strip.className='shop-studio-thumbnail';
-  strip.setAttribute('aria-label','Shop preview grouped by Head, Neck and Body');
+  let strip=card.querySelector('.shop-studio-thumbnail');
+  if(!strip){strip=document.createElement('section');strip.className='shop-studio-thumbnail';}
+  const uid=String(window.BigLWAAccountStorage?.uid||'');
+  const privateOwner=Boolean(uid&&!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode'));
+  let view='shop',rows=[];
+  if(privateOwner){
+   try{
+    view=localStorage.getItem('biglwaShopLastViewV1:'+encodeURIComponent(uid))==='closet'?'closet':'shop';
+    if(view==='closet'){
+     const saved=JSON.parse(localStorage.getItem('biglwaModule_closet')||'[]');
+     rows=Array.isArray(saved)?saved.slice(0,3):[];
+    }
+   }catch{view='shop';rows=[]}
+  }
+  const safePhoto=item=>{
+   const candidate=(Array.isArray(item?.photos)?item.photos:[item?.photo]).find(value=>/^https:\/\//i.test(String(value||'')));
+   try{const url=new URL(candidate);return url.protocol==='https:'?url.href:''}catch{return ''}
+  };
+  const previewKey=JSON.stringify({uid:privateOwner?uid:'',view,rows:rows.map(item=>({
+   id:item.id||'',title:item.listing?.title||item.title||item.name||'',photo:safePhoto(item),
+   state:item.state||'',price:item.listing?.price||'',brand:item.listing?.brand||'',size:item.listing?.size||''
+  }))});
+  if(strip.dataset.previewKey===previewKey)return;
+  strip.dataset.previewKey=previewKey;
+  strip.classList.toggle('is-closet-preview',view==='closet');
+  strip.replaceChildren();
   const heading=document.createElement('div');heading.className='shop-studio-thumbnail-heading';
-  heading.textContent='SHOP PREVIEW · HEAD / NECK / BODY';
   const grid=document.createElement('div');grid.className='shop-studio-thumbnail-grid';
-  const groups=[
-   {name:'Head',detail:'Pearl · Velvet · banner stitch',items:[{name:'Pearl',kind:'pearl'},{name:'Velvet',kind:'velvet'},{name:'Banner',kind:'stitch'}]},
-   {name:'Neck',detail:'Pencil · Midnight pen',items:[{name:'Pencil',kind:'pencil'},{name:'Pen',kind:'pen'}]},
-   {name:'Body',detail:'Chrome · Stitch · Orbit · Diary',items:[
-    {name:'Chrome',kind:'chrome'},
-    {name:'Aether',src:'/assets/orbit/better-aether-portal.gif?v=20261127-12'},
-    {name:'Nether',src:'/assets/orbit/841666uly00b1%282%29.gif?v=20261222-1'},
-    {name:'Burn Book',src:'/assets/journal-burn-book-night-20261118.avif?v=20261118-burn-cover-1'}
-   ]}
-  ];
-  for(const group of groups){
-   const tile=document.createElement('div');tile.className='shop-studio-thumbnail-tile';
-   tile.setAttribute('aria-label',group.name+' cosmetics preview');
-   const media=document.createElement('div');media.className='shop-studio-thumbnail-media-group';
-   for(const item of group.items){
-    const mini=document.createElement('span');mini.className='shop-studio-thumbnail-mini shop-studio-mini-'+(item.kind||'image');
+  if(view==='closet'){
+   strip.setAttribute('aria-label','Preview of the three most recent Closet listings');
+   heading.textContent='YOUR CLOSET · LATEST THREE LISTINGS';
+   if(!rows.length){
+    const empty=document.createElement('div');empty.className='shop-studio-thumbnail-empty';
+    const name=document.createElement('strong');name.textContent='Your Closet is ready';
+    const note=document.createElement('span');note.textContent='Your first three saved or listed pieces will appear here as cards.';
+    empty.append(name,note);grid.append(empty);
+   }else{
+    grid.classList.add('shop-studio-thumbnail-listing-grid');
+    rows.forEach(item=>{
+     const listing=item.listing&&typeof item.listing==='object'?item.listing:{};
+     const name=String(listing.title||item.title||item.name||'Untitled piece').slice(0,100);
+     const tile=document.createElement('article');tile.className='shop-studio-thumbnail-tile shop-studio-thumbnail-listing';
+     tile.setAttribute('aria-label',(item.state==='draft'?'Draft listing: ':'Closet listing: ')+name);
+     const media=document.createElement('div');media.className='shop-studio-thumbnail-listing-media';
+     const photo=safePhoto(item);
+     if(photo){const img=document.createElement('img');img.src=photo;img.alt='';img.loading='lazy';img.decoding='async';img.draggable=false;media.append(img)}
+     else{const placeholder=document.createElement('span');placeholder.textContent='BIG LWA';media.append(placeholder)}
+     const label=document.createElement('span');label.className='shop-studio-thumbnail-name';label.textContent=name;
+     const status=document.createElement('span');status.className='shop-studio-thumbnail-detail';
+     status.textContent=item.state==='draft'?'LISTING DRAFT':item.source==='myfeed'?'MYFEED PIECE':'SAVED PIECE';
+     const facts=document.createElement('span');facts.className='shop-studio-thumbnail-detail';
+     facts.textContent=[listing.price,listing.brand,listing.size].filter(Boolean).join(' · ')||'Saved in your Closet';
+     tile.append(media,label,status,facts);grid.append(tile);
+    });
+   }
+  }else{
+   strip.setAttribute('aria-label','One Studio preview each for Head, Neck and Body');
+   heading.textContent='SHOP PREVIEW · HEAD / NECK / BODY';
+   // One representative widget preview per Studio region; the full catalogue
+   // remains available inside Shop. Extra Body finishes include the Nether
+   // Portal and Burn Book (/assets/journal-burn-book-night-20261118.avif).
+   const groups=[
+    {name:'Head',detail:'Profile · banner stitch',item:{name:'Pearl',kind:'pearl'}},
+    {name:'Neck',detail:'Shortcuts · stationery',item:{name:'Pencil',kind:'pencil'}},
+    {name:'Body',detail:'Widget finishes · Orbit & Diary',item:{name:'Aether',kind:'image',src:'/assets/orbit/better-aether-portal.gif?v=20261127-12'}}
+   ];
+   for(const group of groups){
+    const tile=document.createElement('div');tile.className='shop-studio-thumbnail-tile';tile.setAttribute('aria-label',group.name+' cosmetics preview');
+    const media=document.createElement('div');media.className='shop-studio-thumbnail-media-group';
+    const item=group.item,mini=document.createElement('span');mini.className='shop-studio-thumbnail-mini shop-studio-mini-'+(item.kind||'image');
     mini.title=item.name;mini.setAttribute('aria-label',item.name);
     if(item.src){const img=document.createElement('img');img.src=item.src;img.alt='';img.loading='lazy';img.decoding='async';img.draggable=false;mini.append(img)}
     media.append(mini);
+    const label=document.createElement('span');label.className='shop-studio-thumbnail-name';label.textContent=group.name;
+    const detail=document.createElement('span');detail.className='shop-studio-thumbnail-detail';detail.textContent=group.detail;
+    tile.append(media,label,detail);grid.append(tile);
    }
-   const label=document.createElement('span');label.className='shop-studio-thumbnail-name';label.textContent=group.name;
-   const detail=document.createElement('span');detail.className='shop-studio-thumbnail-detail';detail.textContent=group.detail;
-   tile.append(media,label,detail);grid.append(tile);
   }
-  strip.append(heading,grid);anchor.insertAdjacentElement('afterend',strip);
+  strip.append(heading,grid);
+  if(!strip.isConnected)anchor.insertAdjacentElement('afterend',strip);
  }
  function imageFallback(frame){
   if(frames.has(frame))return;
