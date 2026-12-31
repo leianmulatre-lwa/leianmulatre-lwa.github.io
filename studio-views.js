@@ -399,7 +399,7 @@ function coverRotationWindow(items,offset){
  return [0,1,2].map(index=>items[(offset+index)%items.length]).filter(Boolean);
 }
 function scheduleCoverRotation(box,g,account,items,cache){
- if(items.length<=3||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ if(items.length<=3||typeof window==='undefined'||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
  const prior=coverRotations.get(box);if(prior)clearTimeout(prior.timer);
  const state={timer:0,offset:0,stopped:false};coverRotations.set(box,state);
  const allowed=()=>box.isConnected&&!state.stopped&&
