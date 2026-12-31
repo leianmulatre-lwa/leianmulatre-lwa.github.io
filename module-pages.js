@@ -3565,6 +3565,11 @@ say('That connection is still loading. Try again in a moment.');return;}
     if(uid&&privateMode&&window.BigLWACommunityProfile?.syncStatus==='loading')
       window.BigLWACommunityProfile.load();
     const modeKey='biglwaRoomTabV1:'+keyBase;
+    const requestedTopic=new URLSearchParams(location.search).get('topic')||'';
+    if(uid&&privateMode&&/^[a-z0-9-]{1,70}$/.test(requestedTopic)){
+      localStorage.setItem(modeKey,'lounge');
+      localStorage.setItem('biglwaActiveRoomV2:'+keyBase,'lounge');
+    }
     let mode=localStorage.getItem(modeKey)==='lounge'?'lounge':'room';
     if(!uid||!privateMode)mode='room';
     // Community roles now belong to Edit Profile, not the Room/Lounge page.
