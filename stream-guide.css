@@ -1192,3 +1192,35 @@ padding-top:38px;
 .biglwa-stream .wla-page-chrome .wla-page-address{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .biglwa-stream .wla-page-frame{width:100%;height:100%;min-height:0;border:0;background:#14100f}
 .biglwa-stream .wla-page-card .wla-page-primary{min-height:36px;display:inline-flex;align-items:center;justify-content:center}
+
+ 
+/* Stream trending topics — editorially selected, source-linked, extendable cards. */
+.biglwa-stream .stream-trending{
+ margin:14px 0 18px;padding:14px 16px 12px;border:2px solid #35231e;border-radius:4px;
+ background:#eee0cb;color:#38261f;box-shadow:4px 5px 0 rgba(34,24,22,.2);
+}
+.biglwa-stream .stream-trending-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin:0 0 10px}
+.biglwa-stream .stream-trending-head h2{margin:4px 0;font:700 clamp(20px,2.3vw,30px)/1.1 Georgia,serif;color:#402720}
+.biglwa-stream .stream-trending-head p{margin:0;max-width:760px;font:500 11px/1.45 system-ui,sans-serif;color:#6a4b3c}
+.biglwa-stream .stream-trending-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.biglwa-stream .stream-trending-card{display:grid;grid-template-columns:minmax(92px,150px) minmax(0,1fr);gap:14px;align-items:stretch;padding:10px;border:1px solid #a58b72;background:#f8eddd;box-shadow:2px 3px 0 rgba(52,34,27,.15)}
+.biglwa-stream .stream-trending-card-art{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:112px;background:linear-gradient(145deg,#542c30,#260f17);color:#ffdfb9;border:2px solid #34211e;outline:1px dashed #d3a47a;outline-offset:-6px}
+.biglwa-stream .stream-trending-card-art span{font:700 clamp(30px,5vw,48px)/1 Georgia,serif;letter-spacing:-.08em}
+.biglwa-stream .stream-trending-card-art small{margin-top:7px;font:700 8px/1.2 ui-monospace,monospace;letter-spacing:.1em}
+.biglwa-stream .stream-trending-card-copy{min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px}
+.biglwa-stream .stream-trending-kicker{font:800 9px/1.3 ui-monospace,monospace;letter-spacing:.1em;color:#9b3933}
+.biglwa-stream .stream-trending-card-copy h3{margin:0;font:700 clamp(19px,2vw,25px)/1.1 Georgia,serif;color:#3d2621}
+.biglwa-stream .stream-trending-card-copy p{margin:0;max-width:850px;font:500 12px/1.45 Georgia,serif;color:#594336}
+.biglwa-stream .stream-trending-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:5px}
+.biglwa-stream .stream-trending-actions a,.biglwa-stream .stream-trending-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:31px;padding:6px 10px;border:1px solid #542e2c;border-radius:2px;background:#ead5bd;color:#402720;font:700 10px/1.25 system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.biglwa-stream .stream-trending-actions button{background:#792f39;color:#fff0df;border-color:#54202a}
+.biglwa-stream .stream-trending-actions a:hover,.biglwa-stream .stream-trending-actions button:hover{filter:brightness(1.06);outline:2px solid #ad695c;outline-offset:1px}
+.biglwa-stream .stream-trending-status{margin:9px 0 0;font:500 10px/1.35 system-ui,sans-serif;color:#705747}
+@media(max-width:560px){
+ .biglwa-stream .stream-trending{padding:11px}
+ .biglwa-stream .stream-trending-card{grid-template-columns:82px minmax(0,1fr);gap:9px;padding:8px}
+ .biglwa-stream .stream-trending-card-art{min-height:100px}
+ .biglwa-stream .stream-trending-card-copy p{font-size:11px}
+ .biglwa-stream .stream-trending-actions{gap:5px}
+ .biglwa-stream .stream-trending-actions a,.biglwa-stream .stream-trending-actions button{padding:6px 8px;font-size:9px}
+}
