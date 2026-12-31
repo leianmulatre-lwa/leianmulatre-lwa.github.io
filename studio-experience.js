@@ -911,7 +911,7 @@
         image=document.createElement('img');image.className='stereo-linked-waveform';image.alt='';image.draggable=false;
         image.setAttribute('aria-hidden','true');image.dataset.waveform=url;
         image.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:fill;opacity:.92;pointer-events:none;z-index:1;filter:sepia(1) saturate(3) hue-rotate(70deg) brightness(1.12)';
-        image.onerror=()=>{if(image.isConnected&&image.dataset.waveform===url){image.remove();eq.classList.remove('has-linked-waveform');eqBars.forEach(bar=>{bar.style.display='';bar.style.opacity='';});eq.title='SoundCloud waveform image could not load; playback controls remain synced.'}};
+        image.onerror=()=>{if(image.isConnected&&image.dataset.waveform===url){image.remove();eq.querySelector('.stereo-linked-playhead')?.remove();eq.classList.remove('has-linked-waveform');eqBars.forEach(bar=>{bar.style.display='';bar.style.opacity='';});eq.title='SoundCloud waveform image could not load; playback controls remain synced.'}};
         image.onload=()=>{if(image.isConnected&&image.dataset.waveform===url)eq.classList.add('has-linked-waveform')};
         eq.append(image);
       }
