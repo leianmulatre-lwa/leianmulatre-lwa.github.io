@@ -81,10 +81,10 @@ function mountSoundCloud(track,autoplay=true){
  const original=document.createElement('a');original.href=track.url;original.target='_blank';original.rel='noopener noreferrer';original.textContent='SoundCloud ↗';original.className='stereo-linked-source';
  dock.append(frame,original);
  const badge=document.createElement('button');badge.type='button';badge.className='stereo-linked-badge';badge.textContent='SC ▾';badge.title='Show or hide the SoundCloud player';badge.setAttribute('aria-label','Show or hide the SoundCloud player');badge.setAttribute('aria-expanded','false');
- const current={card,dock,frame,badge,widget:null,ready:false,playing:false,duration:0,position:0,desired:autoplay,timer:0,track,providerOpen:false};
+ const current={card,dock,frame,badge,widget:null,ready:false,playing:false,duration:0,position:0,relativePosition:0,waveformUrl:'',desired:autoplay,timer:0,track,providerOpen:false};
  const showProvider=open=>{current.providerOpen=open;dock.classList.toggle('is-provider-collapsed',!open);card.classList.toggle('is-provider-open',open);badge.setAttribute('aria-expanded',String(open));badge.textContent=open?'SC ▴':'SC ▾';dock.setAttribute('aria-hidden',String(!open));frame.tabIndex=open?0:-1;original.tabIndex=open?0:-1};
  current.showProvider=showProvider;badge.addEventListener('click',event=>{event.stopPropagation();showProvider(!current.providerOpen)});
- linkedSound=current;card.classList.add('has-linked-sound');setLinkedMeta(track);screen.prepend(dock);screen.append(badge);showProvider(false);card.querySelector('.stereo-eq')?.setAttribute('title','Playback animation · not live frequency data');
+ linkedSound=current;card.classList.add('has-linked-sound');setLinkedMeta(track);screen.prepend(dock);screen.append(badge);showProvider(false);card.querySelector('.stereo-eq')?.setAttribute('title','SoundCloud waveform · synced to the playing track');
  const valid=()=>linkedSound===current&&card.isConnected;
  // The SDK is bound before navigation when possible; auto_play is also requested
  // directly in the embed. Provider's own visible button remains the fallback.
@@ -95,24 +95,35 @@ function mountSoundCloud(track,autoplay=true){
   const player=Widget(frame),events=Widget.Events;current.widget=player;
   const bind=(event,fn)=>{if(event)player.bind(event,data=>{if(valid())fn(data)})};
   const duration=()=>player.getDuration(ms=>{if(valid()&&Number.isFinite(ms)){current.duration=ms/1000;emitLinked()}});
+  const waveformUrl=value=>{
+   try{const url=new URL(String(value||''));return url.protocol==='https:'&&/(^|\\.)sndcdn\\.com$/i.test(url.hostname)&&/\\.png$/i.test(url.pathname)?url.href:''}catch{return ''}
+  };
   const metadata=()=>player.getCurrentSound(sound=>{if(!valid()||!sound)return;
     Object.assign(track,{title:track.customTitle||sound.title||track.title,artist:sound.user?.username||'SoundCloud',artwork:sound.artwork_url||''});setLinkedMeta(track);
-    if(Number.isFinite(sound.duration))current.duration=sound.duration/1000;emitLinked();
+    current.waveformUrl=waveformUrl(sound.waveform_url);
+    if(Number.isFinite(sound.duration))current.duration=sound.duration/1000;
+    current.relativePosition=current.duration>0?Math.max(0,Math.min(1,current.position/current.duration)):current.relativePosition;
+    emitLinked();
   });
   bind(events.READY,()=>{if(current.ready)return;current.ready=true;clearTimeout(current.timer);duration();metadata();if(current.desired){player.play();current.timer=setTimeout(()=>{if(valid()&&!current.playing&&current.desired){showProvider(true);linkStatus('Press play in the SoundCloud controls to start audio.')}},4000)}else player.pause();emitLinked()});
   bind(events.PLAY,()=>{native.pause();clearTimeout(current.timer);current.playing=true;current.desired=true;showProvider(false);duration();metadata();emitLinked()});
   bind(events.PAUSE,()=>{current.playing=false;current.desired=false;emitLinked()});
   bind(events.FINISH,()=>{current.playing=false;current.desired=false;current.position=current.duration;emitLinked();if(queue&&ownPlaylist())stepPlaylist(1)});
-  const progress=data=>{if(Number.isFinite(data?.currentPosition)){current.position=data.currentPosition/1000;emitLinked()}};
+  const progress=data=>{
+   if(Number.isFinite(data?.currentPosition))current.position=Math.max(0,data.currentPosition/1000);
+   if(Number.isFinite(data?.relativePosition))current.relativePosition=Math.max(0,Math.min(1,data.relativePosition));
+   else if(current.duration>0)current.relativePosition=Math.max(0,Math.min(1,current.position/current.duration));
+   emitLinked();
+  };
   bind(events.PLAY_PROGRESS,progress);bind(events.SEEK,progress);
   bind(events.ERROR,()=>{current.playing=false;current.desired=false;showProvider(true);linkStatus('SoundCloud could not play this track. Check the player in the Music Box.');emitLinked()});
   current.timer=setTimeout(()=>{if(valid()&&!current.ready){linkStatus('SoundCloud is taking longer than expected. Try its play button in the Music Box.');emitLinked()}},12000);
  }).catch(error=>{if(valid()){showProvider(true);linkStatus(error.message)}});
 }
 window.BigLWALinkedStereo={
- state:()=>linkedSound?{playing:linkedSound.playing,position:linkedSound.position,duration:linkedSound.duration,ready:linkedSound.ready}:null,
+ state:()=>linkedSound?{playing:linkedSound.playing,position:linkedSound.position,duration:linkedSound.duration,ready:linkedSound.ready,waveformUrl:linkedSound.waveformUrl,relativePosition:linkedSound.relativePosition}:null,
  toggle(){const s=linkedSound;if(!s)return false;if(!s.ready){s.desired=true;s.showProvider(true);linkStatus('SoundCloud is loading. Its play button is available in the Music Box.');return true}if(s.playing)s.widget.pause();else s.widget.play();return true},
- seek(seconds){const s=linkedSound;if(!s)return false;if(s.ready&&s.duration>0&&Number.isFinite(seconds)){s.position=Math.max(0,Math.min(s.duration,seconds));s.widget.seekTo(s.position*1000);emitLinked()}return true},
+ seek(seconds){const s=linkedSound;if(!s)return false;if(s.ready&&s.duration>0&&Number.isFinite(seconds)){s.position=Math.max(0,Math.min(s.duration,seconds));s.relativePosition=s.duration?Math.max(0,Math.min(1,s.position/s.duration)):0;s.widget.seekTo(s.position*1000);emitLinked()}return true},
  stop:stopLinkedSound
 };
 
