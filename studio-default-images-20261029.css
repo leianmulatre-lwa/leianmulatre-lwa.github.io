@@ -222,3 +222,14 @@ html body #studioApp #map .studio-map-preview-actions>button:focus-visible{outli
  #studioApp #closet .shop-studio-thumbnail-mini{height:33px!important}
  #studioApp #closet .shop-studio-thumbnail-detail{font-size:7px!important}
 }
+
+/* Closet last-view preview: up to three real saved/listed pieces, never mock stock. */
+#studioApp #closet .shop-studio-thumbnail-listing-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+#studioApp #closet .shop-studio-thumbnail-listing{min-width:0!important;display:grid!important;grid-template-rows:auto 1fr auto auto!important;align-content:start!important}
+#studioApp #closet .shop-studio-thumbnail-listing-media{display:grid;place-items:center;min-width:0;width:100%;aspect-ratio:1.35/1;overflow:hidden;background:#3a2429;border:1px solid #85675d}
+#studioApp #closet .shop-studio-thumbnail-listing-media img{display:block;width:100%;height:100%;object-fit:cover}
+#studioApp #closet .shop-studio-thumbnail-listing-media span{font:700 10px/1.2 Georgia,serif;color:#f5dbc7}
+#studioApp #closet .shop-studio-thumbnail-empty{grid-column:1/-1;min-height:64px;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:10px;border:1px dashed #bd9d8a;background:#281d21;color:#f6e6d3;text-align:center}
+#studioApp #closet .shop-studio-thumbnail-empty strong{font:700 14px/1.2 Georgia,serif}
+#studioApp #closet .shop-studio-thumbnail-empty span{font:500 10px/1.35 system-ui,sans-serif}
+@media(max-width:540px){#studioApp #closet .shop-studio-thumbnail-listing-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
