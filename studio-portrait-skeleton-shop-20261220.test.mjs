@@ -60,3 +60,14 @@ test('Shop preview and catalogue feature the free banner stitch, Aether, Nether,
  assert.match(defaultsCss,/shop-studio-thumbnail-grid/);
  assert.match(shopCss,/shop-banner-stitch-preview/);
 });
+
+test('Shop widget preview shows one Head, one Neck, one Body card or up to three actual Closet listings',()=>{
+ assert.ok(defaults.includes("name:'Head',detail:'Profile · banner stitch'"),'Head has one representative preview');
+ assert.ok(defaults.includes("name:'Neck',detail:'Shortcuts · stationery'"),'Neck has one representative preview');
+ assert.ok(defaults.includes("name:'Body',detail:'Widget finishes · Orbit & Diary'"),'Body has one representative preview');
+ assert.ok(defaults.includes("biglwaShopLastViewV1"),'Preview follows the per-account last Shop view');
+ assert.ok(defaults.includes("saved.slice(0,3)"),'Closet preview is capped at the latest three saved/listed entries');
+ assert.ok(defaults.includes("LISTING DRAFT"),'Drafts stay visibly labeled');
+ assert.ok(defaults.includes("Your first three saved or listed pieces will appear here"),'Empty Closet has an honest ready state');
+ assert.match(defaultsCss,/shop-studio-thumbnail-listing-grid/);
+});
