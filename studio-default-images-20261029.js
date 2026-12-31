@@ -198,6 +198,12 @@
   if(queued)return;queued=true;
   (window.requestAnimationFrame||window.setTimeout)(refresh);
  };
+ window.addEventListener('biglwa:shop-view-changed',schedule);
+ window.addEventListener('biglwa:shop-listings-updated',schedule);
+ window.addEventListener('storage',event=>{
+  if(event.key==='biglwaModule_closet'||String(event.key||'').startsWith('biglwaShopLastViewV1:'))schedule();
+ });
+
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{
   refresh();
   new MutationObserver(mutations=>{
