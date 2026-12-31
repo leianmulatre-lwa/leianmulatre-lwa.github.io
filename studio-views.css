@@ -172,6 +172,9 @@ html.biglwa-preview-mode #studioApp .biglwa-visitor-shortcuts .sv-shortcut .sv-f
 .sv-media-item{display:grid;gap:6px;align-content:start;min-width:0;padding:8px;border:1px solid #8b6b5c55;border-radius:9px}
 .sv-media-preview{display:block;width:100%;max-width:100%;min-width:0;max-height:190px;object-fit:contain;border-radius:5px}
 .sv-media-name{overflow-wrap:anywhere;font-size:12px}.sv-media-status{font-size:11px}
+.sv-media-download{justify-self:start;display:inline-flex;align-items:center;min-height:31px;padding:5px 10px;border:1px solid #8b6b5c88;border-radius:5px;color:inherit;background:rgba(255,255,255,.09);font:600 11px/1.2 system-ui;text-decoration:none}
+.sv-media-download:hover{background:rgba(255,255,255,.18)}
+.sv-media-download:focus-visible{outline:2px solid rgb(var(--aura-rgb,216,95,109));outline-offset:2px}
 .sv-media-item .sv-media-remove{min-height:34px;padding:4px!important}.sv-media-picker[hidden]{display:none!important}
 /* The rail control group is a sibling of the scroll viewport. */
 #studioApp aside.sidebar>#lwaSidebarCreationRow{position:relative;display:flex;align-items:stretch;flex:0 0 auto;gap:0;width:100%;min-width:0;box-sizing:border-box;margin:4px 0 6px}
