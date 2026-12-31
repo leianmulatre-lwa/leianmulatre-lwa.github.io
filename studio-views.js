@@ -143,12 +143,29 @@ async function cloudRequest(account,path,method='GET',body=null,publicRead=false
 }
 const cloudPath=g=>'/owner/'+encodeURIComponent(g.standalone);
 function cloudFingerprint(g){return JSON.stringify([g.name,g.color,portfolioPages(g),groupMedia(g)]);}
+async async function publishedOwnerPortfolioBlob(g,account,m){
+ const name=ownerUsername();
+ // The public API independently verifies the current public manifest, portfolio ID,
+ // username and file ID. This is safe even when an older local record lacks cloudRevision.
+ if(!name||owner()!==account||!g?.standalone||!m?.id)return null;
+ try{return await cloudRequest('', '/public/'+encodeURIComponent(name)+'/'+encodeURIComponent(g.standalone)+'/'+encodeURIComponent(m.id),'GET',null,true)}
+ catch{return null}
+}
 async function portfolioBlob(g,account,m){
  if(g.cloudPublic){const name=g.cloudUsername;if(!visitor()||profileUsername()!==name)throw Error('Profile changed.');return cloudRequest('', '/public/'+encodeURIComponent(name)+'/'+encodeURIComponent(g.standalone)+'/'+encodeURIComponent(m.id),'GET',null,true)}
+ if(owner()!==account)return null;
  const local=await mediaStore(account,m.id).catch(()=>null);if(local)return local;
- if(!g.cloudRevision)return null;
- const remote=await cloudRequest(account,cloudPath(g)+'/'+encodeURIComponent(m.id));
- if(remote instanceof Blob&&owner()===account){mediaStore(account,m.id,'put',remote).catch(()=>{});return remote}return null;
+ let privateError=null;
+ if(g.cloudRevision){
+  try{
+   const remote=await cloudRequest(account,cloudPath(g)+'/'+encodeURIComponent(m.id));
+   if(remote instanceof Blob&&owner()===account){mediaStore(account,m.id,'put',remote).catch(()=>{});return remote}
+  }catch(error){privateError=error}
+ }
+ const published=await publishedOwnerPortfolioBlob(g,account,m);
+ if(published instanceof Blob)return published;
+ if(privateError)throw privateError;
+ return null;
 }
 function fromCloud(row,old={},username=''){
  return {...old,kind:'portfolio',standalone:row.id,name:row.name,color:row.color,pages:row.pages,media:row.media,members:old.members||[],links:old.links||[],activePage:0,cloudRevision:row.revision||'',cloudShared:row.public===true,...(username?{cloudPublic:true,cloudUsername:username}:{})};
@@ -391,8 +408,7 @@ function soundControl(video){
  update();return b;
 }
 function coverBlob(g,account,m){
- if(g.cloudPublic)return portfolioBlob(g,account,m);
- return mediaStore(account,m.id).then(blob=>blob||(g.cloudRevision?portfolioBlob(g,account,m):null));
+ return portfolioBlob(g,account,m);
 }
 function coverRotationWindow(items,offset){
  if(!Array.isArray(items)||!items.length)return [];
@@ -480,6 +496,18 @@ function coverMedia(host,g,account,onMove=null){
   });
  }
 }
+function portfolioDownloadName(m){
+ const raw=String(m?.name||'portfolio-media').trim();
+ const safe=raw.replace(/[\\/:*?"<>|\u0000-\u001f]/g,'-').replace(/\s+/g,' ').replace(/\.+$/,'').slice(0,100)||'portfolio-media';
+ if(/\.[a-z0-9]{1,8}$/i.test(safe))return safe;
+ const extensions={
+  'image/jpeg':'.jpg','image/png':'.png','image/webp':'.webp','image/gif':'.gif','image/avif':'.avif',
+  'video/mp4':'.mp4','video/webm':'.webm','video/quicktime':'.mov',
+  'audio/mpeg':'.mp3','audio/mp4':'.m4a','audio/wav':'.wav','audio/x-wav':'.wav',
+  'audio/ogg':'.ogg','audio/webm':'.webm','audio/aac':'.aac'
+ };
+ return safe+(extensions[String(m?.type||'').toLowerCase()]||'');
+}
 function mediaPreview(host,d,account,m,file,group){
  const item=el('div','sv-media-item'),name=el('span','sv-media-name',m.name||'Media'),status=el('small','sv-media-status','Loading media…');item.append(name,status);host.append(item);
  Promise.resolve(file||(group?portfolioBlob(group,account,m):mediaStore(account,m.id))).then(blob=>{
@@ -492,6 +520,12 @@ function mediaPreview(host,d,account,m,file,group){
   const visual=croppedMedia(preview,m.crop);item.insertBefore(visual,name);
   if(tag==='video'&&visual!==preview){preview.controls=false;visual.append(playbackControl(preview),soundControl(preview));}
   if(tag==='video'&&preview.autoplay)preview.play().catch(()=>{});
+  if(group?.kind==='portfolio'){
+   const download=el('a','sv-media-download','↓ Download');
+   download.href=url;download.download=portfolioDownloadName(m);
+   download.setAttribute('aria-label','Download '+download.download);
+   item.append(download);
+  }
   status.remove();
   // Shared detached-node cleanup releases media when a row or dialog is removed.
  }).catch(()=>{status.textContent='Unable to open media.'});
