@@ -54,9 +54,10 @@
  }
  function shopPreview(){
   const card=$('#studioApp #closet');if(!card)return;
-  const anchor=card.querySelector('.sub');if(!anchor)return;
+  const anchor=card.querySelector('.sub')||card.querySelector('.card-head')||card;
   let strip=card.querySelector('.shop-studio-thumbnail');
   if(!strip){strip=document.createElement('section');strip.className='shop-studio-thumbnail';}
+  const placeStrip=()=>{if(strip.isConnected)return;if(anchor===card)card.append(strip);else anchor.insertAdjacentElement('afterend',strip);};
   const uid=String(window.BigLWAAccountStorage?.uid||'');
   const privateOwner=Boolean(uid&&!window.__biglwaPublicStorageView&&!document.documentElement.classList.contains('biglwa-preview-mode'));
   let view='shop',rows=[];
@@ -77,7 +78,7 @@
    id:item.id||'',title:item.listing?.title||item.title||item.name||'',photo:safePhoto(item),
    state:item.state||'',price:item.listing?.price||'',brand:item.listing?.brand||'',size:item.listing?.size||''
   }))});
-  if(strip.dataset.previewKey===previewKey)return;
+  if(strip.dataset.previewKey===previewKey){placeStrip();return;}
   strip.dataset.previewKey=previewKey;
   strip.classList.toggle('is-closet-preview',view==='closet');
   strip.replaceChildren();
@@ -134,7 +135,7 @@
    }
   }
   strip.append(heading,grid);
-  if(!strip.isConnected)anchor.insertAdjacentElement('afterend',strip);
+  placeStrip();
  }
  function imageFallback(frame){
   if(frames.has(frame))return;

@@ -193,7 +193,7 @@ html body #studioApp #map .studio-map-preview-actions>button:focus-visible{outli
  grid-template-rows:44px auto auto!important;align-content:start!important;padding:4px!important
 }
 #studioApp #closet .shop-studio-thumbnail-media-group{
- display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;
  align-items:center!important;gap:3px!important;width:100%!important;height:44px!important;overflow:hidden!important
 }
 #studioApp #closet .shop-studio-thumbnail-mini{

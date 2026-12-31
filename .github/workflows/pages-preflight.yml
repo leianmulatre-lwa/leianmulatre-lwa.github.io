@@ -187,6 +187,15 @@ on:
       - 'orbit-connections.js'
       - 'orbit-preview-eight-20261016.js'
       - 'preview-rideshare-twitch-performance-20261215.test.mjs'
+      - 'studio-views.js'
+      - 'studio-views.css'
+      - 'studio-spatial-drag-20261029.js'
+      - 'studio-default-images-20261029.js'
+      - 'studio-body-preview-20261205.test.mjs'
+      - 'studio-portfolio-preview-transitions-20261230.test.mjs'
+      - 'scripts/performance/**'
+      - 'scripts/politique/**'
+      - 'politc-research-desk-20261113.js'
   workflow_dispatch:
 permissions:
   contents: read
@@ -279,6 +288,12 @@ jobs:
           node --check profile-scoreboard-compact-20261118.js
           node --test profile-scoreboard-widget-20261118.test.mjs
           node --test studio-profile-banner-balance-20261120.test.mjs
+          node --check studio-views.js
+          node --check studio-spatial-drag-20261029.js
+          node --check studio-default-images-20261029.js
+          node --test studio-portfolio-preview-transitions-20261230.test.mjs studio-body-preview-20261205.test.mjs
+          node --test scripts/politique/briefing.test.mjs
+          node --test scripts/performance/duplicate-realm-media.test.mjs
           node --test studio-portrait-skeleton-shop-20261220.test.mjs
           node --check studio-appearance.js
           node --test widget-finishes-20261127.test.mjs widget-aura-glare-20261127.test.mjs widget-shadow-direction-20261127.test.mjs

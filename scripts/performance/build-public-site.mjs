@@ -13,6 +13,7 @@ import {execFileSync} from 'node:child_process';
 import {installFaviconAssets} from './favicon-assets.mjs';
 import {installOrbitIdleArt} from './orbit-idle-art.mjs';
 import {installRealmMedia,isRealmMediaPath} from './realm-media.mjs';
+import {findDuplicateRealmRootCopies} from './duplicate-realm-media.mjs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
@@ -35,6 +36,10 @@ function walk(dir=''){
  }
 }
 walk();
+const duplicateRealmRootCopies=findDuplicateRealmRootCopies(list,relative=>
+ createHash('sha256').update(fs.readFileSync(path.join(root,relative))).digest('hex'));
+const duplicateRealmRootSet=new Set(duplicateRealmRootCopies);
+const duplicateRealmRootBytes=list.filter(file=>duplicateRealmRootSet.has(file.path)).reduce((sum,file)=>sum+file.size,0);
 const isMirror=p=>mirrors.some(m=>p.startsWith(m));
 const runtime=list.filter(f=>!isMirror(f.path)&&!isTestSource(f.path)&&/\.(?:html|js|css|json|svg|mjs)$/i.test(f.path));
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
@@ -49,7 +54,7 @@ for(const prefix of mirrors){
 }
 const retained=new Set(mirrorReferences.map(r=>r.prefix+'/'));
 const final=list.filter(f=>{
- if(excludeFiles.has(f.path)||isTestSource(f.path))return false;
+ if(excludeFiles.has(f.path)||isTestSource(f.path)||duplicateRealmRootSet.has(f.path))return false;
  return !isMirror(f.path)||mirrors.some(m=>f.path.startsWith(m)&&retained.has(m));
 });
 const included=new Set(final.map(f=>f.path));
@@ -93,7 +98,7 @@ const report={
  kind:'public-release-packager-v1',mode:build?'build':'dry-run',
  includedFiles:final.length,includedBytes:final.reduce((sum,f)=>sum+f.size,0),
  excludedFiles:excluded.length,excludedBytes:excluded.reduce((sum,f)=>sum+f.size,0),
- mirrorReferences,missingEssential,missingRefs:missingRefs.slice(0,50),
+ mirrorReferences,duplicateRealmRootCopies,duplicateRealmRootBytes,missingEssential,missingRefs:missingRefs.slice(0,50),
  preexistingMissingRefs:preexistingMissingRefs.slice(0,30),
  restoredEditorsIncluded:included.has('bigapps/manifest.json'),
  warning:'Static references are not a complete runtime dependency graph. Signed-in browser testing is required before production.'
