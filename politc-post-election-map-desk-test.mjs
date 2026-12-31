@@ -195,10 +195,12 @@ test('Wider Map retains interactive canvas and lets right-hand tools scroll the 
  assert.match(map,/map-lwa-experience-20261113\.css\?v=20261114-wider-map-page-scroll-v7/);
 });
 
-test('Politique has four Aura-stitched tabs and uses the account location',()=>{
+test('Politique has five Aura-stitched tabs, separate Werk, and uses the account location',()=>{
  const research=read('politc-research-desk-20261113.js'),css=read('politc-werk-20261114.css'),directory=read('firebase-directory.js');
  assert.doesNotThrow(()=>new vm.Script(research));
- assert.match(research,/\[\['politique','Politique \/ Werk'\],\['reading','Reading Room'\],\['boycotts','Boycotts'\],\['stocks','Stocks'\]\]/);
+ assert.match(research,/\[\['politique','Politique'\],\['werk','Werk'\],\['reading','Reading Room'\],\['boycotts','Boycotts'\],\['stocks','Stocks'\]\]/);
+ assert.match(research,/aria-controls/);
+ assert.match(research,/biglwaPolitiqueSectionV1:/);
  assert.match(css,/\.politique-section-tabs\{/);
  assert.match(css,/border:1px dashed rgba\(var\(--section-rgb/);
  assert.match(research,/biglwaOwnProfileV1:/);
