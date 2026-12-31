@@ -116,6 +116,14 @@ document.addEventListener('biglwa:widget-symbols-ready',()=>refreshMarks());
 function listingRows(){
  try{const rows=JSON.parse(localStorage.getItem('biglwaModule_closet')||'[]');return Array.isArray(rows)?rows:[]}catch{return []}
 }
+function shopLastViewKey(){const uid=owner();return uid?'biglwaShopLastViewV1:'+encodeURIComponent(uid):''}
+function readLastShopView(){try{const key=shopLastViewKey();return key&&localStorage.getItem(key)==='closet'?'closet':'shop'}catch{return 'shop'}}
+function saveLastShopView(view){
+ const value=view==='closet'?'closet':'shop',key=shopLastViewKey();
+ if(key)try{localStorage.setItem(key,value)}catch{}
+ window.dispatchEvent(new CustomEvent('biglwa:shop-view-changed',{detail:{view:value}}));
+}
+
 async function copyShopMessage(message){
  try{await navigator.clipboard.writeText(message);return true}catch{
   try{const field=el('textarea');field.value=message;field.style.position='fixed';field.style.opacity='0';document.body.append(field);field.select();const ok=document.execCommand('copy');field.remove();return ok}catch{return false}
@@ -295,7 +303,7 @@ function mount(body,catalog,progress){
  }
  permissions();
 
- let closetView=false,sellOpen=false;
+ let closetView=readLastShopView()==='closet',sellOpen=false;
  function setSellOpen(open){
   sellOpen=!!open;sellPanel.hidden=!sellOpen;
   sellToggle.setAttribute('aria-expanded',String(sellOpen));
@@ -388,8 +396,8 @@ function mount(body,catalog,progress){
   status.textContent=!owner()?'Sign in to save your looks.':section.value==='head'?'Includes Profile, Real Rankings, Music Box, Aura, Avatar and Guest Check. Individual designs take priority.':'';
   if(closetView)renderListings();
  } sellToggle.onclick=()=>setSellOpen(!sellOpen);sellClose.onclick=()=>setSellOpen(false);
- shop.onclick=()=>{setSellOpen(false);closetView=false;render();panel.scrollIntoView({behavior:'smooth',block:'nearest'})};
- closet.onclick=()=>{closetView=true;render();resale.scrollIntoView({behavior:'smooth',block:'nearest'})};
+ shop.onclick=()=>{saveLastShopView('shop');setSellOpen(false);closetView=false;render();panel.scrollIntoView({behavior:'smooth',block:'nearest'})};
+ closet.onclick=()=>{saveLastShopView('closet');closetView=true;render();resale.scrollIntoView({behavior:'smooth',block:'nearest'})};
  section.onchange=widget.onchange=render;
  window.addEventListener('biglwa:shop-listings-updated',()=>{if(closetView)renderListings()});
  render();
