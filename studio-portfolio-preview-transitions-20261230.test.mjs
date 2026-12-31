@@ -66,5 +66,6 @@ test('Portfolio contents expose direct downloads with MIME-appropriate filenames
  assert.equal(name({name:'portrait.png',type:'image/jpeg'}),'portrait.png');
  assert.equal(name({name:'My / Castings',type:'video/quicktime'}),'My - Castings.mov');
  assert.match(source,/download\.href=url;download\.download=portfolioDownloadName\(m\)/);
+ assert.match(source,/typeof publishedOwnerPortfolioBlob==='function'/,'Cover cards use the same safe owner fallback when their local media cache misses');
  assert.match(read('studio-views.css'),/\.sv-media-download/);
 });
