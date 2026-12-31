@@ -30,7 +30,9 @@ jobs:
       - name: Check performance-audit syntax
         run: node --check scripts/performance/audit.mjs
       - name: Preserve public routes and startup resource budgets
-        run: node scripts/performance/audit.mjs --check
+        run: |
+          node scripts/performance/audit.mjs --check
+          node --test scripts/performance/duplicate-realm-media.test.mjs
       - name: Print read-only source audit
         run: node scripts/performance/audit.mjs --json > "${RUNNER_TEMP}/biglwa-performance-source-audit.json"
       - name: Inventory release packaging (review-only, no deletion)

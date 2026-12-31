@@ -70,4 +70,8 @@ test('Shop widget preview shows one Head, one Neck, one Body card or up to three
  assert.ok(defaults.includes("LISTING DRAFT"),'Drafts stay visibly labeled');
  assert.ok(defaults.includes("Your first three saved or listed pieces will appear here"),'Empty Closet has an honest ready state');
  assert.match(defaultsCss,/shop-studio-thumbnail-listing-grid/);
+ assert.match(defaultsCss,/shop-studio-thumbnail-media-group\{[\\s\\S]*?grid-template-columns:minmax\(0,1fr\)!important/);
+ assert.match(defaults,/card\.querySelector\('\.sub'\)\|\|card\.querySelector\('\.card-head'\)\|\|card/);
+ assert.match(defaults,/if\(strip\.dataset\.previewKey===previewKey\)\{placeStrip\(\);return\}/);
+
 });

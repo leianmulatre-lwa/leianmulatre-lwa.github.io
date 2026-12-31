@@ -751,6 +751,15 @@ function lawReview(place,mini=false){
 function renderBriefing(host,place,city,enabled,active){
  const meta=el('div','politique-brief-meta');
  meta.append(el('strong','','CIVIC BRIEFING'),el('small','',briefing?.checkedAt?'Sources checked · '+stamp(briefing.checkedAt):briefingPending?'Checking sources…':'Source update unavailable'));
+ const health=briefing?.sourceHealth;
+ if(health){
+  const labels=[['bills','GovInfo'],['records','Federal Register'],['headlines','GDELT']];
+  const summary=labels.map(([key,label])=>{
+   const state=health[key]?.state;
+   return label+': '+(state==='fresh'?'current':state==='stale'?'last good copy · may be older':'unavailable');
+  }).join(' · ');
+  meta.append(el('small','politique-brief-source-health',summary));
+ }
  const upper=el('div','politique-brief-upper'),localPanel=briefingPanel('Local politics'),federalPanel=briefingPanel('Federal officeholders');
  const picker=locationPicker();if(picker)localPanel.append(picker);const leaders=localLeaders(place);if(leaders)localPanel.append(leaders);else localPanel.append(el('p','','Set a profile city or add a ZIP code to see local officials.'));
  const election=mayorElectionCard(place,true);if(election)localPanel.append(election);

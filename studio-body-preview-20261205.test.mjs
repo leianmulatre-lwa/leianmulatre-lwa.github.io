@@ -25,3 +25,13 @@ assert.match(p,/node\.dataset\.svPublicPortfolio===username/);assert.match(read(
 test('Clipboard public hydration accepts only explicit public manifests and reports load failures',()=>{const v=read('studio-views.js');const code=v.slice(v.indexOf('function fromCloud('),v.indexOf('function paintPortfolioPreviewStatus('));const groups=new Function(code+';return publishedPortfolioGroups')();const a={id:'11111111-1111-1111-1111-111111111111',name:'Clipboard',pages:[{title:'Casting'}],media:[]};assert.equal(groups([{...a,public:false},a], 'leian').length,0);const result=groups([{...a,public:true}], 'leian');assert.equal(result.length,1);assert.equal(result[0].cloudUsername,'leian');assert.equal(result[0].cloudPublic,true);assert.match(v,/biglwa:public-profile-ready',schedule/);assert.match(v,/cloudPublicStatus='error';cloudPublicGroups=\[\]/);assert.match(v,/No published clipboards yet/);});
 
 test('portfolio rectangle crop is normalized and supports both video and image',()=>{const s=read('studio-views.js'),api=read('portfolio-media.js');const crop=new Function(s.slice(s.indexOf('function cropRectangle('),s.indexOf('function croppedMedia('))+';return cropRectangle')();assert.deepEqual(crop({rect:{x:.2,y:.3,w:.5,h:.4,ratio:1.2}}),{x:.2,y:.3,w:.5,h:.4,ratio:1.2});assert.equal(crop({rect:{x:.9,y:0,w:.9,h:1,ratio:1}}).w.toFixed(2),'0.10');assert.equal(crop({x:50,y:50}),null);assert.match(s,/Crop video/);assert.match(s,/setPointerCapture/);assert.match(api,/result\.rect=/);});
+
+test('Body widgets inherit the same live content edges as Head when Skeleton Key is fully hidden',()=>{
+ const spatial=read('studio-spatial-drag-20261029.js');
+ assert.match(spatial,/function syncBodyEdges\(parent\)/);
+ assert.match(spatial,/biglwa-sidebar-hidden/);
+ assert.match(spatial,/heroRect\.left/);
+ assert.match(spatial,/heroRect\.right/);
+ assert.match(spatial,/resize\.observe\(hero\)/);
+ assert.match(spatial,/syncBodyEdges\(parent\);\s*watch\(parent\)/);
+});
