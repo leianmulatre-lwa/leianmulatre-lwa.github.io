@@ -153,7 +153,7 @@ body.night-mode #studioApp #moduleWorkspace[data-module-key="politc"] .politc-we
 #studioApp #moduleWorkspace[data-module-key="politc"] .politc-werk-summary>span:last-child{margin-left:auto;font-size:18px}
 #studioApp #moduleWorkspace[data-module-key="politc"] .politc-werk-fold[open] .politc-werk-summary>span:last-child{transform:rotate(180deg)}
 #studioApp #moduleWorkspace[data-module-key="politc"] .politc-werk-fold-body{padding-top:10px}
-#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody:not([data-politique-section="reading"]):not([data-politique-section="werk"]) #politcResearchDesk,
+#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody:not([data-politique-section="reading"]) #politcResearchDesk,
 #moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody:not([data-politique-section="werk"]) #politcWerk,
 #moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody:not([data-politique-section="boycotts"]) #politiqueBoycotts,
 #moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody:not([data-politique-section="stocks"]) #politiqueStocks,
