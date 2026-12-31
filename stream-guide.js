@@ -95,6 +95,26 @@ if(root?.isConnected){renderGrid();if(state.category==='lwa-tv'&&state.tvSection
  }
  const categories=[['podcast','lwa radio','CH 01'],['lwa-tv','lwa tv','CH 02'],['live','live','CH 03'],['sqwibz','sqwidz','CH 04'],['music','music','CH 05']];
  const programmedCategories=()=>categories.filter(([id])=>id!=='music');
+ const streamTrendingTopics=Object.freeze([
+  {slug:'h3-podcast',title:'H3 Podcast',roomName:'H3 Podcast · Join the Tea',label:'TRENDING / INTERNET CULTURE',summary:'Live chatrooms for the H3 Podcast in BIG LWA. Watch the official live feed, then join the tea with the community.',sourceUrl:'https://www.youtube.com/@H3Podcast/live'}
+ ]);
+ function streamTrendingMarkup(){
+  const cards=streamTrendingTopics.map(topic=>
+   '<article class="stream-trending-card">'+
+    '<div class="stream-trending-card-art" aria-hidden="true"><span>H3</span><small>THE TEA ROOM</small></div>'+
+    '<div class="stream-trending-card-copy"><span class="stream-trending-kicker">'+escapeHTML(topic.label)+'</span>'+
+    '<h3>'+escapeHTML(topic.title)+'</h3><p>'+escapeHTML(topic.summary)+'</p>'+
+    '<div class="stream-trending-actions"><a href="'+escapeHTML(topic.sourceUrl)+'" target="_blank" rel="noopener noreferrer">Official H3 live page ↗</a>'+
+    '<button type="button" data-stream-open-topic-room="'+escapeHTML(topic.slug)+'">Join the Tea ↗</button></div></div></article>'
+  ).join('');
+  return '<section class="stream-trending" aria-labelledby="streamTrendingHeading">'+
+   '<header class="stream-trending-head"><div><span class="stream-eyebrow">TRENDING NOW / INTERNET CULTURE</span>'+
+   '<h2 id="streamTrendingHeading">join the conversation</h2>'+
+   '<p>Community-curated topics with a room to talk. Trending here is an editorial pick, not a global popularity ranking.</p></div></header>'+
+   '<div class="stream-trending-grid">'+cards+'</div>'+
+   '<p class="stream-trending-status" data-stream-trending-status role="status" aria-live="polite">Open the official stream or join the BIG LWA community room.</p></section>';
+ }
+
  const musicSources=[
 {id:'spotify',label:'Spotify',about:'Saved tracks and playlists',scope:'Playlist read / library access'},
 {id:'apple',label:'Apple Music',about:'Library and playlist sync',scope:'MusicKit user authorization'},
@@ -496,6 +516,7 @@ root.innerHTML=[
 '<div class="stream-channels" role="tablist" aria-label="Stream category">',
 programmedCategories().map(c=>'<button class="stream-tab" role="tab" id="stream-tab-'+c[0]+'" data-stream-tab="'+c[0]+'" aria-controls="stream-category-content" aria-selected="false"><small>'+c[2]+'</small><b>'+c[1]+'</b></button>').join(''),
 '</div></nav>',
+streamTrendingMarkup(),
 '<section class="stream-spotlight" id="streamPlayerStage" aria-label="Channel player"><div class="stream-monitor" id="streamMonitor"><div class="stream-screen"><span class="stream-monitor-kicker">BIG LWA / TUNING IN</span><div class="stream-screen-center"><span>✳</span><strong>loading the current program</strong><small>today’s picks · original hosts</small></div><span class="stream-screen-bottom">BIG LWA · independent programming</span></div><div class="stream-dock-options" role="group" aria-label="TV player controls"><button type="button" class="stream-dock-open" data-stream-dock title="Keep watching while you browse" aria-label="Dock player, keep watching while you browse">▣ Dock player</button><button type="button" class="stream-dock-open" data-stream-no-signal title="Show no-signal screen" aria-label="No signal?">◉ No signal?</button></div></div>',
 '<div class="stream-channel-copy" id="streamCategoryCopy"></div></section>',
    
@@ -2005,6 +2026,19 @@ if(!button||!(root?.contains(button)||mediaPortal?.contains(button)))return;
 if(button.matches('[data-stream-return]')){undockStream(true);return;}
 if(button.matches('[data-stream-dock]')){dockStream();return;}
 if(button.matches('[data-stream-no-signal]')){showNoSignal();return;}
+
+if(button.matches('[data-stream-open-topic-room]')){
+ const topic=streamTrendingTopics.find(item=>item.slug===button.dataset.streamOpenTopicRoom);
+ if(!topic)return;
+ const status=root?.querySelector('[data-stream-trending-status]');
+ const opened=typeof window.BigLWAOpenTopicRoom==='function'
+  ?window.BigLWAOpenTopicRoom(topic.slug,topic.roomName)
+  :(window.openBIGLWAModule?.('rooms'),false);
+ if(status)status.textContent=opened
+  ?'Opening the H3 Podcast Lounge room…'
+  :'Rooms is opening. Sign in and meet Lounge eligibility to post in the topic chat.';
+ return;
+}
 if(button.matches('[data-wla-page-back]')){restoreWlaStandby();return;}
 if(button.matches('[data-wla-skull-open]')){openWlaExternalById(button.dataset.wlaSkullOpen);return;}
 if(button.matches('[data-stream-chat-toggle]')){
