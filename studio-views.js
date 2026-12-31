@@ -422,7 +422,7 @@ function scheduleCoverRotation(box,g,account,items,cache){
      if(!cell?.isConnected||cell.dataset.mediaId===item.id)continue;
      const node=el('img','sv-portfolio-media');node.alt=item.name||'Portfolio media';node.decoding='async';node.loading='eager';
      const url=URL.createObjectURL(blobs[index]);tileUrls.set(node,url);node.src=url;
-     const visual=croppedMedia(node,item.crop);visual.classList.add('sv-portfolio-transition-layer');
+     const visual=croppedMedia(node,item.crop);visual.classList?.add?.('sv-portfolio-transition-layer');
      const previous=cell._biglwaCoverCurrent,handle=cell.querySelector(':scope > .sv-media-grip');
      cell.insertBefore(visual,handle||null);cell._biglwaCoverCurrent={node,visual};cell.dataset.mediaId=item.id;
      requestAnimationFrame(()=>{
@@ -472,7 +472,7 @@ function coverMedia(host,g,account,onMove=null){
     if(tag==='img'){node.alt=m.name||'Portfolio media';node.loading='lazy';node.decoding='async';}
     else{node.controls=false;node.preload='metadata';if(tag==='video'){node.playsInline=true;node.muted=true;}}
     const url=URL.createObjectURL(blob);tileUrls.set(node,url);node.src=url;
-    const visual=croppedMedia(node,m.crop);visual.classList.add('sv-portfolio-transition-layer','is-current');
+    const visual=croppedMedia(node,m.crop);visual.classList?.add?.('sv-portfolio-transition-layer','is-current');
     cell.replaceChildren(visual);cell._biglwaCoverCurrent={node,visual};if(handle)cell.append(handle);
     if(tag==='video'){node.loop=true;node.preload='none';node.setAttribute('data-viewport-autoplay','');cell.append(playbackControl(node),soundControl(node));}
     maybeStartRotation();
