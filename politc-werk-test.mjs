@@ -160,3 +160,19 @@ test('certified Los Angeles mayoral transition is dated, city-scoped and not inf
  assert.match(research,/Previous mayor · roster awaiting update/);
  assert.match(css,/#politiqueLocalDesk>#politcWerk\{display:block!important;grid-column:1\/-1/);
 });
+
+test('Politique has separate accessible Politique, Werk, Reading Room, Boycotts and Stocks tabs',()=>{
+ const tabs=read('politc-research-desk-20261113.js'),styles=read('politc-werk-20261114.css');
+ for(const key of ['politique','werk','reading','boycotts','stocks'])assert.ok(tabs.includes("['"+key+"'"),key+' tab exists');
+ assert.match(tabs,/aria-controls/);
+ assert.ok(tabs.includes("if(next==='werk')window.BigLWAPolitcWerk?.mount()"));
+ assert.ok(styles.includes('data-politique-section="boycotts"'));
+ assert.ok(styles.includes('data-politique-section="stocks"'));
+});
+test('Politique election desk is a post-election results and records hub',()=>{
+ const pages=read('module-pages.js');
+ assert.ok(pages.includes('2026 General Election · Results & records'));
+ assert.ok(pages.includes('Election Day was November 3, 2026'));
+ assert.ok(pages.includes('Historical 2026 California governor candidate roster'));
+ assert.ok(pages.includes("clock.textContent=future?Math.ceil(ms/86400000)+' days left':'Results & records'"));
+});
