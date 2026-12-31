@@ -173,6 +173,6 @@ test('Politique election desk is a post-election results and records hub',()=>{
  const pages=read('module-pages.js');
  assert.ok(pages.includes('2026 General Election · Results & records'));
  assert.ok(pages.includes('Election Day was November 3, 2026'));
- assert.ok(pages.includes('Historical 2026 California governor candidate roster'));
+ assert.ok(pages.includes('California governor · certified December 11, 2026')); assert.ok(pages.includes('8,746,867')); assert.ok(pages.includes('4,574,419'));
  assert.ok(pages.includes("clock.textContent=future?Math.ceil(ms/86400000)+' days left':'Results & records'"));
 });
