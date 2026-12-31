@@ -96,3 +96,7 @@ assert(meterSource.includes('BigLWAProfileMusicLibrary?.open'));
 assert(meterSource.includes("window.addEventListener('biglwa:artist-portrait-ready',refreshPortrait)"));
 const stereoStyles=readFileSync(new URL('./studio-upper-rail-size-contract-20261103.css',import.meta.url),'utf8');
 assert(stereoStyles.includes('42cqh'));assert(stereoStyles.includes('biglwa-stereo-panorama'));assert(stereoStyles.includes('height:57%'));assert(stereoStyles.includes('.music-card:not(.is-playing) .stereo-panorama-track{animation-play-state:paused!important}'));assert(meterSource.includes('refreshPortrait(true)'));assert(meterSource.includes('BigLWATrackArtwork'));
+
+assert(meterSource.includes('paintLinkedWaveform(linked)'),'Linked SoundCloud playback paints source waveform instead of fabricated meter motion');
+assert(meterSource.includes('stereo-linked-playhead'),'SoundCloud waveform playhead is positioned from provider progress');
+assert(meterSource.includes("bar.style.display='none'"),'Linked waveform hides the unrelated local-audio bars');
