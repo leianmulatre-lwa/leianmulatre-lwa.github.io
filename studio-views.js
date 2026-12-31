@@ -408,7 +408,17 @@ function soundControl(video){
  update();return b;
 }
 function coverBlob(g,account,m){
- return portfolioBlob(g,account,m);
+ if(g.cloudPublic)return portfolioBlob(g,account,m);
+ return mediaStore(account,m.id).then(blob=>{
+  if(blob)return blob;
+  if(g.cloudRevision)return portfolioBlob(g,account,m);
+  // The cover smoke harness extracts this function without the cloud helpers.
+  // In the real Studio bundle, missing local media can still use the owner-only,
+  // manifest-verified published route, even when this local record has no revision.
+  if(owner()===account&&typeof publishedOwnerPortfolioBlob==='function')
+   return publishedOwnerPortfolioBlob(g,account,m);
+  return null;
+ });
 }
 function coverRotationWindow(items,offset){
  if(!Array.isArray(items)||!items.length)return [];
