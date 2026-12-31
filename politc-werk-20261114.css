@@ -153,9 +153,13 @@ body.night-mode #studioApp #moduleWorkspace[data-module-key="politc"] .politc-we
 #studioApp #moduleWorkspace[data-module-key="politc"] .politc-werk-summary>span:last-child{margin-left:auto;font-size:18px}
 #studioApp #moduleWorkspace[data-module-key="politc"] .politc-werk-fold[open] .politc-werk-summary>span:last-child{transform:rotate(180deg)}
 #studioApp #moduleWorkspace[data-module-key="politc"] .politc-werk-fold-body{padding-top:10px}
-#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody:not([data-politique-section="reading"]) #politcResearchDesk,
+#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody:not([data-politique-section="reading"]):not([data-politique-section="werk"]) #politcResearchDesk,
 #moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody:not([data-politique-section="werk"]) #politcWerk,
-#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody:is([data-politique-section="reading"],[data-politique-section="werk"])>.politc-board{display:none!important}
+#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody:not([data-politique-section="boycotts"]) #politiqueBoycotts,
+#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody:not([data-politique-section="stocks"]) #politiqueStocks,
+#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody:is([data-politique-section="reading"],[data-politique-section="werk"],[data-politique-section="boycotts"],[data-politique-section="stocks"])>.politc-board{display:none!important}
+#moduleWorkspace[data-module-key="politc"] .politique-section-tabs{flex-wrap:wrap;row-gap:5px}
+
 #moduleWorkspace[data-module-key="politc"] .politique-section-tabs{display:flex;align-items:center;gap:18px;margin:0 0 12px;padding:0 0 2px;border-bottom:1px solid color-mix(in srgb,currentColor 20%,transparent)}
 #moduleWorkspace[data-module-key="politc"] .politique-section-tabs button{border:0;border-bottom:2px solid transparent;background:transparent;color:inherit;padding:9px 1px;font:700 13px system-ui;cursor:pointer}
 #moduleWorkspace[data-module-key="politc"] .politique-section-tabs button[aria-selected="true"]{border-bottom-color:var(--aura-text-ink,currentColor)}
