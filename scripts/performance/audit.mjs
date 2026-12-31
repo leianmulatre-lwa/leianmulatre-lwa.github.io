@@ -71,7 +71,7 @@ const report={generatedAt:new Date().toISOString(),kind:'source-audit-not-page-s
    studioJsRawBytes:4100000,studioCssRawBytes:1820000,
    // Includes the first-party Highlights media cache (~76 MB) and the
     // registered Super 8 startup film (~12 MB).
-    trackedBytes:414000000}};
+    trackedBytes:356000000}};
 const warnings=[];
 if(missingRoutes.length)warnings.push('Required source routes missing: '+missingRoutes.join(', '));
 for(const [key,limits] of [['landing',['landingJsRefs','landingCssRefs','landingJsRawBytes','landingCssRawBytes']],['studio',['studioJsRefs','studioCssRefs','studioJsRawBytes','studioCssRawBytes']]]){
