@@ -454,3 +454,5 @@ html body #studioApp #moduleWorkspace[data-module-key="politc"] .politique-secti
  }
  #studioApp #politc:not(.widget-is-expanded) .politique-thumbnail-open:is(:hover,:focus-visible){border-style:solid!important;color:var(--civic-link)!important}
 }
+
+/* 2026-12-30: Politique tabs are exclusive, keyboard navigable sections. */
