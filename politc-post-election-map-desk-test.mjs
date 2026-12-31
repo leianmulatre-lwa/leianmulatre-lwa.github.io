@@ -257,3 +257,14 @@ test('Studio civic thumbnail uses compact layered styles without changing full d
  assert.match(desk,/trackers\.open=wasNationalOpen/);
  assert.match(desk,/open\.dataset\.open='politc'/);
 });
+
+test('California governor result cards use certified official totals and results sources',()=>{
+ const pages=read('module-pages.js');
+ assert.ok(pages.includes('8,746,867'));
+ assert.ok(pages.includes('4,574,419'));
+ assert.ok(pages.includes('65.7%'));
+ assert.ok(pages.includes('34.3%'));
+ assert.ok(pages.includes('certified December 11, 2026'));
+ assert.ok(pages.includes('/general-election-november-3-2026/statement-vote'));
+ assert.ok(pages.includes('19-sov-certificate.pdf'));
+});
