@@ -35,3 +35,7 @@ assert.match(shop,/sellToggle\.setAttribute\('aria-expanded'/,'The + Sell contro
 assert.match(css,/\.shop-widget-mock-card/,'Widget mockups have their own Studio-matched visual treatment');
 assert.match(css,/\.shop-sell-panel\[hidden\]/,'Collapsed selling options remain visually hidden');
 console.log('PASS distinct Shop and Closet views, hidden sell drawer, and Studio widget-mock previews');
+
+assert.ok(shop.includes("biglwaShopLastViewV1"),'Shop and Closet remember the last opened section per account');
+assert.ok(shop.includes("saveLastShopView('closet')"),'Opening Closet persists that view');
+assert.ok(shop.includes("let closetView=readLastShopView()==='closet'"),'Reopening Shop restores the last Closet view');
