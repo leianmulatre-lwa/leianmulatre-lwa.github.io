@@ -43,7 +43,7 @@ test('Real frequency data raises the meter smoothly; silence and unsupported ori
  const audio=w.document.querySelector('audio');audio.src='https://biglwa.com/tone.wav';Object.defineProperty(audio,'paused',{value:false});
  w.eq=w.document.querySelector('#eq');w.card=w.document.querySelector('article');w.audio=audio;
  const source=read('./studio-experience.js');const from=source.indexOf('    let musicAnalyser=null'),to=source.indexOf('    const seek=clientX',from);
- w.eval('const eqBars=[...eq.querySelectorAll(\"i\")];const linkedState=()=>null;\\n'+source.slice(from,to)+'\\nwindow.testWave={startWave,frameWave};');
+ w.eval('const eqBars=[...eq.querySelectorAll("i")];const linkedState=()=>null;\n'+source.slice(from,to)+'\nwindow.testWave={startWave,frameWave};');
  w.testWave.startWave();assert.equal(created,1);
  for(let t=0;t<1000;t+=16)w.testWave.frameWave(t);
  const level=()=>Number(w.eq.firstElementChild.style.transform.match(/[\d.]+/)[0]);assert(level()<.05);
