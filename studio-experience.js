@@ -894,14 +894,47 @@
     const sync=()=>{const linked=linkedState();const length=linked?linked.duration:(Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:0);const current=linked?linked.position:(Number.isFinite(audio.currentTime)?Math.max(0,audio.currentTime):0);const fraction=length?Math.max(0,Math.min(1,current/length)):0;progressBar.style.width=`${fraction*100}%`;progress.setAttribute('aria-valuenow',String(Math.round(fraction*100)));elapsed.textContent=timeLabel(current);durationLabel.textContent=timeLabel(length);progress.setAttribute('aria-valuetext',timeLabel(current)+' of '+timeLabel(length));progress.title=timeLabel(current)+' / '+timeLabel(length)};
     play.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();if(window.BigLWALinkedStereo?.toggle?.())return;if(!audio.src){if(window.BigLWAProfileMusicLibrary?.open){window.BigLWAProfileMusicLibrary.open();setMusicStatus('Choose a song file or paste a link.');}else{$('#studioTrackInput').click();setMusicStatus('Choose an audio file first.');}return}if(audio.paused)audio.play().catch(()=>setMusicStatus('Playback needs another tap.'));else audio.pause()},{capture:true});
     audio.addEventListener('play',()=>{if(linkedState())return;card.classList.add('is-playing');refreshPortrait(true);play.textContent='❚❚';play.setAttribute('aria-label','Pause track')});audio.addEventListener('pause',()=>{if(linkedState())return;card.classList.remove('is-playing');play.textContent='▶';play.setAttribute('aria-label','Play track')});audio.addEventListener('ended',()=>{if(linkedState())return;card.classList.remove('is-playing');play.textContent='▶';sync()});audio.addEventListener('timeupdate',sync);audio.addEventListener('loadedmetadata',sync);audio.addEventListener('durationchange',sync);audio.addEventListener('emptied',()=>{if(!linkedState())card.classList.remove('is-playing');sync()});
-    const syncLinked=()=>{if(!card.isConnected){window.removeEventListener('biglwa:linked-stereo-state',syncLinked);return}const linked=linkedState();const playing=linked?linked.playing:!audio.paused&&!audio.ended;card.classList.toggle('is-playing',playing);play.textContent=playing?'❚❚':'▶';play.setAttribute('aria-label',playing?'Pause track':'Play track');sync()};
+    const eqBars=[...eq.querySelectorAll('i')];
+    const clearLinkedWaveform=()=>{
+      eq.querySelector('.stereo-linked-waveform')?.remove();
+      eq.querySelector('.stereo-linked-playhead')?.remove();
+      eq.classList.remove('has-linked-waveform');
+      eqBars.forEach(bar=>{bar.style.display='';bar.style.opacity='';});
+    };
+    const paintLinkedWaveform=linked=>{
+      if(!linked){clearLinkedWaveform();eq.removeAttribute('title');return;}
+      const url=typeof linked.waveformUrl==='string'?linked.waveformUrl:'';
+      if(!url){clearLinkedWaveform();eq.title='SoundCloud track is playing; waveform artwork is not available for this source.';return;}
+      let image=eq.querySelector('.stereo-linked-waveform');
+      if(!image||image.dataset.waveform!==url){
+        image?.remove();
+        image=document.createElement('img');image.className='stereo-linked-waveform';image.alt='';image.draggable=false;
+        image.setAttribute('aria-hidden','true');image.dataset.waveform=url;
+        image.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:fill;opacity:.92;pointer-events:none;z-index:1;filter:sepia(1) saturate(3) hue-rotate(70deg) brightness(1.12)';
+        image.onerror=()=>{if(image.isConnected&&image.dataset.waveform===url){image.remove();eq.classList.remove('has-linked-waveform');eqBars.forEach(bar=>{bar.style.display='';bar.style.opacity='';});eq.title='SoundCloud waveform image could not load; playback controls remain synced.'}};
+        image.onload=()=>{if(image.isConnected&&image.dataset.waveform===url)eq.classList.add('has-linked-waveform')};
+        eq.append(image);
+      }
+      let marker=eq.querySelector('.stereo-linked-playhead');
+      if(!marker){
+        marker=document.createElement('span');marker.className='stereo-linked-playhead';marker.setAttribute('aria-hidden','true');
+        marker.style.cssText='position:absolute;z-index:3;top:0;bottom:0;width:2px;transform:translateX(-1px);background:#f7ffc8;box-shadow:0 0 4px #c8ff9b;pointer-events:none';
+        eq.append(marker);
+      }
+      const fraction=Number.isFinite(linked.relativePosition)?Math.max(0,Math.min(1,linked.relativePosition)):(linked.duration>0?Math.max(0,Math.min(1,linked.position/linked.duration)):0);
+      marker.style.left=(fraction*100).toFixed(2)+'%';
+      eqBars.forEach(bar=>{bar.style.display='none';});
+      eq.classList.add('has-linked-waveform');
+      eq.title='SoundCloud track waveform · '+Math.round(fraction*100)+'% played';
+    };
+    eq.style.position='relative';
+    const syncLinked=()=>{if(!card.isConnected){window.removeEventListener('biglwa:linked-stereo-state',syncLinked);return}const linked=linkedState();const playing=linked?linked.playing:!audio.paused&&!audio.ended;paintLinkedWaveform(linked);card.classList.toggle('is-playing',playing);play.textContent=playing?'❚❚':'▶';play.setAttribute('aria-label',playing?'Pause track':'Play track');sync()};
     window.addEventListener('biglwa:linked-stereo-state',syncLinked);sync();
     // Match the waveform to the actual audio, not a synthetic loop.
     // Source analysis is opt-in for same-origin / uploaded media; cross-origin
     // media without CORS must keep playing directly without a WebAudio redirect.
     let musicAnalyser=null,musicAudioCtx=null,musicFrame=0;
     let spectrum, waveform, bands, lastWaveTime, loudnessEnvelope=0;
-    const eqBars=[...eq.querySelectorAll('i')];
     const waveLevels=new Float32Array(eqBars.length);
     // Estimate tempo from observed low-frequency onsets, not a synthetic loop.
     let bassAverage=0,previousBass=0,lastBeat=-Infinity,beatPeriod=500,punch=0,cone=0,beatIntervals=[];
@@ -970,6 +1003,8 @@
     };
     const frameWave=timestamp=>{
       musicFrame=0;
+      const linked=linkedState();
+      if(linked){paintLinkedWaveform(linked);return}
       if(audio.paused||audio.ended||!card.isConnected){flatWave();return}
       if(!musicAnalyser){flatWave();return}
       if(document.hidden)return; // Keep the last frame; do not reset or remount.
