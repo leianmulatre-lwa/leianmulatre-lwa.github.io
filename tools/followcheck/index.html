@@ -93,13 +93,32 @@
           </div>
           <div class="queue-bar">
             <div><strong id="visibleCount">0 accounts</strong><span id="listHelp">Choose an account to review it on Instagram.</span></div>
-            <button id="openNext" class="action-button small" type="button">Open next profile ↗</button>
+            <div class="queue-actions"><button id="startReviewSession" class="action-button small" type="button">Companion review ↗</button><button id="openNext" class="quiet-button small" type="button">Open next profile ↗</button></div>
           </div>
           <div class="account-list" id="accountList"></div>
           <div class="empty-state hidden" id="emptyState"><strong id="emptyTitle">Nothing here yet.</strong><span id="emptyMessage">Import your data to see your list.</span></div>
           <div class="list-footnote" id="listFootnote">FollowCheck compares the data in your export. It cannot verify a live Instagram relationship.</div>
         </div>
 
+        <div class="companion-scrim hidden" id="companionScrim">
+          <section class="companion-panel" role="dialog" aria-modal="true" aria-labelledby="companionTitle">
+            <div class="companion-topline"><span class="section-kicker">FOLLOWCHECK · REVIEW SESSION</span><button id="closeCompanion" class="companion-close" type="button" aria-label="Close companion panel">×</button></div>
+            <div class="companion-heading"><div><h2 id="companionTitle">Your review companion.</h2><p>Keep this panel open. Instagram profiles open in another tab, so you can return here and move through your queue.</p></div></div>
+            <div class="companion-progress"><div class="companion-progress-copy"><strong id="companionProgressText">0 of 0 reviewed</strong><span id="companionRemaining">0 left in this session</span></div><div class="progress-track"><span id="companionProgressFill"></span></div></div>
+            <div class="companion-current">
+              <div class="companion-current-avatar" id="companionAvatar">?</div>
+              <div class="companion-current-meta"><small>CURRENT ACCOUNT</small><strong id="companionUsername">@username</strong><span id="companionAccountState">Doesn't follow you back</span></div>
+            </div>
+            <div class="companion-action-stack">
+              <button id="companionOpenProfile" class="action-button" type="button">Open Instagram profile ↗</button>
+              <button id="companionMarkDone" class="action-button companion-confirm" type="button">I've unfollowed · Next account</button>
+              <button id="companionSkip" class="quiet-button" type="button">Skip this account</button>
+            </div>
+            <div class="companion-queue-heading"><strong>SESSION QUEUE</strong><span id="companionQueueCount">0 accounts</span></div>
+            <div class="companion-queue" id="companionQueue"></div>
+            <div class="companion-bottom"><span>Unfollowing happens in Instagram. FollowCheck never performs the account action for you.</span><button id="endCompanion" type="button">End session</button></div>
+          </section>
+        </div>
         <div class="manage-panel">
           <div><div class="section-kicker">THIRD · TAKE ACTION</div><h2>Review on your terms.</h2><p>Open a profile, unfollow manually in Instagram, then come back and mark it done. Big LWA does not receive your Instagram password and does not automate account actions.</p></div>
           <div class="manage-actions"><button id="clearDone" class="quiet-button" type="button">Reset review marks</button><button id="clearLocalData" class="danger-button" type="button">Clear local data</button></div>
