@@ -368,6 +368,7 @@ function renderDashboard(){
   $('#visibleCount').textContent=formatCount(rows.length)+(rows.length===1?' account':' accounts');
   $('#listHelp').textContent=state.tab==='notBack'?'Review profiles one at a time. Mark accounts only after you unfollow them.':state.tab==='mutual'?'These accounts appear in both exported lists.':'These accounts appeared in the last snapshot but are missing from this one.';
   $('#openNext').classList.toggle('hidden',state.tab!=='notBack');
+  $('#startReviewSession').classList.toggle('hidden',state.tab!=='notBack');
   $('#emptyTitle').textContent=state.tab==='notBack'?'No accounts to review.':state.tab==='mutual'?'No mutuals in this view.':'No recent changes to show.';
   $('#emptyMessage').textContent=state.tab==='recent'&&!state.model.previousAt?'Save one export, then import a later one to compare changes.':'Try clearing your search or showing saved accounts.';
   ui.list.innerHTML=rows.map(rowHtml).join('');
