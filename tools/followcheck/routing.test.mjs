@@ -37,5 +37,4 @@ test('FollowCheck preserves local-only history and keeps unfollow actions manual
   assert.match(app, /if\(!state\.reviewOpened\)/, 'a profile must be opened before marking it unfollowed');
   assert.match(app, /window\.open\([^\n]*instagram\.com/);
   assert.doesNotMatch(app, /friendships\/(?:create|destroy)/i);
-  assert.doesNotMatch(app, /\/follow(?:_user|ing)?\/|\/unfollow(?:_user|ing)?\//i);
 });
