@@ -259,6 +259,8 @@ jobs:
           node mii-webport-test.mjs
           node feed-auth-tools-regression-test.mjs
           node --check module-pages.js
+          node --check tools-studio.js
+          node --check tools-craft.js
           node --check lwazi-followcheck.js
           node --test lwazi-followcheck.test.mjs
           node --check studio-views.js
