@@ -32,9 +32,12 @@ test('FollowCheck is consistently branded as a Lwazi utility', () => {
 
 test('FollowCheck preserves local-only history and keeps unfollow actions manual', () => {
   const app = read('./followcheck.js');
+  const worker = read('../../cloudflare-worker-instagram.js');
 
   assert.match(app, /localStorage\.setItem\(STORAGE_PREFIX/);
   assert.match(app, /if\(!state\.reviewOpened\)/, 'a profile must be opened before marking it unfollowed');
   assert.match(app, /window\.open\([^\n]*instagram\.com/);
   assert.doesNotMatch(app, /friendships\/(?:create|destroy)/i);
+  assert.match(worker, /followers_count,follows_count,media_count/);
+  assert.match(worker, /profile\.following_count=profile\.follows_count/);
 });
