@@ -218,7 +218,9 @@ style.textContent+=`\n/* Reuse the real login supporters section already created
     transition:none!important;
     transform:none!important;
   }
-}\n`;\ndocument.head.append(style);
+}
+`;
+document.head.append(style);
 const scene=document.createElement('div');scene.id='biglwaEntryScene';scene.setAttribute('aria-hidden','true');
 scene.innerHTML='<div class="lwa-entry-studio" data-ready="0"></div><div class="lwa-entry-mag"><strong>femsculin</strong><span>magazine coming soon</span></div><span class="lwa-entry-pending">Connecting to public Studio…</span>';
 const menu=document.createElement('section');menu.id='biglwaEntryMenu';menu.setAttribute('aria-label','BIG LWA main menu');
