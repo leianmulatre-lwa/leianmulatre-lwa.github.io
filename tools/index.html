@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#280b16">
+  <title>L’wazi Utilities | BIG LWA</title>
+  <meta name="description" content="L’wazi’s growing collection of useful, free digital utilities from BIG LWA.">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="canonical" href="https://biglwa.com/tools/">
+  <style>
+    :root{color-scheme:dark;--bg:#190811;--panel:#2a111c;--panel2:#351522;--line:#68404d;--text:#fff4ec;--muted:#c4a9a9;--red:#e56c75;--pink:#f0a1ac;--gold:#e4c477}
+    *{box-sizing:border-box}html{min-height:100%;background:var(--bg)}body{margin:0;min-height:100vh;color:var(--text);font-family:Arial,Helvetica,sans-serif;background:radial-gradient(ellipse at 15% 0%,#4a1b2b 0,transparent 38%),linear-gradient(150deg,#1a0710,#260d19 52%,#170710)}
+    a{color:inherit}.page{width:min(1120px,calc(100% - 40px));margin:auto;padding:26px 0 70px}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:8px 0 28px;border-bottom:1px dashed #895563}
+    .brand{font-family:Georgia,serif;font-size:20px;letter-spacing:.12em;text-decoration:none}.brand small{display:block;margin-top:3px;font:10px Arial,sans-serif;letter-spacing:.24em;color:var(--muted)}
+    .back{font-size:12px;text-decoration:none;color:#f2c1c2;border:1px dashed #a46a77;padding:10px 14px}
+    .hero{padding:68px 0 42px;max-width:760px}.eyebrow{font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold)}
+    h1{font:400 clamp(46px,8vw,84px)/.96 Georgia,serif;letter-spacing:-.045em;margin:18px 0}.hero p{font:17px/1.65 Georgia,serif;color:#e3cdca;max-width:610px;margin:0}
+    .tools-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+    .tool{position:relative;min-height:245px;padding:25px;border:1px solid var(--line);background:linear-gradient(145deg,rgba(69,29,45,.84),rgba(37,16,27,.93));text-decoration:none;display:flex;flex-direction:column;justify-content:space-between;transition:border-color .18s,transform .18s}
+    .tool:hover{border-color:var(--pink);transform:translateY(-2px)}
+    .tool:focus-visible,.back:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+    .tool-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .number{font:12px Georgia,serif;color:var(--gold);letter-spacing:.2em}
+    .status{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:#f5b7bd;border:1px dashed #ab6674;padding:6px 8px}
+    .tool h2{font:400 31px Georgia,serif;margin:25px 0 8px}.tool p{font-size:13px;line-height:1.6;color:var(--muted);max-width:420px;margin:0}
+    .open{margin-top:28px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#f7d9d0}
+    .coming{opacity:.72;cursor:default}.coming:hover{transform:none;border-color:var(--line)}
+    .foot{border-top:1px dashed #704552;padding-top:20px;margin-top:44px;color:#b89aa0;font-size:11px;display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
+    @media(max-width:680px){.page{width:min(100% - 28px,560px);padding-top:16px}.hero{padding:48px 0 30px}.tools-grid{grid-template-columns:1fr}.tool{min-height:205px}.hero p{font-size:15px}.foot{flex-direction:column}}
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="top">
+      <a class="brand" href="/">L’WAZI<small>BIG LWA · UTILITY ROOM</small></a>
+      <a class="back" href="/studio">← BACK TO STUDIO</a>
+    </header>
+    <main>
+      <section class="hero">
+        <div class="eyebrow">L’WAZI · THE UTILITY ROOM</div>
+        <h1>Tools for the everyday.</h1>
+        <p>A growing shelf of practical utilities from L’wazi. Free to use, thoughtfully made, and built to make the digital parts of life a little easier.</p>
+      </section>
+      <section class="tools-grid" aria-label="Available tools">
+        <a class="tool" href="/tools/followcheck/">
+          <div class="tool-top"><span class="number">01 / SOCIAL</span><span class="status">Available · Beta</span></div>
+          <div><h2>FollowCheck</h2><p>Compare your Instagram followers and following, find accounts that do not follow you back, and keep a private review list.</p></div>
+          <div class="open">Open FollowCheck ↗</div>
+        </a>
+        <div class="tool coming" aria-disabled="true">
+          <div class="tool-top"><span class="number">02 / ORGANIZE</span><span class="status">In the works</span></div>
+          <div><h2>Little Ledger</h2><p>A lightweight way to split shared expenses, track balances, and keep the math in one place.</p></div>
+          <div class="open">Coming soon</div>
+        </div>
+        <div class="tool coming" aria-disabled="true">
+          <div class="tool-top"><span class="number">03 / CREATE</span><span class="status">In the works</span></div>
+          <div><h2>Caption Cabinet</h2><p>Save, sort, and shape captions, hooks, ideas, and post drafts for your next creative run.</p></div>
+          <div class="open">Coming soon</div>
+        </div>
+        <div class="tool coming" aria-disabled="true">
+          <div class="tool-top"><span class="number">04 / ROUTINE</span><span class="status">In the works</span></div>
+          <div><h2>Daymark</h2><p>A simple habit and routine tracker for the things you want to keep doing.</p></div>
+          <div class="open">Coming soon</div>
+        </div>
+      </section>
+    </main>
+    <footer class="foot"><span>L’WAZI · A BIG LWA utility room. A bigger you. Brighter worlds.</span><span>Tools are independent utilities. No subscription required.</span></footer>
+  </div>
+</body>
+</html>
