@@ -332,7 +332,7 @@ if(!document.getElementById('lwaziFollowCheckLaunchCss')){
  style.textContent='.lwazi-followcheck-card{padding:17px 20px;margin-bottom:16px}.lwazi-followcheck-row{display:flex;align-items:center;justify-content:space-between;gap:18px}.lwazi-followcheck-copy{min-width:0}.lwazi-followcheck-kicker{display:block;margin-bottom:6px;font:700 9px/1.3 system-ui;letter-spacing:.16em;text-transform:uppercase;opacity:.7}.lwazi-followcheck-copy h2{margin:0 0 5px;font:400 23px Georgia,serif}.lwazi-followcheck-copy p{margin:0;max-width:650px;font:12px/1.55 system-ui;opacity:.78}.lwazi-followcheck-row .module-action{flex:none;text-decoration:none}@media(max-width:620px){.lwazi-followcheck-row{align-items:flex-start;flex-direction:column}.lwazi-followcheck-row .module-action{width:100%;text-align:center}}';
  document.head.appendChild(style);
 }
-root.innerHTML=\`
+root.innerHTML=`
     <section class="module-card wide lwazi-followcheck-card" aria-label="Lwazi social utility">
       <div class="lwazi-followcheck-row">
         <div class="lwazi-followcheck-copy">
