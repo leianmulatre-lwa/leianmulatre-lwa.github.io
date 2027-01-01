@@ -41,7 +41,7 @@ export function normalizeInstagramUsername(value) {
 
 function directionForKey(key) {
   const normalized = String(key).toLowerCase().replace(/[^a-z0-9]/g, "");
-  if (/^(relationships)?followers?(_\d+)?$/.test(normalized)) return "followers";
+  if (/^(relationships)?followers?\d*$/.test(normalized)) return "followers";
   if (/^(relationships)?following$/.test(normalized)) return "following";
   return null;
 }
