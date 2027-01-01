@@ -143,6 +143,13 @@ async function cloudRequest(account,path,method='GET',body=null,publicRead=false
 }
 const cloudPath=g=>'/owner/'+encodeURIComponent(g.standalone);
 function cloudFingerprint(g){return JSON.stringify([g.name,g.color,portfolioPages(g),groupMedia(g)]);}
+function shouldHydrateCloudPortfolio(existing,row){
+ if(!existing)return true;
+ if(existing.cloudRevision===row.revision)return false;
+ // A known baseline that differs from local content means this device has pending edits.
+ // Legacy records without a revision or fingerprint should hydrate from the account cloud record.
+ return !existing.cloudFingerprint||cloudFingerprint(existing)===existing.cloudFingerprint;
+}
 async function publishedOwnerPortfolioBlob(g,account,m){
  const name=ownerUsername();
  // The public API independently verifies the current public manifest, portfolio ID,
@@ -199,7 +206,7 @@ function loadPortfolioCloud(){
   for(const row of data.portfolios||[]){
    if(state.removedStandalone.includes(row.id))continue;
    const existing=state.groups.find(g=>g.standalone===row.id);
-   if(existing&&(existing.cloudRevision===row.revision||!existing.cloudRevision||cloudFingerprint(existing)!==existing.cloudFingerprint))continue;
+   if(!shouldHydrateCloudPortfolio(existing,row))continue;
    const next=fromCloud(row,existing);next.cloudFingerprint=cloudFingerprint(next);
    if(existing)Object.assign(existing,next);else state.groups.push(next);changed=true;
   }
