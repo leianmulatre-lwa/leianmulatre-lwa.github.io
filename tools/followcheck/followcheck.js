@@ -3,7 +3,7 @@
 const $ = (selector, root=document) => root.querySelector(selector);
 const $$ = (selector, root=document) => Array.from(root.querySelectorAll(selector));
 const STORAGE_PREFIX = 'biglwa:followcheck:v1:';
-const state = { model:null, liveStats:null, syncingLive:false, tab:'notBack', query:'', sort:'alpha', showKept:false, selected:new Set(), keep:new Set(), done:new Set(), toastTimer:0 };
+const state = { model:null, liveStats:null, syncingLive:false, reviewQueue:[], reviewIndex:0, reviewSkipped:new Set(), reviewOpen:false, tab:'notBack', query:'', sort:'alpha', showKept:false, selected:new Set(), keep:new Set(), done:new Set(), toastTimer:0 };
 const ui = {
   input:$('#fileInput'), account:$('#accountHandle'), history:$('#localHistory'), status:$('#importStatus'),
   dashboard:$('#dashboard'), importPanel:$('#importPanel'), dropzone:$('#dropzone'),
@@ -162,7 +162,7 @@ async function importSelectedFiles(fileList){
     const now=new Date().toISOString();
     state.model={handle:handle,followers:followers,following:following,importedAt:now,previousAt:previous?.importedAt||'',recent:recent};
     state.keep=new Set(Array.isArray(old?.keep)?old.keep:[]);
-    state.done=new Set();
+    state.done=new Set(Array.isArray(old?.done)?old.done:[]);
     state.selected.clear();state.tab='notBack';state.query='';state.sort='alpha';state.showKept=false;
     ui.search.value='';ui.sort.value='alpha';ui.showKept.checked=false;
     if(ui.history.checked)saveCurrentDeviceState();
@@ -200,6 +200,74 @@ function describeTimestamp(timestamp){
   const date=new Date(timestamp*1000);
   if(Number.isNaN(date.getTime()))return 'Date unavailable';
   return 'Listed since '+date.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+}
+function closeReviewSession(){
+  state.reviewOpen=false;
+  state.reviewQueue=[];
+  state.reviewIndex=0;
+  state.reviewSkipped.clear();
+  $('#companionScrim').classList.add('hidden');
+  document.body.classList.remove('companion-open');
+}
+function currentReviewUsername(){
+  return state.reviewQueue[state.reviewIndex]||'';
+}
+function renderReviewSession(){
+  const total=state.reviewQueue.length,index=state.reviewIndex,user=currentReviewUsername();
+  const scrim=$('#companionScrim');
+  if(!scrim)return;
+  scrim.classList.toggle('hidden',!state.reviewOpen);
+  document.body.classList.toggle('companion-open',state.reviewOpen);
+  if(!state.reviewOpen)return;
+  const completed=state.reviewQueue.filter(name=>state.done.has(name)).length;
+  const skipped=state.reviewQueue.filter(name=>state.reviewSkipped.has(name)).length;
+  const processed=Math.min(total,completed+skipped);
+  const remaining=Math.max(0,total-index);
+  $('#companionProgressText').textContent=processed+' of '+total+' reviewed';
+  $('#companionRemaining').textContent=remaining+' left in this session';
+  $('#companionProgressFill').style.width=(total?Math.round(processed/total*100):0)+'%';
+  $('#companionQueueCount').textContent=total+' accounts';
+  const current=user;
+  $('#companionUsername').textContent=current?'@'+current:'All done';
+  $('#companionAvatar').textContent=current?current.charAt(0).toUpperCase():'✓';
+  $('#companionAccountState').textContent=current?(state.done.has(current)?'Already marked unfollowed':state.reviewSkipped.has(current)?'Skipped in this session':"Doesn't follow you back"):'Your session is complete.';
+  $('#companionOpenProfile').disabled=!current;
+  $('#companionMarkDone').disabled=!current||state.done.has(current);
+  $('#companionMarkDone').textContent=state.done.has(current)?'Already marked ✓':"I've unfollowed · Next account";
+  $('#companionSkip').disabled=!current;
+  $('#companionQueue').innerHTML=state.reviewQueue.map((name,i)=>{
+    const done=state.done.has(name),skipped=state.reviewSkipped.has(name),isCurrent=i===index;
+    const label=done?'Done':skipped?'Skipped':isCurrent?'Now':i<index?'Passed':'Queued';
+    return '<div class="companion-queue-row'+(isCurrent?' current':'')+(done?' complete':'')+(skipped?' skipped':'')+'"><button type="button" data-review-jump="'+i+'">@'+escapeHtml(name)+'</button><span>'+label+'</span></div>';
+  }).join('');
+  if(!current){
+    $('#companionAccountState').textContent='You reached the end of this session.';
+  }
+}
+function startReviewSession(){
+  const rows=getRows().filter(row=>row.type==='notBack'&&!state.done.has(row.username));
+  const selected=rows.filter(row=>state.selected.has(row.username));
+  const queue=selected.length?selected:rows;
+  if(!queue.length){toast('There are no unreviewed accounts in this view.');return;}
+  state.reviewQueue=queue.map(row=>row.username);
+  state.reviewIndex=0;
+  state.reviewSkipped.clear();
+  state.reviewOpen=true;
+  renderReviewSession();
+  $('#companionOpenProfile').focus();
+}
+function moveReviewSession(markDone){
+  const username=currentReviewUsername();
+  if(!username)return;
+  if(markDone){
+    state.done.add(username);
+    saveCurrentDeviceState();
+    toast('@'+username+' marked as unfollowed. Import a fresh export to verify.');
+  }else{
+    state.reviewSkipped.add(username);
+  }
+  state.reviewIndex++;
+  renderReviewSession();
 }
 function rowHtml(row){
   const username=row.username,kept=state.keep.has(username),done=state.done.has(username),selected=state.selected.has(username);
@@ -304,6 +372,7 @@ function renderDashboard(){
   if(state.tab==='recent')$('#listFootnote').textContent='This comparison detects accounts that disappeared between two exports. It cannot prove why an account is missing.';
   else if(state.tab==='notBack')$('#listFootnote').textContent='An account may not follow you back, or the export may not reflect a very recent change. Confirm in Instagram before marking it done.';
   else $('#listFootnote').textContent='Mutuals are the intersection of the follower and following lists in this export.';
+  renderReviewSession();
 }
 function openProfile(username){
   const handle=safeUsername(username);if(!handle)return;
@@ -371,6 +440,22 @@ function bindEvents(){
     if(action==='done')setDone(user);
     if(action==='keep')toggleKeep(user);
   });
+  $('#startReviewSession').addEventListener('click',startReviewSession);
+  $('#closeCompanion').addEventListener('click',closeReviewSession);
+  $('#endCompanion').addEventListener('click',closeReviewSession);
+  $('#companionOpenProfile').addEventListener('click',function(){const username=currentReviewUsername();if(username)openProfile(username);});
+  $('#companionMarkDone').addEventListener('click',function(){moveReviewSession(true);});
+  $('#companionSkip').addEventListener('click',function(){moveReviewSession(false);});
+  $('#companionQueue').addEventListener('click',function(event){
+    const button=event.target.closest('[data-review-jump]');
+    if(!button)return;
+    const index=Number(button.dataset.reviewJump);
+    if(Number.isInteger(index)&&index>=0&&index<state.reviewQueue.length){
+      state.reviewIndex=index;renderReviewSession();
+    }
+  });
+  $('#companionScrim').addEventListener('click',function(event){if(event.target===$('#companionScrim'))closeReviewSession();});
+  document.addEventListener('keydown',function(event){if(event.key==='Escape'&&state.reviewOpen)closeReviewSession();});
   $('#openNext').addEventListener('click',function(){
     const rows=getRows().filter(row=>!state.done.has(row.username));
     const selected=rows.find(row=>state.selected.has(row.username));
