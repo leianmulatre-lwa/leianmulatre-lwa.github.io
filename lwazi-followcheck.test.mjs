@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
+import { runInThisContext } from 'node:vm';
 import { compareInstagramRelationships, normalizeInstagramUsername, parseInstagramExportFiles } from './lwazi-followcheck-import.mjs';
 
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
+runInThisContext(read('./cloudflare-worker-instagram.js')+'\\nglobalThis.__lwaziFollowCheckTestWorker = instagramWorker;');
+const instagramWorker=globalThis.__lwaziFollowCheckTestWorker;
 const mockFile=(name,data)=>{
   const text=typeof data==='string'?data:JSON.stringify(data);
   return {name,size:Buffer.byteLength(text),text:async()=>text};
