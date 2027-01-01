@@ -58,7 +58,7 @@
       <section class="dashboard hidden" id="dashboard" aria-live="polite">
         <div class="dashboard-heading">
           <div><div class="section-kicker">YOUR ACCOUNT · <span id="accountLabel">@account</span></div><h2>Your following, decoded.</h2></div>
-          <button class="quiet-button" id="replaceExport" type="button">Import a new export</button>
+          <div class="heading-actions"><button class="quiet-button" id="syncLiveStats" type="button">Sync live Instagram stats ↻</button><button class="quiet-button" id="replaceExport" type="button">Import a new export</button></div>
         </div>
         <div class="stats-grid">
           <article class="stat-card"><span>FOLLOWERS</span><strong id="followerCount">—</strong><small>In this export</small></article>
@@ -66,6 +66,14 @@
           <article class="stat-card"><span>MUTUALS</span><strong id="mutualCount">—</strong><small>Follow each other</small></article>
           <article class="stat-card stat-accent"><span>NOT FOLLOWING BACK</span><strong id="notBackCount">—</strong><small>Review this list</small></article>
           <article class="stat-card"><span>RECENT CHANGES</span><strong id="recentCount">—</strong><small id="recentCaption">Needs a previous export</small></article>
+        </div>
+
+        <div class="live-stats-panel" id="liveStatsPanel">
+          <div class="live-stats-copy"><strong>OFFICIAL INSTAGRAM CONNECTION</strong><span id="liveStatsStatus">Not synced yet. Connect your professional Instagram account in Studio → Orbit, then sync here.</span></div>
+          <div class="live-stat-values">
+            <span><b id="liveFollowers">—</b><small>Current followers</small></span>
+            <span><b id="liveFollowing">—</b><small>Current following</small></span>
+          </div>
         </div>
 
         <div class="list-panel">
