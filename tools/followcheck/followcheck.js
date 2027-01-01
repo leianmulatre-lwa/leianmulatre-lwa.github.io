@@ -3,7 +3,7 @@
 const $ = (selector, root=document) => root.querySelector(selector);
 const $$ = (selector, root=document) => Array.from(root.querySelectorAll(selector));
 const STORAGE_PREFIX = 'biglwa:followcheck:v1:';
-const state = { model:null, liveStats:null, syncingLive:false, reviewQueue:[], reviewIndex:0, reviewSkipped:new Set(), reviewOpen:false, tab:'notBack', query:'', sort:'alpha', showKept:false, selected:new Set(), keep:new Set(), done:new Set(), toastTimer:0 };
+const state = { model:null, liveStats:null, syncingLive:false, reviewQueue:[], reviewIndex:0, reviewSkipped:new Set(), reviewOpen:false, reviewOpened:false, tab:'notBack', query:'', sort:'alpha', showKept:false, selected:new Set(), keep:new Set(), done:new Set(), toastTimer:0 };
 const ui = {
   input:$('#fileInput'), account:$('#accountHandle'), history:$('#localHistory'), status:$('#importStatus'),
   dashboard:$('#dashboard'), importPanel:$('#importPanel'), dropzone:$('#dropzone'),
@@ -206,6 +206,7 @@ function closeReviewSession(){
   state.reviewQueue=[];
   state.reviewIndex=0;
   state.reviewSkipped.clear();
+  state.reviewOpened=false;
   $('#companionScrim').classList.add('hidden');
   document.body.classList.remove('companion-open');
 }
@@ -230,10 +231,10 @@ function renderReviewSession(){
   const current=user;
   $('#companionUsername').textContent=current?'@'+current:'All done';
   $('#companionAvatar').textContent=current?current.charAt(0).toUpperCase():'✓';
-  $('#companionAccountState').textContent=current?(state.done.has(current)?'Already marked unfollowed':state.reviewSkipped.has(current)?'Skipped in this session':"Doesn't follow you back"):'Your session is complete.';
+  $('#companionAccountState').textContent=current?(state.done.has(current)?'Already marked unfollowed':state.reviewSkipped.has(current)?'Skipped in this session':state.reviewOpened?'Profile opened · finish the action in Instagram':"Doesn't follow you back"):'Your session is complete.';
   $('#companionOpenProfile').disabled=!current;
-  $('#companionMarkDone').disabled=!current||state.done.has(current);
-  $('#companionMarkDone').textContent=state.done.has(current)?'Already marked ✓':"I've unfollowed · Next account";
+  $('#companionMarkDone').disabled=!current||state.done.has(current)||!state.reviewOpened;
+  $('#companionMarkDone').textContent=state.done.has(current)?'Already marked ✓':state.reviewOpened?"I've unfollowed · Next account":"Open the Instagram profile first";
   $('#companionSkip').disabled=!current;
   $('#companionQueue').innerHTML=state.reviewQueue.map((name,i)=>{
     const done=state.done.has(name),skipped=state.reviewSkipped.has(name),isCurrent=i===index;
@@ -252,6 +253,7 @@ function startReviewSession(){
   state.reviewQueue=queue.map(row=>row.username);
   state.reviewIndex=0;
   state.reviewSkipped.clear();
+  state.reviewOpened=false;
   state.reviewOpen=true;
   renderReviewSession();
   $('#companionOpenProfile').focus();
@@ -260,13 +262,16 @@ function moveReviewSession(markDone){
   const username=currentReviewUsername();
   if(!username)return;
   if(markDone){
+    if(!state.reviewOpened){toast('Open this account on Instagram before marking it unfollowed.');return;}
+    state.reviewSkipped.delete(username);
     state.done.add(username);
     saveCurrentDeviceState();
     toast('@'+username+' marked as unfollowed. Import a fresh export to verify.');
-  }else{
+  }else if(!state.done.has(username)){
     state.reviewSkipped.add(username);
   }
   state.reviewIndex++;
+  state.reviewOpened=false;
   renderReviewSession();
 }
 function rowHtml(row){
@@ -375,10 +380,12 @@ function renderDashboard(){
   renderReviewSession();
 }
 function openProfile(username){
-  const handle=safeUsername(username);if(!handle)return;
+  const handle=safeUsername(username);if(!handle)return false;
   const win=window.open('https://www.instagram.com/'+encodeURIComponent(handle)+'/', '_blank');
-  if(win)win.opener=null;
+  if(!win){toast('Your browser blocked the new tab. Allow pop-ups for Big LWA, or use the username link.');return false;}
+  win.opener=null;
   toast('Review @'+handle+' on Instagram, then return here to mark your action.');
+  return true;
 }
 function setDone(username){
   if(!state.model||!state.model.following.has(username))return;
@@ -443,7 +450,7 @@ function bindEvents(){
   $('#startReviewSession').addEventListener('click',startReviewSession);
   $('#closeCompanion').addEventListener('click',closeReviewSession);
   $('#endCompanion').addEventListener('click',closeReviewSession);
-  $('#companionOpenProfile').addEventListener('click',function(){const username=currentReviewUsername();if(username)openProfile(username);});
+  $('#companionOpenProfile').addEventListener('click',function(){const username=currentReviewUsername();if(username){state.reviewOpened=openProfile(username);renderReviewSession();}});
   $('#companionMarkDone').addEventListener('click',function(){moveReviewSession(true);});
   $('#companionSkip').addEventListener('click',function(){moveReviewSession(false);});
   $('#companionQueue').addEventListener('click',function(event){
@@ -451,7 +458,7 @@ function bindEvents(){
     if(!button)return;
     const index=Number(button.dataset.reviewJump);
     if(Number.isInteger(index)&&index>=0&&index<state.reviewQueue.length){
-      state.reviewIndex=index;renderReviewSession();
+      state.reviewIndex=index;state.reviewOpened=false;renderReviewSession();
     }
   });
   $('#companionScrim').addEventListener('click',function(event){if(event.target===$('#companionScrim'))closeReviewSession();});
