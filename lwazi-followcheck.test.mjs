@@ -46,3 +46,42 @@ test('FollowCheckR route and syntax checks are part of Pages preflight',()=>{
   assert.match(workflow,/node --test lwazi-followcheck\.test\.mjs/);
   assert.doesNotMatch(workflow,/tools\/followcheck\//);
 });
+
+test('Instagram profile reads both documented totals through a pinned Meta Graph API version',async t=>{
+  const session={accessToken:'meta-test-token',expiresAt:Date.now()+60*86400000,longLived:true,createdAt:Date.now()};
+  const env={
+    INSTAGRAM_APP_ID:'test-app-id',
+    INSTAGRAM_APP_SECRET:'test-app-secret',
+    SITE_URL:'https://biglwa.com',
+    STATE_SECRET:'test-state-secret',
+    OAUTH_SESSIONS:{get:async key=>key==='session:orbit-test-session'?session:null}
+  };
+  const calls=[];
+  t.mock.method(globalThis,'fetch',async input=>{
+    const url=new URL(input);calls.push(url);
+    assert.equal(url.origin,'https://graph.instagram.com');
+    assert.equal(url.pathname,'/v27.0/me','all Instagram Graph reads must use the pinned version');
+    const fields=url.searchParams.get('fields');
+    if(fields==='id,user_id,username')return Response.json({id:'app-scoped-id',user_id:'ig-user-id',username:'leianstanley'});
+    if(fields==='name,profile_picture_url')return Response.json({id:'app-scoped-id',name:'Leian Stanley',profile_picture_url:'https://example.test/profile.jpg'});
+    if(fields==='followers_count,follows_count,media_count')return Response.json({
+      id:'app-scoped-id',user_id:'ig-user-id',followers_count:4011,follows_count:823,media_count:147
+    });
+    throw new Error('Unexpected Instagram Graph fields: '+fields);
+  });
+  const response=await instagramWorker.fetch(new Request('https://api.biglwa.com/instagram/profile',{
+    headers:{Origin:'https://biglwa.com',Authorization:'Bearer orbit-test-session'}
+  }),env);
+  assert.equal(response.status,200);
+  const profile=await response.json();
+  assert.equal(profile.username,'leianstanley');
+  assert.equal(profile.followers_count,4011);
+  assert.equal(profile.follows_count,823);
+  assert.equal(profile.following_count,823);
+  assert.equal(profile.syncStatus.followers,'available');
+  assert.equal(profile.syncStatus.following,'available');
+  assert.equal(profile.syncStatus.apiVersion,'v27.0');
+  assert.equal(calls.length,3);
+  assert.ok(calls.every(url=>url.searchParams.get('access_token')==='meta-test-token'));
+});
+

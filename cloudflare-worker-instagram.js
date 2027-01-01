@@ -28,6 +28,7 @@ function verifyParent(parent,uid){
 const INSTAGRAM_AUTHORIZE_URL = 'https://www.instagram.com/oauth/authorize';
 const INSTAGRAM_TOKEN_URL = 'https://api.instagram.com/oauth/access_token';
 const INSTAGRAM_GRAPH_URL = 'https://graph.instagram.com';
+const INSTAGRAM_API_VERSION = 'v27.0';
 const OAUTH_SCOPES = 'instagram_business_basic,instagram_business_manage_messages,instagram_business_manage_insights';
 const SESSION_TTL = 60 * 60 * 24 * 60; // align storage with valid long-lived Instagram access tokens
 // A phone can spend minutes at Meta's consent screen and switch between Safari and the
@@ -328,8 +329,16 @@ async function sessionFromRequest(request, env) {
   return { id: sessionId, ...refreshed };
 }
 
+function versionedInstagramGraphPath(path) {
+  const value = String(path || '/');
+  // Instagram paging URLs may already include the Graph version. Preserve it;
+  // add the pinned version to first-page and relative endpoint paths only.
+  if (/^\\/v\\d+\\.\\d+(?:\\/|$)/i.test(value)) return value;
+  return '/' + INSTAGRAM_API_VERSION + (value.startsWith('/') ? value : '/' + value);
+}
+
 async function graph(path, session, fields) {
-  const url = new URL(INSTAGRAM_GRAPH_URL + path);
+  const url = new URL(INSTAGRAM_GRAPH_URL + versionedInstagramGraphPath(path));
   if (fields) url.searchParams.set('fields', fields);
   url.searchParams.set('access_token', session.accessToken);
   const response = await fetch(url.toString());
@@ -354,15 +363,26 @@ async function proxyProfile(request, env) {
   if (!session) return json({ error: 'Instagram session expired.' }, 401, request, env);
   /* Only the fields the feed actually reads. An unsupported field fails the whole
      request, and album children are never used here. */
-  const profile = await graph('/me', session, 'id,username');
+  const profile = await graph('/me', session, 'id,user_id,username');
   const optional=await Promise.allSettled([
     graph('/me',session,'name,profile_picture_url'),
     graph('/me',session,'followers_count,follows_count,media_count')
   ]);
   for(const result of optional)if(result.status==='fulfilled'&&(!result.value.id||String(result.value.id)===String(profile.id)))Object.assign(profile,result.value);
   if(profile.follows_count!==undefined&&profile.follows_count!==null)profile.following_count=profile.follows_count;
-  profile.syncStatus={identity:'verified',profile:optional[0].status==='fulfilled'?'synced':'unavailable',
-    stats:profile.followers_count!=null||profile.follows_count!=null?'synced':'unavailable'};
+  const statsResult=optional[1];
+  const followingError=profile.follows_count!=null?'':statsResult.status==='rejected'
+    ?String(statsResult.reason?.message||'Meta did not return account statistics.').slice(0,220)
+    :'Meta returned the profile but omitted follows_count for this connection.';
+  profile.syncStatus={
+    identity:'verified',
+    profile:optional[0].status==='fulfilled'?'synced':'unavailable',
+    stats:profile.followers_count!=null||profile.follows_count!=null?'synced':'unavailable',
+    followers:profile.followers_count!=null?'available':'unavailable',
+    following:profile.follows_count!=null?'available':'unavailable',
+    followingError,
+    apiVersion:INSTAGRAM_API_VERSION
+  };
   return json(profile, 200, request, env);
 }
 

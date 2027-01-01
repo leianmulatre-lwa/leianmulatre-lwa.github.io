@@ -74,10 +74,10 @@ export function mountLwaziFollowCheck(root){
       '</section>'+
       '<section class="lwazi-followcheck-capabilities" aria-label="Meta API capabilities">'+
         '<div class="lwazi-followcheck-section-title"><span>WHAT THE CONNECTION CAN DO</span><small>DOCUMENTED API ACCESS</small></div>'+
-        '<div class="lwazi-followcheck-capability"><b class="available">Available</b><div><strong>Follower and following totals</strong><p>Meta exposes aggregate counts for the connected professional account. The live numbers above come from Orbit when returned.</p></div></div>'+
-        '<div class="lwazi-followcheck-capability"><b class="unavailable">Not available</b><div><strong>Full followers / following usernames</strong><p>The supported profile endpoint does not provide the account-wide list needed to calculate who does not follow you back.</p></div></div>'+
-        '<div class="lwazi-followcheck-capability"><b class="unavailable">Not available</b><div><strong>Unfollow directly from BIG LWA</strong><p>Meta does not document a general unfollow mutation for this API. FollowCheckR will not imitate private app requests or use your Instagram session to bypass that limit.</p></div></div>'+
-        '<div class="lwazi-followcheck-capability"><b class="limited">Limited</b><div><strong>Some individual follow relationships</strong><p>Messaging APIs can return pairwise follow flags for certain people who have messaged or interacted through supported entry points. That is not a general follower list.</p></div></div>'+
+        '<div class="lwazi-followcheck-capability"><b class="available">Available</b><div><strong>Follower and following totals</strong><p>Meta exposes both aggregate totals for the connected professional account: followers_count and follows_count. These totals do not include the account names.</p></div></div>'+
+        '<div class="lwazi-followcheck-capability"><b class="unavailable">Not available</b><div><strong>Full followers / following usernames</strong><p>The official API has no followers or following list edge for this account. A permission upgrade does not expose the usernames needed to calculate non-mutual follows.</p></div></div>'+
+        '<div class="lwazi-followcheck-capability"><b class="unavailable">Not available</b><div><strong>Unfollow directly from BIG LWA</strong><p>Meta does not document a general unfollow action in this API. BIG LWA will not replay private Instagram app requests or use your session to bypass that restriction.</p></div></div>'+
+        '<div class="lwazi-followcheck-capability"><b class="limited">Separate capability</b><div><strong>Messaging and comment access</strong><p>Your existing messaging and comment permissions cover supported conversations and comments. They do not unlock a complete follower/following directory.</p></div></div>'+
       '</section>'+
       '<footer class="lwazi-followcheck-foot">Your Orbit session is used for this read only. Access tokens are not displayed or saved by FollowCheckR. No unfollow action is sent.</footer>'+
     '</section>';
@@ -130,7 +130,8 @@ export function mountLwaziFollowCheck(root){
       if(followerNumber===null&&followingNumber===null){
         setStatus(status,'Orbit is connected, but Meta did not return account totals in this response.','warning');
       }else if(followingNumber===null){
-        setStatus(status,'Connected as @'+(username||'Instagram account')+'. Follower total loaded; following total was not returned by the current Worker response.','warning');
+        const reason=String(profile.syncStatus?.followingError||'').trim();
+        setStatus(status,'Connected as @'+(username||'Instagram account')+'. Follower total loaded; following total was not returned.'+(reason?' Meta: '+reason:''),'warning');
       }else{
         setStatus(status,'Connected as @'+(username||'Instagram account')+'. Live Meta totals loaded.','success');
       }
