@@ -38,6 +38,10 @@ test('FollowCheckR reads the current Orbit session and Meta profile, without req
   assert.doesNotMatch(app,/friendships\/(?:create|destroy)/i);
   assert.doesNotMatch(app,/followers_.*\.json|following\.json/i);
   assert.match(app,/does not document a general unfollow mutation/i);
+  const workerSource=read('./cloudflare-worker-instagram.js');
+  assert.ok(workerSource.includes("const INSTAGRAM_API_VERSION = 'v27.0'"));
+  assert.match(workerSource,/function versionedInstagramGraphPath/);
+  assert.match(workerSource,/followingError/);
 });
 
 test('FollowCheckR route and syntax checks are part of Pages preflight',()=>{

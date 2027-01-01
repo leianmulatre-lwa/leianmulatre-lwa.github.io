@@ -333,7 +333,8 @@ function versionedInstagramGraphPath(path) {
   const value = String(path || '/');
   // Instagram paging URLs may already include the Graph version. Preserve it;
   // add the pinned version to first-page and relative endpoint paths only.
-  if (/^\\/v\\d+\\.\\d+(?:\\/|$)/i.test(value)) return value;
+  const versionSegment = value.split('/')[1] || '';
+  if (/^v[0-9]+[.][0-9]+$/.test(versionSegment)) return value;
   return '/' + INSTAGRAM_API_VERSION + (value.startsWith('/') ? value : '/' + value);
 }
 
