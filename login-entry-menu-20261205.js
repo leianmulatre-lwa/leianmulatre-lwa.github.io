@@ -177,7 +177,7 @@ style.textContent+=`
 @media(prefers-reduced-motion:reduce){#loginPage.lwa-entry #biglwaEntryMenu,#loginPage.lwa-entry #biglwaEntryCurtain .lwa-curtain-plane,#loginPage.lwa-entry .login-shell>.login-panel-wrap{will-change:auto!important;transition:none!important}}
 `;
 
-/* Reuse the real login supporters section already created by policy-card-cohesion.js.
+style.textContent+=`\n/* Reuse the real login supporters section already created by policy-card-cohesion.js.
    The dark legal footer is the hover target; the existing carousel lifts above it. */
 #loginPage.lwa-entry .login-public-tail{
   position:relative!important;
@@ -218,9 +218,7 @@ style.textContent+=`
     transition:none!important;
     transform:none!important;
   }
-}
-
-document.head.append(style);
+}\n`;\ndocument.head.append(style);
 const scene=document.createElement('div');scene.id='biglwaEntryScene';scene.setAttribute('aria-hidden','true');
 scene.innerHTML='<div class="lwa-entry-studio" data-ready="0"></div><div class="lwa-entry-mag"><strong>femsculin</strong><span>magazine coming soon</span></div><span class="lwa-entry-pending">Connecting to public Studio…</span>';
 const menu=document.createElement('section');menu.id='biglwaEntryMenu';menu.setAttribute('aria-label','BIG LWA main menu');
