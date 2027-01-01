@@ -73,7 +73,7 @@ test('Portfolio contents expose direct downloads with MIME-appropriate filenames
 test('Production Studio shells request the refreshed Portfolio owner media code',()=>{
  for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
   const html=read(path);
-  assert.match(html,/studio-views\\.js\\?[^"]*ownerMediaSync=20261231-1/,path+' refreshes owner media fetch logic');
-  assert.match(html,/studio-views\\.css\\?[^"]*portfolioDownloads=20261231-1/,path+' refreshes Portfolio controls');
+  assert.match(html,/studio-views\.js\?[^"]*ownerMediaSync=20261231-1/,path+' refreshes owner media fetch logic');
+  assert.match(html,/studio-views\.css\?[^"]*portfolioDownloads=20261231-1/,path+' refreshes Portfolio controls');
  }
 });
