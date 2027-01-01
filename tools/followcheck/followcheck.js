@@ -3,7 +3,7 @@
 const $ = (selector, root=document) => root.querySelector(selector);
 const $$ = (selector, root=document) => Array.from(root.querySelectorAll(selector));
 const STORAGE_PREFIX = 'biglwa:followcheck:v1:';
-const state = { model:null, tab:'notBack', query:'', sort:'alpha', showKept:false, selected:new Set(), keep:new Set(), done:new Set(), toastTimer:0 };
+const state = { model:null, liveStats:null, syncingLive:false, tab:'notBack', query:'', sort:'alpha', showKept:false, selected:new Set(), keep:new Set(), done:new Set(), toastTimer:0 };
 const ui = {
   input:$('#fileInput'), account:$('#accountHandle'), history:$('#localHistory'), status:$('#importStatus'),
   dashboard:$('#dashboard'), importPanel:$('#importPanel'), dropzone:$('#dropzone'),
@@ -219,12 +219,66 @@ function rowHtml(row){
   const checkbox=row.type==='notBack'?'<input class="row-select" type="checkbox" aria-label="Select @'+escapeHtml(username)+'" data-action="select" data-user="'+escapeHtml(username)+'" '+(selected?'checked':'')+'>':'<span></span>';
   return '<article class="account-row">'+checkbox+'<div class="avatar" aria-hidden="true">'+escapeHtml(username.charAt(0).toUpperCase())+'</div><div class="user-meta"><a href="https://www.instagram.com/'+encodeURIComponent(username)+'/" target="_blank" rel="noopener">@'+escapeHtml(username)+'</a><small>'+escapeHtml(detail)+' · '+escapeHtml(describeTimestamp(row.timestamp))+'</small></div><div class="user-actions">'+buttons+'</div></article>';
 }
+async function syncOfficialInstagramStats(){
+  const button=$('#syncLiveStats'),status=$('#liveStatsStatus');
+  if(!button||state.syncingLive)return;
+  state.syncingLive=true;button.disabled=true;button.textContent='Syncing…';
+  status.textContent='Checking your signed-in Big LWA account and existing Orbit connection…';
+  try{
+    const firebase=await import('https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js');
+    const authModule=await import('https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js');
+    const app=firebase.getApps()[0]||firebase.initializeApp({
+      apiKey:'AIzaSyAPUT8_pLNxdh5tbGpAmXBJiID3jVcA9DY',
+      authDomain:'biglwa.firebaseapp.com',
+      projectId:'biglwa',
+      appId:'1:83232670555:web:e04927b20458390b3b507e'
+    });
+    const auth=authModule.getAuth(app);
+    await auth.authStateReady();
+    const user=auth.currentUser;
+    if(!user)throw new Error('Sign in to your Big LWA account first.');
+    const firebaseToken=await user.getIdToken();
+    const apiBase='https://biglwa-instagram-api.leianmulatre-284.workers.dev';
+    const sessionResponse=await fetch(apiBase+'/session/account',{headers:{Authorization:'Bearer '+firebaseToken},cache:'no-store'});
+    const sessionBody=await sessionResponse.json().catch(()=>({}));
+    if(!sessionResponse.ok)throw new Error(sessionBody.error||'Could not check your saved Instagram connection.');
+    if(!sessionBody.connected)throw new Error('No Instagram connection is linked to this Big LWA account. Open Studio → Orbit and connect your Instagram Professional account first.');
+    const profileResponse=await fetch(apiBase+'/instagram/profile',{headers:{Authorization:'Bearer '+sessionBody.session},cache:'no-store'});
+    const profile=await profileResponse.json().catch(()=>({}));
+    if(!profileResponse.ok)throw new Error(profile.error||'Meta could not return your Instagram profile.');
+    const actualHandle=normalizedHandle(profile.username);
+    if(state.model&&actualHandle&&actualHandle!==state.model.handle){
+      throw new Error('Orbit is connected to @'+actualHandle+', but this export belongs to @'+state.model.handle+'. Connect the matching account or import its export.');
+    }
+    const followers=Number.isFinite(Number(profile.followers_count))?Number(profile.followers_count):null;
+    const following=Number.isFinite(Number(profile.follows_count))?Number(profile.follows_count):Number.isFinite(Number(profile.following_count))?Number(profile.following_count):null;
+    state.liveStats={username:actualHandle||'',followers:followers,following:following,checkedAt:new Date().toISOString()};
+    renderLiveStats();
+    if(followers===null&&following===null)throw new Error('The connection is valid, but Meta did not return follower or following totals for this account.');
+    toast('Official Instagram account totals synced.');
+  }catch(error){
+    status.textContent=error.message||'Live Instagram stats are unavailable.';
+    toast(error.message||'Live Instagram stats are unavailable.');
+  }finally{
+    state.syncingLive=false;button.disabled=false;button.textContent='Sync live Instagram stats ↻';
+  }
+}
+function renderLiveStats(){
+  const panel=$('#liveStatsPanel'),status=$('#liveStatsStatus');
+  if(!panel||!status)return;
+  $('#liveFollowers').textContent=state.liveStats?.followers===null||state.liveStats?.followers===undefined?'—':formatCount(state.liveStats.followers);
+  $('#liveFollowing').textContent=state.liveStats?.following===null||state.liveStats?.following===undefined?'—':formatCount(state.liveStats.following);
+  if(state.liveStats){
+    status.textContent='Live totals from Meta for @'+state.liveStats.username+' · synced '+new Date(state.liveStats.checkedAt).toLocaleTimeString()+'. Your detailed account lists still come from the Instagram export.';
+  }
+}
 function renderDashboard(){
   if(!state.model)return;
   const followers=state.model.followers,following=state.model.following;
   let mutual=0;following.forEach((v,username)=>{if(followers.has(username))mutual++;});
   const notBack=following.size-mutual;
   $('#accountLabel').textContent='@'+state.model.handle;
+  renderLiveStats();
   $('#followerCount').textContent=formatCount(followers.size);
   $('#followingCount').textContent=formatCount(following.size);
   $('#mutualCount').textContent=formatCount(mutual);
@@ -292,6 +346,7 @@ function resetDone(){
 function bindEvents(){
   ui.input.addEventListener('change',function(){if(ui.input.files?.length)importSelectedFiles(ui.input.files);});
   $('#replaceExport').addEventListener('click',function(){ui.importPanel.scrollIntoView({behavior:'smooth',block:'center'});ui.input.click();});
+  $('#syncLiveStats').addEventListener('click',syncOfficialInstagramStats);
   ui.account.addEventListener('input',function(){ui.account.value=ui.account.value.replace(/^@/,'').replace(/[^a-zA-Z0-9._]/g,'').slice(0,30);});
   ui.history.addEventListener('change',function(){
     if(!state.model)return;
