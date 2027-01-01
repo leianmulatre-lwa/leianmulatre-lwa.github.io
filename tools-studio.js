@@ -327,22 +327,7 @@ const style=document.createElement('style');style.id='biglwaToolsTrimCss';
 style.textContent='.tool-trim-area{margin:16px 0;padding:15px;border:1px solid #bdaba0;border-radius:13px;background:#faf5ec}.tool-trim-area h3{margin:0 0 8px;font:700 20px Georgia,serif}.tool-trim-timeline{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0}.tool-trim-timeline label{display:grid;gap:5px;min-width:0;font:700 12px system-ui}.tool-trim-timeline input{width:100%;box-sizing:border-box;padding:9px;border:1px solid #bfa99a;border-radius:7px;background:#fff}.tool-trim-area [data-trim-status]{font:600 11px/1.45 system-ui}.tool-trim-area .tool-actions{display:flex;flex-wrap:wrap;gap:8px}.tool-trim-area [data-trim-preview]:focus-visible,.tool-trim-area [data-trim-export]:focus-visible{outline:3px solid #b05769;outline-offset:2px}@media(max-width:500px){.tool-trim-timeline{grid-template-columns:1fr}}';
 document.head.appendChild(style);
 }
-if(!document.getElementById('lwaziFollowCheckLaunchCss')){
- const style=document.createElement('style');style.id='lwaziFollowCheckLaunchCss';
- style.textContent='.lwazi-followcheck-card{padding:17px 20px;margin-bottom:16px}.lwazi-followcheck-row{display:flex;align-items:center;justify-content:space-between;gap:18px}.lwazi-followcheck-copy{min-width:0}.lwazi-followcheck-kicker{display:block;margin-bottom:6px;font:700 9px/1.3 system-ui;letter-spacing:.16em;text-transform:uppercase;opacity:.7}.lwazi-followcheck-copy h2{margin:0 0 5px;font:400 23px Georgia,serif}.lwazi-followcheck-copy p{margin:0;max-width:650px;font:12px/1.55 system-ui;opacity:.78}.lwazi-followcheck-row .module-action{flex:none;text-decoration:none}@media(max-width:620px){.lwazi-followcheck-row{align-items:flex-start;flex-direction:column}.lwazi-followcheck-row .module-action{width:100%;text-align:center}}';
- document.head.appendChild(style);
-}
 root.innerHTML=`
-    <section class="module-card wide lwazi-followcheck-card" aria-label="Lwazi social utility">
-      <div class="lwazi-followcheck-row">
-        <div class="lwazi-followcheck-copy">
-          <small class="lwazi-followcheck-kicker">L’WAZI · SOCIAL UTILITY · BETA</small>
-          <h2>FollowCheck</h2>
-          <p>Compare an Instagram export, find accounts that do not follow you back, and keep a review queue. Your export and review history stay in this browser. Unfollowing is completed manually in Instagram.</p>
-        </div>
-        <a class="module-action" href="/tools/followcheck/">Open FollowCheck ↗</a>
-      </div>
-    </section>
     <section class="module-card wide" id="craftSuite" aria-label="BIG LWA creative workshop"><p role="status">Opening the BIG LWA workshop…</p></section>
     <section class="tool-intake">
       <div class="tool-drop" id="toolDrop" tabindex="0" role="button" aria-label="Drop a file here or choose one">
@@ -382,7 +367,7 @@ const redraw=()=>{const q=query.value.trim(),ranked=directory.rank(q,{all:true})
 query.addEventListener('input',redraw);redraw();
 // Independently load creative editors; file conversions and video trim still
 // work even when the external ArtCraft release build is unavailable.
-import('./tools-craft.js?v=20261116-symbol-workshop-1&tour=20261117-1&sections=20261117-1&faceicon=20261117-1&deviantart=20261128-1&compact=20261202-2&daily=20261206-1')
+import('./tools-craft.js?v=20261116-symbol-workshop-1&tour=20261117-1&sections=20261117-1&faceicon=20261117-1&deviantart=20261128-1&compact=20261202-2&daily=20261206-1&followcheckR=20261231-2')
 .then(mod=>mod.mountCraftSuite(root.querySelector('#craftSuite')))
 .then(api=>{craftApi=api})
 .catch(error=>{
