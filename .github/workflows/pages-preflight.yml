@@ -263,7 +263,7 @@ jobs:
           node --check tools-craft.js
           node --check lwazi-followcheck.js
           node --check lwazi-followcheck-import.mjs
-           node --test lwazi-followcheck.test.mjs
+          node --test lwazi-followcheck.test.mjs
           node --check studio-views.js
           node --test studio-portfolio-preview-transitions-20261230.test.mjs
           NODE_PATH=/tmp/biglwa-preflight-test/node_modules node --test studio-module-page-resilience-20261223.test.mjs studio-shop-marketplace-regression-20261212.test.mjs map-focused-test.mjs
