@@ -69,3 +69,11 @@ test('Portfolio contents expose direct downloads with MIME-appropriate filenames
  assert.match(source,/typeof publishedOwnerPortfolioBlob==='function'/,'Cover cards use the same safe owner fallback when their local media cache misses');
  assert.match(read('studio-views.css'),/\.sv-media-download/);
 });
+
+test('Production Studio shells request the refreshed Portfolio owner media code',()=>{
+ for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
+  const html=read(path);
+  assert.match(html,/studio-views\.js\?[^"]*ownerMediaSync=20261231-1/,path+' refreshes owner media fetch logic');
+  assert.match(html,/studio-views\.css\?[^"]*portfolioDownloads=20261231-1/,path+' refreshes Portfolio controls');
+ }
+});
