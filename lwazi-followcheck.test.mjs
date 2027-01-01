@@ -13,9 +13,16 @@ test('FollowCheckR is an in-page Lwazi series block, not a separate route',()=>{
   assert.match(craft,/data-craft-followcheck-open/);
   assert.match(craft,/craftFollowCheckPanel/);
   assert.match(craft,/lwazi-followcheck\.js/);
+  assert.match(craft,/followcheckR=20261231-2/);
+  assert.match(craftStyles,/craft-followcheck-series/);
+  assert.match(module,/followcheckR=20261231-2/);
+  assert.match(router,/followcheckR=20261231-2/);
+  for(const shell of ['./index.html','./studio/index.html','./404.html','./live-studio-shell.html']){
+    assert.match(read(shell),/module-pages\.js\?[^"'<> ]*lwaziFollowCheckR=20261231-2/,shell+' refreshes the Lwazi module cache');
+  }
   assert.doesNotMatch(module,/href=["']\/tools\/followcheck\//);
   assert.doesNotMatch(router,/href=["']\/tools\/followcheck\//);
-  for(const path of ['./tools/index.html','./tools/followcheck/index.html','./tools/followcheck/followcheck.js','./tools/followcheck/followcheck.css']){
+  for(const path of ['./tools/index.html','./tools/followcheck/index.html','./tools/followcheck/followcheck.js','./tools/followcheck/followcheck.css','./tools/followcheck/routing.test.mjs']){
     assert.equal(existsSync(new URL(path,import.meta.url)),false,path+' must no longer exist');
   }
 });
