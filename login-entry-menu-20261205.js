@@ -176,6 +176,50 @@ style.textContent+=`
 }
 @media(prefers-reduced-motion:reduce){#loginPage.lwa-entry #biglwaEntryMenu,#loginPage.lwa-entry #biglwaEntryCurtain .lwa-curtain-plane,#loginPage.lwa-entry .login-shell>.login-panel-wrap{will-change:auto!important;transition:none!important}}
 `;
+
+/* Reuse the real login supporters section already created by policy-card-cohesion.js.
+   The dark legal footer is the hover target; the existing carousel lifts above it. */
+#loginPage.lwa-entry .login-public-tail{
+  position:relative!important;
+  z-index:12!important;
+  isolation:isolate!important;
+  overflow:visible!important;
+}
+#loginPage.lwa-entry .login-public-tail::before{display:none!important}
+#loginPage.lwa-entry .login-supporters{
+  display:block!important;
+  position:absolute!important;
+  inset:auto 0 calc(100% - 1px) 0!important;
+  z-index:30!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:12px clamp(16px,4vw,54px) 13px!important;
+  background:rgba(35,4,16,.97)!important;
+  border-top:1px solid rgba(255,236,226,.18)!important;
+  box-shadow:0 -9px 24px rgba(15,1,8,.24)!important;
+  visibility:hidden!important;
+  opacity:0!important;
+  pointer-events:none!important;
+  transform:translate3d(0,10px,0)!important;
+  transition:opacity 220ms ease,transform 320ms cubic-bezier(.22,.72,.20,1),visibility 0s linear 320ms!important;
+}
+#loginPage.lwa-entry .login-public-tail:is(:hover,:focus-within) .login-supporters{
+  visibility:visible!important;
+  opacity:1!important;
+  pointer-events:auto!important;
+  transform:translate3d(0,0,0)!important;
+  transition:opacity 220ms ease,transform 320ms cubic-bezier(.22,.72,.20,1),visibility 0s!important;
+}
+#loginPage.lwa-entry .login-supporters .supporter-heading{margin-bottom:8px!important}
+@media(prefers-reduced-motion:reduce){
+  #loginPage.lwa-entry .login-supporters{
+    transition:none!important;
+    transform:none!important;
+  }
+}
+
 document.head.append(style);
 const scene=document.createElement('div');scene.id='biglwaEntryScene';scene.setAttribute('aria-hidden','true');
 scene.innerHTML='<div class="lwa-entry-studio" data-ready="0"></div><div class="lwa-entry-mag"><strong>femsculin</strong><span>magazine coming soon</span></div><span class="lwa-entry-pending">Connecting to public Studio…</span>';
