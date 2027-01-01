@@ -74,6 +74,26 @@ test('Production Studio shells request the refreshed Portfolio owner media code'
  for(const path of ['index.html','studio/index.html','404.html','live-studio-shell.html']){
   const html=read(path);
   assert.match(html,/studio-views\.js\?[^"]*ownerMediaSync=20261231-1/,path+' refreshes owner media fetch logic');
+  assert.match(html,/studio-views\.js\?[^"]*ownerHydrate=20261231-1/,path+' refreshes owner media fetch logic');
   assert.match(html,/studio-views\.css\?[^"]*portfolioDownloads=20261231-1/,path+' refreshes Portfolio controls');
  }
+});
+
+test('Owner Portfolio cloud refresh hydrates legacy metadata but preserves known local edits',()=>{
+ const source=read('studio-views.js');
+ const start=source.indexOf('function cloudFingerprint('),end=source.indexOf('async function publishedOwnerPortfolioBlob(',start);
+ assert.ok(start>=0&&end>start);
+ const helpers=new Function('portfolioPages','groupMedia',source.slice(start,end)+';return {cloudFingerprint,shouldHydrateCloudPortfolio}')(
+  g=>g.pages||[],g=>g.media||[]
+ );
+ const existing={standalone:'portfolio-1',name:'Castings',color:'red',pages:[0],media:[{id:'media-1',type:'image/jpeg'}],cloudRevision:''};
+ const row={id:'portfolio-1',revision:'revision-2'};
+ assert.equal(helpers.shouldHydrateCloudPortfolio(existing,row),true,'legacy owner records without a cloud revision hydrate from the server');
+ existing.cloudRevision='revision-1';
+ existing.cloudFingerprint=helpers.cloudFingerprint(existing);
+ assert.equal(helpers.shouldHydrateCloudPortfolio(existing,row),true,'unchanged local metadata accepts the newer cloud revision');
+ existing.pages=[0,1];
+ assert.equal(helpers.shouldHydrateCloudPortfolio(existing,row),false,'edits made after the known cloud snapshot are not overwritten');
+ existing.cloudRevision='revision-2';
+ assert.equal(helpers.shouldHydrateCloudPortfolio(existing,row),false,'matching cloud revisions need no refresh');
 });
