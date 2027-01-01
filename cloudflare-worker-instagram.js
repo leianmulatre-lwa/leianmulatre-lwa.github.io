@@ -357,11 +357,12 @@ async function proxyProfile(request, env) {
   const profile = await graph('/me', session, 'id,username');
   const optional=await Promise.allSettled([
     graph('/me',session,'name,profile_picture_url'),
-    graph('/me',session,'followers_count,media_count')
+    graph('/me',session,'followers_count,follows_count,media_count')
   ]);
   for(const result of optional)if(result.status==='fulfilled'&&(!result.value.id||String(result.value.id)===String(profile.id)))Object.assign(profile,result.value);
+  if(profile.follows_count!==undefined&&profile.follows_count!==null)profile.following_count=profile.follows_count;
   profile.syncStatus={identity:'verified',profile:optional[0].status==='fulfilled'?'synced':'unavailable',
-    stats:profile.followers_count!=null?'synced':'unavailable'};
+    stats:profile.followers_count!=null||profile.follows_count!=null?'synced':'unavailable'};
   return json(profile, 200, request, env);
 }
 
