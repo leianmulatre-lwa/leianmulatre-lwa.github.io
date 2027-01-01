@@ -788,8 +788,6 @@ function pulseCard(){
 }
 function localDesk(){
  const body=$('#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody');if(!body)return null;
- let panel=$('#politiqueLocalDesk',body);
- if(panel)return panel;
  const nav=$('.politique-section-tabs',body);if(!nav)return null;
  const rail=nav.closest('.politique-section-rail');
  let panel=$('#politiqueLocalDesk',body);
