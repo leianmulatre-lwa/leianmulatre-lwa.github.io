@@ -54,7 +54,7 @@ test('the export importer supports browser-local JSON and HTML input without ser
   assert.match(app,/Download CSV/);
   assert.match(app,/not uploaded to BIG LWA, Firebase, Orbit or Instagram/i);
   assert.match(importer,/followers\?\\d\*/);
-  assert.match(importer,/relationships_following/);
+  assert.match(importer,/function directionForKey/);
   assert.doesNotMatch(importer,/fetch\(|XMLHttpRequest|document\.cookie|localStorage/i);
 });
 
