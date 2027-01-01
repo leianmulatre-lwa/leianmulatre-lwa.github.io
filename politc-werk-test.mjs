@@ -176,3 +176,22 @@ test('Politique election desk is a post-election results and records hub',()=>{
  assert.ok(pages.includes('California governor · certified December 11, 2026')); assert.ok(pages.includes('8,746,867')); assert.ok(pages.includes('4,574,419'));
  assert.ok(pages.includes("clock.textContent=future?Math.ceil(ms/86400000)+' days left':'Results & records'"));
 });
+
+test('Local Politics is mounted below the masthead rail at full workspace width',()=>{
+ const research=read('politc-research-desk-20261113.js');
+ const styles=read('politc-werk-20261114.css');
+ const start=research.indexOf('function localDesk(){');
+ const end=research.indexOf('\nfunction render(){',start);
+ assert.ok(start>=0&&end>start,'localDesk() function is present');
+ const localDesk=research.slice(start,end);
+ assert.match(localDesk,/const rail=nav\.closest\('\.politique-section-rail'\)/);
+ assert.match(localDesk,/if\(panel\)\{[\s\S]*?if\(rail&&panel\.parentElement!==body\)rail\.after\(panel\)/,
+  'Existing mounts are moved out of the masthead rail');
+ assert.match(localDesk,/if\(rail\)rail\.after\(panel\)/,
+  'New local desk is inserted after the masthead rail');
+ assert.doesNotMatch(localDesk,/nav\.after\(panel\)/,
+  'The local desk must not become a child of the two-column tab rail');
+ assert.match(styles,/#moduleWorkspaceBody>#politiqueLocalDesk\{[\s\S]*?width:100%!important[\s\S]*?grid-column:1\/-1!important/);
+ assert.match(styles,/grid-template-columns:minmax\(0,1\.5fr\) minmax\(280px,1fr\)/,
+  'The local politics and Law Review panels retain their intended paired layout');
+});

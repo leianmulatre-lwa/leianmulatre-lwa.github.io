@@ -508,3 +508,10 @@ html body #studioApp #moduleWorkspace[data-module-key="politc"] .politique-secti
   gap:2px!important;padding:4px 6px!important;
  }
 }
+
+
+/* Politique local desk sits below the quote/tab rail and spans the workspace. */
+#studioApp #moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody>#politiqueLocalDesk{
+ width:100%!important;max-width:none!important;min-width:0!important;
+ grid-column:1/-1!important;align-self:stretch!important;box-sizing:border-box!important;
+}

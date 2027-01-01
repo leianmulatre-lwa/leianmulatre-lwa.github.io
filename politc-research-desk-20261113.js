@@ -791,6 +791,14 @@ function localDesk(){
  let panel=$('#politiqueLocalDesk',body);
  if(panel)return panel;
  const nav=$('.politique-section-tabs',body);if(!nav)return null;
+ const rail=nav.closest('.politique-section-rail');
+ let panel=$('#politiqueLocalDesk',body);
+ if(panel){
+  // Repair already-mounted pages too, including Studio sessions whose module
+  // was opened before this updated asset was loaded.
+  if(rail&&panel.parentElement!==body)rail.after(panel);
+  return panel;
+ }
  panel=el('section','politique-local-desk');panel.id='politiqueLocalDesk';
  const title=el('h3','','Local politics'),desc=el('p','','Use the location saved in your profile. This is a news location, not a voting address.');
  const form=el('form','politique-local-form'),label=el('label','','City, state or region'),input=el('input');input.name='location';input.maxLength=80;input.placeholder='City, state';input.autocomplete='address-level2';input.value=profileLocation();label.append(input);
@@ -820,7 +828,12 @@ function localDesk(){
  const state=el('p','politique-local-status');state.setAttribute('role','status');
  const list=el('div','politique-local-results');
  const controls=el('div','politique-local-controls');
- form.append(label,save);controls.append(title,desc,form,note,zipForm,zipNote,zipStatus,zipChoices,zipList,consent,state,list);panel.append(controls);nav.after(panel);
+ form.append(label,save);controls.append(title,desc,form,note,zipForm,zipNote,zipStatus,zipChoices,zipList,consent,state,list);panel.append(controls);
+ // The tabs live inside the two-column masthead rail. The local desk belongs
+ // below that rail as a direct child of moduleWorkspaceBody, where its civic
+ // two-column layout can use the full workspace width.
+ if(rail)rail.after(panel);
+ else {const board=$('.politc-board',body);if(board)body.insertBefore(panel,board);else body.append(panel);}
  window.BigLWAPolitcWerk?.mount();
  form.addEventListener('submit',async ev=>{
   ev.preventDefault();const uid=own(),value=input.value.trim();if(!uid){state.textContent='Sign in to save a location.';return;}
