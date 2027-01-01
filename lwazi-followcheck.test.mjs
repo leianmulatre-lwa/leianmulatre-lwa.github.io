@@ -8,6 +8,7 @@ test('FollowCheckR is an in-page Lwazi series block, not a separate route',()=>{
   const craft=read('./tools-craft.js');
   const module=read('./tools-studio.js');
   const router=read('./module-pages.js');
+  const craftStyles=read('./tools-craft.css');
   assert.match(craft,/craft-followcheck-series/);
   assert.match(craft,/data-craft-followcheck-open/);
   assert.match(craft,/craftFollowCheckPanel/);
