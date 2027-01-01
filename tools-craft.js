@@ -379,10 +379,10 @@ export async function mountCraftSuite(root){
     if(!panel)return;
     panel.hidden=!panel.hidden;
     button.setAttribute('aria-expanded',String(!panel.hidden));
-    if(!panel.hidden&&!panel.dataset.initialized){
+    if(!panel.hidden&&(!panel.dataset.initialized||panel.dataset.initialized==='error')){
       panel.dataset.initialized='loading';
       import('./lwazi-followcheck.js?v=20261231-inline-1').then(mod=>{
-        if(!root.isConnected||panel.hidden)return;
+        if(!root.isConnected)return;
         mod.mountLwaziFollowCheck(root.querySelector('#craftFollowCheckMount'));
         panel.dataset.initialized='true';
       }).catch(error=>{
