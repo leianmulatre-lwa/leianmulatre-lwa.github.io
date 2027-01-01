@@ -24,7 +24,7 @@ test('FollowCheck is consistently branded as a Lwazi utility', () => {
   const page = read('./index.html');
 
   assert.match(home, /<title>L’wazi Utilities \| BIG LWA<\/title>/);
-  assert.match(home, /L’WAZI · UTILITY ROOM/);
+  assert.match(home, /BIG LWA · UTILITY ROOM/);
   assert.match(page, /<title>FollowCheck \| L’wazi by BIG LWA<\/title>/);
   assert.match(page, /SOCIAL UTILITY \/ FOLLOWCHECK/);
   assert.match(page, /href="\/tools\/">L’WAZI UTILITIES<\/a>/);
