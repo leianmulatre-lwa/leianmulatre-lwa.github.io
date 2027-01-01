@@ -77,7 +77,7 @@ function installStyle(){
  if(stylesReady||document.getElementById('biglwaCraftCss'))return;
  stylesReady=true;
  const css=document.createElement('link');css.rel='stylesheet';css.id='biglwaCraftCss';
- css.href='/tools-craft.css?v=20261116-symbol-blocks-1&tour=20261117-1&deviantart=20261128-1&daily=20261206-1&followcheckR=20261231-2';document.head.append(css);
+ css.href='/tools-craft.css?v=20261116-symbol-blocks-1&tour=20261117-1&deviantart=20261128-1&daily=20261206-1&followcheckR=20270101-export-import-1';document.head.append(css);
 }
 function card(item,local=false){
  const title=local?'Made by BIG LWA':'Advanced · '+item.type;
@@ -381,7 +381,7 @@ export async function mountCraftSuite(root){
     button.setAttribute('aria-expanded',String(!panel.hidden));
     if(!panel.hidden&&(!panel.dataset.initialized||panel.dataset.initialized==='error')){
       panel.dataset.initialized='loading';
-      import('./lwazi-followcheck.js?v=20261231-inline-1').then(mod=>{
+      import('./lwazi-followcheck.js?v=20270101-export-import-1').then(mod=>{
         if(!root.isConnected)return;
         mod.mountLwaziFollowCheck(root.querySelector('#craftFollowCheckMount'));
         panel.dataset.initialized='true';
