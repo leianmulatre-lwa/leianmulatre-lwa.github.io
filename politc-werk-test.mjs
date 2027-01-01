@@ -194,4 +194,9 @@ test('Local Politics is mounted below the masthead rail at full workspace width'
  assert.match(styles,/#moduleWorkspaceBody>#politiqueLocalDesk\{[\s\S]*?width:100%!important[\s\S]*?grid-column:1\/-1!important/);
  assert.match(styles,/grid-template-columns:minmax\(0,1\.5fr\) minmax\(280px,1fr\)/,
   'The local politics and Law Review panels retain their intended paired layout');
+ for(const name of shells){
+  const shell=read(name);
+  assert.match(shell,/politc-research-desk-20261113\\.js\\?[^"']*localdesk=20261231-1/);
+  assert.match(shell,/politc-werk-20261114\\.css\\?[^"']*localdesk=20261231-1/);
+ }
 });
