@@ -1,0 +1,37 @@
+/* Lwazi · FollowCheckR inline panel */
+#craftSuite .lwazi-followcheck-shell{margin:0;padding:18px;border:1px solid #9b6670;border-radius:4px;background:linear-gradient(145deg,#321522,#491e30 58%,#2a111c);color:#fff2e8;box-shadow:4px 5px 0 rgba(105,37,57,.22)}
+#craftSuite .lwazi-followcheck-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+#craftSuite .lwazi-followcheck-eyebrow{font:750 9px/1.4 system-ui;letter-spacing:.17em;color:#edb8a9}
+#craftSuite .lwazi-followcheck-head h2{margin:7px 0 6px;color:#fff1e6;font:400 clamp(25px,3vw,34px)/1.08 Georgia,serif}
+#craftSuite .lwazi-followcheck-head p{margin:0;max-width:660px;color:#e3c6c3;font:12px/1.55 system-ui}
+#craftSuite .lwazi-followcheck-close{width:32px;height:32px;flex:0 0 32px;border:1px dashed #bb8791;background:#4c2231;color:#fff1e6;font:24px/1 Georgia,serif;cursor:pointer}
+#craftSuite .lwazi-followcheck-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0;padding:11px 0;border-top:1px dashed #8d5a68;border-bottom:1px dashed #8d5a68}
+#craftSuite .lwazi-followcheck-toolbar button{min-height:36px;padding:8px 12px;border:1px dashed #e4a4a7;background:#7c3548;color:#fff6ee;font:700 11px/1.25 system-ui;cursor:pointer;border-radius:2px}
+#craftSuite .lwazi-followcheck-toolbar button:disabled{opacity:.55;cursor:wait}
+#craftSuite .lwazi-followcheck-toolbar .lwazi-followcheck-secondary{background:transparent;color:#f1d7d1;border-color:#a97783}
+#craftSuite .lwazi-followcheck-status{flex:1 1 230px;min-width:160px;color:#e7ccca;font:600 11px/1.5 system-ui}
+#craftSuite .lwazi-followcheck-status[data-state="success"]{color:#c7e4c0}
+#craftSuite .lwazi-followcheck-status[data-state="warning"]{color:#f2d69f}
+#craftSuite .lwazi-followcheck-status[data-state="error"]{color:#ffc0b7}
+#craftSuite .lwazi-followcheck-live{display:grid;grid-template-columns:minmax(170px,.7fr) minmax(0,1.3fr);gap:12px}
+#craftSuite .lwazi-followcheck-account,#craftSuite .lwazi-followcheck-metrics article{min-width:0;padding:13px;border:1px solid #77505c;background:rgba(20,7,14,.26)}
+#craftSuite .lwazi-followcheck-account{display:flex;flex-direction:column;justify-content:center;gap:5px}
+#craftSuite .lwazi-followcheck-account small,#craftSuite .lwazi-followcheck-metrics small{font:750 9px/1.35 system-ui;letter-spacing:.14em;color:#e6b7aa}
+#craftSuite .lwazi-followcheck-account strong{font:400 22px/1.2 Georgia,serif;overflow-wrap:anywhere}
+#craftSuite .lwazi-followcheck-account span,#craftSuite .lwazi-followcheck-metrics span{font:10px/1.45 system-ui;color:#d5b8b8}
+#craftSuite .lwazi-followcheck-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#craftSuite .lwazi-followcheck-metrics article{display:flex;flex-direction:column;gap:5px}
+#craftSuite .lwazi-followcheck-metrics strong{font:400 clamp(25px,4vw,36px)/1 Georgia,serif;color:#fff2e8;font-variant-numeric:tabular-nums}
+#craftSuite .lwazi-followcheck-capabilities{margin-top:16px;padding:14px;border:1px solid #77505c;background:rgba(20,7,14,.18)}
+#craftSuite .lwazi-followcheck-section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;color:#efc2ad}
+#craftSuite .lwazi-followcheck-section-title span{font:750 9px/1.4 system-ui;letter-spacing:.16em}
+#craftSuite .lwazi-followcheck-section-title small{font:650 8px/1.4 system-ui;letter-spacing:.12em;color:#bd9298}
+#craftSuite .lwazi-followcheck-capability{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px dashed rgba(214,161,160,.42)}
+#craftSuite .lwazi-followcheck-capability>b{align-self:start;font:750 9px/1.35 system-ui;letter-spacing:.08em;text-transform:uppercase}
+#craftSuite .lwazi-followcheck-capability .available{color:#bfe3b8}
+#craftSuite .lwazi-followcheck-capability .unavailable{color:#f0a5a4}
+#craftSuite .lwazi-followcheck-capability .limited{color:#efd49c}
+#craftSuite .lwazi-followcheck-capability strong{font:650 12px/1.35 system-ui;color:#fff0e5}
+#craftSuite .lwazi-followcheck-capability p{margin:3px 0 0;font:10px/1.5 system-ui;color:#d9bfc0}
+#craftSuite .lwazi-followcheck-foot{margin:13px 0 0;color:#c5a3aa;font:10px/1.5 system-ui}
+@media(max-width:620px){#craftSuite .lwazi-followcheck-shell{padding:13px}#craftSuite .lwazi-followcheck-live{grid-template-columns:1fr}#craftSuite .lwazi-followcheck-capability{grid-template-columns:1fr;gap:4px}#craftSuite .lwazi-followcheck-toolbar .lwazi-followcheck-status{flex-basis:100%}}

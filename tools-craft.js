@@ -77,7 +77,7 @@ function installStyle(){
  if(stylesReady||document.getElementById('biglwaCraftCss'))return;
  stylesReady=true;
  const css=document.createElement('link');css.rel='stylesheet';css.id='biglwaCraftCss';
- css.href='/tools-craft.css?v=20261116-symbol-blocks-1&tour=20261117-1&deviantart=20261128-1&daily=20261206-1';document.head.append(css);
+ css.href='/tools-craft.css?v=20261116-symbol-blocks-1&tour=20261117-1&deviantart=20261128-1&daily=20261206-1&followcheckR=20261231-2';document.head.append(css);
 }
 function card(item,local=false){
  const title=local?'Made by BIG LWA':'Advanced · '+item.type;
@@ -132,6 +132,20 @@ export async function mountCraftSuite(root){
      '<div class="craft-daily-grid" id="craftDeviantArtGrid"><p class="craft-daily-status">Loading inspiration…</p></div><p class="craft-daily-status" id="craftDailyStatus" role="status"></p></section>'+
    '</div>'+
   '</header>'+
+  '<section class="craft-followcheck-series" aria-label="Lwazi R-series social utilities">'+
+   '<div class="craft-followcheck-series-heading"><span>R / LWAZI SERIEZ</span><strong>Social utilities</strong></div>'+
+   '<div class="craft-directory craft-followcheck-grid">'+
+    '<article class="craft-tile craft-tile-home craft-followcheck-tile" data-craft-card="followcheck">'+
+     '<div class="craft-tile-eyebrow">BIG LWA ORIGINAL · META / ORBIT</div>'+
+     '<div class="craft-tile-icon craft-followcheck-icon" aria-hidden="true"><span>↔</span></div>'+
+     '<h3>FollowCheck<span class="craft-capital-r">R</span></h3>'+
+     '<p>Check your connected Instagram account, see live totals and understand which relationship tools Meta makes available.</p>'+
+     '<div class="craft-engine-credits">Built into L’wazi · Existing Orbit connection</div>'+
+     '<button type="button" data-craft-followcheck-open aria-expanded="false">Open FollowCheckR →</button>'+
+    '</article>'+
+   '</div>'+
+   '<section class="craft-followcheck-panel" id="craftFollowCheckPanel" hidden aria-label="FollowCheckR tool"><div id="craftFollowCheckMount"></div></section>'+
+  '</section>'+
   '<section class="craft-smallprint" aria-label="Privacy tools"><h2>Privacy tools</h2><p>Find official data removal options, draft opt-out requests and track progress without entering identifying data here.</p><a href="/privacy-tools/" target="_blank" rel="noopener noreferrer">Open privacy removal desk ↗</a></section>'+
   '<p class="craft-status" id="craftInstallStatus" role="status">sqwibblR ready · checking advanced browser engines…</p>'+
   '<details class="craft-directory-fold"><summary>More creative tools</summary><div class="craft-directory" role="list" aria-label="BIG LWA creative applications">'+card(LOCAL,true)+WEB_FRIENDLY.map(webAppCard).join('')+ENGINES.map(x=>card(x,false)).join('')+'</div></details>'+
@@ -360,6 +374,25 @@ export async function mountCraftSuite(root){
  const announce=()=>document.dispatchEvent(new CustomEvent('biglwa:craft-ready',{detail:{available:[...ready]}}));
  root.addEventListener('click',event=>{
   const button=event.target.closest('button');if(!button||!root.contains(button))return;
+  if(button.hasAttribute('data-craft-followcheck-open')){
+    const panel=root.querySelector('#craftFollowCheckPanel');
+    if(!panel)return;
+    panel.hidden=!panel.hidden;
+    button.setAttribute('aria-expanded',String(!panel.hidden));
+    if(!panel.hidden&&(!panel.dataset.initialized||panel.dataset.initialized==='error')){
+      panel.dataset.initialized='loading';
+      import('./lwazi-followcheck.js?v=20261231-inline-1').then(mod=>{
+        if(!root.isConnected)return;
+        mod.mountLwaziFollowCheck(root.querySelector('#craftFollowCheckMount'));
+        panel.dataset.initialized='true';
+      }).catch(error=>{
+        panel.dataset.initialized='error';
+        root.querySelector('#craftFollowCheckMount').textContent='FollowCheckR could not load: '+(error?.message||'unknown error');
+      });
+    }
+    if(!panel.hidden)panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+    return;
+  }
   const id=button.dataset.craftOpen;
   const weekly=button.dataset.craftWeekly;
    if(weekly){
@@ -381,6 +414,12 @@ export async function mountCraftSuite(root){
   else if(button.hasAttribute('data-craft-fullscreen')){
    viewer.requestFullscreen?.().catch(()=>{info.textContent='Fullscreen unavailable here. Open the editor in its own tab.'});
   }
+ });
+ root.addEventListener('lwazi-followcheck-close',()=>{
+  const panel=root.querySelector('#craftFollowCheckPanel');
+  const toggle=root.querySelector('[data-craft-followcheck-open]');
+  if(panel)panel.hidden=true;
+  toggle?.setAttribute('aria-expanded','false');
  });
  try{
   const response=await fetch('/bigapps/manifest.json',{cache:'no-store'});
