@@ -26,3 +26,21 @@ test('full-width stitch has a dedicated two-pixel bottom lane and searchable inp
  assert.match(css,/search-wrap\{[\s\S]*?background:#21090f!important/);
  assert.match(read('studio-myfeed-filmstrip-20261029.css'),/--lwa-velvet-maroon:#25060c/);
 });
+
+test('public profile layout applies saved widget pins with the multi-element selector',()=>{
+ const src=read('ui-coherence.js');
+ const start=src.indexOf('  function applyRemoteLayout(layout){');
+ const end=src.indexOf('\n  function applyRemoteCustomization',start);
+ assert(start>=0&&end>start,'Remote layout application is available for the public Studio');
+ const widget={dataset:{widgetId:'notes'},classList:{contains:()=>false,toggle(){},remove(){}},style:{removeProperty(){}}};
+ const app={querySelectorAll:selector=>selector==='[data-widget-id]'?[widget]:[]};
+ const $=selector=>selector==='#studioApp'?app:null;
+ const queryAll=selector=>selector==='[data-widget-id]'?[widget]:[];
+ const create=new Function('$','queryAll','window','Event','syncPrimaryWidgetDock',src.slice(start,end)+';return applyRemoteLayout;');
+ const apply=create($,queryAll,{dispatchEvent(){}},class{constructor(type){this.type=type}},()=>{});
+ assert.doesNotThrow(()=>apply({pinned:['notes']}),'Public preview must not fall back to the unavailable Studio screen');
+ assert.equal(widget.dataset.studioPinned,'true','Published widget pins hydrate into the read-only profile view');
+ assert.match(src,/queryAll\('\[data-widget-id\]',app\)\.forEach\(widget=>\{if\(pinned\.has\(widget\.dataset\.widgetId\)\)/,'Pin hydration uses the all-elements helper');
+ assert.doesNotMatch(src,/\$\('\[data-widget-id\]',app\)\.forEach/,'A single-element query must not be used as a collection');
+});
+
