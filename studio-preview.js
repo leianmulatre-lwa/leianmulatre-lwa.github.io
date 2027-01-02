@@ -1168,13 +1168,13 @@ return {node,skeleton,on};
 });
 const shape=desired.map(item=>item.skeleton?'skeleton':String(item.node.id||item.node.dataset.widgetId||'')).join('|')+'|'+desired.map(item=>item.on?'1':'0').join('');
 const signature=String(profile.uid||profile.username||'')+'|'+owner+'|'+[...visible].sort().join(',')+'|'+shape;
-if(!force&&signature===preview.widgetSignature&&preview.skeletonRevealed)return false;
+if(!force&&signature===preview.widgetSignature&&!preview.skeletonRevealed)return false;
 preview.widgetSignature=signature;
 desired.forEach(({node,skeleton,on})=>{
 node.dataset.biglwaPublicVisible=on?'1':'0';
-if(skeleton){node.hidden=false;node.inert=false;}
+if(skeleton){node.dataset.biglwaPublicVisible='0';node.hidden=true;node.inert=true;node.classList.remove('biglwa-public-skeleton-key');}
 });
-revealSkeletonKey();
+restoreSkeletonKey();
 // The saved layout is applied before this point; recompute the upper row with
 // the final set of visible cards so every variation gets its proper span.
 window.BigLWAUpperWidgets?.refresh?.();
