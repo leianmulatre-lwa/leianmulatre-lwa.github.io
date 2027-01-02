@@ -340,3 +340,15 @@ test('Edit Profile width tracks the responsive avatar width rather than the wide
  assert.match(css,/\.profile-identity-rail>#editProfileBtn\{[\s\S]*?width:var\(--boo-avatar-width,108px\)!important/);
  assert.match(css,/max-width:min\(100%,var\(--boo-avatar-width,108px\)\)!important/);
 });
+
+
+test('portrait phone profile is a compact two-column identity card with landscape-only highlights and scoreboard',()=>{
+  assert.match(css,/@media \(max-width:900px\) and \(orientation:portrait\)/);
+  assert.match(css,/grid-template-columns:82px minmax\(0,1fr\)!important/);
+  assert.match(css,/\.profile-identity-rail\{[\s\S]*?grid-column:1!important;grid-row:1!important/);
+  assert.match(css,/\.profile-copy\{[\s\S]*?grid-column:2!important;grid-row:1!important/);
+  assert.match(css,/\.biglwa-stories-ribbon,[\s\S]*?\.biglwa-profile-scoreboard\{/);
+  assert.match(css,/@media \(max-width:900px\) and \(orientation:landscape\)/);
+  assert.match(css,/grid-template-columns:max-content minmax\(42px,1fr\) max-content!important/);
+  for(const shell of shells)assert.match(read(shell),/studio-profile-banner-balance-20261120\.css\?[^"']*mobileprofile=20270101-1/);
+});
