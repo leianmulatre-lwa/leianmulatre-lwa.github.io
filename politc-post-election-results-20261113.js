@@ -167,87 +167,13 @@ link('https://www.lavote.gov/home/voting-elections/current-elections/election-re
 link(OFFICIAL_MAP,'Official CA election maps'));
 panel.append(sourceNote,controls,results,mapHolder,foot);
 details.append(summary,panel);section.append(details);
-// Three compact sections share the first row. Moving the existing
-// nodes preserves the election, results and research event listeners.
-// Expanded panels can span the full width for readable content.
-const reader=body.querySelector('#politcResearchDesk');
+// Keep the election desk, county results and live trackers in one continuous source desk.
+// The Reading Room remains its own tab; it is not used as a third column.
 const election=board.querySelector('.politc-election-zone');
-if(reader&&election){
-const topRow=tag('div','politc-three-up');
-topRow.setAttribute('aria-label','Election desk, results and political research');
-board.insertBefore(topRow,live);
-topRow.append(election,section,reader);
-reader.classList.remove('politc-after-live');
-// Accordion cards remain in their own columns. Expanded content grows
-// vertically below its summary, without promoting a card to a full row.
-const folds=[
-[election,election.querySelector('.politc-post-election-details')],
-[section,section.querySelector('.politc-result-details')],
-[reader,reader.querySelector('.politc-research-fold')]
-];
-folds.forEach(([card,fold])=>{
-if(!fold)return;
-const sync=()=>card.classList.toggle('politc-card-expanded',fold.open);
-fold.addEventListener('toggle',sync);
-sync();
-});
-// Independent newspaper columns prevent one expanded accordion from
-// pushing down unrelated trackers. Use the original live data nodes.
-const trackers=[...live.children].filter(node=>node.matches('section.politc-panel')).slice(0,3);
-if(trackers.length===3){
-// Two public-interest research sources join the carousel without
-// masquerading as quantified "live" counters. No graphic media,
-// individual contributor lists, or accusations are reproduced here.
-const archiveCard=tag('section','politc-panel politc-accountability-card');
-archiveCard.dataset.politcTrack='4';
-archiveCard.append(tag('h3','','ArchiveGenocide'),
-tag('p','politc-sub','Document archive · Gaza and West Bank reporting · text-only discovery'),
-tag('p','politc-note','Search preserved captions and sources in the Reading Room. A posting is evidence of what was shared, not automatic verification of every claim. Some originals contain graphic content.'));
-const archiveAction=tag('button','politc-accountability-action','Search records in Reading Room');
-archiveAction.type='button';archiveCard.append(archiveAction);
-const archiveLink=link('https://archivegenocide.com/api-docs/','API · source notes & review limits');
-archiveCard.append(archiveLink);
-const moneyCard=tag('section','politc-panel politc-accountability-card');
-moneyCard.dataset.politcTrack='5';
-moneyCard.append(tag('h3','','Who Funded Genocide'),
-tag('p','politc-sub','Campaign-finance research · US FEC filings and source disclosures'),
-tag('p','politc-note','A political donation or independent expenditure does not establish a donor\'s beliefs, intentions or legal responsibility. Check original filings and amendments.'));
-const moneyAction=tag('button','politc-accountability-action','Browse funding records');
-moneyAction.type='button';moneyCard.append(moneyAction);
-moneyCard.append(link('https://www.whofundedgenocide.com/methodology.html','Method and corrections'),
-link('https://www.fec.gov/data/','Original FEC records'));
-const openInRoom=kind=>{
-body.querySelector('[data-politique-section="reading"]')?.click();
-const room=body.querySelector('#politcResearchDesk');
-const details=room?.querySelector('.politc-research-fold');
-const select=room?.querySelector('select[name="provider"]');
-if(details)details.open=true;
-if(select){select.value=kind;select.dispatchEvent(new Event('change',{bubbles:true}));}
-room?.scrollIntoView?.({behavior:'smooth',block:'nearest'});
-room?.querySelector('input[name="q"]')?.focus?.({preventScroll:true});
-};
-archiveAction.addEventListener('click',()=>openInRoom('archivegenocide'));
-moneyAction.addEventListener('click',()=>openInRoom('whofundedgenocide'));
-const deck=tag('section','politc-independent-deck');
-deck.setAttribute('aria-label','Political research and live trackers');
-const rail=tag('div','politc-live-rail');
-rail.append(tag('span','politc-result-kicker','POLITIQUE · PUBLIC RECORD'),tag('h2','','Live trackers & research'),tag('p','','All sources at a glance. Open a source for its evidence and methodology.'));
-const refresh=live.querySelector('#politcLiveRefresh');
-if(refresh){refresh.classList.add('politc-deck-refresh');rail.append(refresh);}
-deck.append(rail);
-const trackerPool=[...trackers,archiveCard,moneyCard];
-const funding=tag('section','politc-panel politc-accountability-card');
-funding.append(tag('h3','','Track AIPAC'),tag('p','politc-sub','Campaign-finance research from an advocacy organization. Its historical Hall of Shame stopped updating in 2026.'),link('https://www.trackaipac.com/tracker','Current tracker'),link('https://www.trackaipac.com/about/faq','Methodology & scope'),link('https://www.fec.gov/data/','Original FEC filings'));
-for(const card of [...trackerPool,funding,...topRow.children]){card.classList.add('politc-deck-tracker');deck.append(card);}
-topRow.replaceWith(deck);
-// The Reading Room is a separate tab, not an invisible card taking deck space.
-body.insertBefore(reader,board);
-live.remove();
-}
-}else{
-board.insertBefore(section,live);
-if(reader)live.insertAdjacentElement('afterend',reader);
-}
+const liveZone=board.querySelector('.politc-live-zone');
+if(election)election.insertAdjacentElement('afterend',section);
+else if(liveZone)board.insertBefore(section,liveZone);
+else board.append(section);
 const status=tag('p','politc-result-status','LA County · Nov 3, 2026 general election');
 status.setAttribute('role','status');results.append(status);
 let current=SNAPSHOT,liveLoaded=false,loader=null;
@@ -417,10 +343,20 @@ mapHolder.append(link(OFFICIAL_MAP,'View official California election maps'));
 });
 }
 }
+function mountSystemsMap(body){
+const board=body.querySelector('.politc-board');if(!board)return;
+let map=body.querySelector('#politcSystemsMap');
+if(!map){map=tag('section','politc-systems-map');map.id='politcSystemsMap';map.setAttribute('aria-labelledby','politcSystemsTitle');map.innerHTML="\n<header class=\"psm-header\">\n <span class=\"psm-kicker\">CIVICS · THE BIG PICTURE</span>\n <h2 id=\"politcSystemsTitle\">The United States government, mapped</h2>\n <p>Start with the people, follow the three branches, then see how they share power. Select a destination to open the source-backed desk below.</p>\n</header>\n<div class=\"psm-people-stage\">\n <article class=\"psm-people\">\n  <span class=\"psm-number\">01 · THE FOUNDATION</span><span class=\"psm-symbol\" aria-hidden=\"true\">◉</span>\n  <h3>The People</h3>\n  <p>Political authority comes from the people. Citizens vote, serve on juries, participate in public life and hold elected officials accountable.</p>\n  <div class=\"psm-links\"><a href=\"https://www.vote.gov/\" target=\"_blank\" rel=\"noopener noreferrer\">Register and vote ↗</a><a href=\"https://www.usa.gov/branches-of-government\" target=\"_blank\" rel=\"noopener noreferrer\">How government is organized ↗</a></div>\n  <button type=\"button\" data-map-open=\"election\">Election and representation tools ↓</button>\n </article>\n</div>\n<div class=\"psm-branch-label\"><span>02 · THREE BRANCHES</span><span>Separate responsibilities · shared power</span></div>\n<div class=\"psm-branches\">\n <article class=\"psm-branch psm-executive\">\n  <span class=\"psm-number\">A · EXECUTIVE</span><span class=\"psm-symbol\" aria-hidden=\"true\">⌂</span>\n  <h3>Executive Branch</h3><p class=\"psm-role\">Carries out and administers federal law.</p>\n  <ul><li>President and Vice President</li><li>Cabinet departments and federal agencies</li><li>Implements laws and directs foreign policy</li><li>Commands the armed forces subject to the Constitution and law</li></ul>\n  <a href=\"https://www.whitehouse.gov/about-the-white-house/our-government/the-executive-branch/\" target=\"_blank\" rel=\"noopener noreferrer\">Explore the executive branch ↗</a>\n </article>\n <article class=\"psm-branch psm-legislative\">\n  <span class=\"psm-number\">B · LEGISLATIVE</span><span class=\"psm-symbol\" aria-hidden=\"true\">▤</span>\n  <h3>Legislative Branch</h3><p class=\"psm-role\">Writes, debates and passes federal laws.</p>\n  <div class=\"psm-chambers\"><div><b>Senate</b><span>100 senators · 6-year terms</span></div><div><b>House</b><span>435 voting members · 2-year terms</span></div></div>\n  <ul><li>Both chambers must pass the same bill text</li><li>Approves federal spending and taxation</li><li>Conducts oversight and confirms many appointments</li></ul>\n  <a href=\"https://www.congress.gov/legislative-process\" target=\"_blank\" rel=\"noopener noreferrer\">Follow the lawmaking process ↗</a>\n </article>\n <article class=\"psm-branch psm-judicial\">\n  <span class=\"psm-number\">C · JUDICIAL</span><span class=\"psm-symbol\" aria-hidden=\"true\">⚖</span>\n  <h3>Judicial Branch</h3><p class=\"psm-role\">Resolves cases and interprets federal law and the Constitution.</p>\n  <ul><li>Federal district courts</li><li>Federal courts of appeals</li><li>Supreme Court of the United States</li><li>Courts may invalidate government action that violates the Constitution</li></ul>\n  <a href=\"https://www.uscourts.gov/about-federal-courts/court-role-and-structure\" target=\"_blank\" rel=\"noopener noreferrer\">Explore the federal courts ↗</a>\n </article>\n</div>\n<section class=\"psm-section\">\n <div class=\"psm-section-heading\"><span>03 · THE SYSTEM OF CHECKS</span><h3>Checks and balances</h3><p>No branch holds all federal power. Each has constitutional tools that can limit the others.</p></div>\n <div class=\"psm-check-grid\">\n  <article><b class=\"psm-check-tag\">PRESIDENT → CONGRESS</b><h4>Veto power</h4><p>The President may veto a bill. Congress can override a veto with a two-thirds vote in each chamber.</p></article>\n  <article><b class=\"psm-check-tag\">CONGRESS → PRESIDENT</b><h4>Oversight and confirmation</h4><p>Congress controls federal appropriations, investigates executive activity, confirms many appointments through the Senate and may impeach and remove officials through the constitutional process.</p></article>\n  <article><b class=\"psm-check-tag\">COURTS → GOVERNMENT</b><h4>Judicial review</h4><p>In deciding cases, courts can hold laws or executive actions unconstitutional. Judicial independence is protected by constitutional structure.</p></article>\n  <article><b class=\"psm-check-tag\">CONGRESS → COURTS</b><h4>Constitutional roles</h4><p>The Senate confirms federal judges. Congress establishes lower federal courts and can propose constitutional amendments; it cannot simply reverse a final court judgment by ordinary vote.</p></article>\n </div>\n</section>\n<section class=\"psm-section\">\n <div class=\"psm-section-heading\"><span>04 · FROM IDEA TO LAW</span><h3>How a federal law is made</h3><p>A bill has to pass both chambers in the same form before it reaches the President.</p></div>\n <ol class=\"psm-law-path\">\n  <li><b>01</b><h4>Introduction</h4><p>A member introduces a bill in the House or Senate.</p></li>\n  <li><b>02</b><h4>Committee work</h4><p>Committees may hold hearings, revise the text and vote on whether to advance it.</p></li>\n  <li><b>03</b><h4>Both chambers</h4><p>The House and Senate debate and pass identical text.</p></li>\n  <li><b>04</b><h4>President</h4><p>The President signs the bill or vetoes it. Congress may override a veto with two-thirds in each chamber.</p></li>\n </ol>\n <div class=\"psm-inline-actions\"><a href=\"https://www.congress.gov/legislative-process\" target=\"_blank\" rel=\"noopener noreferrer\">Congressional Research Service · legislative process ↗</a><button type=\"button\" data-map-open=\"results\">Explore election results and county geography ↓</button></div>\n</section>\n<section class=\"psm-section\">\n <div class=\"psm-section-heading\"><span>05 · ARTICLE V</span><h3>Changing the Constitution</h3><p>The amendment process requires broad agreement across Congress and the states.</p></div>\n <div class=\"psm-amendment-path\"><div><b>PROPOSE</b><p>Two-thirds of both Houses of Congress may propose an amendment, or Congress must call a proposing convention after applications from two-thirds of state legislatures.</p></div><span aria-hidden=\"true\">→</span><div><b>RATIFY</b><p>Three-fourths of the states must ratify it. Congress chooses whether ratification happens through state legislatures or state conventions.</p></div><span aria-hidden=\"true\">→</span><div><b>ADD TO THE CONSTITUTION</b><p>The amendment becomes part of the Constitution after ratification. The convention route for proposing amendments has never been used.</p></div></div>\n <a class=\"psm-source\" href=\"https://www.archives.gov/federal-register/constitution\" target=\"_blank\" rel=\"noopener noreferrer\">Read the Constitution and Article V ↗</a>\n</section>\n<section class=\"psm-section\">\n <div class=\"psm-section-heading\"><span>06 · FEDERALISM</span><h3>Federal, state and local government</h3><p>Authority is divided. Some responsibilities are shared, and local governments generally receive their authority under state law.</p></div>\n <div class=\"psm-federal-grid\">\n  <article><b>FEDERAL GOVERNMENT</b><ul><li>National defense and foreign affairs</li><li>Immigration and naturalization</li><li>Currency and interstate commerce</li><li>National parks and federal programs</li></ul></article>\n  <article><b>STATE GOVERNMENTS</b><ul><li>Education systems and professional licensing</li><li>Statewide elections administration</li><li>State criminal and civil law</li><li>State highways and public safety</li></ul></article>\n  <article><b>LOCAL GOVERNMENT</b><ul><li>City and county services</li><li>Local land use and zoning</li><li>Local roads, libraries and utilities</li><li>Local ordinances within state law</li></ul></article>\n </div>\n <p class=\"psm-shared-note\"><b>Shared or overlapping work:</b> taxation, transportation, courts, public health, environmental protection and emergency response can involve more than one level of government.</p>\n <a class=\"psm-source\" href=\"https://www.usa.gov/state-local-governments\" target=\"_blank\" rel=\"noopener noreferrer\">Explore state and local government ↗</a>\n</section>\n<section class=\"psm-participate\">\n <div><span class=\"psm-number\">07 · TAKE PART</span><h3>Where civic life meets the system</h3><p>Use primary sources, check who represents you and participate at the level where a decision is made.</p></div>\n <div class=\"psm-action-links\"><a href=\"https://www.vote.gov/\" target=\"_blank\" rel=\"noopener noreferrer\">Vote and registration ↗</a><a href=\"https://www.house.gov/representatives/find-your-representative\" target=\"_blank\" rel=\"noopener noreferrer\">Find your House representative ↗</a><a href=\"https://www.usa.gov/elected-officials\" target=\"_blank\" rel=\"noopener noreferrer\">Find elected officials ↗</a><button type=\"button\" data-map-open=\"trackers\">Open live trackers ↓</button><button type=\"button\" data-map-open=\"reading\">Open the Reading Room ↓</button><button type=\"button\" data-map-open=\"collections\">Explore people and collections ↓</button></div>\n</section>\n<footer class=\"psm-footer\">A simplified overview of the U.S. federal system, not a complete guide to every constitutional power, court doctrine or state constitution. Sources are linked at each topic. Data desks below retain their own dates, methods and limitations.</footer>\n";}
+let source=body.querySelector('#politcSystemsSourceDesk');
+if(!source){source=document.createElement('details');source.id='politcSystemsSourceDesk';source.className='politc-systems-source-desk';const summary=document.createElement('summary');summary.innerHTML='<span><small>DETAILED DESKS · SOURCE RECORDS</small><strong>Explore the dashboards, election tools and collections</strong><em>Open the working data and interactive resources ↓</em></span>';source.append(summary);source.append(board);}
+if(!map.isConnected){const rail=body.querySelector('.politique-section-rail');if(rail)rail.insertAdjacentElement('afterend',map);else body.insertBefore(map,source);}
+if(!source.isConnected)map.insertAdjacentElement('afterend',source);
+if(!map.dataset.bound){map.dataset.bound='1';map.addEventListener('click',event=>{const button=event.target.closest?.('[data-map-open]');if(!button)return;const destination=button.dataset.mapOpen;if(destination==='reading'){body.querySelector('[data-politique-section="reading"]')?.click();body.querySelector('#politcResearchDesk')?.scrollIntoView({behavior:'smooth',block:'start'});return;}source.open=true;const targets={election:'.politc-election-zone',results:'#politcElectionResultExplorer',trackers:'.politc-live-zone',collections:'.politc-grid'};const target=body.querySelector(targets[destination]||'');if(!target)return;const fold=target.querySelector(':scope > details')||target.querySelector('details');if(fold)fold.open=true;target.scrollIntoView({behavior:'smooth',block:'start'});});}
+}
 function mount(){
 const body=document.querySelector('#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody');
 if(!body)return;
-compactElection(body);makeResults(body);hydrateNominees(body);
+compactElection(body);makeResults(body);mountSystemsMap(body);hydrateNominees(body);
 }
 window.BigLWAPolitcPostElection={mount,sourceContests,snapshot:SNAPSHOT,
 portraitInfo};

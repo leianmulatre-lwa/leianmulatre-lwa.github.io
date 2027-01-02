@@ -705,3 +705,164 @@ body.night-mode .politc-result-status{color:#f0c4d0}
 #studioApp .politique-law-review--mini h3{font-size:15px;}
 #studioApp .bl-poster-links{display:flex;flex-wrap:wrap;gap:6px;}
 #studioApp .bl-poster-links small{flex-basis:100%;}
+
+
+/* 2027-01-01 · Politique systems map: one readable hierarchy, then one source desk. */
+#moduleWorkspace[data-module-key="politc"] #politcSystemsMap,
+#moduleWorkspace[data-module-key="politc"] #politcSystemsSourceDesk{
+ box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;
+}
+#moduleWorkspace[data-module-key="politc"] #politcSystemsMap{
+ --psm-ink:#202a40;--psm-muted:#586278;--psm-paper:#f6f1e7;--psm-line:#c9c0b4;
+ color:var(--psm-ink)!important;background:var(--psm-paper)!important;
+ border:1px solid #b9ad9d!important;border-radius:16px!important;overflow:hidden!important;
+ box-shadow:0 10px 26px -24px #24141b!important;margin:8px 0 18px!important;
+}
+#politcSystemsMap *{box-sizing:border-box;min-width:0}
+#politcSystemsMap a{color:inherit;text-decoration:underline;text-decoration-color:#897d83;text-underline-offset:3px;overflow-wrap:anywhere}
+#politcSystemsMap button{
+ min-height:38px;padding:8px 11px;border:1px solid #7c6970;border-radius:5px;
+ background:#fffaf1;color:#302b3b;font:700 11px/1.3 system-ui,sans-serif;cursor:pointer;
+}
+#politcSystemsMap button:hover,#politcSystemsMap button:focus-visible{background:#eee0d2;outline:2px solid #77536c;outline-offset:2px}
+#politcSystemsMap .psm-header{padding:clamp(18px,3vw,30px) clamp(16px,3vw,32px) 16px;text-align:center}
+#politcSystemsMap .psm-kicker,#politcSystemsMap .psm-number,
+#politcSystemsMap .psm-section-heading>span{
+ display:block;color:#70526d;font:800 9px/1.4 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;
+}
+#politcSystemsMap .psm-header h2{margin:5px 0 8px;color:#202a40;font:700 clamp(23px,3.1vw,36px)/1.08 Georgia,serif;letter-spacing:-.02em}
+#politcSystemsMap .psm-header p{max-width:76ch;margin:0 auto;color:#586278;font:13px/1.55 system-ui,sans-serif}
+#politcSystemsMap .psm-people-stage{display:grid;justify-items:center;padding:8px clamp(14px,3vw,30px) 0}
+#politcSystemsMap .psm-people{
+ position:relative;width:min(100%,650px);padding:17px 20px 18px;text-align:center;
+ background:#f0e8f7;border:1.5px solid #63507d;border-radius:10px;color:#302846;
+}
+#politcSystemsMap .psm-people:after{content:"";position:absolute;left:50%;bottom:-25px;height:24px;border-left:2px solid #777080}
+#politcSystemsMap .psm-symbol{display:block;margin:5px auto 2px;font:700 29px/1 Georgia,serif;color:#684d86}
+#politcSystemsMap .psm-people h3{margin:2px 0 5px;color:#302846;font:700 23px/1.1 Georgia,serif}
+#politcSystemsMap .psm-people p{margin:0 auto 9px;max-width:62ch;color:#443c52;font:12px/1.45 system-ui,sans-serif}
+#politcSystemsMap .psm-links{display:flex;justify-content:center;gap:7px 16px;flex-wrap:wrap;margin:0 0 10px;font:650 11px/1.4 system-ui,sans-serif}
+#politcSystemsMap .psm-branch-label{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:33px clamp(16px,3vw,30px) 10px;color:#5c5860;font:800 9px/1.4 system-ui,sans-serif;letter-spacing:.11em}
+#politcSystemsMap .psm-branch-label span:last-child{font-weight:550;letter-spacing:0;text-align:right}
+#politcSystemsMap .psm-branches{
+ position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;
+ padding:0 clamp(14px,3vw,30px) 22px;align-items:stretch;
+}
+#politcSystemsMap .psm-branches:before{content:"";position:absolute;top:-10px;left:16.5%;right:16.5%;height:1px;background:#aaa0a0}
+#politcSystemsMap .psm-branch{
+ position:relative;padding:15px 15px 14px;border:1px solid var(--psm-line);border-top:5px solid #315d89;
+ border-radius:7px;background:#fffdf8;color:#273248;
+}
+#politcSystemsMap .psm-branch:before{content:"";position:absolute;left:50%;top:-16px;height:11px;border-left:1px solid #aaa0a0}
+#politcSystemsMap .psm-executive{border-top-color:#2d5f91;background:#edf3fa}
+#politcSystemsMap .psm-legislative{border-top-color:#397344;background:#eef5eb}
+#politcSystemsMap .psm-judicial{border-top-color:#a23b3d;background:#f9eeee}
+#politcSystemsMap .psm-branch .psm-number{color:#5c6371}
+#politcSystemsMap .psm-branch .psm-symbol{margin:7px 0 5px;text-align:center;color:#365d86;font-size:25px}
+#politcSystemsMap .psm-legislative .psm-symbol{color:#397344}
+#politcSystemsMap .psm-judicial .psm-symbol{color:#a23b3d}
+#politcSystemsMap .psm-branch h3{margin:0 0 7px;text-align:center;color:#202a40;font:700 19px/1.1 Georgia,serif}
+#politcSystemsMap .psm-role{min-height:38px;margin:0 0 9px;text-align:center;color:#4d5969;font:650 11px/1.4 system-ui,sans-serif}
+#politcSystemsMap .psm-branch ul,#politcSystemsMap .psm-federal-grid ul{margin:0;padding-left:17px;color:#394456;font:11px/1.5 system-ui,sans-serif}
+#politcSystemsMap .psm-branch li,#politcSystemsMap .psm-federal-grid li{margin:0 0 4px}
+#politcSystemsMap .psm-branch>a{display:inline-block;margin-top:10px;font:700 10px/1.4 system-ui,sans-serif}
+#politcSystemsMap .psm-chambers{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:10px 0}
+#politcSystemsMap .psm-chambers>div{padding:7px 5px;text-align:center;border:1px solid #a8bea3;background:#f9fcf5;border-radius:4px}
+#politcSystemsMap .psm-chambers b,#politcSystemsMap .psm-chambers span{display:block}
+#politcSystemsMap .psm-chambers b{font:800 11px/1.3 system-ui,sans-serif;color:#2e6339}
+#politcSystemsMap .psm-chambers span{margin-top:3px;font:9px/1.35 system-ui,sans-serif;color:#465746}
+#politcSystemsMap .psm-section{padding:18px clamp(14px,3vw,30px);border-top:1px solid #d3c9bd}
+#politcSystemsMap .psm-section-heading{margin:0 0 12px}
+#politcSystemsMap .psm-section-heading h3,#politcSystemsMap .psm-participate h3{margin:3px 0 5px;color:#202a40;font:700 clamp(19px,2.2vw,25px)/1.12 Georgia,serif}
+#politcSystemsMap .psm-section-heading p,#politcSystemsMap .psm-participate p{margin:0;color:#586278;font:11px/1.5 system-ui,sans-serif}
+#politcSystemsMap .psm-check-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#politcSystemsMap .psm-check-grid article{padding:12px 11px;border:1px solid #cbc1b7;border-radius:6px;background:#fffdf8}
+#politcSystemsMap .psm-check-tag{display:block;margin:0 0 7px;color:#76536a;font:800 8px/1.4 system-ui,sans-serif;letter-spacing:.09em}
+#politcSystemsMap .psm-check-grid h4,#politcSystemsMap .psm-law-path h4{margin:0 0 5px;color:#28324a;font:700 14px/1.2 Georgia,serif}
+#politcSystemsMap .psm-check-grid p{margin:0;color:#4b5667;font:10px/1.5 system-ui,sans-serif}
+#politcSystemsMap .psm-law-path{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0;padding:0;list-style:none}
+#politcSystemsMap .psm-law-path li{position:relative;padding:12px 13px;border:1px solid #c8c1b7;background:#fffdf8}
+#politcSystemsMap .psm-law-path li+li{border-left:0}
+#politcSystemsMap .psm-law-path li>b{display:grid;place-items:center;width:23px;height:23px;margin:0 0 8px;border-radius:50%;background:#e9e0f0;color:#694f7d;font:800 10px/1 system-ui,sans-serif}
+#politcSystemsMap .psm-law-path p{margin:0;color:#4b5667;font:10px/1.5 system-ui,sans-serif}
+#politcSystemsMap .psm-inline-actions{display:flex;gap:8px 15px;align-items:center;flex-wrap:wrap;margin-top:12px;font:650 10px/1.4 system-ui,sans-serif}
+#politcSystemsMap .psm-amendment-path{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
+#politcSystemsMap .psm-amendment-path>div{height:100%;padding:12px;border:1px solid #c7b7cc;border-radius:6px;background:#f5eff7}
+#politcSystemsMap .psm-amendment-path>div>b{color:#654d78;font:800 9px/1.4 system-ui,sans-serif;letter-spacing:.09em}
+#politcSystemsMap .psm-amendment-path p{margin:6px 0 0;color:#4b4656;font:10px/1.5 system-ui,sans-serif}
+#politcSystemsMap .psm-amendment-path>span{color:#806a83;font:700 18px Georgia,serif}
+#politcSystemsMap .psm-source{display:inline-block;margin-top:11px;font:700 10px/1.4 system-ui,sans-serif}
+#politcSystemsMap .psm-federal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#politcSystemsMap .psm-federal-grid article{padding:13px;border:1px solid #c9c2b8;border-radius:6px;background:#fffdf8}
+#politcSystemsMap .psm-federal-grid article:nth-child(1){border-top:4px solid #315d89}
+#politcSystemsMap .psm-federal-grid article:nth-child(2){border-top:4px solid #397344}
+#politcSystemsMap .psm-federal-grid article:nth-child(3){border-top:4px solid #96723b}
+#politcSystemsMap .psm-federal-grid article>b{display:block;margin:0 0 8px;color:#33425a;font:800 9px/1.4 system-ui,sans-serif;letter-spacing:.08em}
+#politcSystemsMap .psm-shared-note{margin:10px 0 0;padding:10px 12px;border-left:3px solid #927fa2;background:#ede8ef;color:#434052;font:10px/1.5 system-ui,sans-serif}
+#politcSystemsMap .psm-participate{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr);gap:16px;align-items:center;padding:18px clamp(14px,3vw,30px);background:#eee8df;border-top:1px solid #c9c0b4}
+#politcSystemsMap .psm-action-links{display:flex;flex-wrap:wrap;gap:7px 13px;align-items:center;font:650 10px/1.4 system-ui,sans-serif}
+#politcSystemsMap .psm-footer{padding:11px clamp(14px,3vw,30px);border-top:1px dashed #bcb1a7;color:#626071;font:9px/1.5 system-ui,sans-serif}
+#moduleWorkspace[data-module-key="politc"] #politcSystemsSourceDesk{
+ margin:10px 0 20px;border:1px solid rgba(116,83,94,.4);border-radius:10px;
+ background:var(--widget-bg,#fbf6ed);color:var(--widget-ink,#302b32);overflow:hidden;
+}
+#politcSystemsSourceDesk>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;cursor:pointer;list-style:none}
+#politcSystemsSourceDesk>summary::-webkit-details-marker{display:none}
+#politcSystemsSourceDesk>summary:after{content:"＋";flex:none;color:#8a5263;font:700 19px/1 Georgia,serif}
+#politcSystemsSourceDesk[open]>summary:after{content:"−"}
+#politcSystemsSourceDesk>summary span{display:grid;gap:3px;min-width:0}
+#politcSystemsSourceDesk>summary small{color:#8a5263;font:800 9px/1.3 system-ui,sans-serif;letter-spacing:.12em}
+#politcSystemsSourceDesk>summary strong{font:700 17px/1.2 Georgia,serif}
+#politcSystemsSourceDesk>summary em{font:10px/1.4 system-ui,sans-serif;opacity:.75;font-style:normal}
+#politcSystemsSourceDesk>.politc-board{padding:clamp(10px,1.5vw,18px);border-top:1px solid rgba(116,83,94,.25)}
+#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody:not([data-politique-section="politique"])>#politcSystemsMap,
+#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody:not([data-politique-section="politique"])>#politcSystemsSourceDesk{display:none!important}
+#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody:not([data-politique-section="reading"])>#politcResearchDesk{display:none!important}
+#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody[data-politique-section="reading"]>#politcSystemsMap,
+#moduleWorkspace[data-module-key="politc"] #moduleWorkspaceBody[data-politique-section="reading"]>#politcSystemsSourceDesk{display:none!important}
+#politcSystemsMap [hidden],#politcSystemsSourceDesk [hidden]{display:none!important}
+body.night-mode #moduleWorkspace[data-module-key="politc"] #politcSystemsMap{
+ --psm-ink:#f2e9e7;--psm-muted:#d0c2c8;--psm-paper:#302a31;color:var(--psm-ink)!important;background:#302a31!important;border-color:#685563!important;
+}
+body.night-mode #politcSystemsMap .psm-header h2,
+body.night-mode #politcSystemsMap .psm-section-heading h3,
+body.night-mode #politcSystemsMap .psm-participate h3{color:#f5eaf0}
+body.night-mode #politcSystemsMap :is(.psm-header p,.psm-section-heading p,.psm-participate p,.psm-footer){color:#d0c2c8}
+body.night-mode #politcSystemsMap :is(.psm-branch,.psm-check-grid article,.psm-law-path li,.psm-federal-grid article){background:#403940!important;color:#f4eaf0;border-color:#685563}
+body.night-mode #politcSystemsMap :is(.psm-branch h3,.psm-check-grid h4,.psm-law-path h4,.psm-federal-grid article>b){color:#f4eaf0}
+body.night-mode #politcSystemsMap :is(.psm-branch ul,.psm-federal-grid ul,.psm-check-grid p,.psm-law-path p){color:#e0d5db}
+body.night-mode #politcSystemsMap .psm-participate{background:#393039;border-color:#685563}
+body.night-mode #politcSystemsMap .psm-shared-note{background:#413846;color:#eee1e9}
+body.night-mode #politcSystemsMap .psm-people{background:#463b50;color:#f6edf7;border-color:#9478a5}
+body.night-mode #politcSystemsMap .psm-people h3,
+body.night-mode #politcSystemsMap .psm-people p{color:#f6edf7}
+body.night-mode #politcSystemsMap .psm-chambers>div{background:#354336;border-color:#6b8f6a}
+body.night-mode #politcSystemsMap .psm-chambers b,
+body.night-mode #politcSystemsMap .psm-chambers span{color:#e7f1e3}
+body.night-mode #politcSystemsMap button{background:#3b3038;color:#fff0f4;border-color:#826a78}
+body.night-mode #politcSystemsMap .psm-amendment-path>div{background:#443947;border-color:#796683}
+body.night-mode #politcSystemsMap .psm-amendment-path p{color:#e6dae6}
+@media(max-width:900px){#politcSystemsMap .psm-check-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#politcSystemsMap .psm-role{min-height:0}}
+@media(max-width:700px){
+ #politcSystemsMap .psm-branches{grid-template-columns:1fr;gap:10px;padding-top:4px}
+ #politcSystemsMap .psm-branches:before,#politcSystemsMap .psm-branch:before{display:none}
+ #politcSystemsMap .psm-branch{padding:14px}
+ #politcSystemsMap .psm-branch .psm-symbol{display:inline-block;vertical-align:middle;margin:0 7px 0 0}
+ #politcSystemsMap .psm-branch h3{display:inline-block;vertical-align:middle;text-align:left}
+ #politcSystemsMap .psm-branch .psm-number{text-align:left}
+ #politcSystemsMap .psm-branch .psm-role{text-align:left;margin-top:6px}
+ #politcSystemsMap .psm-branch ul{columns:2;column-gap:22px}
+ #politcSystemsMap .psm-check-grid{grid-template-columns:1fr 1fr}
+ #politcSystemsMap .psm-law-path{grid-template-columns:1fr 1fr;gap:6px}
+ #politcSystemsMap .psm-law-path li+li{border-left:1px solid #c8c1b7}
+ #politcSystemsMap .psm-amendment-path{grid-template-columns:1fr}
+ #politcSystemsMap .psm-amendment-path>span{transform:rotate(90deg);justify-self:center}
+ #politcSystemsMap .psm-participate{grid-template-columns:1fr}
+}
+@media(max-width:430px){
+ #politcSystemsMap .psm-check-grid,#politcSystemsMap .psm-federal-grid{grid-template-columns:1fr}
+ #politcSystemsMap .psm-branch ul{columns:1}
+ #politcSystemsMap .psm-branch-label{align-items:flex-start;flex-direction:column;gap:4px}
+ #politcSystemsMap .psm-branch-label span:last-child{text-align:left}
+ #politcSystemsMap .psm-links{flex-direction:column}
+}

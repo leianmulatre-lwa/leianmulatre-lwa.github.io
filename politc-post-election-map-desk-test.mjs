@@ -35,29 +35,28 @@ test('post-election desk is compact by default; original form controls are prese
  assert.match(pjs,/details\.append\(sum\)/);
  assert.doesNotMatch(pjs,/localStorage\.(?:removeItem|clear)\(/);
 });
-test('Election and results occupy the independent deck; Reading Room is its own tab',()=>{
+test('Politique opens as one government systems map above a unified source desk',()=>{
+ const pjs=read('politc-post-election-results-20261113.js');
+ const pcss=read('politc-post-election-20261113.css');
  const research=read('politc-research-desk-20261113.js');
- assert.match(pjs,/board\.insertBefore\(topRow,live\)/);
- assert.match(pjs,/topRow\.append\(election,section,reader\)/);
- assert.match(pjs,/body\.insertBefore\(reader,board\)/);
- assert.match(pjs,/politc-three-up/);
- assert.match(pjs,/politc-card-expanded/);
- assert.match(pjs,/fold\.addEventListener\('toggle',sync\)/);
- assert.match(pcss,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
- assert.match(pcss,/max-width:1120px/);
- assert.match(pcss,/max-width:760px/);
- assert.match(pcss,/\.politc-three-up > \.politc-card-expanded/);
- // Expanding never takes over the three-column grid.
- assert.doesNotMatch(pcss, /\.politc-three-up > \.politc-card-expanded\{\s*grid-column:1\/-1!important/);
- assert.match(pcss, /\.politc-three-up > section\.politc-card-expanded\{\s*grid-column:auto!important/);
- assert.match(pcss, /align-items:start!important/);
- assert.match(pcss, /\.politc-three-up \.politc-research-form\{\s*grid-template-columns:minmax\(0,1fr\)!important/);
- assert.match(pcss, /max-height:min\(76vh,840px\)!important/);
- assert.match(research,/politc-research-fold/);
- assert.match(research,/foldSummary\.append\(intro,foldButton\)/);
- assert.match(research,/foldBody\.append\(form,state,results,viewer\)/);
- assert.match(research,/fold\.append\(foldSummary,foldBody\)/);
- assert.match(pjs,/const live=board\?\.querySelector\('\.politc-live-zone'\)/);
+ assert.match(pjs,/function mountSystemsMap\(body\)/);
+ assert.match(pjs,/id='politcSystemsMap'/);
+ assert.match(pjs,/id='politcSystemsSourceDesk'/);
+ assert.match(pjs,/data-map-open/);
+ assert.match(pjs,/compactElection\(body\);makeResults\(body\);mountSystemsMap\(body\)/);
+ assert.match(pjs,/election\.insertAdjacentElement\('afterend',section\)/);
+ assert.doesNotMatch(pjs,/politc-three-up|topRow\.append\(election,section,reader\)|topRow\.replaceWith\(deck\)/);
+ assert.match(pjs,/body\.querySelector\('#politcResearchDesk'\)/);
+ assert.match(pcss,/#politcSystemsMap/);
+ assert.match(pcss,/\.psm-branches/);
+ assert.match(pcss,/\.psm-check-grid/);
+ assert.match(pcss,/\.psm-law-path/);
+ assert.match(pcss,/\.psm-amendment-path/);
+ assert.match(pcss,/\.psm-federal-grid/);
+ assert.match(pcss,/max-width:700px/);
+ assert.ok(pcss.includes('#moduleWorkspaceBody:not([data-politique-section="politique"])>#politcSystemsMap'));
+ assert.match(research,/\['politique','Politique'\]/);
+ assert.match(research,/\['reading','Reading Room'\]/);
 });
 test('politician photos use matched Commons entries and safe placeholders',()=>{
  const ctx={window:{},document:{addEventListener:()=>{}},
@@ -106,17 +105,20 @@ test('county map shows geographic outlines only with no guessed county-level vot
  assert.match(pjs,/e\.key==='Enter'/);
  assert.match(pcss,/\.politc-county-svg path\.is-selected/);
 });
-test('All six research cards are visible without a rotation control',()=>{
- assert.match(pjs,/const trackerPool=\[\.\.\.trackers,archiveCard,moneyCard\]/);
- assert.match(pjs,/\.\.\.trackerPool,funding,\.\.\.topRow.children/);
- assert.doesNotMatch(pjs,/Rotate live trackers|politc-live-card-cache/);
- assert.match(pcss,/min\(100%,300px\)/);
- assert.match(pjs,/topRow.replaceWith\(deck\)/);
- const source=read('module-pages.js');assert.match(source,/campaign-record/);assert.match(source,/trackerDistrict/);
- const law=read('politc-research-desk-20261113.js');assert.match(law,/function lawReview/);assert.match(law,/lawReview\(place,true\)/);
- assert.doesNotMatch(read('user-search-results.js').split('let civicSocialRequest;')[1].split('function directoryCard')[0],/Search Reddit|Search GitHub/);
+test('The unified source desk preserves trackers, records, and research destinations',()=>{
+ const source=read('module-pages.js');
+ const result=read('politc-post-election-results-20261113.js');
+ const research=read('politc-research-desk-20261113.js');
+ for(const id of ['politcLiveBalance','politcProject2025','politcEpsteinObserver','politcLiveRefresh'])
+  assert.ok(source.includes(id),'Existing source-backed desk remains: '+id);
+ assert.match(result,/\.politc-live-zone/);
+ assert.match(result,/#politcElectionResultExplorer/);
+ assert.match(result,/data-map-open/);
+ assert.match(research,/\['boycotts','Boycotts'\]/);
+ assert.match(research,/\['stocks','Stocks'\]/);
+ assert.match(research,/\['reading','Reading Room'\]/);
+ assert.doesNotMatch(result,/const trackerPool=|politc-independent-deck|topRow\.replaceWith\(deck\)/);
 });
-
 test('Go uses a real route with explicit GPS consent and voice controls',()=>{
  const nav=read('map-lwa-navigate-20261113.js');
  const router=read('map-lwa-router-20261113.js');
@@ -167,7 +169,7 @@ test('Epstein research sources use four compact tiles without a nested scrollbar
  assert.match(pcss,/#politcEpsteinObserver \.politc-resources > a\.politc-source\{/);
  assert.match(pcss,/min-height:44px!important/);
  for(const path of shells){
-  assert.match(read(path),/politc-post-election-20261113\.css\?v=20261114-epstein-compact-1/);
+  assert.match(read(path),/politc-post-election-20261113\.css\?v=20270101-systems-map-1/);
  }
 });
 
