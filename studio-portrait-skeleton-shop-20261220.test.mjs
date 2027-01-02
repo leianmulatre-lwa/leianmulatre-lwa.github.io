@@ -76,3 +76,17 @@ test('Shop widget preview shows one Head, one Neck, one Body card or up to three
  assert.ok(defaults.includes("if(strip.dataset.previewKey===previewKey){placeStrip();return;}"));
 
 });
+
+test('Skeleton Key is owner-only and hidden throughout public preview',()=>{
+ const preview=read('studio-preview.js'),repair=read('profile-preview-repair.js');
+ assert.match(preview,/node\.dataset\.biglwaPublicVisible='0';node\.hidden=true;node\.inert=true/);
+ assert.match(preview,/restoreSkeletonKey\(\);/);
+ assert.doesNotMatch(preview,/\nrevealSkeletonKey\(\);/);
+ assert.match(repair,/card\.dataset\.biglwaPublicVisible='0';card\.hidden=true;card\.inert=true/);
+});
+test('mobile portrait Head uses aligned compact cards and Body widgets stretch to grid tracks',()=>{
+ const css=read('studio-profile-banner-balance-20261120.css');
+ assert.match(css,/padding-top:8px!important/);
+ assert.match(css,/grid-auto-rows:164px!important/);
+ assert.match(css,/align-items:stretch!important/);
+});
