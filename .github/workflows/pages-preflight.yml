@@ -295,6 +295,7 @@ jobs:
           node --check profile-scoreboard-compact-20261118.js
           node --test profile-scoreboard-widget-20261118.test.mjs
           node --test studio-profile-banner-balance-20261120.test.mjs
+          node --test profile-role-stickers-20261127.test.mjs
           node --check studio-views.js
           node --check studio-spatial-drag-20261029.js
           node --check studio-default-images-20261029.js
