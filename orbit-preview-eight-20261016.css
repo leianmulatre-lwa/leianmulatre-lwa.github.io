@@ -79,3 +79,36 @@
  grid-template-rows:auto!important;grid-auto-rows:116px!important}
  #studioApp #orbit #orbitGrid > button[data-orbit-app]{min-height:116px!important}
 }
+
+
+/* Portrait Studio Orbit: four planets at a time, swipe horizontally for the next four. */
+@media(max-width:650px) and (orientation:portrait){
+ #studioApp #orbit #orbitGrid{
+  display:grid!important;
+  grid-auto-flow:column!important;
+  grid-template-columns:none!important;
+  grid-template-rows:repeat(2,116px)!important;
+  grid-auto-columns:calc((100% - 9px)/2)!important;
+  grid-auto-rows:116px!important;
+  width:100%!important;height:241px!important;max-height:241px!important;
+  min-width:0!important;box-sizing:border-box!important;
+  overflow-x:auto!important;overflow-y:hidden!important;
+  overscroll-behavior-x:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  scroll-snap-type:x mandatory!important;
+  scroll-padding-inline:0!important;
+  scrollbar-width:none!important;
+ }
+ #studioApp #orbit #orbitGrid::-webkit-scrollbar{display:none!important}
+ #studioApp #orbit #orbitGrid>button[data-orbit-app]{
+  display:flex!important;width:100%!important;height:116px!important;
+  min-height:116px!important;max-height:116px!important;min-width:0!important;
+  scroll-snap-align:none!important;
+ }
+ #studioApp #orbit #orbitGrid>button[data-orbit-app]:nth-child(4n+1),
+ #studioApp #orbit #orbitGrid>button[data-orbit-app]:nth-child(4n+2){scroll-snap-align:start!important}
+ #studioApp #orbit #orbitGrid>button[data-orbit-app]:nth-child(4n+1){order:1}
+ #studioApp #orbit #orbitGrid>button[data-orbit-app]:nth-child(4n+2){order:3}
+ #studioApp #orbit #orbitGrid>button[data-orbit-app]:nth-child(4n+3){order:2}
+ #studioApp #orbit #orbitGrid>button[data-orbit-app]:nth-child(4n){order:4}
+}
