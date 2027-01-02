@@ -4,7 +4,8 @@
   const NAV_SHORTCUT_KEY='biglwaSidebarShortcutsV3';
   const SHORTCUT_LIMIT=8;
   const $=(s,r=document)=>r.querySelector(s);
-  const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+  const $=(s,r=document)=>[...r.querySelectorAll(s)];
+  const publicProfileReadOnly=()=>document.documentElement.classList.contains('biglwa-preview-mode')&&!document.documentElement.classList.contains('biglwa-owner-self-preview');
 
   function readWidgetShortcuts(){
     try{
@@ -152,7 +153,8 @@
     const now=Date.now();
     const snapshot={
     order:realDomOrder(app),
-    positions:Object.fromEntries($$('[data-widget-id][data-biglwa-grid-position]',app)
+    pinned:[...app.querySelectorAll('[data-widget-id][data-studio-pinned="true"]')].map(el=>el.dataset.widgetId).filter(Boolean),
+    positions:Object.fromEntries($('[data-widget-id][data-biglwa-grid-position]',app)
     .map(el=>[el.dataset.widgetId,el.dataset.biglwaGridPosition])
     .filter(([id,pos])=>id&&/^\d+:\d+$/.test(pos))),
     docked:readJson(DOCKED_WIDGET_KEY,[]),
@@ -1440,6 +1442,7 @@
     if(restore){event.preventDefault();event.stopImmediatePropagation();restoreWidget(app,restore.dataset.restoreWidget,restore.closest('[data-shortcut-row]')||restore);return}
     const control=target.closest('.widget-window-controls [data-expand-widget],.widget-window-controls [data-open-widget-settings],.widget-window-controls [data-minimize-widget],.widget-window-controls [data-dock-widget]');
     if(!control)return;
+    if(publicProfileReadOnly()){event.preventDefault();event.stopImmediatePropagation();return}
     event.preventDefault();event.stopImmediatePropagation();
     const widget=control.closest(widgetSelector);if(!widget)return;
     if(control.matches('[data-expand-widget],[data-open-widget-settings]')){
@@ -1529,6 +1532,7 @@
     document.addEventListener('click',event=>{
     const control=event.target.closest('[data-expand-widget],[data-minimize-widget],[data-rearrange-widget],[data-dock-widget],[data-restore-widget]');
     if(!control||!app.contains(control))return;
+    if(publicProfileReadOnly()){event.preventDefault();event.stopImmediatePropagation();return}
     event.preventDefault();event.stopImmediatePropagation();
     if(control.matches('[data-restore-widget]')){
     const widget=$('[data-widget-id="'+CSS.escape(control.dataset.restoreWidget)+'"]',app);
@@ -1562,6 +1566,7 @@
     const restore=event.target.closest('[data-restore-widget]');
     if(restore){const widget=$('[data-widget-id="'+CSS.escape(restore.dataset.restoreWidget)+'"]',app);if(widget)widget.classList.remove('widget-is-minimized','widget-is-docked');restore.closest('[data-shortcut-row]')?.remove();saveMinimized();syncDock();syncPrimaryWidgetDock(app);return}
     const green=event.target.closest('[data-expand-widget]');
+    if(green&&publicProfileReadOnly()){event.preventDefault();event.stopImmediatePropagation();return}
     if(green){event.preventDefault();event.stopPropagation();const widget=green.closest(selector);if(!widget)return;const opening=!widget.classList.contains('widget-is-expanded');$$('.widget-is-expanded',app).forEach(w=>w.classList.remove('widget-is-expanded'));widget.classList.toggle('widget-is-expanded',opening);green.setAttribute('aria-pressed',opening?'true':'false');return}
     const minimize=event.target.closest('[data-minimize-widget]');
     if(minimize){event.preventDefault();event.stopPropagation();const widget=minimize.closest(selector);if(!widget)return;widget.classList.remove('widget-is-expanded','widget-is-docked');widget.classList.add('widget-is-minimized');const green=$('[data-expand-widget]',widget);if(green)green.setAttribute('aria-pressed','false');if(!shortcutForWidget(app,widget))addRestore(widget);saveMinimized();syncPrimaryWidgetDock(app);return}
@@ -1734,6 +1739,9 @@
     widget.classList.toggle('studio-header-only',collapsed.has(id)&&!widget.classList.contains('widget-is-minimized'));
     });
     window.dispatchEvent(new Event('biglwa:studio-collapse-applied'));
+    const pinned=Array.isArray(layout.pinned)?new Set(layout.pinned.map(String)):new Set();
+    $('[data-widget-id]',app).forEach(widget=>{if(pinned.has(widget.dataset.widgetId))widget.dataset.studioPinned='true';else delete widget.dataset.studioPinned});
+    window.dispatchEvent(new Event('biglwa:widget-pins-applied'));
     const positions=layout.positions&&typeof layout.positions==='object'?layout.positions:{};
     $$('.masonry [data-widget-id]',app).forEach(widget=>{
     const pos=String(positions[widget.dataset.widgetId]||'');
