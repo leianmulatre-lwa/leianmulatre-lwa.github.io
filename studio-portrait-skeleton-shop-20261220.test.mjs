@@ -94,9 +94,9 @@ test('mobile portrait Head uses aligned compact cards and Body widgets stretch t
 
 test('portrait widget pages no longer reserve the Skeleton Key rail width and the rail remains full-height',()=>{
  const shortcut=read('studio-shortcut-aura.js');
- assert.match(shortcut,/home\\.main\\.module-view/);
- assert.match(shortcut,/margin-right:var\\(--ios-right,0px\\)!important/);
- assert.match(shortcut,/aside\\.sidebar[\\s\\S]*?bottom:0!important/);
- assert.match(shortcut,/height:calc\\(100dvh/);
+ assert.match(shortcut,/home\.main\.module-view/);
+ assert.match(shortcut,/margin-right:var\(--ios-right,0px\)!important/);
+ assert.match(shortcut,/aside\.sidebar[\s\S]*?bottom:0!important/);
+ assert.match(shortcut,/height:calc\(100dvh/);
  assert.match(shortcut,/max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important/);
 });
