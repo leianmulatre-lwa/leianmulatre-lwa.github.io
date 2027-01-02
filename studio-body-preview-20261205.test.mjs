@@ -35,3 +35,25 @@ test('Body widgets inherit the same live content edges as Head when Skeleton Key
  assert.match(spatial,/resize\.observe\(hero\)/);
  assert.match(spatial,/syncBodyEdges\(parent\);\s*watch\(parent\)/);
 });
+
+
+test('public Body folders use mobile profile layout and preserve shared folder membership',()=>{
+ const source=read('studio-views.js');
+ const start=source.indexOf('function publicLayoutForDevice(');
+ const end=source.indexOf('const publicLayout=',start);
+ assert.ok(start>=0&&end>start,'device-aware public layout selector exists');
+ const select=new Function(source.slice(start,end)+';return publicLayoutForDevice')();
+ const desktopFolder={name:'Desktop',members:['feed'],links:[]};
+ const mobileFolder={name:'Tools',members:['notes'],links:[]};
+ const layout={widgetFolders:[desktopFolder],navigation:['tools','notes'],positions:{feed:'2:1'},
+   mobile:{widgetFolders:[mobileFolder],positions:{notes:'1:2'}}};
+ assert.deepEqual(select(layout,true).widgetFolders,[mobileFolder]);
+ assert.deepEqual(select(layout,false).widgetFolders,[desktopFolder]);
+ assert.equal(select(layout,true).positions.notes,'1:2');
+ assert.equal(select(layout,true).positions.feed,undefined);
+ const sharedOnly={widgetFolders:[desktopFolder],mobile:{navigation:['tools']}};
+ assert.deepEqual(select(sharedOnly,true).widgetFolders,[desktopFolder]);
+ const explicitEmpty={widgetFolders:[desktopFolder],mobile:{widgetFolders:[]}};
+ assert.deepEqual(select(explicitEmpty,true).widgetFolders,[]);
+ assert.match(source,/return publicLayoutForDevice\(layout,mobile\)/);
+});
