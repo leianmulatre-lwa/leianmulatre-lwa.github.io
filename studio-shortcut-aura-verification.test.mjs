@@ -153,7 +153,7 @@ test('double-tap widget pins have a blue marker and persist through account layo
  assert.match(drag,/sameTap/);
  assert.match(drag,/toggleWidgetPin/);
  assert.match(drag,/#2F80ED/);
- assert.match(drag,/data\.studioPinned='true'/);
+ assert.match(drag,/dataset\.studioPinned='true'/);
  assert.match(ui,/pinned:\[\.\.\.app\.querySelectorAll/);
  assert.match(ui,/layout\.pinned/);
  assert.match(directory,/pinned:cleanIds\(value\.pinned\)/);
