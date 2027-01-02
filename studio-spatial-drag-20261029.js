@@ -78,7 +78,7 @@
   return Math.max(MIN_HEIGHT,Math.ceil(el.offsetHeight||0),
    Math.ceil(el.scrollHeight||0),Math.ceil(rect.height||0));
  };
- let drag=null,queued=false,observedParent=null,observer=null,resize=null,observedCards=new Set(),width=0,recentHandleTap=null;
+ let drag=null,queued=false,observedParent=null,observer=null,resize=null,observedCards=new Set(),width=0,recentHandleTap=null,heroTapCandidate=null;
  const note=message=>{const el=document.querySelector('#biglwaStudioOrderStatus');if(el)el.textContent=message};
  const canPin=()=>!isPreview()&&!!own()&&window.__biglwaPublicStorageView!==true;
  const pinStyle=document.createElement('style');pinStyle.id='biglwa-widget-pin-style';
@@ -358,6 +358,10 @@
   recentHandleTap=null;
   if(isPreview()&&standalone(widget))return;
   const parent=widget.parentElement;
+  if(parent?.matches?.(APP+' .hero-widget-rail')&&canPin()){
+   heroTapCandidate={handle,widget,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,x:e.clientX,y:e.clientY,moved:false};
+   return;
+  }
   if(!parent?.matches?.(APP+' .masonry')||parent.hasAttribute('data-sv-slide')||parent.hasAttribute('data-sv-icons')||!shown(widget)||widePolitique(widget))return;
   if(e.target.closest?.('input,textarea,select'))return;
   e.preventDefault();e.stopImmediatePropagation();
@@ -434,6 +438,17 @@
  };
  window.addEventListener('pointerdown',down,true);
  window.addEventListener('pointermove',move,true);
+ window.addEventListener('pointermove',e=>{
+  const candidate=heroTapCandidate;if(!candidate||candidate.pointerId!==e.pointerId)return;
+  candidate.x=e.clientX;candidate.y=e.clientY;
+  if(Math.hypot(candidate.x-candidate.startX,candidate.y-candidate.startY)>8){candidate.moved=true;recentHandleTap=null}
+ },true);
+ window.addEventListener('pointerup',e=>{
+  const candidate=heroTapCandidate;if(!candidate||candidate.pointerId!==e.pointerId)return;
+  heroTapCandidate=null;
+  if(!candidate.moved&&canPin())recentHandleTap={handle:candidate.handle,widget:candidate.widget,time:performance.now(),x:e.clientX,y:e.clientY};
+ },true);
+ window.addEventListener('pointercancel',e=>{if(heroTapCandidate?.pointerId===e.pointerId)heroTapCandidate=null},true);
  window.addEventListener('pointerup',e=>up(e),true);
  window.addEventListener('pointercancel',e=>up(e,true),true);
  window.addEventListener('blur',()=>{if(drag){cleanup();schedule()}});
