@@ -162,12 +162,10 @@ function ensurePreviewHeading(card,key){
 }
 function previewFaces(profile){if(!visitor()||!profile)return;publicProfile=profile;const viewedUid=String(profile.uid||'');const self=!!viewedUid&&String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'')===viewedUid;if(!self&&viewedUid&&viewerGrant.owner!==viewedUid&&loadingGrant!==viewedUid)resolveGrant(viewedUid,profile);const grid=$('#studioApp .masonry');if(!grid)return;if(self)restoreBoothChildren();const personalized=new Set(['boards','orbit','diary','archive','projects','library','closet','trophies','notes','calendar','map','camera','stream','games','tools']);
  for(const card of grid.querySelectorAll(':scope > .card,:scope > article,:scope > [data-widget-id]')){
-  // Public preview keeps the existing read-only Skeleton Key guide hydrated in
-  // the manifesto card; owner settings stay hidden by the preview stylesheet.
+  // Skeleton Key is an owner-only Studio utility, never part of public preview.
   if(card.matches('.manifesto-card')){
-   if(document.documentElement.classList.contains('biglwa-preview-mode')&&card.classList.contains('biglwa-public-skeleton-key')&&$('#biglwaSkeletonHub',card)){
-    card.dataset.biglwaPublicVisible='1';card.hidden=false;card.inert=false;
-   }else{card.dataset.biglwaPublicVisible='0';card.hidden=true;card.inert=true;}
+   card.dataset.biglwaPublicVisible='0';card.hidden=true;card.inert=true;
+   card.classList.remove('biglwa-public-skeleton-key');
    continue;
   }
   const key=String(card.dataset.widgetId||card.id||'');if(!key)continue;
