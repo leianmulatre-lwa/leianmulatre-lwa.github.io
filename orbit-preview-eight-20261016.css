@@ -93,11 +93,8 @@
   width:100%!important;height:241px!important;max-height:241px!important;
   min-width:0!important;box-sizing:border-box!important;
   overflow-x:auto!important;overflow-y:hidden!important;
-  overscroll-behavior-x:contain!important;
-  -webkit-overflow-scrolling:touch!important;
-  scroll-snap-type:x mandatory!important;
-  scroll-padding-inline:0!important;
-  scrollbar-width:none!important;
+  overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;
+  scroll-snap-type:x mandatory!important;scrollbar-width:none!important;
  }
  #studioApp #orbit #orbitGrid::-webkit-scrollbar{display:none!important}
  #studioApp #orbit #orbitGrid>button[data-orbit-app]{
@@ -105,10 +102,6 @@
   min-height:116px!important;max-height:116px!important;min-width:0!important;
   scroll-snap-align:none!important;
  }
- #studioApp #orbit #orbitGrid>button[data-orbit-app]:nth-child(4n+1),
- #studioApp #orbit #orbitGrid>button[data-orbit-app]:nth-child(4n+2){scroll-snap-align:start!important}
- #studioApp #orbit #orbitGrid>button[data-orbit-app]:nth-child(4n+1){order:1}
- #studioApp #orbit #orbitGrid>button[data-orbit-app]:nth-child(4n+2){order:3}
- #studioApp #orbit #orbitGrid>button[data-orbit-app]:nth-child(4n+3){order:2}
- #studioApp #orbit #orbitGrid>button[data-orbit-app]:nth-child(4n){order:4}
+ /* The first tile in each 2×2 page is the snap point; all eight remain available by swipe. */
+ #studioApp #orbit #orbitGrid>button[data-orbit-app]:nth-child(4n+1){scroll-snap-align:start!important;scroll-snap-stop:always!important}
 }
