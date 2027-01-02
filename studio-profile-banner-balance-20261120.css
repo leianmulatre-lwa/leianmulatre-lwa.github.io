@@ -967,3 +967,34 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp
  html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero>.profile-card:not(.profile-is-editing) .profile-copy>.real-rank.real-rank>:is(.rank-label,.real-rank-label,.real-rank-explanation){display:none!important;}
  html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero>.profile-card:not(.profile-is-editing) .profile-copy>.real-rank.real-rank>.rank-track{grid-column:2!important;min-width:46px!important;width:100%!important;}
 }
+
+
+/* 2027-01-01 · mobile portrait Head sizing and Body masonry fill. */
+@media (max-width:620px) and (orientation:portrait){
+ html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #home.main:not(.module-view)>.hero:has(#heroWidgetRail){
+  padding-top:8px!important;margin-top:0!important;row-gap:8px!important;
+  align-content:start!important;align-items:stretch!important;
+ }
+ html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(#heroWidgetRail)>.profile-card:not(.profile-is-editing){
+  min-height:164px!important;height:164px!important;max-height:164px!important;
+  align-self:stretch!important;box-sizing:border-box!important;
+ }
+ html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp .hero:has(#heroWidgetRail)>#heroWidgetRail.hero-widget-rail{
+  align-self:stretch!important;align-content:stretch!important;align-items:stretch!important;
+  grid-auto-rows:164px!important;grid-template-rows:164px!important;
+  gap:8px!important;margin-top:0!important;
+ }
+ html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #heroWidgetRail :is(.music-card,.guest-check-card,.aura-card,#studioAvatarCard):not([hidden]):not(.widget-is-minimized):not(.widget-is-docked):not(:popover-open):not(.widget-is-expanded):not(.avatar-is-expanded){
+  height:164px!important;min-height:164px!important;max-height:164px!important;
+  align-self:stretch!important;box-sizing:border-box!important;
+ }
+ html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #home.main:not(.module-view)>.masonry:not(.biglwa-free-layout){
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-flow:row dense!important;align-items:stretch!important;align-content:start!important;
+  grid-auto-rows:minmax(8px,auto)!important;gap:10px!important;
+ }
+ html.biglwa-ios body #studioApp#studioApp#studioApp#studioApp #home.main:not(.module-view)>.masonry:not(.biglwa-free-layout)>:is(.card,article,[data-widget-id]):not(.widget-is-expanded){
+  min-width:0!important;max-width:100%!important;width:100%!important;
+  align-self:stretch!important;justify-self:stretch!important;box-sizing:border-box!important;
+ }
+}
