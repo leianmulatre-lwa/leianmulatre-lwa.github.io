@@ -1742,7 +1742,7 @@
     });
     window.dispatchEvent(new Event('biglwa:studio-collapse-applied'));
     const pinned=Array.isArray(layout.pinned)?new Set(layout.pinned.map(String)):new Set();
-    $('[data-widget-id]',app).forEach(widget=>{if(pinned.has(widget.dataset.widgetId))widget.dataset.studioPinned='true';else delete widget.dataset.studioPinned});
+    queryAll('[data-widget-id]',app).forEach(widget=>{if(pinned.has(widget.dataset.widgetId))widget.dataset.studioPinned='true';else delete widget.dataset.studioPinned});
     window.dispatchEvent(new Event('biglwa:widget-pins-applied'));
     const positions=layout.positions&&typeof layout.positions==='object'?layout.positions:{};
     queryAll('.masonry [data-widget-id]',app).forEach(widget=>{
