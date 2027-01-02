@@ -37,6 +37,8 @@ on:
       - 'profile-scoreboard-compact-20261118.js'
       - 'profile-scoreboard-compact-20261118.css'
       - 'studio-profile-banner-balance-20261120.css'
+      - 'studio-profile-banner-balance-20261120.test.mjs'
+      - '.github/scripts/studio-stereo-layout-smoke.cjs'
       - 'community-profile-roles-20261114.js'
       - 'community-profile-roles-20261114.css'
       - 'community-profile-policy-regression-20261114.test.mjs'
@@ -292,6 +294,7 @@ jobs:
           node --test trophy-skeleton-red-ink-20261118.test.mjs
           node --test calendar-culture-news-profile-20261116.test.mjs
           node --check profile-stats-row-20261116.js
+          node --check .github/scripts/studio-stereo-layout-smoke.cjs
           node --check profile-scoreboard-compact-20261118.js
           node --test profile-scoreboard-widget-20261118.test.mjs
           node --test studio-profile-banner-balance-20261120.test.mjs
