@@ -360,4 +360,6 @@ test('Chromium stereo smoke accepts the intentional portrait-hidden profile whil
  assert.match(smoke,/Highlights must stay hidden in phone portrait/);
  assert.match(smoke,/Highlights must return in phone landscape/);
  assert.match(smoke,/if\(width<=900&&height>=width\)\{await assertClockClearance\(\);continue;\}/);
+ assert.match(smoke,/portrait\.board===0&&portrait\.boardHeight===0&&portrait\.highlightDisplay==='none'/);
+ assert.match(smoke,/landscape\.highlightDisplay!=='none'&&landscape\.highlightHeight>0/);
 });
