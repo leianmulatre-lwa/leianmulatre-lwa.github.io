@@ -818,7 +818,7 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp
 /* 2027-01-01 · portrait-first mobile identity rail.
    Keep avatar at the upper left and put name, bio and profile link alongside it.
    Highlights and the large scoreboard are reserved for landscape phone view. */
-@media (max-width:900px) and (orientation:portrait){
+@media (max-width:900px){
  html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero>.profile-card:not(.profile-is-editing){
   display:grid!important;
   grid-template-columns:82px minmax(0,1fr)!important;
@@ -845,6 +845,11 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp
   max-width:78px!important;max-height:78px!important;
   margin:0!important;align-self:flex-start!important;
   transform:none!important;object-fit:cover!important;
+ }
+ #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero>.profile-card:not(.profile-is-editing)>.profile-identity-rail>.profile-avatar img,
+ #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero>.profile-card:not(.profile-is-editing)>.profile-identity-rail>.profile-avatar picture,
+ #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero>.profile-card:not(.profile-is-editing)>.profile-identity-rail>.profile-avatar video{
+  display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;
  }
  html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero>.profile-card:not(.profile-is-editing)>.profile-identity-rail>:is(#editProfileBtn,#biglwaVisitorAdd){
   flex:0 0 auto!important;position:static!important;inset:auto!important;
@@ -936,14 +941,13 @@ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp
   min-width:0!important;margin:0!important;font-size:9px!important;
   white-space:nowrap!important;
  }
+@media (max-width:900px) and (orientation:portrait){
  html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero>.profile-card:not(.profile-is-editing) .biglwa-stories-ribbon,
- html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{
+ html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not([data-scoreboard-view="hidden"]):not(.profile-editor-wallpaper) .hero>.profile-card:not(.profile-is-editing) .biglwa-profile-scoreboard{
   display:none!important;visibility:hidden!important;pointer-events:none!important;
  }
- html body #studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp#studioApp:not(.profile-editor-wallpaper) .hero>.profile-card:not(.profile-is-editing) .biglwa-profile-role-statline>.biglwa-profile-scoreboard{
-  display:none!important;
- }
 }
+
 
 /* On a phone, the story rail and full cabinet return in landscape only. */
 @media (max-width:900px) and (orientation:landscape){
