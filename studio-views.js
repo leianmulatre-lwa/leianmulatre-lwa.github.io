@@ -7,7 +7,21 @@ const owner=()=>!window.__biglwaPublicStorageView&&!document.documentElement.cla
  String(window.__biglwaIdentity?.uid||window.BigLWAAccountStorage?.uid||'');
 const defaults=()=>({mode:'grid',groups:[],shortcuts:{},removedStandalone:[]});
 const visitor=()=>document.documentElement.classList.contains('biglwa-preview-mode');
-const publicLayout=()=>window.__biglwaViewedProfile?.accountVisibility==='private'?{}:window.__biglwaViewedProfile?.look?.layout||{};
+function publicLayoutForDevice(layout,mobile){
+ if(!layout||typeof layout!=='object')return {};
+ const {mobile:device,...shared}=layout;
+ if(!mobile)return shared;
+ // Body folder membership is shared unless a device-specific folder list
+ // explicitly overrides it. Mobile positions remain device-specific.
+ return device&&typeof device==='object'?{...shared,...device,positions:device.positions||{}}:{...shared,positions:{}};
+}
+const publicLayout=()=>{
+ const profile=window.__biglwaViewedProfile;
+ if(profile?.accountVisibility==='private')return {};
+ const layout=profile?.look?.layout||{};
+ const mobile=window.matchMedia?.('(max-width:900px), (pointer:coarse)').matches===true;
+ return publicLayoutForDevice(layout,mobile);
+};
 let migrated='';
 let uid='',state=defaults(),parent,rail,signature='',queued=false,focus='',dialog,slideSelection='',revealSelection='',crossbarQueued=false;
 const nodeKey=w=>id(w)||(w.dataset.svStandalone?'standalone:'+w.dataset.svStandalone:w.dataset.svPaper?'paper:'+w.dataset.svPaper:'');
