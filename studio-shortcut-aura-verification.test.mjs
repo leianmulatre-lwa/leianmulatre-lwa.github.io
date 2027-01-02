@@ -121,3 +121,47 @@ test('desktop Neck stays a direct Head-to-Body grid item after the Head widget r
  assert.match(source,/\.hero-action-bar\{[^}]*grid-column:1\/-1!important;grid-row:3!important/,'the direct Neck element owns the full-width third row');
  assert.doesNotMatch(source,/\.hero>\.neck-dock-anchor\{[^}]*grid-row:3!important/,'desktop does not position a wrapper instead of the Neck');
 });
+
+
+test('portrait dock styles shortcut labels without shrinking or relocating icon artwork',()=>{
+ const source=read('studio-shortcut-aura.js');
+ assert.match(source,/hero-shortcut-label/);
+ assert.match(source,/hero-shortcut-icon/);
+ assert.match(source,/flex:0 0 24px!important/);
+ assert.doesNotMatch(source,/\.neck-dock-anchor[^\\n]*>:is\\(a,button\\) span\\{/);
+ assert.match(source,/home\\.main\\.module-view/);
+ assert.match(source,/margin-right:var\\(--ios-right,0px\\)!important/);
+ assert.match(source,/bottom:0!important/);
+ assert.match(source,/height:calc\\(100dvh/);
+});
+
+test('public preview disables layout controls and reserves green only for applicable page navigation',()=>{
+ const repair=read('profile-preview-repair.js'),ui=read('ui-coherence.js');
+ assert.match(repair,/function paintPublicWidgetControls/);
+ assert.match(repair,/readonlyProfilePreview\(\)/);
+ assert.match(repair,/data-preview-open-route/);
+ assert.match(repair,/disablePreviewControl\(yellow/);
+ assert.match(repair,/disablePreviewControl\(red/);
+ assert.match(ui,/publicProfileReadOnly/);
+ assert.match(ui,/if\(publicProfileReadOnly\(\)\)/);
+});
+
+test('double-tap widget pins have a blue marker and persist through account layouts',()=>{
+ const drag=read('studio-spatial-drag-20261029.js'),ui=read('ui-coherence.js'),directory=read('firebase-directory.js');
+ assert.match(drag,/recentHandleTap/);
+ assert.match(drag,/sameTap/);
+ assert.match(drag,/toggleWidgetPin/);
+ assert.match(drag,/#2F80ED/);
+ assert.match(drag,/data\.studioPinned='true'/);
+ assert.match(ui,/pinned:\[\.\.\.app\.querySelectorAll/);
+ assert.match(ui,/layout\.pinned/);
+ assert.match(directory,/pinned:cleanIds\(value\.pinned\)/);
+});
+
+test('Orbit portrait preview displays four cards in a horizontally swipeable two-by-two window',()=>{
+ const css=read('orbit-preview-eight-20261016.css');
+ assert.match(css,/max-width:650px\) and \(orientation:portrait\)/);
+ assert.match(css,/grid-auto-flow:column!important/);
+ assert.match(css,/grid-template-rows:repeat\(2,116px\)!important/);
+ assert.match(css,/scroll-snap-type:x mandatory!important/);
+});
