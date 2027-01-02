@@ -352,3 +352,12 @@ test('portrait phone profile is a compact two-column identity card with landscap
   assert.match(css,/grid-template-columns:max-content minmax\(42px,1fr\) max-content!important/);
   for(const shell of shells)assert.match(read(shell),/studio-profile-banner-balance-20261120\.css\?[^"']*mobileprofile=20270101-1/);
 });
+
+
+test('Chromium stereo smoke accepts the intentional portrait-hidden profile while keeping landscape visible',()=>{
+ const smoke=read('.github/scripts/studio-stereo-layout-smoke.cjs');
+ assert.match(smoke,/Scoreboard must stay hidden in phone portrait/);
+ assert.match(smoke,/Highlights must stay hidden in phone portrait/);
+ assert.match(smoke,/Highlights must return in phone landscape/);
+ assert.match(smoke,/if\(width<=900&&height>=width\)\{await assertClockClearance\(\);continue;\}/);
+});
