@@ -116,37 +116,37 @@ html.biglwa-preview-mode:not(.biglwa-owner-self-preview) #studioApp [data-studio
 }
 /* Widget pages use the whole portrait canvas; the fixed Skeleton Key rail overlays instead of reserving half the page. */
 @media(pointer:coarse) and (orientation:portrait) and (max-width:700px){
- html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #home.main.module-view{
+ html.biglwa-ios:not(.biglwa-preview-mode) body ${highApp} #home.main.module-view{
   box-sizing:border-box!important;width:auto!important;min-width:0!important;max-width:none!important;
   margin-left:var(--ios-left,0px)!important;margin-right:var(--ios-right,0px)!important;
   padding-left:0!important;padding-right:0!important;
  }
- html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #home.main.module-view>#moduleWorkspace:not([hidden]){
+ html.biglwa-ios:not(.biglwa-preview-mode) body ${highApp} #home.main.module-view>#moduleWorkspace:not([hidden]){
   box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;
   margin-left:0!important;margin-right:0!important;padding-left:8px!important;padding-right:8px!important;
  }
- html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #home.main.module-view>#moduleWorkspace:not([hidden])>.module-shell{
+ html.biglwa-ios:not(.biglwa-preview-mode) body ${highApp} #home.main.module-view>#moduleWorkspace:not([hidden])>.module-shell{
   box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;margin-inline:0!important;
  }
- html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #pageWallpaper.page-wallpaper{
+ html.biglwa-ios:not(.biglwa-preview-mode) body ${highApp} #pageWallpaper.page-wallpaper{
   left:0!important;right:0!important;width:100%!important;max-width:none!important;
  }
- html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp aside.sidebar{
+ html.biglwa-ios:not(.biglwa-preview-mode) body ${highApp} aside.sidebar{
   position:fixed!important;top:var(--biglwa-dock-top,60px)!important;bottom:0!important;
   height:auto!important;min-height:0!important;max-height:none!important;
  }
- html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp aside.sidebar>.sidebar-top{
+ html.biglwa-ios:not(.biglwa-preview-mode) body ${highApp} aside.sidebar>.sidebar-top{
   flex:1 1 auto!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;
  }
  /* Expanded Skeleton Key is a full-height portrait panel, not a 420px card. */
- html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #home.main:not(.module-view)>.masonry>.manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed){
+ html.biglwa-ios:not(.biglwa-preview-mode) body ${highApp} #home.main:not(.module-view)>.masonry>.manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed){
   display:flex!important;flex-direction:column!important;grid-column:1/-1!important;
   box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:none!important;
   height:calc(100dvh - var(--biglwa-dock-top,60px) - env(safe-area-inset-bottom,0px) - 8px)!important;
   min-height:calc(100dvh - var(--biglwa-dock-top,60px) - env(safe-area-inset-bottom,0px) - 8px)!important;
   max-height:none!important;overflow:hidden!important;align-self:stretch!important;
  }
- html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed)>#biglwaSkeletonHub{
+ html.biglwa-ios:not(.biglwa-preview-mode) body ${highApp} .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed)>#biglwaSkeletonHub{
   display:grid!important;flex:1 1 auto!important;min-height:0!important;height:100%!important;max-height:none!important;
   overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;
  }
