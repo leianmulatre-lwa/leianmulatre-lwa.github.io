@@ -257,7 +257,7 @@ function sanitizeLayout(raw,includeMobile=true){
   const members=cleanIds(g).filter(k=>navigation.includes(k)&&!shortcutUsed.has(k));if(members.length<2)return [];members.forEach(k=>shortcutUsed.add(k));return [members];
  }):[];
  const folderStyles={};for(const group of shortcutFolders){const k=group[0],style=value.folderStyles?.[k];if(style&&typeof style==='object')folderStyles[k]={name:folderName(style.name),color:folderColor(style.color)};}
- return {...(includeMobile&&value.mobile&&typeof value.mobile==='object'?{mobile:sanitizeLayout(value.mobile,false)}:{}),order,positions,docked:cleanIds(value.docked),redDocked:cleanIds(value.redDocked),collapsed:cleanIds(value.collapsed),upperVariants,...(Array.isArray(value.navigation)?{navigation}:{}),...(Array.isArray(value.widgetFolders)?{widgetFolders}:{}),...(Array.isArray(value.shortcutFolders)?{shortcutFolders}:{}),...(value.folderStyles?{folderStyles}:{}),...(Number.isFinite(Number(value.updatedAtMs))?{updatedAtMs:Number(value.updatedAtMs)}:{})};
+ return {...(includeMobile&&value.mobile&&typeof value.mobile==='object'?{mobile:sanitizeLayout(value.mobile,false)}:{}),order,positions,pinned:cleanIds(value.pinned),docked:cleanIds(value.docked),redDocked:cleanIds(value.redDocked),collapsed:cleanIds(value.collapsed),upperVariants,...(Array.isArray(value.navigation)?{navigation}:{}),...(Array.isArray(value.widgetFolders)?{widgetFolders}:{}),...(Array.isArray(value.shortcutFolders)?{shortcutFolders}:{}),...(value.folderStyles?{folderStyles}:{}),...(Number.isFinite(Number(value.updatedAtMs))?{updatedAtMs:Number(value.updatedAtMs)}:{})};
 }
 function sanitizeHighlightEdits(raw){
   if(!raw||typeof raw!=="object")return {version:1,imported:{},custom:[]};
