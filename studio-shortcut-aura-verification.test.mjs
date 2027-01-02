@@ -128,11 +128,11 @@ test('portrait dock styles shortcut labels without shrinking or relocating icon 
  assert.match(source,/hero-shortcut-label/);
  assert.match(source,/hero-shortcut-icon/);
  assert.match(source,/flex:0 0 24px!important/);
- assert.doesNotMatch(source,/\.neck-dock-anchor[^\\n]*>:is\\(a,button\\) span\\{/);
- assert.match(source,/home\\.main\\.module-view/);
- assert.match(source,/margin-right:var\\(--ios-right,0px\\)!important/);
+ assert.doesNotMatch(source,/\.neck-dock-anchor[^\n]*>:is\(a,button\) span\{/);
+ assert.match(source,/home\.main\.module-view/);
+ assert.match(source,/margin-right:var\(--ios-right,0px\)!important/);
  assert.match(source,/bottom:0!important/);
- assert.match(source,/height:calc\\(100dvh/);
+ assert.match(source,/height:calc\(100dvh/);
 });
 
 test('public preview disables layout controls and reserves green only for applicable page navigation',()=>{
@@ -144,6 +144,7 @@ test('public preview disables layout controls and reserves green only for applic
  assert.match(repair,/disablePreviewControl\(red/);
  assert.match(ui,/publicProfileReadOnly/);
  assert.match(ui,/if\(publicProfileReadOnly\(\)\)/);
+ assert.match(ui,/target\.closest\('\[data-restore-widget\]/);
 });
 
 test('double-tap widget pins have a blue marker and persist through account layouts',()=>{
