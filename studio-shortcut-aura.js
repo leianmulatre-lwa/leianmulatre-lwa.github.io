@@ -42,8 +42,8 @@
   'html:not(.biglwa-preview-mode) body '+highApp+' .neck-dock-anchor>.hero-action-bar.is-neck-docked{position:fixed!important;inset:auto auto calc(env(safe-area-inset-bottom,0px) + 12px) 50%!important;transform:translateX(-50%)!important;translate:none!important;display:grid!important;grid-template-columns:repeat(var(--studio-action-count,9),minmax(0,1fr))!important;gap:2px!important;width:min(calc(100vw - 20px),560px)!important;min-width:0!important;max-width:560px!important;height:auto!important;min-height:54px!important;max-height:62px!important;margin:0!important;padding:5px 7px!important;border:1px solid rgba(101,60,75,.28)!important;border-radius:999px!important;background:rgba(250,247,241,.94)!important;color:#33242b!important;-webkit-backdrop-filter:blur(24px)!important;backdrop-filter:blur(24px)!important;box-shadow:0 12px 34px rgba(25,10,18,.24),inset 0 1px 0 rgba(255,255,255,.82)!important;overflow:hidden!important;z-index:2147482000!important}',
   'html:not(.biglwa-preview-mode) body '+highApp+' .neck-dock-anchor>.hero-action-bar:not(.is-neck-docked)>:is(a,button){min-width:0!important;width:100%!important;max-width:100%!important;margin:0!important;padding:3px 1px!important;overflow:hidden!important;box-sizing:border-box!important}',
   'html:not(.biglwa-preview-mode) body '+highApp+' .neck-dock-anchor>.hero-action-bar.is-neck-docked>:is(a,button){display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;min-width:0!important;min-height:42px!important;height:42px!important;padding:3px 1px!important;margin:0!important;gap:2px!important;border:0!important;border-radius:999px!important;background:transparent!important;color:#37252e!important;text-decoration:none!important;font:700 15px/1 system-ui!important;white-space:nowrap!important}',
-  'html:not(.biglwa-preview-mode) body '+highApp+' .neck-dock-anchor>.hero-action-bar:not(.is-neck-docked)>:is(a,button) span{display:block!important;max-width:100%!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;font:700 8px/1 system-ui!important;letter-spacing:0!important;white-space:nowrap!important}',
-  'html:not(.biglwa-preview-mode) body '+highApp+' .neck-dock-anchor>.hero-action-bar.is-neck-docked>:is(a,button) span{display:block!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;font:700 8px/1 system-ui!important;letter-spacing:0!important;white-space:nowrap!important}',
+  'html:not(.biglwa-preview-mode) body '+highApp+' .neck-dock-anchor>.hero-action-bar:not(.is-neck-docked)>:is(a,button)>.hero-shortcut-label{display:block!important;max-width:100%!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;font:700 8px/1 system-ui!important;letter-spacing:0!important;white-space:nowrap!important}',
+  'html:not(.biglwa-preview-mode) body '+highApp+' .neck-dock-anchor>.hero-action-bar.is-neck-docked>:is(a,button)>.hero-shortcut-label{display:block!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;font:700 8px/1 system-ui!important;letter-spacing:0!important;white-space:nowrap!important}',
   'html:not(.biglwa-preview-mode) body '+highApp+' .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed){box-sizing:border-box!important;height:calc(100vh - env(safe-area-inset-top,0px) - 64px - env(safe-area-inset-bottom,0px))!important;min-height:calc(100vh - env(safe-area-inset-top,0px) - 64px - env(safe-area-inset-bottom,0px))!important;max-height:none!important;overflow:hidden!important}',
   'html:not(.biglwa-preview-mode) body '+highApp+' .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed)>#biglwaSkeletonHub{box-sizing:border-box!important;display:grid!important;flex:1 1 auto!important;min-height:0!important;height:100%!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important}',
   '@supports(height:100dvh){html:not(.biglwa-preview-mode) body '+highApp+' .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed){height:calc(100dvh - env(safe-area-inset-top,0px) - 64px - env(safe-area-inset-bottom,0px))!important;min-height:calc(100dvh - env(safe-area-inset-top,0px) - 64px - env(safe-area-inset-bottom,0px))!important}}',
@@ -53,7 +53,9 @@
   /* The scrolled Neck is portalled to body, outside #studioApp stacking contexts. */
   'body>.mobile-dock.hero-action-bar.is-neck-docked{position:fixed!important;inset:auto auto calc(env(safe-area-inset-bottom,0px) + 12px) 50%!important;transform:translateX(-50%)!important;translate:none!important;display:grid!important;grid-template-columns:repeat(var(--studio-action-count,9),minmax(0,1fr))!important;gap:2px!important;width:min(calc(100vw - 20px),560px)!important;min-width:0!important;max-width:560px!important;height:auto!important;min-height:54px!important;max-height:62px!important;margin:0!important;padding:4px 7px!important;box-sizing:border-box!important;background:var(--widget-bg,rgba(250,247,241,.84))!important;color:var(--widget-ink,#171717)!important;border:1px solid rgba(var(--aura-rgb,216,95,109),.18)!important;border-radius:var(--widget-radius,16px)!important;box-shadow:var(--widget-shadow,0 8px 20px rgba(25,10,18,.18))!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-clip:padding-box!important;overflow:hidden!important;z-index:2147483647!important}',
   'body>.mobile-dock.hero-action-bar.is-neck-docked>:is(a,button){display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;min-width:0!important;width:100%!important;min-height:42px!important;height:42px!important;padding:2px 1px!important;margin:0!important;gap:2px!important;border:0!important;border-radius:9px!important;background:transparent!important;color:inherit!important;text-decoration:none!important;font:700 clamp(10px,2.5vw,14px)/1 system-ui!important;white-space:nowrap!important;overflow:hidden!important;box-sizing:border-box!important}',
-  'body>.mobile-dock.hero-action-bar.is-neck-docked>:is(a,button) span{display:block!important;max-width:100%!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;font:700 clamp(7px,1.9vw,9px)/1 system-ui!important;letter-spacing:0!important;white-space:nowrap!important}',
+  'body>.mobile-dock.hero-action-bar.is-neck-docked>:is(a,button)>.hero-shortcut-label{display:block!important;max-width:100%!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;font:700 clamp(7px,1.9vw,9px)/1 system-ui!important;letter-spacing:0!important;white-space:nowrap!important}',
+  'html:not(.biglwa-preview-mode) body '+highApp+' .neck-dock-anchor>.hero-action-bar>:is(a,button)>.hero-shortcut-icon,body>.mobile-dock.hero-action-bar.is-neck-docked>:is(a,button)>.hero-shortcut-icon{display:grid!important;place-items:center!important;flex:0 0 24px!important;width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important;max-width:24px!important;max-height:24px!important;margin:0 auto!important;padding:0!important;overflow:visible!important;font-size:20px!important;line-height:1!important}',
+  'html:not(.biglwa-preview-mode) body '+highApp+' .neck-dock-anchor>.hero-action-bar .hero-shortcut-icon :is(svg,img),body>.mobile-dock.hero-action-bar.is-neck-docked .hero-shortcut-icon :is(svg,img){display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important}',
   'body>.mobile-dock.hero-action-bar.is-neck-docked [data-shortcut-route].is-current:not(.studio-veve-launcher){border:1px dashed rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;background:rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.15)!important;box-shadow:inset 0 0 0 1px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.12)!important}',
   'body>.mobile-dock.hero-action-bar.is-neck-docked .studio-veve-launcher{border:1px dashed rgb(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)))!important;border-radius:9px!important}',
   'body>.mobile-dock.hero-action-bar.is-neck-docked .studio-veve-launcher.is-current{border-width:2px!important;background:rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.15)!important;box-shadow:inset 0 0 0 1px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.22),0 0 0 1px rgba(var(--studio-shortcut-aura-rgb,var(--aura-rgb,216,95,109)),.18)!important}'
@@ -102,6 +104,53 @@ body.biglwa-sidebar-hidden #studioApp #home.main:not(.module-view)>.masonry{widt
 body>.mobile-dock.hero-action-bar.is-neck-docked .studio-veve-launcher{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important}
 #studioApp .hero-action-bar .studio-veve-launcher .studio-veve-mark,
 body>.mobile-dock.hero-action-bar.is-neck-docked .studio-veve-mark{display:grid!important;place-items:center!important;flex:0 0 24px!important;width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important;font-size:26px!important;line-height:1!important}
+
+`;
+ style.textContent+=`
+/* Public profile visitors may open a public widget page, but cannot alter its layout. */
+html.biglwa-preview-mode:not(.biglwa-owner-self-preview) #studioApp .widget-window-controls .is-preview-disabled,
+html.biglwa-preview-mode:not(.biglwa-owner-self-preview) #studioApp [data-studio-drag-handle].is-preview-disabled{
+ filter:grayscale(1)!important;opacity:.34!important;cursor:not-allowed!important;
+ background:#aaa4a0!important;border-color:#aaa4a0!important;color:#68615d!important;
+ box-shadow:none!important;pointer-events:none!important;
+}
+/* Widget pages use the whole portrait canvas; the fixed Skeleton Key rail overlays instead of reserving half the page. */
+@media(pointer:coarse) and (orientation:portrait) and (max-width:700px){
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #home.main.module-view{
+  box-sizing:border-box!important;width:auto!important;min-width:0!important;max-width:none!important;
+  margin-left:var(--ios-left,0px)!important;margin-right:var(--ios-right,0px)!important;
+  padding-left:0!important;padding-right:0!important;
+ }
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #home.main.module-view>#moduleWorkspace:not([hidden]){
+  box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  margin-left:0!important;margin-right:0!important;padding-left:8px!important;padding-right:8px!important;
+ }
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #home.main.module-view>#moduleWorkspace:not([hidden])>.module-shell{
+  box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;margin-inline:0!important;
+ }
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #pageWallpaper.page-wallpaper{
+  left:0!important;right:0!important;width:100%!important;max-width:none!important;
+ }
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp aside.sidebar{
+  position:fixed!important;top:var(--biglwa-dock-top,60px)!important;bottom:0!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+ }
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp aside.sidebar>.sidebar-top{
+  flex:1 1 auto!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;
+ }
+ /* Expanded Skeleton Key is a full-height portrait panel, not a 420px card. */
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp #home.main:not(.module-view)>.masonry>.manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed){
+  display:flex!important;flex-direction:column!important;grid-column:1/-1!important;
+  box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:none!important;
+  height:calc(100dvh - var(--biglwa-dock-top,60px) - env(safe-area-inset-bottom,0px) - 8px)!important;
+  min-height:calc(100dvh - var(--biglwa-dock-top,60px) - env(safe-area-inset-bottom,0px) - 8px)!important;
+  max-height:none!important;overflow:hidden!important;align-self:stretch!important;
+ }
+ html.biglwa-ios:not(.biglwa-preview-mode) body #studioApp#studioApp#studioApp .manifesto-card.is-skeleton-open:not(.is-skeleton-collapsed)>#biglwaSkeletonHub{
+  display:grid!important;flex:1 1 auto!important;min-height:0!important;height:100%!important;max-height:none!important;
+  overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;
+ }
+}
 `;
  function toRgb(value){
   const raw=String(value||'').trim();
