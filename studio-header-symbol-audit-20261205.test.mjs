@@ -4,11 +4,12 @@ import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('./'+p,import.meta.url),'utf8');
 test('all sidebar recovery collection calls use the multi-element selector',()=>{
  const src=read('ui-coherence.js');
- for(const [a,b] of [["const currentHeroLinks=$$('a',bar).filter","hero links"],["$$('[data-widget-id].widget-is-docked,[data-widget-id].widget-is-minimized',app).forEach","restore widgets"],["actual=dock?$$('[data-sidebar-route-row]',dock).map","dock rows"]])assert(src.includes(a),b);
- assert.doesNotMatch(src,/(?<!\$)\$\('a',bar\)\.filter/);
- const gather=new Function('$','$$','bar',"return "+src.match(/const currentHeroLinks=(.*);/)[1]);
+ for(const [a,b] of [["const currentHeroLinks=queryAll('a',bar).filter","hero links"],["queryAll('[data-widget-id].widget-is-docked,[data-widget-id].widget-is-minimized',app).forEach","restore widgets"],["actual=dock?queryAll('[data-sidebar-route-row]',dock).map","dock rows"]])assert(src.includes(a),b);
+ assert.doesNotMatch(src,/\$('a',bar)\.filter/);
+ const gather=new Function('$','queryAll','bar',"return "+src.match(/const currentHeroLinks=(.*);/)[1]);
  assert.equal(gather(()=>{throw Error('single selector used for list')},()=>[{id:'a'},{id:'mobileCreate'}],{}).length,1);
 });
+
 test('Skeleton Key mounts its symbol legend immediately and refreshes after hydration',()=>{
  const src=read('studio-onboarding.js');
  assert.match(src,/card\.appendChild\(hub\);\s*renderSymbolKey/);
