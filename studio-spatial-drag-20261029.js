@@ -78,8 +78,33 @@
   return Math.max(MIN_HEIGHT,Math.ceil(el.offsetHeight||0),
    Math.ceil(el.scrollHeight||0),Math.ceil(rect.height||0));
  };
- let drag=null,queued=false,observedParent=null,observer=null,resize=null,observedCards=new Set(),width=0;
+ let drag=null,queued=false,observedParent=null,observer=null,resize=null,observedCards=new Set(),width=0,recentHandleTap=null;
  const note=message=>{const el=document.querySelector('#biglwaStudioOrderStatus');if(el)el.textContent=message};
+ const canPin=()=>!isPreview()&&!!own()&&window.__biglwaPublicStorageView!==true;
+ const pinStyle=document.createElement('style');pinStyle.id='biglwa-widget-pin-style';
+ pinStyle.textContent='#studioApp .widget-drag-handle.is-pinned{background:rgba(47,128,237,.13)!important;border:1px solid rgba(47,128,237,.55)!important;color:#2f80ed!important}#studioApp .widget-drag-handle.is-pinned>svg:first-child{opacity:0!important}#studioApp .widget-drag-handle>.studio-widget-pin-glyph{position:absolute!important;inset:0!important;display:grid!important;place-items:center!important;width:100%!important;height:100%!important;pointer-events:none!important}#studioApp .widget-drag-handle>.studio-widget-pin-glyph svg{display:block!important;width:14px!important;height:14px!important}';
+ if(!document.getElementById(pinStyle.id))document.head.append(pinStyle);
+ const syncPinnedVisual=widget=>{
+  const handle=widget?.querySelector?.(':scope>[data-studio-drag-handle]');if(!handle)return;
+  const pinned=widget.dataset.studioPinned==='true';handle.classList.toggle('is-pinned',pinned);
+  let marker=handle.querySelector(':scope>.studio-widget-pin-glyph');
+  if(pinned&&!marker){marker=document.createElement('span');marker.className='studio-widget-pin-glyph';marker.setAttribute('aria-hidden','true');marker.innerHTML='<svg viewBox="0 0 18 18" fill="none"><path d="M6 1.8h6l-.7 4.1 2.1 2.3v1.2H4.6V8.2l2.1-2.3L6 1.8Z" fill="#2F80ED" stroke="#1764C5" stroke-width=".7" stroke-linejoin="round"/><path d="M9 9.4v6.3" stroke="#1764C5" stroke-width="1.8" stroke-linecap="round"/></svg>';handle.append(marker)}
+  else if(!pinned)marker?.remove();
+  const label=widget.dataset.widgetLabel||widget.dataset.widgetId||'widget';
+  handle.title=pinned?'Pinned · double-tap to unpin':'Drag to move · double-tap to pin';
+  handle.setAttribute('aria-label',pinned?'Unpin '+label:'Move '+label+' · double-tap to pin');
+ };
+ const syncPinnedVisuals=()=>document.querySelectorAll(APP+' [data-widget-id]').forEach(syncPinnedVisual);
+ const toggleWidgetPin=widget=>{
+  if(!canPin()||!widget?.dataset?.widgetId)return;
+  const next=widget.dataset.studioPinned!=='true';
+  if(next)widget.dataset.studioPinned='true';else delete widget.dataset.studioPinned;
+  syncPinnedVisual(widget);window.BigLWAStudioLayout?.save?.();
+  note((widget.dataset.widgetLabel||widget.dataset.widgetId)+(next?' pinned.':' unpinned.'));
+ };
+ document.addEventListener('biglwa:widget-pins-applied',syncPinnedVisuals);
+ document.addEventListener('biglwa:widget-controls-ready',syncPinnedVisuals);
+
  const schedule=()=>{if(queued)return;queued=true;raf(()=>{queued=false;layout()})};
  // Read saved coordinates in row-major order without rewriting them during
  // orientation changes. Assign columns in reading order; each column packs independently.
@@ -313,20 +338,31 @@
   e.preventDefault();
   const samples=e.getCoalescedEvents?.();const latest=samples?.length?samples[samples.length-1]:e;
   a.x=latest.clientX;a.y=latest.clientY;
+  if(Math.hypot(a.x-a.startClientX,a.y-a.startClientY)>8)recentHandleTap=null;
   if(!a.framePending){a.framePending=true;raf(()=>paintDrag(a))}
  };
  const down=e=>{
   if(!mayEdit()||e.button!==0||drag)return;
   const handle=e.target.closest?.('[data-studio-drag-handle]');
   const widget=handle?.closest?.('[data-widget-id],[data-sv-standalone],[data-sv-paper]');
+  if(!handle||!widget)return;
+  const now=performance.now(),prior=recentHandleTap;
+  const sameTap=!!prior&&prior.handle===handle&&prior.widget===widget&&now-prior.time<420&&Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<28;
+  if(sameTap&&canPin()){
+   e.preventDefault();e.stopImmediatePropagation();recentHandleTap=null;toggleWidgetPin(widget);return;
+  }
+  if(widget.dataset.studioPinned==='true'){
+   recentHandleTap=canPin()?{handle,widget,time:now,x:e.clientX,y:e.clientY}:null;
+   e.preventDefault();e.stopImmediatePropagation();return;
+  }
+  recentHandleTap=null;
   if(isPreview()&&standalone(widget))return;
-  const parent=widget?.parentElement;
+  const parent=widget.parentElement;
   if(!parent?.matches?.(APP+' .masonry')||parent.hasAttribute('data-sv-slide')||parent.hasAttribute('data-sv-icons')||!shown(widget)||widePolitique(widget))return;
   if(e.target.closest?.('input,textarea,select'))return;
   e.preventDefault();e.stopImmediatePropagation();
   layout();
   const r=widget.getBoundingClientRect(),height=measured(widget);
-  // Move the mounted card in its original styling context. Keep media, canvas and IDs intact.
   const ghost=widget;
   const restore=['height','translate','z-index','transition','pointer-events'].map(k=>[k,widget.style.getPropertyValue(k),widget.style.getPropertyPriority(k)]);
   widget.classList.add('biglwa-spatial-ghost');
@@ -335,8 +371,8 @@
   target.className='biglwa-spatial-target';target.setAttribute('aria-hidden','true');
   document.body.appendChild(target);
   parent.classList.add('biglwa-spatial-dragging');
-
-  drag={handle,widget,parent,ghost,restore,target,height,startX:e.clientX+window.scrollX,startY:e.clientY+window.scrollY,pointerId:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top,
+  drag={handle,widget,parent,ghost,restore,target,height,startX:e.clientX+window.scrollX,startY:e.clientY+window.scrollY,
+   startClientX:e.clientX,startClientY:e.clientY,pointerId:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top,
    selection:selection(parent,e.clientX,e.clientY,widget)};
   try{handle.setPointerCapture?.(e.pointerId)}catch{}
   drag.x=e.clientX;drag.y=e.clientY;paintDrag(drag);
@@ -381,6 +417,12 @@
  const up=(e,cancel=false)=>{
   if(!drag||drag.pointerId!==e.pointerId)return;
   e.preventDefault();e.stopImmediatePropagation();
+  const tapDistance=Math.hypot(e.clientX-drag.startClientX,e.clientY-drag.startClientY);
+  if(!cancel&&tapDistance<8){
+   const tapped=cleanup();if(tapped&&canPin())recentHandleTap={handle:tapped.handle,widget:tapped.widget,time:performance.now(),x:e.clientX,y:e.clientY};
+   schedule();return;
+  }
+  recentHandleTap=null;
   if(!cancel){drag.x=e.clientX;drag.y=e.clientY;paintDrag(drag)}
   const grouped=!isPreview()&&!standalone(drag.widget)&&window.BigLWAViews?.drop(drag,cancel);
   const a=cleanup();
@@ -407,6 +449,8 @@
  // Observe the Studio mount, too: the account may hydrate after DOMContentLoaded.
  const lifecycle=new MutationObserver(records=>{if(records.some(r=>r.type==='childList'&&[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.(APP+' , .masonry, [data-widget-id]')||n.querySelector?.('.masonry')))))schedule()});
  lifecycle.observe(document.documentElement,{childList:true,subtree:true});
+ const pinMountObserver=new MutationObserver(syncPinnedVisuals);pinMountObserver.observe(document.documentElement,{childList:true,subtree:true});
+ for(const delay of [0,250,900,1800])setTimeout(syncPinnedVisuals,delay);
  // Module navigation changes visibility and available width without a window
  // resize; always recalculate on return with the same saved card positions.
  document.addEventListener('biglwa:module-close',schedule);
