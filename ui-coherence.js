@@ -4,7 +4,7 @@
   const NAV_SHORTCUT_KEY='biglwaSidebarShortcutsV3';
   const SHORTCUT_LIMIT=8;
   const $=(s,r=document)=>r.querySelector(s);
-  const $=(s,r=document)=>[...r.querySelectorAll(s)];
+  const queryAll=(s,r=document)=>[...r.querySelectorAll(s)];
   const publicProfileReadOnly=()=>document.documentElement.classList.contains('biglwa-preview-mode')&&!document.documentElement.classList.contains('biglwa-owner-self-preview');
 
   function readWidgetShortcuts(){
@@ -129,7 +129,7 @@
     if(saved&&app.dataset.biglwaLayoutDevice!==String(mobileLayout())){try{localStorage.setItem(DOCKED_WIDGET_KEY,JSON.stringify(saved.docked||[]));if(Array.isArray(saved.navigation))localStorage.setItem(NAV_SHORTCUT_KEY,JSON.stringify(saved.navigation));}catch{}applyRemoteLayout(saved);}
     applyStudioOrder(app,order&&Object.keys(order).length?order:null);
     const slots=saved?.positions&&typeof saved.positions==='object'?saved.positions:{};
-    $$('.masonry [data-widget-id]',app).forEach(el=>{
+    queryAll('.masonry [data-widget-id]',app).forEach(el=>{
     const pos=String(slots[el.dataset.widgetId]||'');
     if(/^\d+:\d+$/.test(pos)){
     const [row,col]=pos.split(':').map(Number);
@@ -669,7 +669,7 @@
     app.biglwaSetSkeletonPanel=setMode;
     setMode(readMode(),false);
 
-    const legacyNavigation=$$(':scope > nav a,:scope > nav button',top);
+    const legacyNavigation=queryAll(':scope > nav a,:scope > nav button',top);
     legacyNavigation.forEach((control,index)=>rememberNavigation(control,SHORTCUT_LIMIT+index));
     let primary=$('#studioSidebarPrimary',top);
     if(!primary){primary=document.createElement('section');primary.id='studioSidebarPrimary';primary.className='sidebar-section sidebar-primary-widgets';primary.setAttribute('aria-label','Widgets minimized from the Studio')}
@@ -683,8 +683,8 @@
     let rest=$('#studioSidebarRest',top);
     if(!rest){rest=document.createElement('section');rest.id='studioSidebarRest';rest.className='sidebar-section sidebar-rest-tools';top.appendChild(rest)}
     rest.setAttribute('aria-label','Available shortcut destinations');
-    $$(':scope > nav',top).forEach(nav=>nav.remove());
-    $$(':scope > nav:not(#studioSidebarAvailableDock),:scope > .sidebar-navigation-row,:scope > [data-sidebar-widget]',rest).forEach(item=>item.remove());
+    queryAll(':scope > nav',top).forEach(nav=>nav.remove());
+    queryAll(':scope > nav:not(#studioSidebarAvailableDock),:scope > .sidebar-navigation-row,:scope > [data-sidebar-widget]',rest).forEach(item=>item.remove());
     let availableDock=$('#studioSidebarAvailableDock',rest);
     if(!availableDock){availableDock=document.createElement('nav');availableDock.id='studioSidebarAvailableDock';availableDock.setAttribute('aria-label','Available shortcut destinations, still active in the Studio');rest.prepend(availableDock)}
     let dockedWidgetDock=$('#studioSidebarDockedWidgetDock',rest);
@@ -716,7 +716,7 @@
     const widget=$('[data-widget-route="'+safe+'"]',app)||$('#'+safe,app);
     return widget?widgetIconMarkup(widget):(SIDEBAR_ROUTE_FALLBACKS.find(row=>row[0]===key)?.[2]||'');
     },
-    keys(){return [...new Set([...navigationCatalog.keys(),...$$('[data-widget-route]',$('#studioApp')||document).map(n=>n.dataset.widgetRoute),'veve'])]}
+    keys(){return [...new Set([...navigationCatalog.keys(),...queryAll('[data-widget-route]',$('#studioApp')||document).map(n=>n.dataset.widgetRoute),'veve'])]}
 
   });
   let initialNavigationShortcuts=null;
@@ -912,12 +912,12 @@
   function syncSidebarShortcutSystem(){
     const app=$('#studioApp'),top=$('.sidebar-top',app),bar=$('.hero-action-bar',app),shortcutDock=$('#studioSidebarShortcutDock',app),rest=$('#studioSidebarRest',app),availableDock=$('#studioSidebarAvailableDock',app);if(!app||!top||!bar||!shortcutDock||!rest||!availableDock)return;
     if(window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return;
-    const currentHeroLinks=$$('a',bar).filter(link=>link.id!=='mobileCreate');
+    const currentHeroLinks=queryAll('a',bar).filter(link=>link.id!=='mobileCreate');
     const heroKeys=currentHeroLinks.map((link,index)=>rememberNavigation(link,index)).filter(Boolean);
     seedSidebarNavigationCatalog(app);
     navigationCatalog.delete('rights');
     navigationCatalog.delete('veve');
-    $$('.sidebar a[href="/rights"],.sidebar [data-policy-route="rights"]',app).forEach(node=>node.remove());
+    queryAll('.sidebar a[href="/rights"],.sidebar [data-policy-route="rights"]',app).forEach(node=>node.remove());
     refreshNavigationCatalogFromWidgets(app);
     if((!initialNavigationShortcuts||!initialNavigationShortcuts.length)&&heroKeys.length)initialNavigationShortcuts=heroKeys.slice(0,SHORTCUT_LIMIT);
     if(!initialNavigationShortcuts?.length)return;
@@ -954,7 +954,7 @@
       if(quick&&!$('#biglwaLayoutSaveState',hub)){const status=document.createElement('span');status.id='biglwaLayoutSaveState';status.setAttribute('role','status');status.setAttribute('aria-live','polite');quick.after(status);}
       const status=$('#biglwaLayoutSaveState',hub);if(status&&!status.textContent)status.textContent=layoutSaveState==='saved'?'Layout · saved to account':layoutSaveState==='retry'?'Layout · device copy; account sync needs retry':layoutSaveState==='saving'?'Layout · saving to account…':'Layout · changes save automatically';
     }
-    if(saveShortcutButton&&saveShortcutButton.dataset.biglwaBound!=='1'){saveShortcutButton.dataset.biglwaBound='1';saveShortcutButton.addEventListener('click',()=>{if(shortcutsReadOnly())return;const saved=writeNavigationShortcuts($$('[data-sidebar-route-row]',shortcutDock).map(row=>row.dataset.sidebarRouteRow));showShortcutStatus(app,`${saved.length} shortcut${saved.length===1?'':'s'} saved.`);window.dispatchEvent(new CustomEvent('biglwa:studio-update',{detail:{title:'Shortcut bar updated',source:'Studio navigation',detail:`${saved.length} shortcuts saved`,notified:false}}))})}
+    if(saveShortcutButton&&saveShortcutButton.dataset.biglwaBound!=='1'){saveShortcutButton.dataset.biglwaBound='1';saveShortcutButton.addEventListener('click',()=>{if(shortcutsReadOnly())return;const saved=writeNavigationShortcuts(queryAll('[data-sidebar-route-row]',shortcutDock).map(row=>row.dataset.sidebarRouteRow));showShortcutStatus(app,`${saved.length} shortcut${saved.length===1?'':'s'} saved.`);window.dispatchEvent(new CustomEvent('biglwa:studio-update',{detail:{title:'Shortcut bar updated',source:'Studio navigation',detail:`${saved.length} shortcuts saved`,notified:false}}))})}
     syncPrimaryWidgetDock(app);
     bindSidebarShortcutDrag(app);
   }
@@ -977,14 +977,14 @@
   function bindSidebarShortcutDrag(app){
     if(!app||app.dataset.biglwaShortcutDragBound==='1')return;app.dataset.biglwaShortcutDragBound='1';
     let state=null;
-    const clear=()=>{if(!state)return;state.row.classList.remove('is-dragging');$$('.is-shortcut-drop-target',app).forEach(zone=>zone.classList.remove('is-shortcut-drop-target'));try{state.handle.releasePointerCapture(state.pointerId)}catch{}state=null};
+    const clear=()=>{if(!state)return;state.row.classList.remove('is-dragging');queryAll('.is-shortcut-drop-target',app).forEach(zone=>zone.classList.remove('is-shortcut-drop-target'));try{state.handle.releasePointerCapture(state.pointerId)}catch{}state=null};
     app.addEventListener('pointerdown',event=>{
     const handle=event.target.closest('[data-shortcut-drag-handle]');if(!handle||shortcutsReadOnly())return;
     const row=handle.closest('[data-sidebar-route-row]');if(!row)return;
     event.preventDefault();state={handle,row,key:row.dataset.sidebarRouteRow,pointerId:event.pointerId};row.classList.add('is-dragging');try{handle.setPointerCapture(event.pointerId)}catch{}
     });
     app.addEventListener('pointermove',event=>{
-    if(!state)return;const hit=document.elementFromPoint(event.clientX,event.clientY);$$('.is-shortcut-drop-target',app).forEach(zone=>zone.classList.remove('is-shortcut-drop-target'));
+    if(!state)return;const hit=document.elementFromPoint(event.clientX,event.clientY);queryAll('.is-shortcut-drop-target',app).forEach(zone=>zone.classList.remove('is-shortcut-drop-target'));
     const zone=hit?.closest('#studioSidebarShortcuts,#studioSidebarRest');if(zone)zone.classList.add('is-shortcut-drop-target');event.preventDefault();
     });
     app.addEventListener('pointerup',event=>{
@@ -1062,7 +1062,7 @@
   }
   function refreshMinimizedWidgetIcons(app){
     if(!app)return;
-    $$('.sidebar-widget-restore-row[data-shortcut-row]',app).forEach(row=>{
+    queryAll('.sidebar-widget-restore-row[data-shortcut-row]',app).forEach(row=>{
     const id=row.dataset.shortcutRow||'',widget=id?$('[data-widget-id="'+CSS.escape(id)+'"]',app):null,mark=$('.sidebar-route-icon',row);if(!widget||!mark)return;
     const icon=widgetIconMarkup(widget);if(icon&&mark.innerHTML!==icon)mark.innerHTML=icon;
     });
@@ -1088,7 +1088,7 @@
     if(studioEntry)studioEntry.symbolHTML=studioMarkup;
     const homeEntry=navigationCatalog.get('home');
     if(homeEntry)homeEntry.symbolHTML=studioMarkup;
-    $$('.hero-action-bar a[href="#home"],.hero-action-bar [data-shortcut-route="home"]',app).forEach(link=>{
+    queryAll('.hero-action-bar a[href="#home"],.hero-action-bar [data-shortcut-route="home"]',app).forEach(link=>{
     const mark=$('.hero-shortcut-icon',link);
     if(mark&&mark.innerHTML!==studioMarkup)mark.innerHTML=studioMarkup;
     });
@@ -1121,7 +1121,7 @@
   function refreshSidebarNavigationIcons(app){
     if(!app)return;
     refreshNavigationCatalogFromWidgets(app);
-    $$('[data-sidebar-route-row]',app).forEach(row=>{
+    queryAll('[data-sidebar-route-row]',app).forEach(row=>{
     const entry=navigationCatalog.get(row.dataset.sidebarRouteRow),mark=$('.sidebar-route-icon',row);
     if(entry?.symbolHTML&&mark&&mark.innerHTML!==entry.symbolHTML)mark.innerHTML=entry.symbolHTML;
     });
@@ -1129,28 +1129,28 @@
   function shortcutWidget(app,key){
     const route=String(key||'').toLowerCase();
     if(!route)return null;
-    return $$('[data-widget-id]',app).find(el=>
+    return queryAll('[data-widget-id]',app).find(el=>
     (el.dataset.widgetRoute||'').toLowerCase()===route||
     (el.dataset.widgetId||'').toLowerCase()===route)||null;
   }
   function shortcutForWidget(app,widget){
     if(!widget)return null;
     const id=widget.dataset.widgetId,route=widget.dataset.widgetRoute||id;
-    return $$('[data-sidebar-route-row].is-shortcut',app).find(row=>
+    return queryAll('[data-sidebar-route-row].is-shortcut',app).find(row=>
     row.dataset.sidebarRouteRow===route||row.dataset.sidebarRouteRow===id)||null;
   }
   // A red restore row is only a fallback for widgets that have no usable
   // navigation-row + control. Match the actual widget, not just a similar icon.
   function existingWidgetRestoreRow(app,widget){
     if(!widget?.classList.contains('widget-is-docked'))return null;
-    return $$('[data-sidebar-route-row]',app).find(row=>
+    return queryAll('[data-sidebar-route-row]',app).find(row=>
       shortcutWidget(app,row.dataset.sidebarRouteRow)===widget&&
       ((row.classList.contains('is-available')&&$('[data-add-shortcut]',row))||
        (row.classList.contains('is-shortcut')&&$('[data-remove-shortcut]',row))))||null;
   }
   function refreshWidgetRemovalIndicators(app){
     if(!app)return;
-    $$('[data-sidebar-route-row].is-available',app).forEach(row=>{
+    queryAll('[data-sidebar-route-row].is-available',app).forEach(row=>{
     const key=row.dataset.sidebarRouteRow,widget=shortcutWidget(app,key);
     let removed=!!widget?.classList.contains('widget-is-docked');
     if(key==='avatar'&&!removed){
@@ -1170,7 +1170,7 @@
     });
   }
   function syncMinimizedShortcutRows(app){
-    $$('[data-sidebar-route-row].is-shortcut',app).forEach(row=>{
+    queryAll('[data-sidebar-route-row].is-shortcut',app).forEach(row=>{
     const widget=shortcutWidget(app,row.dataset.sidebarRouteRow);
     const minimized=!!widget&&(widget.classList.contains('widget-is-minimized')||widget.classList.contains('widget-is-docked'));
     const action=$('[data-remove-shortcut]',row);
@@ -1188,7 +1188,7 @@
   function syncPrimaryWidgetDock(app){
     if(!app||window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return;
     const primary=$('#studioSidebarPrimary',app),rest=$('#studioSidebarRest',app),greenDock=$('#minimizedWidgetDock',primary||app),redDock=ensureRedWidgetDock(app);if(!primary||!greenDock||!redDock)return;
-    $$('.sidebar-widget-restore-row[data-shortcut-row]',app).forEach(row=>{
+    queryAll('.sidebar-widget-restore-row[data-shortcut-row]',app).forEach(row=>{
     const id=row.dataset.shortcutRow||'';
     const linked=$('[data-widget-id="'+CSS.escape(id)+'"]',app);
     if(existingWidgetRestoreRow(app,linked)){row.remove();return;}
@@ -1205,7 +1205,7 @@
     const target=greenSidebarWidgetIds.has(row.dataset.shortcutRow||'')?greenDock:redDock;
     if(target&&row.parentElement!==target)target.appendChild(row);
     });
-    $$('.sidebar-widget-restore-row[data-shortcut-row]',app).forEach(row=>{
+    queryAll('.sidebar-widget-restore-row[data-shortcut-row]',app).forEach(row=>{
     const widget=shortcutWidget(app,row.dataset.shortcutRow||'');
     const removed=!!widget?.classList.contains('widget-is-docked');
     row.classList.toggle('is-red-docked',removed);
@@ -1214,7 +1214,7 @@
     (widget?.dataset.widgetLabel||row.dataset.shortcutRow)+' · minimized';
     });
     // Reconcile by ID, including unlinked minimized Body widgets; yellow Head size changes are not removals.
-    $$('[data-widget-id].widget-is-docked,[data-widget-id].widget-is-minimized',app).forEach(widget=>{
+    queryAll('[data-widget-id].widget-is-docked,[data-widget-id].widget-is-minimized',app).forEach(widget=>{
       const id=widget.dataset.widgetId,removed=widget.classList.contains('widget-is-docked');
       if(removed&&existingWidgetRestoreRow(app,widget))return;
       if(!removed&&(greenSidebarWidgetIds.has(id)||id==='avatar'||shortcutForWidget(app,widget)))return;
@@ -1232,14 +1232,14 @@
   function setSidebarCurrent(app,key=''){
     const normalized=String(key||'').replace(/^#/,'').toLowerCase();
     app.dataset.currentStudioRoute=normalized;
-    $$('.sidebar-navigation-row.is-shortcut',app).forEach(row=>{
+    queryAll('.sidebar-navigation-row.is-shortcut',app).forEach(row=>{
     const active=!!normalized&&(row.dataset.sidebarRouteRow===normalized||
     (normalized==='rooms'&&row.dataset.sidebarRouteRow==='room'));
     row.classList.toggle('is-closed',!active);
     row.dataset.shortcutState=active?'open':'closed';
     });
     syncMinimizedShortcutRows(app);
-    $$('.sidebar-route-control,.sidebar-shortcut-open,.sidebar-navigation-open,.hero-action-bar a,.hero-action-bar button',app).forEach(control=>{
+    queryAll('.sidebar-route-control,.sidebar-shortcut-open,.sidebar-navigation-open,.hero-action-bar a,.hero-action-bar button',app).forEach(control=>{
     const controlKey=(control.dataset.sidebarWidget||control.dataset.sidebarRoute||control.dataset.shortcutRoute||control.dataset.widgetRoute||control.dataset.open||(control.getAttribute('href')||'').replace(/^#/, '')||(control.id==='mobileCreate'?'create':'')).toLowerCase();
     const current=!!normalized&&(controlKey===normalized||(normalized==='rooms'&&controlKey==='room')||(normalized==='create'&&controlKey==='desk'));
     control.classList.toggle('is-current',current);
@@ -1279,7 +1279,7 @@
     widget.classList.add('studio-widget-page-target');
     const heading=$(':scope > .biglwa-card-heading-row,:scope > .card-head,:scope > .widget-heading,:scope > .card-header',widget);
     if(heading){const title=$('h2,h3',heading);if(title&&!title.closest('button,a')){title.dataset.widgetPageHeading='1';title.tabIndex=0;title.setAttribute('role','link');title.setAttribute('aria-label','Open '+(widget.dataset.widgetLabel||route));}}
-    for(const button of $$('button.card-cta,a.card-cta,button.politique-thumbnail-open,button.politique-brief-open',widget)){
+    for(const button of queryAll('button.card-cta,a.card-cta,button.politique-thumbnail-open,button.politique-brief-open',widget)){
       const destination=button.dataset.open||button.dataset.moduleLaunch||((button.getAttribute('href')||'').replace(/^#/,''));
       const equivalent=({room:'rooms',politic:'politc',didyouknow:'learn',desk:'create'})[destination]||destination;
       if(equivalent!==route)continue;
@@ -1288,7 +1288,7 @@
       button.classList.toggle('studio-redundant-open',!widgetNavigationExceptions.has(route));
       button.classList.toggle('studio-compact-open',['orbit','calendar'].includes(route));
     }
-    if(['orbit','calendar'].includes(route))for(const button of $$('[data-open="orbit"],[data-open="calendar"],#orbitPlanetaryToggle',widget)){
+    if(['orbit','calendar'].includes(route))for(const button of queryAll('[data-open="orbit"],[data-open="calendar"],#orbitPlanetaryToggle',widget)){
       if(!button.closest('#orbitGrid')&&!button.matches('.window-light')&&/^(?:open|view|go to)\b/i.test(button.textContent.trim()))button.classList.add('studio-compact-open');
     }
   }
@@ -1330,8 +1330,8 @@
     }).observe(document.documentElement,{childList:true,subtree:true});
   }
   function ensureControls(){
-    const widgets=$$('#studioApp .profile-card,#studioApp .customizable-widget,#studioApp .masonry .card:not(.manifesto-card)');
-    $$('#studioApp .hero-widget-rail .hero-widget,#studioApp #studioAvatarCard,#studioApp .music-card,#studioApp .aura-card,#studioApp .guest-check-card').forEach(configureWidgetNavigation);
+    const widgets=queryAll('#studioApp .profile-card,#studioApp .customizable-widget,#studioApp .masonry .card:not(.manifesto-card)');
+    queryAll('#studioApp .hero-widget-rail .hero-widget,#studioApp #studioAvatarCard,#studioApp .music-card,#studioApp .aura-card,#studioApp .guest-check-card').forEach(configureWidgetNavigation);
     widgets.forEach((el,index)=>{
     const id=widgetId(el,index),label=widgetLabel(el,id),route=widgetRoute(el,id);
     el.dataset.widgetId=id;el.dataset.widgetLabel=label;el.dataset.widgetRoute=route;
@@ -1340,7 +1340,7 @@
     const green=greenControlAction(route,id);
       const controlMarkup=`<button class="window-light green" type="button" ${green.attribute} aria-label="${green.label}" title="${green.label}"></button><button class="window-light yellow" type="button" data-minimize-widget="${id}" aria-label="Minimize ${label}" title="Minimize ${label}"></button><button class="window-light red" type="button" data-dock-widget="${id}" aria-label="Move ${label} to Skeleton Key" title="Move to Skeleton Key"></button>`;
     if(controls.dataset.controlMarkup!==controlMarkup){controls.innerHTML=controlMarkup;controls.dataset.controlMarkup=controlMarkup}
-    $$('.arrow-btn',el).forEach(b=>{const destination=b.dataset.open;if(destination&&isWidgetPage(destination)&&!widgetNavigationExceptions.has(destination))b.classList.add('studio-redundant-open');});
+    queryAll('.arrow-btn',el).forEach(b=>{const destination=b.dataset.open;if(destination&&isWidgetPage(destination)&&!widgetNavigationExceptions.has(destination))b.classList.add('studio-redundant-open');});
     configureWidgetNavigation(el);
     let handle=$('[data-studio-drag-handle]',el);
     if(!handle){
@@ -1364,7 +1364,7 @@
     if(!dock){dock=document.createElement('div');dock.id='minimizedWidgetDock';dock.className='minimized-widget-dock';mount.appendChild(dock)}
     return {section,dock};
     };
-    const saveMinimized=app=>writeWidgetShortcuts($$(widgetSelector,app).filter(widget=>widget.classList.contains('widget-is-minimized')).map(widget=>widget.dataset.widgetId).filter(Boolean));
+    const saveMinimized=app=>writeWidgetShortcuts(queryAll(widgetSelector,app).filter(widget=>widget.classList.contains('widget-is-minimized')).map(widget=>widget.dataset.widgetId).filter(Boolean));
     const addRestore=(app,widget)=>{
     const id=widget.dataset.widgetId;if(!id)return;
     if(existingWidgetRestoreRow(app,widget))return true;
@@ -1453,7 +1453,7 @@
     return;
     }
     widget.classList.remove('widget-is-minimized','widget-is-docked');
-    const opening=!widget.classList.contains('widget-is-expanded');$$('.widget-is-expanded',app).forEach(item=>item.classList.remove('widget-is-expanded'));widget.classList.toggle('widget-is-expanded',opening);control.setAttribute('aria-pressed',opening?'true':'false');
+    const opening=!widget.classList.contains('widget-is-expanded');queryAll('.widget-is-expanded',app).forEach(item=>item.classList.remove('widget-is-expanded'));widget.classList.toggle('widget-is-expanded',opening);control.setAttribute('aria-pressed',opening?'true':'false');
     saveMinimized(app);return;
     }
     if(control.matches('[data-minimize-widget]')){
@@ -1490,12 +1490,12 @@
     if(minimizedMount&&minimizedMount.parentElement!==minimizedSection)minimizedSection.appendChild(minimizedMount);
     const syncDock=()=>syncPrimaryWidgetDock(app);
     const selector='.profile-card,.customizable-widget,.masonry .card:not(.manifesto-card)';
-    const widgets=$$(selector,app);
+    const widgets=queryAll(selector,app);
     const scoped=scopedLayout();
     const minimized=Array.isArray(scoped?.docked)?scoped.docked:isPublicLayout()?[]:readWidgetShortcuts();
     const redDocked=new Set(Array.isArray(scoped?.redDocked)?scoped.redDocked:[]);
     const collapsed=new Set(Array.isArray(scoped?.collapsed)?scoped.collapsed.map(String):[]);
-    const saveMinimized=()=>writeWidgetShortcuts($$(selector,app).filter(widget=>widget.classList.contains('widget-is-minimized')).map(widget=>widget.dataset.widgetId).filter(Boolean));
+    const saveMinimized=()=>writeWidgetShortcuts(queryAll(selector,app).filter(widget=>widget.classList.contains('widget-is-minimized')).map(widget=>widget.dataset.widgetId).filter(Boolean));
     const addRestore=widget=>{
     if(existingWidgetRestoreRow(app,widget))return true;
     const id=widget.dataset.widgetId,targetDock=restoreDockForWidget(app,widget,dock);if(!id||!targetDock||$('.sidebar-widget-restore-row[data-shortcut-row="'+CSS.escape(id)+'"]',app))return true;
@@ -1524,7 +1524,7 @@
     widget.classList.toggle('studio-header-only',collapsed.has(widget.dataset.widgetId)&&!widget.classList.contains('widget-is-minimized'));
     }
     });
-    $$('.sidebar-widget-restore-row[data-shortcut-row]',app).forEach(row=>{if(!$('[data-widget-id="'+CSS.escape(row.dataset.shortcutRow||'')+'"]',app))row.remove()});
+    queryAll('.sidebar-widget-restore-row[data-shortcut-row]',app).forEach(row=>{if(!$('[data-widget-id="'+CSS.escape(row.dataset.shortcutRow||'')+'"]',app))row.remove()});
     // Never save during startup or on periodic run(): restoring the local
     // state is not a user edit and must not overwrite account settings.
     syncDock();syncPrimaryWidgetDock(app);
@@ -1543,7 +1543,7 @@
     const widget=control.closest(selector);if(!widget)return;
     if(control.matches('[data-expand-widget]')){
     const opening=!widget.classList.contains('widget-is-expanded');
-    $$('.widget-is-expanded',app).forEach(w=>w.classList.remove('widget-is-expanded'));
+    queryAll('.widget-is-expanded',app).forEach(w=>w.classList.remove('widget-is-expanded'));
     widget.classList.toggle('widget-is-expanded',opening);
     control.setAttribute('aria-pressed',opening?'true':'false');
     return;
@@ -1552,8 +1552,8 @@
     if(control.matches('[data-rearrange-widget]')){
     const active=!app.classList.contains('biglwa-rearrange-mode');
     app.classList.toggle('biglwa-rearrange-mode',active);
-    $$(selector,app).forEach(w=>w.draggable=active);
-    $$('[data-rearrange-widget]',app).forEach(b=>b.setAttribute('aria-pressed',active?'true':'false'));
+    queryAll(selector,app).forEach(w=>w.draggable=active);
+    queryAll('[data-rearrange-widget]',app).forEach(b=>b.setAttribute('aria-pressed',active?'true':'false'));
     return;
     }
     widget.classList.remove('widget-is-expanded');
@@ -1569,11 +1569,11 @@
     if(restore){const widget=$('[data-widget-id="'+CSS.escape(restore.dataset.restoreWidget)+'"]',app);if(widget)widget.classList.remove('widget-is-minimized','widget-is-docked');restore.closest('[data-shortcut-row]')?.remove();saveMinimized();syncDock();syncPrimaryWidgetDock(app);return}
     const green=event.target.closest('[data-expand-widget]');
     if(green&&publicProfileReadOnly()){event.preventDefault();event.stopImmediatePropagation();return}
-    if(green){event.preventDefault();event.stopPropagation();const widget=green.closest(selector);if(!widget)return;const opening=!widget.classList.contains('widget-is-expanded');$$('.widget-is-expanded',app).forEach(w=>w.classList.remove('widget-is-expanded'));widget.classList.toggle('widget-is-expanded',opening);green.setAttribute('aria-pressed',opening?'true':'false');return}
+    if(green){event.preventDefault();event.stopPropagation();const widget=green.closest(selector);if(!widget)return;const opening=!widget.classList.contains('widget-is-expanded');queryAll('.widget-is-expanded',app).forEach(w=>w.classList.remove('widget-is-expanded'));widget.classList.toggle('widget-is-expanded',opening);green.setAttribute('aria-pressed',opening?'true':'false');return}
     const minimize=event.target.closest('[data-minimize-widget]');
     if(minimize){event.preventDefault();event.stopPropagation();const widget=minimize.closest(selector);if(!widget)return;widget.classList.remove('widget-is-expanded','widget-is-docked');widget.classList.add('widget-is-minimized');const green=$('[data-expand-widget]',widget);if(green)green.setAttribute('aria-pressed','false');if(!shortcutForWidget(app,widget))addRestore(widget);saveMinimized();syncPrimaryWidgetDock(app);return}
     const yellow=event.target.closest('[data-rearrange-widget]');
-    if(yellow){event.preventDefault();event.stopPropagation();const active=!app.classList.contains('biglwa-rearrange-mode');app.classList.toggle('biglwa-rearrange-mode',active);$$(selector,app).forEach(w=>w.draggable=false);$$('[data-rearrange-widget]',app).forEach(b=>b.setAttribute('aria-pressed',active?'true':'false'));return}
+    if(yellow){event.preventDefault();event.stopPropagation();const active=!app.classList.contains('biglwa-rearrange-mode');app.classList.toggle('biglwa-rearrange-mode',active);queryAll(selector,app).forEach(w=>w.draggable=false);queryAll('[data-rearrange-widget]',app).forEach(b=>b.setAttribute('aria-pressed',active?'true':'false'));return}
     const red=event.target.closest('[data-dock-widget]');
     if(red){event.preventDefault();event.stopPropagation();const widget=red.closest(selector);if(!widget)return;widget.classList.remove('widget-is-expanded');widget.classList.add('widget-is-minimized','widget-is-docked');addRestore(widget);saveMinimized();syncPrimaryWidgetDock(app);return}
     });
@@ -1584,7 +1584,7 @@
     try{localStorage.setItem('biglwaWidgetOrder',JSON.stringify(snapshot))}catch{}
     syncLayoutToAccount();
     };
-    $$('[data-studio-drag-handle]',app).forEach(handle=>{
+    queryAll('[data-studio-drag-handle]',app).forEach(handle=>{
     handle.setAttribute('aria-keyshortcuts','Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown');
     handle.title='Drag to reorder, or hold Alt and press an arrow key';
     });
@@ -1714,7 +1714,7 @@
     const collapsed=Array.isArray(layout.collapsed)?new Set(layout.collapsed.map(String)):new Set();
     const docked=Array.isArray(layout.docked)?layout.docked:[];
     const greenDock=$('#minimizedWidgetDock',app);
-    $$('.profile-card,.customizable-widget,.masonry .card:not(.manifesto-card)',app).forEach(widget=>{
+    queryAll('.profile-card,.customizable-widget,.masonry .card:not(.manifesto-card)',app).forEach(widget=>{
     const id=widget.dataset.widgetId;if(!id||widget.classList.contains('profile-card'))return;
     const shouldDock=docked.includes(id)||(Array.isArray(layout.redDocked)&&layout.redDocked.includes(id));
     const isDocked=widget.classList.contains('widget-is-minimized');
@@ -1745,7 +1745,7 @@
     $('[data-widget-id]',app).forEach(widget=>{if(pinned.has(widget.dataset.widgetId))widget.dataset.studioPinned='true';else delete widget.dataset.studioPinned});
     window.dispatchEvent(new Event('biglwa:widget-pins-applied'));
     const positions=layout.positions&&typeof layout.positions==='object'?layout.positions:{};
-    $$('.masonry [data-widget-id]',app).forEach(widget=>{
+    queryAll('.masonry [data-widget-id]',app).forEach(widget=>{
     const pos=String(positions[widget.dataset.widgetId]||'');
     if(/^\d+:\d+$/.test(pos)){
     const [row,col]=pos.split(':').map(Number);
@@ -1885,7 +1885,7 @@
     profileSection.dataset.profileEditorPane='profile';profileSection.setAttribute('role','tabpanel');
     let mediaSection=$('#profileMediaEditor',panel);
     if(!mediaSection){mediaSection=document.createElement('div');mediaSection.id='profileMediaEditor';mediaSection.className='customize-section profile-media-section';mediaSection.dataset.profileEditorPane='media';mediaSection.setAttribute('role','tabpanel');mediaSection.innerHTML='<h3>Song</h3><p>Choose the song shown on your profile.</p><div id="profileSongEditorMount" class="profile-song-editor-mount"><span class="profile-song-editor-wait">Song controls are connecting…</span></div><label class="profile-aura-text-label">Aura text<textarea id="profileAuraTextInput" rows="2" maxlength="100" placeholder="Focused&#10;but dreaming."></textarea></label>';panel.appendChild(mediaSection)}
-    const sections=$$('.customize-section',panel),wallpaperSection=sections.find(section=>section!==profileSection&&section!==mediaSection&&!section.classList.contains('widget-style-section')),widgetSection=sections.find(section=>section.classList.contains('widget-style-section'));
+    const sections=queryAll('.customize-section',panel),wallpaperSection=sections.find(section=>section!==profileSection&&section!==mediaSection&&!section.classList.contains('widget-style-section')),widgetSection=sections.find(section=>section.classList.contains('widget-style-section'));
     if(wallpaperSection){wallpaperSection.id=wallpaperSection.id||'profileWallpaperEditor';wallpaperSection.dataset.profileEditorPane='wallpaper';wallpaperSection.setAttribute('role','tabpanel')}
     if(widgetSection){widgetSection.id=widgetSection.id||'profileWidgetEditor';widgetSection.dataset.profileEditorPane='widgets';widgetSection.setAttribute('role','tabpanel');
     const auraText=$('#profileAuraTextInput',panel)?.closest('label');
@@ -1930,7 +1930,7 @@
     }
     if(actions.previousElementSibling!==tabs)tabs.insertAdjacentElement('afterend',actions);
     actions.hidden=false;saveAction.hidden=false;cancelAction.hidden=false;
-    const showTab=key=>{$$('[data-profile-editor-pane]',panel).forEach(pane=>{pane.hidden=pane.dataset.profileEditorPane!==key});$$('[data-profile-editor-tab]',tabs).forEach(tab=>{const active=tab.dataset.profileEditorTab===key;tab.setAttribute('aria-selected',active?'true':'false');tab.tabIndex=active?0:-1})};
+    const showTab=key=>{queryAll('[data-profile-editor-pane]',panel).forEach(pane=>{pane.hidden=pane.dataset.profileEditorPane!==key});queryAll('[data-profile-editor-tab]',tabs).forEach(tab=>{const active=tab.dataset.profileEditorTab===key;tab.setAttribute('aria-selected',active?'true':'false');tab.tabIndex=active?0:-1})};
     if(tabs.dataset.biglwaTabsBound!=='1'){tabs.dataset.biglwaTabsBound='1';tabs.addEventListener('click',event=>{const tab=event.target.closest('[data-profile-editor-tab]');if(tab)showTab(tab.dataset.profileEditorTab)})}
     const syncMoodPreview=()=>renderWeeklyMood(moodCard,$('#profileMoodInput',panel)?.value.trim()||'',$('#profileMoodStyle',panel)?.value||'qwiky-note');
     if(profileSection.dataset.biglwaMoodPreviewBound!=='1'){
@@ -2017,7 +2017,7 @@
   }
 
   function ensurePolicyBrands(){
-    const links=$$('.policy-page .policy-top > .login-brand, .policy-page header.policy-top .login-brand');
+    const links=queryAll('.policy-page .policy-top > .login-brand, .policy-page header.policy-top .login-brand');
     if(!links.length)return false;
     let done=0;
     links.forEach(a=>{
@@ -2041,7 +2041,7 @@
 
   function ensureStudioHeadersLowercase(){
     const app=$('#studioApp');if(!app)return;
-    $$('.masonry .card h2,.hero h2,.profile-card h2,.panel-title strong',app).forEach(el=>{
+    queryAll('.masonry .card h2,.hero h2,.profile-card h2,.panel-title strong',app).forEach(el=>{
     el.childNodes.forEach(node=>{if(node.nodeType===Node.TEXT_NODE)node.textContent=node.textContent.toLowerCase()});
     el.style.setProperty('text-transform','lowercase','important');
     });
@@ -2185,12 +2185,12 @@
     const app=$('#studioApp');if(!app)return;
     const streamTitle=latestStreamTitle();
     const streamThumbnail=lastStreamThumbnail();
-    $$('.stream-card,.streaming-card,[data-widget-route="stream"],[data-widget-id="stream"],#stream',app).forEach(card=>{
+    queryAll('.stream-card,.streaming-card,[data-widget-route="stream"],[data-widget-id="stream"],#stream',app).forEach(card=>{
     const header=$('.card-head h2,.card-head h3',card);if(header&&header.textContent!=='Stream')header.textContent='Stream';
     const screen=$('.stream-screen',card);
     if(!screen)return;
     Array.from(screen.querySelectorAll(':scope > .on-air')).forEach(badge=>badge.remove());
-    const oldCounts=$$(':scope > span, :scope > .stream-watching-count',screen)
+    const oldCounts=queryAll(':scope > span, :scope > .stream-watching-count',screen)
     .filter(el=>/\b(?:watching|viewers?|watchers?)\b/i.test(el.textContent||''));
     let status=$('.stream-watching-status',card)||oldCounts.shift()||document.createElement('div');
     oldCounts.forEach(el=>el.remove());
@@ -2219,7 +2219,7 @@
     if(!card)return;
     const footer=$('.room-footer',card);
     if(!footer)return;
-    const candidates=$$('span,small,.room-online-count,.online-count',footer);
+    const candidates=queryAll('span,small,.room-online-count,.online-count',footer);
     let status=$('.room-presence-status',footer);
     const old=candidates.filter(node=>/\b[0-9][0-9,.]*\s*online\b|\bonline\s*[0-9][0-9,.]*/i.test(node.textContent||''));
     if(!status)status=old.shift()||document.createElement('span');
@@ -2273,7 +2273,7 @@
     if(sub)sub.textContent='Use our booth to feel yourself or chat with other bookiniz using Big LWA.';
     if(!String(card.dataset.search||'').includes('video booth'))card.dataset.search=(card.dataset.search||'')+' booth photo booth video booth';
     }
-    $$('#studioApp [data-sidebar-route="camera"] .sidebar-route-label,#studioApp [data-open="camera"] .shortcut-label').forEach(label=>{
+    queryAll('#studioApp [data-sidebar-route="camera"] .sidebar-route-label,#studioApp [data-open="camera"] .shortcut-label').forEach(label=>{
     if(/^(photo\s*booth|photobooth|booth|bookini)$/i.test(label.textContent?.trim()||''))label.textContent='booth';
     });
   }
@@ -2329,7 +2329,7 @@
   function ensureRealWorldDefaults(){
     const app=$('#studioApp');if(!app)return;
     syncRealProfileMetrics();
-    $$('.feed-card .feed-list,#feed .feed-list',app).forEach(feedList=>{
+    queryAll('.feed-card .feed-list,#feed .feed-list',app).forEach(feedList=>{
     feedList.replaceChildren();feedList.dataset.biglwaReset='1';
     });
     syncStreamWidget();
@@ -2462,7 +2462,7 @@
     if(!sidebar||!top)return;
     const dock=$('#studioSidebarShortcutDock',app);
     if(window.__biglwaPublicStorageView||document.documentElement.classList.contains('biglwa-preview-mode'))return;
-    const saved=readNavigationShortcuts(initialNavigationShortcuts||[]),actual=dock?$$('[data-sidebar-route-row]',dock).map(row=>row.dataset.sidebarRouteRow):[];
+    const saved=readNavigationShortcuts(initialNavigationShortcuts||[]),actual=dock?queryAll('[data-sidebar-route-row]',dock).map(row=>row.dataset.sidebarRouteRow):[];
     try{
       if(!dock||!$('#minimizedWidgetDock',app)||!$('#studioSidebarDockedWidgetDock',app)||JSON.stringify(actual)!==JSON.stringify(saved)){
         ensureSidebar();ensureControls();syncSidebarShortcutSystem();ensureWidgetActions();
